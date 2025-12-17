@@ -1,0 +1,140 @@
+"""
+AI Model Client Service - Connects to the Python AI service
+"""
+
+import httpx
+import os
+from typing import Dict, Any, List, Optional
+from dotenv import load_dotenv
+
+load_dotenv()
+
+AI_MODEL_URL = os.getenv("AI_MODEL_URL", "http://localhost:8000")
+TIMEOUT = 120.0  # 2 minutes for AI generation
+
+
+class AIModelClient:
+    """Client for communicating with the AI Model service"""
+    
+    def __init__(self):
+        self.base_url = AI_MODEL_URL
+        self.timeout = TIMEOUT
+    
+    async def generate_itinerary(
+        self,
+        trip: Dict[str, Any],
+        responses: List[Any],
+        optimization_criteria: Optional[str] = None,
+        additional_instructions: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate an itinerary using the AI model service.
+        
+        Args:
+            trip: Trip data (name, dates, destinations, etc.)
+            responses: Questionnaire responses from participants
+            optimization_criteria: Optional optimization criteria
+            additional_instructions: Optional additional instructions
+        
+        Returns:
+            Generated itinerary with daily plans
+        """
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.post(
+                    f"{self.base_url}/api/generate-itinerary",
+                    json={
+                        "trip": trip,
+                        "responses": responses,
+                        "optimizationCriteria": optimization_criteria,
+                        "additionalInstructions": additional_instructions
+                    }
+                )
+                response.raise_for_status()
+                return response.json()
+        except httpx.TimeoutException:
+            raise ValueError("AI service timeout - itinerary generation took too long")
+        except httpx.HTTPError as e:
+            raise ValueError(f"AI service error: {str(e)}")
+        except Exception as e:
+            raise ValueError(f"Failed to generate itinerary: {str(e)}")
+    
+    async def preprocess_responses(self, responses: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Preprocess questionnaire responses.
+        
+        Args:
+            responses: List of questionnaire responses
+        
+        Returns:
+            Preprocessed and aggregated data
+        """
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            response = await client.post(
+                f"{self.base_url}/api/preprocess",
+                json={"responses": responses}
+            )
+            response.raise_for_status()
+            return response.json()
+    
+    async def get_recommendations(
+        self,
+        preferences: Dict[str, Any],
+        location: str,
+        category: str
+    ) -> List[Dict[str, Any]]:
+        """
+        Get personalized recommendations.
+        
+        Args:
+            preferences: User preferences
+            location: Location for recommendations
+            category: Category (activities, restaurants, attractions)
+        
+        Returns:
+            List of recommendations
+        """
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            response = await client.post(
+                f"{self.base_url}/api/recommendations",
+                json={
+                    "preferences": preferences,
+                    "location": location,
+                    "category": category
+                }
+            )
+            response.raise_for_status()
+            return response.json()
+    
+    async def optimize_itinerary(
+        self,
+        current_itinerary: Dict[str, Any],
+        feedback: str,
+        optimization_type: str
+    ) -> Dict[str, Any]:
+        """
+        Optimize an existing itinerary based on feedback.
+        
+        Args:
+            current_itinerary: Current itinerary data
+            feedback: User feedback
+            optimization_type: Type of optimization
+        
+        Returns:
+            Optimized itinerary
+        """
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            response = await client.post(
+                f"{self.base_url}/api/optimize-itinerary",
+                json={
+                    "currentItinerary": current_itinerary,
+                    "feedback": feedback,
+                    "optimizationType": optimization_type
+                }
+            )
+            response.raise_for_status()
+            return response.json()
+
+
+# Create a singleton instance
+ai_client = AIModelClient()

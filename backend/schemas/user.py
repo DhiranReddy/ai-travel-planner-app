@@ -1,0 +1,96 @@
+"""
+User Pydantic schemas for validation
+"""
+
+from pydantic import BaseModel, EmailStr, Field, validator
+from typing import Optional
+from uuid import UUID
+from datetime import datetime
+
+
+class UserBase(BaseModel):
+    """Base user schema"""
+    email: EmailStr
+    name: str = Field(..., min_length=2, max_length=100)
+
+
+class UserCreate(UserBase):
+    """Schema for user registration"""
+    password: str = Field(..., min_length=8, max_length=100)
+    
+    @validator('password')
+    def validate_password(cls, v):
+        if not any(char.isdigit() for char in v):
+            raise ValueError('Password must contain at least one digit')
+        if not any(char.isupper() for char in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(char.islower() for char in v):
+            raise ValueError('Password must contain at least one lowercase letter')
+        return v
+
+
+class UserLogin(BaseModel):
+    """Schema for user login"""
+    email: EmailStr
+    password: str
+
+
+class UserUpdate(BaseModel):
+    """Schema for user profile update"""
+    name: Optional[str] = Field(None, min_length=2, max_length=100)
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
+
+
+class ChangePassword(BaseModel):
+    """Schema for password change"""
+    current_password: str
+    new_password: str = Field(..., min_length=8, max_length=100)
+    
+    @validator('new_password')
+    def validate_password(cls, v):
+        if not any(char.isdigit() for char in v):
+            raise ValueError('Password must contain at least one digit')
+        if not any(char.isupper() for char in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(char.islower() for char in v):
+            raise ValueError('Password must contain at least one lowercase letter')
+        return v
+
+
+class PasswordResetRequest(BaseModel):
+    """Schema for password reset request"""
+    email: EmailStr
+
+
+class PasswordReset(BaseModel):
+    """Schema for password reset"""
+    token: str
+    new_password: str = Field(..., min_length=8, max_length=100)
+
+
+class UserResponse(UserBase):
+    """Schema for user response"""
+    id: UUID
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
+    is_active: bool
+    is_verified: bool
+    created_at: str
+    last_login: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class TokenResponse(BaseModel):
+    """Schema for token response"""
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class TokenData(BaseModel):
+    """Schema for token data"""
+    user_id: Optional[str] = None
+    email: Optional[str] = None

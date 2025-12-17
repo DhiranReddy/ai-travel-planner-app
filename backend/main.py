@@ -3,27 +3,37 @@ FastAPI Travel Planner Backend
 Main application entry point
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from contextlib import asynccontextmanager
 import uvicorn
-from dotenv import load_dotenv
-import os
+import uuid
+import time
 
-from database import engine, Base
-from routers import trip, participant, questionnaire, itinerary, auth
-
-# Load environment variables
-load_dotenv()
+from database import connect_to_mongo, close_mongo_connection
+from routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files
+from utils.config import config
+from utils.logging_config import logger
+from utils.responses import error_response
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events"""
-    # Startup: Create database tables
-    Base.metadata.create_all(bind=engine)
+    # Startup: Connect to MongoDB
+    logger.info("Starting Travel Planner API...")
+    try:
+        await connect_to_mongo()
+        logger.info("MongoDB connected successfully")
+    except Exception as e:
+        logger.error(f"Failed to connect to MongoDB: {str(e)}")
+        raise
     yield
-    # Shutdown: cleanup if needed
+    # Shutdown: Close MongoDB connection
+    await close_mongo_connection()
+    logger.info("Shutting down Travel Planner API...")
 
 
 # Create FastAPI application
@@ -39,11 +49,66 @@ app = FastAPI(
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:3001")],
+    allow_origins=[config.FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Request ID and logging middleware
+@app.middleware("http")
+async def add_request_id_and_logging(request: Request, call_next):
+    """Add request ID to each request and log request/response"""
+    request_id = str(uuid.uuid4())
+    request.state.request_id = request_id
+    
+    start_time = time.time()
+    logger.info(f"[{request_id}] {request.method} {request.url.path}")
+    
+    try:
+        response = await call_next(request)
+        process_time = time.time() - start_time
+        
+        logger.info(
+            f"[{request_id}] Completed {response.status_code} in {process_time:.3f}s"
+        )
+        
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Process-Time"] = str(process_time)
+        return response
+    except Exception as e:
+        logger.error(f"[{request_id}] Request failed: {str(e)}")
+        raise
+
+# Global exception handlers
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Handle validation errors with detailed response"""
+    request_id = getattr(request.state, "request_id", "unknown")
+    logger.warning(f"[{request_id}] Validation error: {exc.errors()}")
+    
+    return JSONResponse(
+        status_code=422,
+        content=error_response(
+            error="Validation Error",
+            detail=str(exc.errors()) if config.NODE_ENV == "development" else "Invalid request data"
+        )
+    )
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """Catch-all exception handler for unexpected errors"""
+    request_id = getattr(request.state, "request_id", "unknown")
+    logger.error(f"[{request_id}] Unhandled exception: {str(exc)}", exc_info=True)
+    
+    return JSONResponse(
+        status_code=500,
+        content=error_response(
+            error="Internal Server Error",
+            detail=str(exc) if config.NODE_ENV == "development" else "An unexpected error occurred"
+        )
+    )
 
 # Include routers
 app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
@@ -51,6 +116,9 @@ app.include_router(trip.router, prefix="/trips", tags=["Trips"])
 app.include_router(participant.router, prefix="/participants", tags=["Participants"])
 app.include_router(questionnaire.router, prefix="/questionnaires", tags=["Questionnaires"])
 app.include_router(itinerary.router, prefix="/itineraries", tags=["Itineraries"])
+app.include_router(invitation.router, prefix="/invitations", tags=["Invitations"])
+app.include_router(external.router, prefix="/external", tags=["External APIs"])
+app.include_router(files.router, prefix="/files", tags=["Files"])
 
 
 @app.get("/")

@@ -1,0 +1,40 @@
+"""
+User model for MongoDB using Beanie
+"""
+
+from beanie import Document, Indexed
+from pydantic import EmailStr, Field
+from datetime import datetime
+from typing import Optional
+from bson import ObjectId
+
+
+class User(Document):
+    """User document model"""
+    
+    email: Indexed(EmailStr, unique=True)
+    hashed_password: str
+    name: str
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
+    is_active: bool = True
+    is_verified: bool = False
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    last_login: Optional[datetime] = None
+    
+    class Settings:
+        name = "users"
+        
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "email": "user@example.com",
+                "name": "John Doe",
+                "phone": "+1234567890",
+                "is_active": True
+            }
+        }
+    
+    def __repr__(self):
+        return f"<User {self.email}>"

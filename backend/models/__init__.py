@@ -2,16 +2,23 @@
 Database models
 """
 
+from .user import User
 from .trip import Trip, TripStatus
 from .participant import Participant
 from .questionnaire import Questionnaire, QuestionnaireResponse
 from .itinerary import Itinerary
+from .invitation import Invitation, InvitationStatus
+from .file import File
 
 __all__ = [
+    "User",
     "Trip",
     "TripStatus",
     "Participant",
     "Questionnaire",
     "QuestionnaireResponse",
-    "Itinerary"
+    "Itinerary",
+    "Invitation",
+    "InvitationStatus",
+    "File"
 ]

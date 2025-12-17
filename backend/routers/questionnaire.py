@@ -1,19 +1,22 @@
 """
-Questionnaire router - handles all questionnaire-related endpoints
+Questionnaire router - handles all questionnaire-related endpoints (MongoDB/Beanie)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 from typing import List
-from uuid import UUID
+from bson import ObjectId
+from bson.errors import InvalidId
 
-from database import get_db
 from models.questionnaire import Questionnaire, QuestionnaireResponse as QuestionnaireResponseModel
+from models.trip import Trip
+from models.user import User
 from schemas.questionnaire import (
     CreateQuestionnaireRequest,
     QuestionnaireResponse,
     SubmitQuestionnaireResponseRequest
 )
+from dependencies.auth import get_current_user
+from utils.logging_config import logger
 
 router = APIRouter()
 
@@ -21,67 +24,203 @@ router = APIRouter()
 @router.post("", response_model=QuestionnaireResponse, status_code=status.HTTP_201_CREATED)
 async def create_questionnaire(
     questionnaire_data: CreateQuestionnaireRequest,
-    db: Session = Depends(get_db)
+    current_user: User = Depends(get_current_user)
 ):
-    """Create a new questionnaire"""
-    questionnaire = Questionnaire(**questionnaire_data.model_dump())
-    db.add(questionnaire)
-    db.commit()
-    db.refresh(questionnaire)
-    return questionnaire
+    """Create a new questionnaire (requires authentication and trip ownership)"""
+    try:
+        # Verify trip exists and user owns it
+        try:
+            trip = await Trip.get(ObjectId(questionnaire_data.trip_id))
+        except InvalidId:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid trip ID format"
+            )
+        
+        if not trip:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Trip not found"
+            )
+        
+        if trip.owner_id != str(current_user.id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to create questionnaires for this trip"
+            )
+        
+        # Validate questions structure
+        if not questionnaire_data.questions or len(questionnaire_data.questions) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Questionnaire must have at least one question"
+            )
+        
+        questionnaire = Questionnaire(**questionnaire_data.model_dump())
+        await questionnaire.insert()
+        logger.info(f"Questionnaire created for trip: {trip.id}")
+        return questionnaire
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to create questionnaire: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create questionnaire: {str(e)}"
+        )
 
 
 @router.get("/trip/{trip_id}", response_model=List[QuestionnaireResponse])
-async def get_trip_questionnaires(trip_id: UUID, db: Session = Depends(get_db)):
-    """Get all questionnaires for a trip"""
-    questionnaires = db.query(Questionnaire).filter(Questionnaire.trip_id == trip_id).all()
+async def get_trip_questionnaires(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get all questionnaires for a trip (requires authentication)"""
+    # Verify trip exists and user has access
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view questionnaires for this trip"
+        )
+    
+    questionnaires = await Questionnaire.find(Questionnaire.trip_id == trip_id).to_list()
     return questionnaires
 
 
 @router.get("/{questionnaire_id}", response_model=QuestionnaireResponse)
-async def get_questionnaire(questionnaire_id: UUID, db: Session = Depends(get_db)):
-    """Get a questionnaire by ID"""
-    questionnaire = db.query(Questionnaire).filter(Questionnaire.id == questionnaire_id).first()
-    if not questionnaire:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Questionnaire with ID {questionnaire_id} not found"
-        )
-    return questionnaire
-
-
-@router.post("/responses", status_code=status.HTTP_201_CREATED)
-async def submit_questionnaire_response(
-    response_data: SubmitQuestionnaireResponseRequest,
-    db: Session = Depends(get_db)
+async def get_questionnaire(
+    questionnaire_id: str,
+    current_user: User = Depends(get_current_user)
 ):
-    """Submit a questionnaire response"""
-    response = QuestionnaireResponseModel(**response_data.model_dump())
-    db.add(response)
-    db.commit()
-    db.refresh(response)
-    return {"message": "Response submitted successfully", "id": response.id}
-
-
-@router.get("/{questionnaire_id}/responses")
-async def get_questionnaire_responses(questionnaire_id: UUID, db: Session = Depends(get_db)):
-    """Get all responses for a questionnaire"""
-    responses = db.query(QuestionnaireResponseModel).filter(
-        QuestionnaireResponseModel.questionnaire_id == questionnaire_id
-    ).all()
-    return responses
-
-
-@router.delete("/{questionnaire_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_questionnaire(questionnaire_id: UUID, db: Session = Depends(get_db)):
-    """Delete a questionnaire"""
-    questionnaire = db.query(Questionnaire).filter(Questionnaire.id == questionnaire_id).first()
+    """Get a questionnaire by ID (requires authentication)"""
+    try:
+        questionnaire = await Questionnaire.get(ObjectId(questionnaire_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid questionnaire ID format"
+        )
+    
     if not questionnaire:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Questionnaire with ID {questionnaire_id} not found"
         )
     
-    db.delete(questionnaire)
-    db.commit()
+    # Verify trip ownership
+    trip = await Trip.get(ObjectId(questionnaire.trip_id))
+    if trip and trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view this questionnaire"
+        )
+    
+    return questionnaire
+
+
+@router.post("/responses", status_code=status.HTTP_201_CREATED)
+async def submit_questionnaire_response(
+    response_data: SubmitQuestionnaireResponseRequest
+):
+    """Submit a questionnaire response (public endpoint for participants)"""
+    # Verify questionnaire exists
+    try:
+        questionnaire = await Questionnaire.get(ObjectId(response_data.questionnaire_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid questionnaire ID format"
+        )
+    
+    if not questionnaire:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Questionnaire not found"
+        )
+    
+    response = QuestionnaireResponseModel(**response_data.model_dump())
+    await response.insert()
+    logger.info(f"Questionnaire response submitted: {response.id}")
+    return {"message": "Response submitted successfully", "id": str(response.id)}
+
+
+@router.get("/{questionnaire_id}/responses")
+async def get_questionnaire_responses(
+    questionnaire_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get all responses for a questionnaire (requires authentication)"""
+    # Verify questionnaire exists
+    try:
+        questionnaire = await Questionnaire.get(ObjectId(questionnaire_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid questionnaire ID format"
+        )
+    
+    if not questionnaire:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Questionnaire not found"
+        )
+    
+    # Verify trip ownership
+    trip = await Trip.get(ObjectId(questionnaire.trip_id))
+    if trip and trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view responses for this questionnaire"
+        )
+    
+    responses = await QuestionnaireResponseModel.find(
+        QuestionnaireResponseModel.questionnaire_id == questionnaire_id
+    ).to_list()
+    return responses
+
+
+@router.delete("/{questionnaire_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_questionnaire(
+    questionnaire_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Delete a questionnaire (requires authentication and trip ownership)"""
+    try:
+        questionnaire = await Questionnaire.get(ObjectId(questionnaire_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid questionnaire ID format"
+        )
+    
+    if not questionnaire:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Questionnaire with ID {questionnaire_id} not found"
+        )
+    
+    # Verify trip ownership
+    trip = await Trip.get(ObjectId(questionnaire.trip_id))
+    if trip and trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to delete this questionnaire"
+        )
+    
+    await questionnaire.delete()
+    logger.info(f"Questionnaire deleted: {questionnaire_id}")
     return None

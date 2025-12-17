@@ -1,29 +1,34 @@
 """
-Itinerary model
+Itinerary model for MongoDB using Beanie
 """
 
-from sqlalchemy import Column, String, ForeignKey, JSON, Integer
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
+from beanie import Document
+from pydantic import Field
 from datetime import datetime
-import uuid
+from typing import Optional, Dict, Any
+from bson import ObjectId
 
-from database import Base
 
-
-class Itinerary(Base):
-    """Itinerary database model"""
-    __tablename__ = "itineraries"
-
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    trip_id = Column(UUID(as_uuid=True), ForeignKey("trips.id"), nullable=False)
-    version = Column(Integer, nullable=False, default=1)
-    daily_schedule = Column(JSON, nullable=False)
-    accommodations = Column(JSON, nullable=True)
-    transportation = Column(JSON, nullable=True)
-    estimated_cost = Column(JSON, nullable=True)
-    created_at = Column(String, default=lambda: datetime.utcnow().isoformat())
-    updated_at = Column(String, default=lambda: datetime.utcnow().isoformat(), onupdate=lambda: datetime.utcnow().isoformat())
-
-    # Relationships
-    trip = relationship("Trip", back_populates="itineraries")
+class Itinerary(Document):
+    """Itinerary document model"""
+    
+    trip_id: str  # Reference to Trip ID
+    version: int = 1
+    daily_schedule: Dict[str, Any]  # Day-by-day schedule
+    accommodations: Optional[Dict[str, Any]] = None
+    transportation: Optional[Dict[str, Any]] = None
+    estimated_cost: Optional[Dict[str, Any]] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    
+    class Settings:
+        name = "itineraries"
+        
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "trip_id": "507f1f77bcf86cd799439011",
+                "version": 1,
+                "daily_schedule": {"day1": [{"time": "09:00", "activity": "Visit Eiffel Tower"}]}
+            }
+        }

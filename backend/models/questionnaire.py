@@ -1,42 +1,53 @@
 """
-Questionnaire models
+Questionnaire models for MongoDB using Beanie
 """
 
-from sqlalchemy import Column, String, ForeignKey, JSON
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import relationship
+from beanie import Document
+from pydantic import Field
 from datetime import datetime
-import uuid
-
-from database import Base
-
-
-class Questionnaire(Base):
-    """Questionnaire database model"""
-    __tablename__ = "questionnaires"
-
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    trip_id = Column(UUID(as_uuid=True), ForeignKey("trips.id"), nullable=False)
-    questions = Column(JSON, nullable=False)
-    created_at = Column(String, default=lambda: datetime.utcnow().isoformat())
-    updated_at = Column(String, default=lambda: datetime.utcnow().isoformat(), onupdate=lambda: datetime.utcnow().isoformat())
-
-    # Relationships
-    trip = relationship("Trip", back_populates="questionnaires")
-    responses = relationship("QuestionnaireResponse", back_populates="questionnaire", cascade="all, delete-orphan")
+from typing import Optional, List, Dict, Any
+from bson import ObjectId
 
 
-class QuestionnaireResponse(Base):
-    """Questionnaire response database model"""
-    __tablename__ = "questionnaire_responses"
+class Questionnaire(Document):
+    """Questionnaire document model"""
+    
+    trip_id: str  # Reference to Trip ID
+    questions: List[Dict[str, Any]]  # List of question objects
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    
+    class Settings:
+        name = "questionnaires"
+        
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "trip_id": "507f1f77bcf86cd799439011",
+                "questions": [
+                    {"id": 1, "text": "What's your budget?", "type": "text"}
+                ]
+            }
+        }
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    questionnaire_id = Column(UUID(as_uuid=True), ForeignKey("questionnaires.id"), nullable=False)
-    participant_id = Column(UUID(as_uuid=True), ForeignKey("participants.id"), nullable=False)
-    answers = Column(JSON, nullable=False)
-    created_at = Column(String, default=lambda: datetime.utcnow().isoformat())
-    updated_at = Column(String, default=lambda: datetime.utcnow().isoformat(), onupdate=lambda: datetime.utcnow().isoformat())
 
-    # Relationships
-    questionnaire = relationship("Questionnaire", back_populates="responses")
-    participant = relationship("Participant", back_populates="questionnaire_responses")
+class QuestionnaireResponse(Document):
+    """Questionnaire response document model"""
+    
+    questionnaire_id: str  # Reference to Questionnaire ID
+    participant_id: str  # Reference to Participant ID
+    answers: Dict[str, Any]  # Key-value pairs of question_id: answer
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    
+    class Settings:
+        name = "questionnaire_responses"
+        
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "questionnaire_id": "507f1f77bcf86cd799439011",
+                "participant_id": "507f1f77bcf86cd799439022",
+                "answers": {"1": "$5000", "2": "Adventure"}
+            }
+        }

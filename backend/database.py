@@ -1,37 +1,62 @@
 """
-Database configuration and session management
+Database configuration and MongoDB connection
 """
 
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
-import os
-from dotenv import load_dotenv
+from motor.motor_asyncio import AsyncIOMotorClient
+from beanie import init_beanie
+from utils.config import config
+from utils.logging_config import logger
 
-load_dotenv()
-
-# Database URL
-DATABASE_URL = f"postgresql://{os.getenv('DB_USERNAME')}:{os.getenv('DB_PASSWORD')}@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_DATABASE')}"
-
-# Create engine
-engine = create_engine(
-    DATABASE_URL,
-    echo=os.getenv("NODE_ENV") == "development",
-    pool_pre_ping=True,
-)
-
-# Create session local
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-# Base class for models
-Base = declarative_base()
+# MongoDB client
+client: AsyncIOMotorClient = None
+database = None
 
 
-# Dependency to get database session
-def get_db():
-    """Get database session"""
-    db = SessionLocal()
+async def connect_to_mongo():
+    """Connect to MongoDB"""
+    global client, database
     try:
-        yield db
-    finally:
-        db.close()
+        client = AsyncIOMotorClient(config.MONGODB_URL)
+        database = client[config.MONGODB_DB_NAME]
+        
+        # Import all models
+        from models.itinerary import Itinerary
+        from models.participant import Participant
+        from models.questionnaire import Questionnaire, QuestionnaireResponse
+        from models.trip import Trip
+        from models.user import User
+        from models.invitation import Invitation
+        from models.file import File
+        
+        # Initialize beanie with all models
+        await init_beanie(
+            database=database,
+            document_models=[
+                User,
+                Trip,
+                Participant,
+                Questionnaire,
+                QuestionnaireResponse,
+                Itinerary,
+                Invitation,
+                File
+            ]
+        )
+        
+        logger.info(f"Connected to MongoDB database: {config.MONGODB_DB_NAME}")
+    except Exception as e:
+        logger.error(f"Failed to connect to MongoDB: {str(e)}")
+        raise
+
+
+async def close_mongo_connection():
+    """Close MongoDB connection"""
+    global client
+    if client:
+        client.close()
+        logger.info("Closed MongoDB connection")
+
+
+def get_database():
+    """Get database instance"""
+    return database

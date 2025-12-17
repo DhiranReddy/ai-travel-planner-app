@@ -1,4 +1,4 @@
-# FastAPI Backend Dependencies
+# FastAPI Travel Planner Backend - Python Dependencies
 
 # Core Framework
 fastapi==0.109.0
@@ -6,25 +6,46 @@ uvicorn[standard]==0.27.0
 pydantic==2.5.3
 pydantic-settings==2.1.0
 
-# Database
-sqlalchemy==2.0.25
-psycopg2-binary>=2.9.0,<3.0.0
-alembic==1.13.1
+# Database (MongoDB)
+motor==3.3.2
+pymongo==4.6.1
+beanie==1.24.0
 
-# Authentication
+# Authentication & Security
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 python-multipart==0.0.6
+cryptography==42.0.0
 
 # Environment Variables
 python-dotenv==1.0.0
 
-# HTTP Client
+# HTTP Client (for AI service & external APIs)
 httpx==0.26.0
+aiohttp==3.9.1
 
-# Email Validation
+# Email
 email-validator==2.1.0
+
+# File Handling
+python-magic-bin==0.4.14; platform_system == "Windows"
+python-magic==0.4.27; platform_system != "Windows"
+aiofiles==23.2.1
+
+# PDF Generation (for exports)
+reportlab==4.0.9
+weasyprint==60.2
+
+# Utilities
+python-dateutil==2.8.2
+pytz==2023.3
 
 # Testing
 pytest==7.4.4
 pytest-asyncio==0.23.3
+pytest-cov==4.1.0
+
+# Development
+black==24.1.1
+flake8==7.0.0
+mypy==1.8.0

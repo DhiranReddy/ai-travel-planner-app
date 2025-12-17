@@ -1,30 +1,76 @@
 """
-Itinerary router - handles all itinerary-related endpoints
+Itinerary router - handles all itinerary-related endpoints (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from typing import List
-from uuid import UUID
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from typing import List, Optional
+from bson import ObjectId
+from bson.errors import InvalidId
+from pydantic import BaseModel
 
-from database import get_db
 from models.itinerary import Itinerary
+from models.trip import Trip
+from models.questionnaire import QuestionnaireResponse, Questionnaire
 from schemas.itinerary import ItineraryResponse
+from services.ai_client import ai_client
+from dependencies.auth import get_current_user
+from models.user import User
+from utils.logging_config import logger
 
 router = APIRouter()
 
 
+class GenerateItineraryRequest(BaseModel):
+    """Request schema for generating itinerary"""
+    optimization_criteria: Optional[str] = None
+    additional_instructions: Optional[str] = None
+
+
+class OptimizeItineraryRequest(BaseModel):
+    """Request schema for optimizing itinerary"""
+    feedback: str
+    optimization_type: str  # 'cheaper', 'faster', 'child-friendly', etc.
+
+
 @router.get("/trip/{trip_id}", response_model=List[ItineraryResponse])
-async def get_trip_itineraries(trip_id: UUID, db: Session = Depends(get_db)):
+async def get_trip_itineraries(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
     """Get all itineraries for a trip"""
-    itineraries = db.query(Itinerary).filter(Itinerary.trip_id == trip_id).all()
+    # Verify trip exists
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Trip with ID {trip_id} not found"
+        )
+    
+    itineraries = await Itinerary.find(Itinerary.trip_id == trip_id).to_list()
     return itineraries
 
 
 @router.get("/{itinerary_id}", response_model=ItineraryResponse)
-async def get_itinerary(itinerary_id: UUID, db: Session = Depends(get_db)):
+async def get_itinerary(
+    itinerary_id: str,
+    current_user: User = Depends(get_current_user)
+):
     """Get an itinerary by ID"""
-    itinerary = db.query(Itinerary).filter(Itinerary.id == itinerary_id).first()
+    try:
+        itinerary = await Itinerary.get(ObjectId(itinerary_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid itinerary ID format"
+        )
+    
     if not itinerary:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -34,26 +80,203 @@ async def get_itinerary(itinerary_id: UUID, db: Session = Depends(get_db)):
 
 
 @router.post("/generate/{trip_id}", status_code=status.HTTP_202_ACCEPTED)
-async def generate_itinerary(trip_id: UUID, db: Session = Depends(get_db)):
-    """Generate a new itinerary for a trip"""
-    # TODO: Implement AI model integration
-    return {
-        "message": "Itinerary generation started",
-        "trip_id": trip_id,
-        "status": "processing"
+async def generate_itinerary(
+    trip_id: str,
+    request: GenerateItineraryRequest,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Generate a new itinerary for a trip using AI.
+    
+    This endpoint triggers the AI model to generate an itinerary based on:
+    - Trip details (dates, destinations, constraints)
+    - All questionnaire responses from participants
+    - Optional optimization criteria
+    """
+    # Validate trip_id
+    try:
+        trip_oid = ObjectId(trip_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    # Get trip details
+    trip = await Trip.get(trip_oid)
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Trip with ID {trip_id} not found"
+        )
+    
+    # Get all questionnaires for this trip
+    questionnaires = await Questionnaire.find(Questionnaire.trip_id == trip_id).to_list()
+    questionnaire_ids = [str(q.id) for q in questionnaires]
+    
+    # Get all responses for these questionnaires
+    responses = await QuestionnaireResponse.find(
+        {"questionnaire_id": {"$in": questionnaire_ids}}
+    ).to_list()
+    
+    # Prepare trip data
+    trip_data = {
+        "id": str(trip.id),
+        "name": trip.name,
+        "startDate": str(trip.start_date),
+        "endDate": str(trip.end_date),
+        "origin": trip.origin,
+        "destinations": trip.destinations,
+        "constraints": trip.constraints
     }
+    
+    # Prepare responses data
+    responses_data = [
+        {
+            "participantId": str(r.participant_id),
+            "answers": r.answers,
+            "additionalNotes": getattr(r, 'additional_notes', None)
+        }
+        for r in responses
+    ]
+    
+    try:
+        # Call AI service to generate itinerary
+        ai_result = await ai_client.generate_itinerary(
+            trip=trip_data,
+            responses=responses_data,
+            optimization_criteria=request.optimization_criteria,
+            additional_instructions=request.additional_instructions
+        )
+        
+        # Get the latest version number
+        latest_itinerary = await Itinerary.find(
+            Itinerary.trip_id == trip_id
+        ).sort("-version").first_or_none()
+        
+        next_version = (latest_itinerary.version + 1) if latest_itinerary else 1
+        
+        # Save itinerary to database
+        new_itinerary = Itinerary(
+            trip_id=trip_id,
+            version=next_version,
+            daily_schedule=ai_result.get("dailyPlan", []),
+            accommodations=ai_result.get("recommendations", {}).get("accommodations", []),
+            transportation=ai_result.get("recommendations", {}).get("transportation", []),
+            estimated_cost=ai_result.get("budgetEstimate", {})
+        )
+        
+        await new_itinerary.insert()
+        
+        return {
+            "message": "Itinerary generated successfully",
+            "trip_id": trip_id,
+            "itinerary_id": str(new_itinerary.id),
+            "version": new_itinerary.version,
+            "status": "completed"
+        }
+    except ValueError as e:
+        # AI service specific errors
+        logger.error(f"AI service error: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"AI service error: {str(e)}"
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to generate itinerary: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate itinerary: {str(e)}"
+        )
 
 
-@router.delete("/{itinerary_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_itinerary(itinerary_id: UUID, db: Session = Depends(get_db)):
-    """Delete an itinerary"""
-    itinerary = db.query(Itinerary).filter(Itinerary.id == itinerary_id).first()
+@router.post("/{itinerary_id}/optimize", response_model=ItineraryResponse)
+async def optimize_itinerary(
+    itinerary_id: str,
+    request: OptimizeItineraryRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Optimize an existing itinerary based on feedback.
+    
+    - **feedback**: User feedback about the itinerary
+    - **optimization_type**: Type of optimization (cheaper, faster, child-friendly, etc.)
+    """
+    # Validate ID
+    try:
+        itinerary_oid = ObjectId(itinerary_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid itinerary ID format"
+        )
+    
+    # Get existing itinerary
+    itinerary = await Itinerary.get(itinerary_oid)
     if not itinerary:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Itinerary with ID {itinerary_id} not found"
         )
     
-    db.delete(itinerary)
-    db.commit()
+    try:
+        # Call AI service to optimize
+        ai_result = await ai_client.optimize_itinerary(
+            current_itinerary={
+                "dailyPlan": itinerary.daily_schedule,
+                "accommodations": itinerary.accommodations,
+                "transportation": itinerary.transportation,
+                "estimatedCost": itinerary.estimated_cost
+            },
+            feedback=request.feedback,
+            optimization_type=request.optimization_type
+        )
+        
+        # Create new version
+        new_itinerary = Itinerary(
+            trip_id=itinerary.trip_id,
+            version=itinerary.version + 1,
+            daily_schedule=ai_result.get("dailyPlan", itinerary.daily_schedule),
+            accommodations=ai_result.get("accommodations", itinerary.accommodations),
+            transportation=ai_result.get("transportation", itinerary.transportation),
+            estimated_cost=ai_result.get("estimatedCost", itinerary.estimated_cost)
+        )
+        
+        await new_itinerary.insert()
+        
+        return new_itinerary
+        
+    except Exception as e:
+        logger.error(f"Error optimizing itinerary: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error optimizing itinerary: {str(e)}"
+        )
+
+
+@router.delete("/{itinerary_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_itinerary(
+    itinerary_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Delete an itinerary"""
+    try:
+        itinerary_oid = ObjectId(itinerary_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid itinerary ID format"
+        )
+    
+    itinerary = await Itinerary.get(itinerary_oid)
+    if not itinerary:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Itinerary with ID {itinerary_id} not found"
+        )
+    
+    await itinerary.delete()
     return None

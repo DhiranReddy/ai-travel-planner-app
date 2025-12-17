@@ -4,6 +4,21 @@ dist/
 .env.local
 .env.*.local
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# Uploads
+uploads/
+*.upload
+
 # Logs
 logs/
 *.log

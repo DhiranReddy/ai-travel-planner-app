@@ -1,6 +1,292 @@
 # Travel Planner Backend - FastAPI
 
-FastAPI-based backend for the AI-powered collaborative travel planning platform.
+Python FastAPI backend for the AI-powered collaborative travel planning platform.
+
+## Features
+
+- **RESTful API** with automatic OpenAPI documentation
+- **PostgreSQL** database with SQLAlchemy ORM
+- **JWT Authentication** with secure password hashing
+- **Email Service** with HTML templates
+- **AI Integration** for itinerary generation
+- **External APIs** (Google Maps, Weather)
+- **File Upload** system with validation
+- **Invitation System** with email notifications
+- **Data Validation** with Pydantic
+- **CORS** enabled for frontend integration
+- **Type Hints** throughout the codebase
+
+## Project Structure
+
+```
+backend/
+├── main.py                    # Application entry point
+├── database.py                # Database configuration
+├── requirements.txt           # Python dependencies
+├── .env.example              # Environment variables template
+├── dependencies/             # Auth middleware
+│   └── auth.py
+├── models/                   # SQLAlchemy database models
+│   ├── __init__.py
+│   ├── user.py
+│   ├── trip.py
+│   ├── participant.py
+│   ├── questionnaire.py
+│   ├── itinerary.py
+│   ├── invitation.py
+│   └── file.py
+├── schemas/                  # Pydantic schemas for validation
+│   ├── __init__.py
+│   ├── user.py
+│   ├── trip.py
+│   ├── participant.py
+│   ├── questionnaire.py
+│   ├── itinerary.py
+│   ├── invitation.py
+│   └── file.py
+├── routers/                  # API route handlers
+│   ├── __init__.py
+│   ├── auth.py              # Authentication endpoints
+│   ├── trip.py              # Trip management
+│   ├── participant.py       # Participant management
+│   ├── questionnaire.py     # Questionnaires
+│   ├── itinerary.py         # AI-powered itineraries
+│   ├── invitation.py        # Email invitations
+│   ├── external.py          # External APIs (Maps, Weather)
+│   └── files.py             # File upload/download
+└── services/                 # Business logic services
+    ├── auth_service.py       # JWT & password hashing
+    ├── email_service.py      # Email sending
+    ├── ai_client.py          # AI model integration
+    ├── external_api_service.py  # Google Maps, Weather
+    └── file_storage_service.py  # File handling
+```
+
+## Installation
+
+### Prerequisites
+
+- Python 3.9+
+- PostgreSQL 13+ (or use Supabase)
+
+### Setup
+
+1. Create a virtual environment:
+```bash
+python -m venv venv
+```
+
+2. Activate the virtual environment:
+```bash
+# Windows
+venv\Scripts\activate
+
+# macOS/Linux
+source venv/bin/activate
+```
+
+3. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+4. Create `.env` file from `.env.example`:
+```bash
+cp .env.example .env
+```
+
+5. Update the `.env` file with your configuration:
+   - Database credentials (or use provided Supabase)
+   - JWT secret key (generate with: `python -c "import secrets; print(secrets.token_urlsafe(32))"`)
+   - Optional: Google Maps API key, SMTP credentials, Weather API key
+
+### Database Setup
+
+The database tables will be created automatically when you run the application.
+
+For production, use Alembic migrations:
+```bash
+alembic init alembic
+alembic revision --autogenerate -m "Initial migration"
+alembic upgrade head
+```
+
+## Running the Application
+
+### Development Mode
+
+```bash
+python main.py
+```
+
+or with uvicorn:
+```bash
+uvicorn main:app --reload --host 0.0.0.0 --port 3000
+```
+
+The application will be available at:
+- API: http://localhost:3000
+- API Documentation (Swagger): http://localhost:3000/api/docs
+- API Documentation (ReDoc): http://localhost:3000/api/redoc
+
+### Production Mode
+
+```bash
+uvicorn main:app --host 0.0.0.0 --port 3000 --workers 4
+```
+
+## API Endpoints
+
+### Authentication (`/auth`)
+- `POST /auth/register` - Register new user
+- `POST /auth/login` - Login with email/password
+- `GET /auth/me` - Get current user profile
+- `PUT /auth/me` - Update user profile
+- `POST /auth/change-password` - Change password
+- `POST /auth/forgot-password` - Request password reset
+- `POST /auth/reset-password` - Reset password with token
+- `POST /auth/logout` - Logout
+
+### Trips (`/trips`)
+- `POST /trips` - Create new trip
+- `GET /trips` - Get all trips
+- `GET /trips/{trip_id}` - Get trip by ID
+- `PUT /trips/{trip_id}` - Update trip
+- `PUT /trips/{trip_id}/status` - Update trip status
+- `DELETE /trips/{trip_id}` - Delete trip
+
+### Itineraries (`/itineraries`) - AI-Powered
+- `POST /itineraries/generate/{trip_id}` - Generate itinerary with AI
+- `GET /itineraries/trip/{trip_id}` - Get trip itineraries
+- `GET /itineraries/{id}` - Get itinerary by ID
+- `POST /itineraries/{id}/optimize` - Optimize itinerary
+- `DELETE /itineraries/{id}` - Delete itinerary
+
+### Invitations (`/invitations`) - Email Integration
+- `POST /invitations` - Send email invitation
+- `GET /invitations/{token}` - Get invitation details
+- `POST /invitations/{token}/accept` - Accept invitation
+- `POST /invitations/{token}/decline` - Decline invitation
+- `POST /invitations/resend/{id}` - Resend invitation
+- `GET /invitations/trip/{trip_id}` - List trip invitations
+
+### Files (`/files`)
+- `POST /files/upload/{trip_id}` - Upload file (10MB max)
+- `GET /files/{file_id}/download` - Download file
+- `GET /files/trip/{trip_id}` - List trip files
+- `GET /files/{file_id}` - Get file details
+- `PUT /files/{file_id}` - Update file metadata
+- `DELETE /files/{file_id}` - Delete file
+- `GET /files/shared/{file_id}` - Get public file (no auth)
+
+### External APIs (`/external`)
+- `POST /external/maps/distance-matrix` - Calculate distances
+- `POST /external/maps/directions` - Get directions
+- `GET /external/maps/geocode` - Geocode address
+- `POST /external/places/search` - Search places
+- `GET /external/places/{place_id}` - Get place details
+- `POST /external/weather/current` - Current weather
+- `POST /external/weather/forecast` - Weather forecast
+- `POST /external/pricing/*` - Price estimates (flights, hotels, car rentals)
+
+### Plus: Participants, Questionnaires (see API docs for full list)
+
+## Environment Variables
+
+See `.env.example` for all configuration options:
+
+### Required
+- `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` - Database credentials
+- `JWT_SECRET_KEY` - Secret key for JWT tokens
+- `FRONTEND_URL` - Frontend URL for CORS and email links
+
+### Optional
+- `GOOGLE_MAPS_API_KEY` - For maps integration
+- `WEATHER_API_KEY` - For weather data
+- `SMTP_*` - For email functionality
+- `AI_MODEL_URL` - AI service URL (default: http://localhost:8000)
+- `UPLOAD_DIR` - File upload directory (default: ./uploads)
+- `MAX_FILE_SIZE` - Max file size in bytes (default: 10MB)
+
+## Testing
+
+Run tests with pytest:
+```bash
+pytest
+
+# With coverage
+pytest --cov=.
+
+# Specific test file
+pytest tests/test_auth.py
+```
+
+## Integration with AI Service
+
+Make sure the AI model service is running:
+```bash
+cd ../ai-model
+python main.py
+```
+
+The AI service should be running at http://localhost:8000
+
+## Code Quality
+
+Format code with black:
+```bash
+black .
+```
+
+Lint with flake8:
+```bash
+flake8 .
+```
+
+Type check with mypy:
+```bash
+mypy .
+```
+
+## Production Deployment
+
+### Recommended Stack:
+- **Server**: Ubuntu 20.04+ with Nginx reverse proxy
+- **Database**: PostgreSQL (managed service like AWS RDS or Supabase)
+- **File Storage**: AWS S3 or Google Cloud Storage
+- **Process Manager**: systemd or supervisord
+- **Container**: Docker (optional)
+
+### Security Checklist:
+- [ ] Change JWT_SECRET_KEY to secure random value
+- [ ] Use HTTPS with SSL certificate
+- [ ] Set NODE_ENV=production
+- [ ] Configure firewall rules
+- [ ] Enable database SSL
+- [ ] Set up backup strategy
+- [ ] Configure rate limiting
+- [ ] Enable logging and monitoring
+- [ ] Review CORS settings
+- [ ] Use environment-specific secrets
+
+## Documentation
+
+- Complete API documentation available at `/api/docs` (Swagger UI)
+- See `../API_DOCUMENTATION.md` for detailed endpoint reference
+- See `../QUICK_START.md` for quick start guide
+
+## Support
+
+For issues or questions:
+1. Check the API documentation at `/api/docs`
+2. Review the logs in the terminal
+3. Check `.env` configuration
+4. Ensure database is accessible
+5. Verify AI service is running (for itinerary generation)
+
+## License
+
+MIT
 
 ## Features
 
