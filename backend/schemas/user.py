@@ -4,7 +4,6 @@ User Pydantic schemas for validation
 
 from pydantic import BaseModel, EmailStr, Field, validator
 from typing import Optional
-from uuid import UUID
 from datetime import datetime
 
 
@@ -71,7 +70,7 @@ class PasswordReset(BaseModel):
 
 class UserResponse(UserBase):
     """Schema for user response"""
-    id: UUID
+    id: str
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
     is_active: bool

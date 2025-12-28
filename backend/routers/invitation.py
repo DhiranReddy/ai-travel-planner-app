@@ -1,15 +1,14 @@
 """
-Invitation router - handles all invitation-related endpoints
+Invitation router - handles all invitation-related endpoints (MongoDB/Beanie)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from typing import List
-from uuid import UUID
+from typing import List, Optional
+from bson import ObjectId
+from bson.errors import InvalidId
 from datetime import datetime, timedelta
 import secrets
 
-from database import get_db
 from models.invitation import Invitation, InvitationStatus
 from models.trip import Trip
 from models.participant import Participant
@@ -22,6 +21,7 @@ from schemas.invitation import (
 )
 from services.email_service import email_service
 from dependencies.auth import get_current_user, get_optional_user
+from utils.logging_config import logger
 
 router = APIRouter()
 
@@ -29,7 +29,6 @@ router = APIRouter()
 @router.post("", response_model=InvitationResponse, status_code=status.HTTP_201_CREATED)
 async def send_invitation(
     invitation_data: SendInvitationRequest,
-    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -40,88 +39,104 @@ async def send_invitation(
     - **name**: Name of the invitee
     - **message**: Optional personal message
     """
-    # Verify trip exists and user has permission
-    trip = db.query(Trip).filter(Trip.id == invitation_data.trip_id).first()
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
-    
-    # Check if already invited
-    existing_invitation = db.query(Invitation).filter(
-        Invitation.trip_id == invitation_data.trip_id,
-        Invitation.email == invitation_data.email,
-        Invitation.status == InvitationStatus.PENDING
-    ).first()
-    
-    if existing_invitation:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User already has a pending invitation for this trip"
-        )
-    
-    # Check if already a participant
-    existing_participant = db.query(Participant).filter(
-        Participant.trip_id == invitation_data.trip_id,
-        Participant.email == invitation_data.email
-    ).first()
-    
-    if existing_participant:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User is already a participant in this trip"
-        )
-    
-    # Generate unique token
-    token = secrets.token_urlsafe(32)
-    
-    # Create invitation
-    expires_at = datetime.utcnow() + timedelta(days=7)  # 7 days to accept
-    
-    invitation = Invitation(
-        trip_id=invitation_data.trip_id,
-        invited_by=current_user.id,
-        email=invitation_data.email,
-        name=invitation_data.name,
-        token=token,
-        message=invitation_data.message,
-        status=InvitationStatus.PENDING,
-        expires_at=expires_at.isoformat()
-    )
-    
-    db.add(invitation)
-    db.commit()
-    db.refresh(invitation)
-    
-    # Send invitation email
+    logger.info(f"[SEND_INVITATION] Invitation to {invitation_data.email} for trip {invitation_data.trip_id} by {current_user.email}")
     try:
-        email_service.send_invitation_email(
-            to_email=invitation_data.email,
-            to_name=invitation_data.name,
-            trip_name=trip.name,
-            inviter_name=current_user.name,
-            invitation_token=token
+        # Verify trip exists and user has permission
+        logger.debug(f"[SEND_INVITATION] Verifying trip {invitation_data.trip_id}")
+        try:
+            trip = await Trip.get(ObjectId(invitation_data.trip_id))
+        except InvalidId:
+            logger.warning(f"[SEND_INVITATION] ✗ Invalid trip ID format: {invitation_data.trip_id}")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid trip ID format"
+            )
+        
+        if not trip:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Trip not found"
+            )
+        
+        # Check if already invited
+        existing_invitation = await Invitation.find_one(
+            Invitation.trip_id == str(invitation_data.trip_id),
+            Invitation.email == invitation_data.email,
+            Invitation.status == InvitationStatus.PENDING
         )
+        
+        if existing_invitation:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User already has a pending invitation for this trip"
+            )
+        
+        # Check if already a participant
+        existing_participant = await Participant.find_one(
+            Participant.trip_id == str(invitation_data.trip_id),
+            Participant.email == invitation_data.email
+        )
+        
+        if existing_participant:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User is already a participant in this trip"
+            )
+        
+        # Generate unique token
+        token = secrets.token_urlsafe(32)
+        
+        # Create invitation
+        expires_at = datetime.utcnow() + timedelta(days=7)  # 7 days to accept
+        
+        invitation = Invitation(
+            trip_id=str(invitation_data.trip_id),
+            invited_by=str(current_user.id),
+            email=invitation_data.email,
+            name=invitation_data.name,
+            token=token,
+            message=invitation_data.message,
+            status=InvitationStatus.PENDING,
+            expires_at=expires_at
+        )
+        
+        await invitation.insert()
+        
+        # Send invitation email
+        try:
+            email_service.send_invitation_email(
+                to_email=invitation_data.email,
+                to_name=invitation_data.name,
+                trip_name=trip.name,
+                inviter_name=current_user.name,
+                invitation_token=token
+            )
+        except Exception as e:
+            logger.error(f"Error sending invitation email: {str(e)}")
+            # Don't fail the request if email fails
+        
+        return invitation
+    except HTTPException:
+        raise
     except Exception as e:
-        print(f"Error sending invitation email: {str(e)}")
-        # Don't fail the request if email fails
-    
-    return invitation
+        logger.error(f"Error sending invitation: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to send invitation: {str(e)}"
+        )
 
 
 @router.get("/{token}", response_model=InvitationWithTripDetails)
 async def get_invitation(
     token: str,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_optional_user)
+    current_user: Optional[User] = Depends(get_optional_user)
 ):
     """
     Get invitation details by token (public endpoint).
     
     - **token**: Invitation token
     """
-    invitation = db.query(Invitation).filter(Invitation.token == token).first()
+    invitation = await Invitation.find_one(Invitation.token == token)
     
     if not invitation:
         raise HTTPException(
@@ -132,18 +147,29 @@ async def get_invitation(
     # Check if expired
     if invitation.is_expired():
         invitation.status = InvitationStatus.EXPIRED
-        db.commit()
+        await invitation.save()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
             detail="Invitation has expired"
         )
     
     # Get trip details
-    trip = invitation.trip
-    inviter = db.query(User).filter(User.id == invitation.invited_by).first()
+    try:
+        trip = await Trip.get(ObjectId(invitation.trip_id))
+    except (InvalidId, Exception):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Get inviter
+    try:
+        inviter = await User.get(ObjectId(invitation.invited_by))
+    except (InvalidId, Exception):
+        inviter = None
     
     return InvitationWithTripDetails(
-        invitation=InvitationResponse.from_orm(invitation),
+        invitation=invitation,
         trip_name=trip.name,
         trip_start_date=str(trip.start_date),
         trip_end_date=str(trip.end_date),
@@ -156,8 +182,7 @@ async def get_invitation(
 async def accept_invitation(
     token: str,
     accept_data: AcceptInvitationRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_optional_user)
+    current_user: Optional[User] = Depends(get_optional_user)
 ):
     """
     Accept a trip invitation.
@@ -165,7 +190,7 @@ async def accept_invitation(
     - **token**: Invitation token
     - **user_id**: Optional user ID if already registered
     """
-    invitation = db.query(Invitation).filter(Invitation.token == token).first()
+    invitation = await Invitation.find_one(Invitation.token == token)
     
     if not invitation:
         raise HTTPException(
@@ -183,7 +208,7 @@ async def accept_invitation(
     # Check if expired
     if invitation.is_expired():
         invitation.status = InvitationStatus.EXPIRED
-        db.commit()
+        await invitation.save()
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
             detail="Invitation has expired"
@@ -197,34 +222,30 @@ async def accept_invitation(
         status="accepted"
     )
     
-    db.add(participant)
+    await participant.insert()
     
     # Update invitation
     invitation.status = InvitationStatus.ACCEPTED
-    invitation.accepted_at = datetime.utcnow().isoformat()
-    invitation.participant_id = participant.id
+    invitation.accepted_at = datetime.utcnow()
+    invitation.participant_id = str(participant.id)
     
-    db.commit()
-    db.refresh(participant)
+    await invitation.save()
     
     return {
         "message": "Invitation accepted successfully",
-        "participant_id": participant.id,
+        "participant_id": str(participant.id),
         "trip_id": invitation.trip_id
     }
 
 
 @router.post("/{token}/decline", status_code=status.HTTP_200_OK)
-async def decline_invitation(
-    token: str,
-    db: Session = Depends(get_db)
-):
+async def decline_invitation(token: str):
     """
     Decline a trip invitation.
     
     - **token**: Invitation token
     """
-    invitation = db.query(Invitation).filter(Invitation.token == token).first()
+    invitation = await Invitation.find_one(Invitation.token == token)
     
     if not invitation:
         raise HTTPException(
@@ -241,15 +262,14 @@ async def decline_invitation(
     
     # Update invitation
     invitation.status = InvitationStatus.DECLINED
-    db.commit()
+    await invitation.save()
     
     return {"message": "Invitation declined"}
 
 
 @router.post("/resend/{participant_id}", status_code=status.HTTP_200_OK)
 async def resend_invitation(
-    participant_id: UUID,
-    db: Session = Depends(get_db),
+    participant_id: str,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -257,7 +277,13 @@ async def resend_invitation(
     
     - **participant_id**: ID of the participant
     """
-    participant = db.query(Participant).filter(Participant.id == participant_id).first()
+    try:
+        participant = await Participant.get(ObjectId(participant_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid participant ID format"
+        )
     
     if not participant:
         raise HTTPException(
@@ -266,10 +292,10 @@ async def resend_invitation(
         )
     
     # Get pending invitation
-    invitation = db.query(Invitation).filter(
+    invitation = await Invitation.find_one(
         Invitation.participant_id == participant_id,
         Invitation.status == InvitationStatus.PENDING
-    ).first()
+    )
     
     if not invitation:
         raise HTTPException(
@@ -278,7 +304,13 @@ async def resend_invitation(
         )
     
     # Get trip
-    trip = db.query(Trip).filter(Trip.id == participant.trip_id).first()
+    try:
+        trip = await Trip.get(ObjectId(participant.trip_id))
+    except (InvalidId, Exception):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
     
     # Resend email
     try:
@@ -291,6 +323,7 @@ async def resend_invitation(
         )
         return {"message": "Invitation resent successfully"}
     except Exception as e:
+        logger.error(f"Error resending invitation: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error resending invitation: {str(e)}"
@@ -299,8 +332,7 @@ async def resend_invitation(
 
 @router.get("/trip/{trip_id}", response_model=List[InvitationResponse])
 async def get_trip_invitations(
-    trip_id: UUID,
-    db: Session = Depends(get_db),
+    trip_id: str,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -309,12 +341,19 @@ async def get_trip_invitations(
     - **trip_id**: ID of the trip
     """
     # Verify trip exists
-    trip = db.query(Trip).filter(Trip.id == trip_id).first()
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
     if not trip:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Trip not found"
         )
     
-    invitations = db.query(Invitation).filter(Invitation.trip_id == trip_id).all()
+    invitations = await Invitation.find(Invitation.trip_id == trip_id).to_list()
     return invitations

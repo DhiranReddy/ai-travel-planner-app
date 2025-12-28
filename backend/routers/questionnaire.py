@@ -27,11 +27,14 @@ async def create_questionnaire(
     current_user: User = Depends(get_current_user)
 ):
     """Create a new questionnaire (requires authentication and trip ownership)"""
+    logger.info(f"[CREATE_QUESTIONNAIRE] Creating questionnaire for trip {questionnaire_data.trip_id} by {current_user.email}")
     try:
         # Verify trip exists and user owns it
+        logger.debug(f"[CREATE_QUESTIONNAIRE] Verifying trip {questionnaire_data.trip_id}")
         try:
             trip = await Trip.get(ObjectId(questionnaire_data.trip_id))
         except InvalidId:
+            logger.warning(f"[CREATE_QUESTIONNAIRE] ✗ Invalid trip ID format: {questionnaire_data.trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid trip ID format"
@@ -58,12 +61,12 @@ async def create_questionnaire(
         
         questionnaire = Questionnaire(**questionnaire_data.model_dump())
         await questionnaire.insert()
-        logger.info(f"Questionnaire created for trip: {trip.id}")
+        logger.info(f"[CREATE_QUESTIONNAIRE] ✓ Questionnaire created for trip: {trip.id} with {len(questionnaire_data.questions)} questions")
         return questionnaire
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Failed to create questionnaire: {str(e)}")
+        logger.error(f"[CREATE_QUESTIONNAIRE] ✗ Failed to create questionnaire: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create questionnaire: {str(e)}"
@@ -76,6 +79,7 @@ async def get_trip_questionnaires(
     current_user: User = Depends(get_current_user)
 ):
     """Get all questionnaires for a trip (requires authentication)"""
+    logger.info(f"[GET_QUESTIONNAIRES] Fetching questionnaires for trip {trip_id} by {current_user.email}")
     # Verify trip exists and user has access
     try:
         trip = await Trip.get(ObjectId(trip_id))
@@ -107,9 +111,11 @@ async def get_questionnaire(
     current_user: User = Depends(get_current_user)
 ):
     """Get a questionnaire by ID (requires authentication)"""
+    logger.info(f"[GET_QUESTIONNAIRE] Request for {questionnaire_id} by {current_user.email}")
     try:
         questionnaire = await Questionnaire.get(ObjectId(questionnaire_id))
     except InvalidId:
+        logger.warning(f"[GET_QUESTIONNAIRE] ✗ Invalid questionnaire ID format: {questionnaire_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid questionnaire ID format"
@@ -129,6 +135,7 @@ async def get_questionnaire(
             detail="You do not have permission to view this questionnaire"
         )
     
+    logger.info(f"[GET_QUESTIONNAIRE] ✓ Successfully retrieved questionnaire")
     return questionnaire
 
 
@@ -137,10 +144,12 @@ async def submit_questionnaire_response(
     response_data: SubmitQuestionnaireResponseRequest
 ):
     """Submit a questionnaire response (public endpoint for participants)"""
+    logger.info(f"[SUBMIT_RESPONSE] New response for questionnaire {response_data.questionnaire_id}")
     # Verify questionnaire exists
     try:
         questionnaire = await Questionnaire.get(ObjectId(response_data.questionnaire_id))
     except InvalidId:
+        logger.warning(f"[SUBMIT_RESPONSE] ✗ Invalid questionnaire ID format")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid questionnaire ID format"

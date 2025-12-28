@@ -2,14 +2,15 @@
 Database configuration and MongoDB connection
 """
 
-from motor.motor_asyncio import AsyncIOMotorClient
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from beanie import init_beanie
 from utils.config import config
 from utils.logging_config import logger
+from typing import Optional
 
 # MongoDB client
-client: AsyncIOMotorClient = None
-database = None
+client: Optional[AsyncIOMotorClient] = None
+database: Optional[AsyncIOMotorDatabase] = None
 
 
 async def connect_to_mongo():

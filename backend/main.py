@@ -64,21 +64,26 @@ async def add_request_id_and_logging(request: Request, call_next):
     request.state.request_id = request_id
     
     start_time = time.time()
-    logger.info(f"[{request_id}] {request.method} {request.url.path}")
+    # Log incoming request with method, path and client info
+    client_host = request.client.host if request.client else "unknown"
+    logger.info(f"[{request_id}] --> {request.method} {request.url.path} from {client_host}")
     
     try:
         response = await call_next(request)
         process_time = time.time() - start_time
         
+        # Log completion with status code and timing
+        status_emoji = "✓" if 200 <= response.status_code < 400 else "✗"
         logger.info(
-            f"[{request_id}] Completed {response.status_code} in {process_time:.3f}s"
+            f"[{request_id}] <-- {status_emoji} {response.status_code} {request.url.path} ({process_time:.3f}s)"
         )
         
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time"] = str(process_time)
         return response
     except Exception as e:
-        logger.error(f"[{request_id}] Request failed: {str(e)}")
+        process_time = time.time() - start_time
+        logger.error(f"[{request_id}] <-- ✗ Request failed ({process_time:.3f}s): {str(e)}")
         raise
 
 # Global exception handlers

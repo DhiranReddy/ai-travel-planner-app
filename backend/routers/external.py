@@ -6,10 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import date
+import logging
 
 from services.external_api_service import google_maps, weather_service, pricing_service
 from dependencies.auth import get_current_user
 from models.user import User
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -76,14 +79,18 @@ async def calculate_distance_matrix(
     
     Useful for optimizing multi-destination itineraries.
     """
+    logger.info(f"[DISTANCE_MATRIX] Request from {current_user.email}: {len(request.origins)} origins to {len(request.destinations)} destinations")
     try:
+        logger.debug(f"[DISTANCE_MATRIX] Mode: {request.mode}")
         result = await google_maps.get_distance_matrix(
             origins=request.origins,
             destinations=request.destinations,
             mode=request.mode
         )
+        logger.info(f"[DISTANCE_MATRIX] ✓ Successfully calculated distances")
         return result
     except Exception as e:
+        logger.error(f"[DISTANCE_MATRIX] ✗ Error calculating distances: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error calculating distances: {str(e)}"
@@ -100,6 +107,9 @@ async def get_directions(
     
     Returns step-by-step navigation instructions.
     """
+    logger.info(f"[DIRECTIONS] Request from {current_user.email}: {request.origin} → {request.destination}")
+    if request.waypoints:
+        logger.debug(f"[DIRECTIONS] Waypoints: {len(request.waypoints)} stops")
     try:
         result = await google_maps.get_directions(
             origin=request.origin,
@@ -107,8 +117,10 @@ async def get_directions(
             waypoints=request.waypoints,
             mode=request.mode
         )
+        logger.info(f"[DIRECTIONS] ✓ Successfully retrieved directions")
         return result
     except Exception as e:
+        logger.error(f"[DIRECTIONS] ✗ Error getting directions: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error getting directions: {str(e)}"
@@ -123,10 +135,13 @@ async def geocode_address(
     """
     Convert an address to geographic coordinates (latitude/longitude).
     """
+    logger.info(f"[GEOCODE] Request from {current_user.email}: '{address}'")
     try:
         result = await google_maps.geocode_address(address)
+        logger.info(f"[GEOCODE] ✓ Successfully geocoded address")
         return result
     except Exception as e:
+        logger.error(f"[GEOCODE] ✗ Error geocoding address: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error geocoding address: {str(e)}"
@@ -142,10 +157,13 @@ async def reverse_geocode(
     """
     Convert coordinates to an address.
     """
+    logger.info(f"[REVERSE_GEOCODE] Request from {current_user.email}: ({lat}, {lng})")
     try:
         result = await google_maps.reverse_geocode(lat, lng)
+        logger.info(f"[REVERSE_GEOCODE] ✓ Successfully converted coordinates to address")
         return result
     except Exception as e:
+        logger.error(f"[REVERSE_GEOCODE] ✗ Error reverse geocoding: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error reverse geocoding: {str(e)}"
@@ -165,6 +183,8 @@ async def search_places(
     - **radius**: Search radius in meters (default 5000)
     - **place_type**: Optional type filter (restaurant, tourist_attraction, etc.)
     """
+    logger.info(f"[SEARCH_PLACES] Request from {current_user.email}: '{request.query}'")
+    logger.debug(f"[SEARCH_PLACES] Radius: {request.radius}m, Type: {request.place_type}")
     try:
         result = await google_maps.search_places(
             query=request.query,
@@ -172,8 +192,10 @@ async def search_places(
             radius=request.radius,
             place_type=request.place_type
         )
+        logger.info(f"[SEARCH_PLACES] ✓ Successfully searched places")
         return result
     except Exception as e:
+        logger.error(f"[SEARCH_PLACES] ✗ Error searching places: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error searching places: {str(e)}"
@@ -190,10 +212,13 @@ async def get_place_details(
     
     Includes photos, reviews, opening hours, contact info, etc.
     """
+    logger.info(f"[PLACE_DETAILS] Request from {current_user.email}: Place ID '{place_id}'")
     try:
         result = await google_maps.get_place_details(place_id)
+        logger.info(f"[PLACE_DETAILS] ✓ Successfully retrieved place details")
         return result
     except Exception as e:
+        logger.error(f"[PLACE_DETAILS] ✗ Error getting place details: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error getting place details: {str(e)}"
@@ -210,10 +235,13 @@ async def get_current_weather(
     
     - **location**: City name or coordinates
     """
+    logger.info(f"[CURRENT_WEATHER] Request from {current_user.email}: '{request.location}'")
     try:
         result = await weather_service.get_current_weather(request.location)
+        logger.info(f"[CURRENT_WEATHER] ✓ Successfully retrieved weather data")
         return result
     except Exception as e:
+        logger.error(f"[CURRENT_WEATHER] ✗ Error getting weather: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error getting weather: {str(e)}"
@@ -232,10 +260,13 @@ async def get_weather_forecast(
     - **location**: City name or coordinates
     - **days**: Number of days to forecast (max 5)
     """
+    logger.info(f"[WEATHER_FORECAST] Request from {current_user.email}: '{request.location}' for {days} days")
     try:
         result = await weather_service.get_forecast(request.location, days)
+        logger.info(f"[WEATHER_FORECAST] ✓ Successfully retrieved forecast")
         return result
     except Exception as e:
+        logger.error(f"[WEATHER_FORECAST] ✗ Error getting forecast: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error getting forecast: {str(e)}"
@@ -252,6 +283,8 @@ async def estimate_flight_cost(
     
     Note: This is a mock API. Integrate real flight APIs for production.
     """
+    logger.info(f"[FLIGHT_ESTIMATE] Request from {current_user.email}: {request.origin} → {request.destination}")
+    logger.debug(f"[FLIGHT_ESTIMATE] Date: {request.date}, Passengers: {request.passengers}")
     try:
         result = await pricing_service.estimate_flight_cost(
             origin=request.origin,
@@ -259,8 +292,10 @@ async def estimate_flight_cost(
             date=request.date,
             passengers=request.passengers
         )
+        logger.info(f"[FLIGHT_ESTIMATE] ✓ Successfully estimated flight cost")
         return result
     except Exception as e:
+        logger.error(f"[FLIGHT_ESTIMATE] ✗ Error estimating flight cost: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error estimating flight cost: {str(e)}"
@@ -277,6 +312,8 @@ async def estimate_hotel_cost(
     
     Note: This is a mock API. Integrate real hotel APIs for production.
     """
+    logger.info(f"[HOTEL_ESTIMATE] Request from {current_user.email}: '{request.location}'")
+    logger.debug(f"[HOTEL_ESTIMATE] Check-in: {request.check_in}, Check-out: {request.check_out}, Rooms: {request.rooms}")
     try:
         result = await pricing_service.estimate_hotel_cost(
             location=request.location,
@@ -284,8 +321,10 @@ async def estimate_hotel_cost(
             check_out=request.check_out,
             rooms=request.rooms
         )
+        logger.info(f"[HOTEL_ESTIMATE] ✓ Successfully estimated hotel cost")
         return result
     except Exception as e:
+        logger.error(f"[HOTEL_ESTIMATE] ✗ Error estimating hotel cost: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error estimating hotel cost: {str(e)}"
@@ -302,15 +341,19 @@ async def estimate_car_rental_cost(
     
     Note: This is a mock API. Integrate real car rental APIs for production.
     """
+    logger.info(f"[CAR_RENTAL_ESTIMATE] Request from {current_user.email}: '{request.location}'")
+    logger.debug(f"[CAR_RENTAL_ESTIMATE] Pickup: {request.pickup_date}, Dropoff: {request.dropoff_date}")
     try:
         result = await pricing_service.estimate_car_rental_cost(
             location=request.location,
             pickup_date=request.pickup_date,
             dropoff_date=request.dropoff_date
         )
+        logger.info(f"[CAR_RENTAL_ESTIMATE] ✓ Successfully estimated car rental cost")
         return result
     except Exception as e:
+        logger.error(f"[CAR_RENTAL_ESTIMATE] ✗ Error estimating car rental cost: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error estimating car rental cost: {str(e)}"
+            detail=f"Failed to estimate car rental cost: {str(e)}"
         )

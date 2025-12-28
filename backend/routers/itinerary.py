@@ -38,10 +38,12 @@ async def get_trip_itineraries(
     current_user: User = Depends(get_current_user)
 ):
     """Get all itineraries for a trip"""
+    logger.info(f"[GET_ITINERARIES] Fetching itineraries for trip {trip_id} by {current_user.email}")
     # Verify trip exists
     try:
         trip = await Trip.get(ObjectId(trip_id))
     except InvalidId:
+        logger.warning(f"[GET_ITINERARIES] ✗ Invalid trip ID format: {trip_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid trip ID format"
@@ -54,6 +56,7 @@ async def get_trip_itineraries(
         )
     
     itineraries = await Itinerary.find(Itinerary.trip_id == trip_id).to_list()
+    logger.info(f"[GET_ITINERARIES] ✓ Found {len(itineraries)} itineraries for trip {trip_id}")
     return itineraries
 
 
@@ -63,9 +66,11 @@ async def get_itinerary(
     current_user: User = Depends(get_current_user)
 ):
     """Get an itinerary by ID"""
+    logger.info(f"[GET_ITINERARY] Request for {itinerary_id} by {current_user.email}")
     try:
         itinerary = await Itinerary.get(ObjectId(itinerary_id))
     except InvalidId:
+        logger.warning(f"[GET_ITINERARY] ✗ Invalid itinerary ID format: {itinerary_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid itinerary ID format"
@@ -76,6 +81,7 @@ async def get_itinerary(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Itinerary with ID {itinerary_id} not found"
         )
+    logger.info(f"[GET_ITINERARY] ✓ Successfully retrieved itinerary")
     return itinerary
 
 
@@ -94,10 +100,12 @@ async def generate_itinerary(
     - All questionnaire responses from participants
     - Optional optimization criteria
     """
+    logger.info(f"[GENERATE_ITINERARY] Request for trip {trip_id} by {current_user.email}")
     # Validate trip_id
     try:
         trip_oid = ObjectId(trip_id)
     except InvalidId:
+        logger.warning(f"[GENERATE_ITINERARY] ✗ Invalid trip ID format: {trip_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid trip ID format"
