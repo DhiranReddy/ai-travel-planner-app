@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 import uvicorn
 import uuid
 import time
+import os
 
 from database import connect_to_mongo, close_mongo_connection
 from routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files

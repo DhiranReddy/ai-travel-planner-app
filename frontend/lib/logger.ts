@@ -1,0 +1,251 @@
+/**
+ * Comprehensive logging utility for the frontend application
+ * Provides structured logging with levels, context, and console formatting
+ */
+
+type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'success';
+
+interface LogContext {
+  component?: string;
+  action?: string;
+  userId?: string;
+  tripId?: string;
+  [key: string]: any;
+}
+
+class Logger {
+  private isDevelopment = process.env.NODE_ENV === 'development';
+  private enabledLevels: Set<LogLevel> = new Set(['info', 'warn', 'error', 'success']);
+
+  constructor() {
+    // In development, enable all log levels
+    if (this.isDevelopment) {
+      this.enabledLevels.add('debug');
+    }
+  }
+
+  private formatMessage(level: LogLevel, message: string, context?: LogContext): string {
+    const timestamp = new Date().toISOString();
+    const emoji = this.getEmoji(level);
+    const levelStr = level.toUpperCase().padEnd(7);
+    
+    let formatted = `${timestamp} ${emoji} [${levelStr}]`;
+    
+    if (context?.component) {
+      formatted += ` [${context.component}]`;
+    }
+    
+    if (context?.action) {
+      formatted += ` {${context.action}}`;
+    }
+    
+    formatted += ` ${message}`;
+    
+    return formatted;
+  }
+
+  private getEmoji(level: LogLevel): string {
+    const emojis = {
+      debug: '🔍',
+      info: 'ℹ️',
+      warn: '⚠️',
+      error: '❌',
+      success: '✅'
+    };
+    return emojis[level];
+  }
+
+  private getStyle(level: LogLevel): string {
+    const styles = {
+      debug: 'color: #6b7280',
+      info: 'color: #3b82f6',
+      warn: 'color: #f59e0b',
+      error: 'color: #ef4444; font-weight: bold',
+      success: 'color: #10b981; font-weight: bold'
+    };
+    return styles[level];
+  }
+
+  private log(level: LogLevel, message: string, context?: LogContext, data?: any) {
+    if (!this.enabledLevels.has(level)) {
+      return;
+    }
+
+    const formatted = this.formatMessage(level, message, context);
+    const style = this.getStyle(level);
+
+    // Console output with styling
+    if (data !== undefined) {
+      console.log(`%c${formatted}`, style, data);
+    } else {
+      console.log(`%c${formatted}`, style);
+    }
+
+    // Send to external logging service in production (if needed)
+    if (!this.isDevelopment && level === 'error') {
+      this.sendToRemote(level, message, context, data);
+    }
+  }
+
+  private sendToRemote(level: LogLevel, message: string, context?: LogContext, data?: any) {
+    // TODO: Implement remote logging service integration
+    // Example: Send to Sentry, LogRocket, or custom endpoint
+  }
+
+  /**
+   * Log debug information (development only)
+   */
+  debug(message: string, context?: LogContext, data?: any) {
+    this.log('debug', message, context, data);
+  }
+
+  /**
+   * Log informational messages
+   */
+  info(message: string, context?: LogContext, data?: any) {
+    this.log('info', message, context, data);
+  }
+
+  /**
+   * Log warning messages
+   */
+  warn(message: string, context?: LogContext, data?: any) {
+    this.log('warn', message, context, data);
+  }
+
+  /**
+   * Log error messages
+   */
+  error(message: string, context?: LogContext, data?: any) {
+    this.log('error', message, context, data);
+  }
+
+  /**
+   * Log success messages
+   */
+  success(message: string, context?: LogContext, data?: any) {
+    this.log('success', message, context, data);
+  }
+
+  /**
+   * Log API request
+   */
+  apiRequest(method: string, url: string, context?: LogContext) {
+    this.info(`→ ${method} ${url}`, { ...context, action: 'API_REQUEST' });
+  }
+
+  /**
+   * Log API response
+   */
+  apiResponse(method: string, url: string, status: number, duration: number, context?: LogContext) {
+    const emoji = status >= 200 && status < 300 ? '✓' : '✗';
+    this.info(
+      `← ${emoji} ${method} ${url} (${status}) - ${duration}ms`,
+      { ...context, action: 'API_RESPONSE' }
+    );
+  }
+
+  /**
+   * Log API error
+   */
+  apiError(method: string, url: string, error: any, context?: LogContext) {
+    this.error(
+      `← ✗ ${method} ${url} failed: ${error.message || error}`,
+      { ...context, action: 'API_ERROR' },
+      error
+    );
+  }
+
+  /**
+   * Log user action
+   */
+  userAction(action: string, details?: string, context?: LogContext) {
+    this.info(
+      `User action: ${action}${details ? ` - ${details}` : ''}`,
+      { ...context, action: 'USER_ACTION' }
+    );
+  }
+
+  /**
+   * Log navigation
+   */
+  navigate(from: string, to: string, context?: LogContext) {
+    this.info(`Navigation: ${from} → ${to}`, { ...context, action: 'NAVIGATION' });
+  }
+
+  /**
+   * Log component lifecycle
+   */
+  componentMount(component: string, context?: LogContext) {
+    this.debug(`Component mounted`, { ...context, component, action: 'MOUNT' });
+  }
+
+  /**
+   * Log component lifecycle
+   */
+  componentUnmount(component: string, context?: LogContext) {
+    this.debug(`Component unmounted`, { ...context, component, action: 'UNMOUNT' });
+  }
+
+  /**
+   * Log state change
+   */
+  stateChange(stateName: string, oldValue: any, newValue: any, context?: LogContext) {
+    this.debug(
+      `State change: ${stateName}`,
+      { ...context, action: 'STATE_CHANGE' },
+      { old: oldValue, new: newValue }
+    );
+  }
+
+  /**
+   * Log form submission
+   */
+  formSubmit(formName: string, data?: any, context?: LogContext) {
+    this.info(`Form submitted: ${formName}`, { ...context, action: 'FORM_SUBMIT' }, data);
+  }
+
+  /**
+   * Log form validation error
+   */
+  formValidationError(formName: string, errors: any, context?: LogContext) {
+    this.warn(
+      `Form validation failed: ${formName}`,
+      { ...context, action: 'FORM_VALIDATION_ERROR' },
+      errors
+    );
+  }
+
+  /**
+   * Performance timing
+   */
+  performanceMark(label: string) {
+    if (this.isDevelopment && typeof performance !== 'undefined') {
+      performance.mark(label);
+    }
+  }
+
+  /**
+   * Performance measure
+   */
+  performanceMeasure(name: string, startMark: string, endMark: string) {
+    if (this.isDevelopment && typeof performance !== 'undefined') {
+      try {
+        performance.measure(name, startMark, endMark);
+        const measure = performance.getEntriesByName(name)[0];
+        this.debug(`Performance: ${name} - ${measure.duration.toFixed(2)}ms`, {
+          action: 'PERFORMANCE'
+        });
+      } catch (error) {
+        // Marks might not exist
+      }
+    }
+  }
+}
+
+// Export singleton instance
+export const logger = new Logger();
+
+// Export class for custom instances if needed
+export { Logger };
+export type { LogLevel, LogContext };

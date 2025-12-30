@@ -6,16 +6,33 @@ from datetime import datetime, timedelta
 from typing import Optional
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+import hashlib
 from utils.config import config
 from utils.logging_config import logger
 
-# Password hashing context
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Password hashing context - using pbkdf2_sha256 (built-in, no external deps, Windows compatible)
+pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
 # JWT settings from config
 SECRET_KEY = config.JWT_SECRET_KEY
 ALGORITHM = config.JWT_ALGORITHM
 ACCESS_TOKEN_EXPIRE_MINUTES = config.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+
+
+def _normalize_password(password: str) -> str:
+    """
+    Normalize password using SHA256 to ensure it's always under bcrypt's 72 byte limit.
+    This prevents bcrypt ValueError on Windows.
+    
+    Args:
+        password: Plain text password
+    
+    Returns:
+        SHA256 hash of password (always 64 hex chars = 64 bytes)
+    """
+    # Always use SHA256 to ensure we never exceed 72 bytes
+    # This works around Windows bcrypt library issues
+    return hashlib.sha256(password.encode('utf-8')).hexdigest()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -29,7 +46,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     Returns:
         True if password matches, False otherwise
     """
-    return pwd_context.verify(plain_password, hashed_password)
+    normalized_password = _normalize_password(plain_password)
+    return pwd_context.verify(normalized_password, hashed_password)
 
 
 def get_password_hash(password: str) -> str:
@@ -42,7 +60,8 @@ def get_password_hash(password: str) -> str:
     Returns:
         Hashed password
     """
-    return pwd_context.hash(password)
+    normalized_password = _normalize_password(password)
+    return pwd_context.hash(normalized_password)
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
