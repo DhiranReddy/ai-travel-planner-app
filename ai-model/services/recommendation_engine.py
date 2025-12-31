@@ -1,17 +1,19 @@
 from typing import List, Dict, Any
-from openai import AsyncOpenAI
 import os
 import json
+import requests
+import asyncio
 
 class RecommendationEngine:
     """
     Service for generating personalized recommendations for activities, 
-    restaurants, and attractions.
+    restaurants, and attractions using HuggingFace models.
     """
     
     def __init__(self):
-        self.client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        self.model = os.getenv("MODEL_NAME", "gpt-4-turbo-preview")
+        self.model = os.getenv("HF_MODEL", "mistralai/Mistral-7B-Instruct-v0.2")
+        self.api_token = os.getenv("HF_API_TOKEN", "")
+        self.api_url = f"https://router.huggingface.co/models/{self.model}"
     
     async def get_recommendations(
         self,
@@ -21,59 +23,96 @@ class RecommendationEngine:
     ) -> List[Dict[str, Any]]:
         """
         Get personalized recommendations based on user preferences.
-        
-        Args:
-            preferences: User preferences and constraints
-            location: Location to get recommendations for
-            category: Type of recommendations (activities, restaurants, attractions)
-        
-        Returns:
-            List of recommendations with details
         """
         
-        system_prompt = f"""You are a local expert travel advisor. 
-        Provide personalized {category} recommendations for travelers.
-        Consider their preferences, budget, and constraints.
-        Always respond with valid JSON array of recommendations."""
-        
-        user_prompt = f"""
-        Location: {location}
-        Category: {category}
+        prompt = f"""<s>[INST] You are a local expert travel advisor. 
+        Provide personalized {category} recommendations for {location}.
         
         User Preferences:
         {json.dumps(preferences, indent=2)}
         
-        Please provide 5-10 personalized {category} recommendations that match these preferences.
-        Each recommendation should include:
-        - name: Name of the place/activity
-        - description: Brief description
-        - location: Specific location/address
-        - estimatedCost: Approximate cost in USD
-        - duration: Estimated time needed (in minutes)
-        - suitability: Why this matches the user's preferences
-        - tags: Relevant tags (e.g., family-friendly, budget, adventure)
+        Please provide 5 personalized {category} recommendations with:
+        - Name of the place/activity
+        - Brief description
+        - Why it matches preferences
+        - Estimated cost
         
-        Return as a JSON array.
+        [/INST]
+        
+        Here are my top {category} recommendations for {location}:
+        
         """
         
         try:
-            response = await self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt}
-                ],
-                temperature=0.7,
-                max_tokens=2000,
-                response_format={"type": "json_object"}
-            )
-            
-            result = json.loads(response.choices[0].message.content)
-            return result.get("recommendations", [])
+            result = await self._call_api(prompt)
+            if result:
+                return self._parse_recommendations(result)
+            return self._get_fallback_recommendations(location, category)
             
         except Exception as e:
             print(f"Error getting recommendations: {str(e)}")
             return self._get_fallback_recommendations(location, category)
+    
+    async def _call_api(self, prompt: str) -> str:
+        """Call HuggingFace API."""
+        headers = {"Content-Type": "application/json"}
+        if self.api_token:
+            headers["Authorization"] = f"Bearer {self.api_token}"
+        
+        payload = {
+            "inputs": prompt,
+            "parameters": {
+                "max_new_tokens": 512,
+                "temperature": 0.7,
+                "return_full_text": False
+            },
+            "options": {"wait_for_model": True}
+        }
+        
+        try:
+            loop = asyncio.get_event_loop()
+            response = await loop.run_in_executor(
+                None,
+                lambda: requests.post(self.api_url, headers=headers, json=payload, timeout=30)
+            )
+            
+            if response.status_code == 200:
+                result = response.json()
+                if isinstance(result, list) and len(result) > 0:
+                    return result[0].get("generated_text", "")
+                return str(result)
+            return None
+        except:
+            return None
+    
+    def _parse_recommendations(self, text: str) -> List[Dict[str, Any]]:
+        """Parse AI response into recommendation list."""
+        recommendations = []
+        lines = text.strip().split("\n")
+        
+        current_rec = {}
+        for line in lines:
+            line = line.strip()
+            if line and (line[0].isdigit() or line.startswith("-") or line.startswith("*")):
+                if current_rec:
+                    recommendations.append(current_rec)
+                    current_rec = {}
+                # Parse recommendation name
+                name = line.lstrip("0123456789.-* ")
+                current_rec = {
+                    "name": name,
+                    "description": "",
+                    "location": "",
+                    "estimatedCost": 50,
+                    "duration": 120,
+                    "suitability": "",
+                    "tags": []
+                }
+        
+        if current_rec:
+            recommendations.append(current_rec)
+        
+        return recommendations if recommendations else self._get_fallback_recommendations("location", "activities")
     
     async def get_alternative_suggestions(
         self,
@@ -82,45 +121,25 @@ class RecommendationEngine:
     ) -> List[Dict[str, Any]]:
         """
         Get alternative suggestions for itinerary optimization.
-        
-        Args:
-            current_itinerary: Current itinerary plan
-            optimization_type: Type of optimization (cheaper, faster, child-friendly, etc.)
-        
-        Returns:
-            List of alternative suggestions
         """
         
-        system_prompt = """You are a travel optimization expert. 
-        Suggest alternatives to make itineraries better based on specific criteria.
-        Always respond with valid JSON."""
+        prompt = f"""<s>[INST] You are a travel optimization expert. 
+        Suggest alternatives to make this itinerary more {optimization_type}.
         
-        user_prompt = f"""
         Current Itinerary:
-        {json.dumps(current_itinerary, indent=2)}
+        {json.dumps(current_itinerary, indent=2)[:500]}
         
-        Optimization Type: {optimization_type}
+        Provide 3-5 alternative suggestions. [/INST]
         
-        Please suggest alternative activities, routes, or accommodations that would make this 
-        itinerary more {optimization_type}. For each suggestion, explain the benefit and 
-        estimated impact on cost/time.
+        Here are suggestions to make this itinerary more {optimization_type}:
+        
         """
         
         try:
-            response = await self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt}
-                ],
-                temperature=0.7,
-                max_tokens=2000,
-                response_format={"type": "json_object"}
-            )
-            
-            result = json.loads(response.choices[0].message.content)
-            return result.get("alternatives", [])
-            
+            result = await self._call_api(prompt)
+            if result:
+                return self._parse_recommendations(result)
+            return []
         except Exception as e:
             print(f"Error getting alternatives: {str(e)}")
             return []

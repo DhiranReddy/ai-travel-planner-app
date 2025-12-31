@@ -22,7 +22,7 @@ class Config:
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
     
     # Application
-    PORT: int = int(os.getenv("PORT", "3000"))
+    PORT: int = int(os.getenv("PORT", "8000"))
     NODE_ENV: str = os.getenv("NODE_ENV", "development")
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3001")
     

@@ -22,7 +22,7 @@ app = FastAPI(
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("BACKEND_URL", "http://localhost:3000")],
+    allow_origins=[os.getenv("BACKEND_URL", "http://localhost:8000")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -144,7 +144,7 @@ async def optimize_itinerary(request: Dict[str, Any]):
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 8000))
+    port = int(os.getenv("PORT", 8001))
     host = os.getenv("HOST", "0.0.0.0")
     debug = os.getenv("DEBUG", "True").lower() == "true"
     

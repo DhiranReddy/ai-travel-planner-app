@@ -121,18 +121,18 @@ python main.py
 
 or with uvicorn:
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 3000
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 The application will be available at:
-- API: http://localhost:3000
-- API Documentation (Swagger): http://localhost:3000/api/docs
-- API Documentation (ReDoc): http://localhost:3000/api/redoc
+- API: http://localhost:8000
+- API Documentation (Swagger): http://localhost:8000/docs
+- API Documentation (ReDoc): http://localhost:8000/redoc
 
 ### Production Mode
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 3000 --workers 4
+uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
 ## API Endpoints
@@ -386,18 +386,18 @@ python main.py
 or with uvicorn:
 
 ```bash
-uvicorn main:app --reload --port 3000
+uvicorn main:app --reload --port 8000
 ```
 
 The API will be available at:
-- API: http://localhost:3000
-- Docs (Swagger UI): http://localhost:3000/api/docs
-- ReDoc: http://localhost:3000/api/redoc
+- API: http://localhost:8000
+- Docs (Swagger UI): http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
 
 ### Production Mode
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 3000
+uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 ## API Endpoints

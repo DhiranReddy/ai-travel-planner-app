@@ -22,6 +22,7 @@ import {
   Sparkles,
   FileText,
   ClipboardList,
+  Compass,
 } from 'lucide-react';
 
 export default function TripDetailPage() {
@@ -147,7 +148,7 @@ export default function TripDetailPage() {
       </div>
 
       {/* Quick Access Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <Link
           href={`/trips/${tripId}/itinerary`}
           className="bg-gradient-to-br from-blue-50 to-purple-50 border border-blue-200 rounded-xl p-6 hover:shadow-lg transition-shadow group"
@@ -164,6 +165,15 @@ export default function TripDetailPage() {
           <Users className="w-8 h-8 text-green-600 mb-3 group-hover:scale-110 transition-transform" />
           <h3 className="font-semibold text-gray-900 mb-1">Participants</h3>
           <p className="text-sm text-gray-600">Manage trip members</p>
+        </Link>
+
+        <Link
+          href={`/trips/${tripId}/planning-tools`}
+          className="bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-200 rounded-xl p-6 hover:shadow-lg transition-shadow group"
+        >
+          <Compass className="w-8 h-8 text-indigo-600 mb-3 group-hover:scale-110 transition-transform" />
+          <h3 className="font-semibold text-gray-900 mb-1">Planning Tools</h3>
+          <p className="text-sm text-gray-600">Weather, maps & pricing</p>
         </Link>
 
         <Link

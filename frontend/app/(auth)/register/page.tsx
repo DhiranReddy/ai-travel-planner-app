@@ -45,12 +45,24 @@ export default function RegisterPage() {
     try {
       const { confirmPassword, ...registerData } = data;
       const response = await authService.register(registerData);
-      toast.success('Account created successfully!');
+      
+      // Verify token was stored
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        throw new Error('Authentication token not stored');
+      }
+      
+      toast.success('Account created successfully! Logging you in...');
       logger.success('User registered successfully', {
         component: 'RegisterPage',
         userId: response.user.id,
+        autoLogin: true,
       });
-      router.push('/dashboard');
+      
+      // Small delay to show success message, then redirect
+      setTimeout(() => {
+        router.push('/dashboard');
+      }, 500);
     } catch (error: any) {
       const errorMessage = error.response?.data?.detail || error.message || 'Registration failed';
       toast.error(errorMessage);

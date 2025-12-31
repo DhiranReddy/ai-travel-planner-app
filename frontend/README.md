@@ -18,7 +18,7 @@ Modern Next.js 15 frontend application for the Travel Planner platform with comp
 ### Prerequisites
 
 - Node.js 18+ installed
-- Backend API running on http://localhost:3000
+- Backend API running on http://localhost:8000
 
 ### Installation
 
@@ -35,7 +35,7 @@ yarn install
 Create a `.env.local` file in the root directory:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3000
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
 ### Development

@@ -1,20 +1,22 @@
 # AI Model Service
 
-Python-based AI service for travel itinerary generation and recommendations.
+Python-based AI service for travel itinerary generation and recommendations using **FREE HuggingFace models**.
 
 ## Features
 
-- **AI-Powered Itinerary Generation**: Uses OpenAI GPT-4 to create personalized travel itineraries
+- **AI-Powered Itinerary Generation**: Uses HuggingFace's free Inference API (Mistral-7B, Flan-T5, Falcon models)
+- **NO API KEY REQUIRED**: Works completely free without any API keys!
 - **Data Preprocessing**: Normalizes and aggregates questionnaire responses
 - **Recommendation Engine**: Provides personalized activity, restaurant, and attraction recommendations
 - **Itinerary Optimization**: Optimizes itineraries based on user feedback (cheaper, faster, child-friendly, etc.)
+- **Fallback System**: Generates structured itineraries even if AI models are unavailable
 
 ## Project Structure
 
 ```
 ai-model/
 ├── services/
-│   ├── itinerary_generator.py    # AI itinerary generation
+│   ├── itinerary_generator.py    # AI itinerary generation with HuggingFace
 │   ├── data_preprocessor.py      # Response preprocessing
 │   └── recommendation_engine.py   # Recommendation engine
 ├── main.py                        # FastAPI application
@@ -26,7 +28,7 @@ ai-model/
 
 ### Prerequisites
 - Python 3.9 or higher
-- OpenAI API key
+- **NO API KEY NEEDED!** (Optional: HuggingFace token for unlimited usage)
 
 ### Setup
 
@@ -46,7 +48,8 @@ pip install -r requirements.txt
 # Copy environment variables
 cp .env.example .env
 
-# Update .env with your OpenAI API key
+# (Optional) Add HuggingFace token for unlimited requests
+# Get free token at: https://huggingface.co/settings/tokens
 ```
 
 ## Running the Service
@@ -56,12 +59,12 @@ cp .env.example .env
 python main.py
 
 # Or using uvicorn directly
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --reload --host 0.0.0.0 --port 8001
 ```
 
-The service will be available at `http://localhost:8000`
+The service will be available at `http://localhost:8001`
 
-API documentation will be available at `http://localhost:8000/docs` (Swagger UI)
+API documentation will be available at `http://localhost:8001/docs` (Swagger UI)
 
 ## API Endpoints
 

@@ -42,15 +42,19 @@ app = FastAPI(
     title="Travel Planner API",
     description="AI-powered collaborative travel planning platform",
     version="1.0.0",
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
+    docs_url="/docs",
+    redoc_url="/redoc",
     lifespan=lifespan
 )
 
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[config.FRONTEND_URL],
+    allow_origins=[
+        config.FRONTEND_URL,
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -74,9 +78,9 @@ async def add_request_id_and_logging(request: Request, call_next):
         process_time = time.time() - start_time
         
         # Log completion with status code and timing
-        status_emoji = "✓" if 200 <= response.status_code < 400 else "✗"
+        status_symbol = "OK" if 200 <= response.status_code < 400 else "ERR"
         logger.info(
-            f"[{request_id}] <-- {status_emoji} {response.status_code} {request.url.path} ({process_time:.3f}s)"
+            f"[{request_id}] <-- {status_symbol} {response.status_code} {request.url.path} ({process_time:.3f}s)"
         )
         
         response.headers["X-Request-ID"] = request_id
@@ -84,7 +88,7 @@ async def add_request_id_and_logging(request: Request, call_next):
         return response
     except Exception as e:
         process_time = time.time() - start_time
-        logger.error(f"[{request_id}] <-- ✗ Request failed ({process_time:.3f}s): {str(e)}")
+        logger.error(f"[{request_id}] <-- ERR Request failed ({process_time:.3f}s): {str(e)}")
         raise
 
 # Global exception handlers
@@ -144,7 +148,7 @@ async def health_check():
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 3000))
+    port = int(os.getenv("PORT", 8000))
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
