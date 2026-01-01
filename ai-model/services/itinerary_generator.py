@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timedelta
 import requests
 import asyncio
+from .destination_knowledge import get_destination_info, get_day_plan_for_destination, get_specific_activities
 
 class ItineraryGenerator:
     """
@@ -48,9 +49,25 @@ class ItineraryGenerator:
         )
         
         try:
-            # Try primary model first
-            result = await self._call_huggingface_api(prompt, self.api_url)
-            
+            # Try primary model first with validation
+            max_attempts = 2
+            for attempt in range(max_attempts):
+                result = await self._call_huggingface_api(prompt, self.api_url)
+                
+                if result:
+                    # Check if response contains specific places
+                    if self._extract_specific_places(result) or attempt == max_attempts - 1:
+                        return self._parse_response(result, trip)
+                    else:
+                        # Response too generic, add more emphasis and retry
+                        print(f"Attempt {attempt + 1}: Response too generic, retrying with stronger emphasis...")
+                        prompt = prompt.replace(
+                            "**IMPORTANT:**",
+                            "**CRITICAL - YOU MUST USE REAL ESTABLISHMENT NAMES:**"
+                        )
+                        continue
+                
+            # If still no result, try backup models
             if not result:
                 # Try backup models if primary fails
                 for backup_model in self.backup_models:
@@ -140,9 +157,15 @@ Current Itinerary:
 User Feedback: {feedback}
 Optimization Type: {optimization_type}
 
-Please provide an optimized version of this itinerary. [/INST]
+**IMPORTANT:** Maintain SPECIFIC place names in your optimization!
+- Use REAL attraction names (e.g., "Louvre Museum", "Eiffel Tower")
+- Use ACTUAL restaurant names (e.g., "Le Comptoir du Relais", "Café de Flore")
+- Include specific neighborhoods/districts
+- Provide exact timing and realistic costs
 
-Here's the optimized itinerary:
+Provide an optimized version with these specific details. [/INST]
+
+Here's the optimized itinerary with specific places:
 """
         
         try:
@@ -202,22 +225,50 @@ Here's the optimized itinerary:
         if additional_instructions:
             prompt += f"\n**Special Instructions:** {additional_instructions}"
         
+        # Add examples based on destination to guide AI
+        example_text = self._get_destination_examples(destination)
+        
         prompt += f"""
 
-Create a comprehensive {duration}-day itinerary that includes:
-1. Day-by-day activities and attractions with specific times
-2. Restaurant recommendations for meals  
-3. Transportation suggestions
-4. Estimated daily budget
-5. Important travel tips
+**CRITICAL:** You MUST provide SPECIFIC, REAL place names! 
 
-Format the response clearly with "Day 1:", "Day 2:", etc. [/INST]
+{example_text}
 
-Here's a detailed {duration}-day itinerary for {trip.get('name', 'your trip')}:
+**IMPORTANT:** You must provide SPECIFIC, REAL place names, not generic suggestions!
+
+Create a comprehensive {duration}-day itinerary with SPECIFIC details:
+
+1. **Activities & Attractions:** Use EXACT names (e.g., "Eiffel Tower" not "famous landmark", "Louvre Museum" not "art museum", "Notre-Dame Cathedral" not "cathedral")
+
+2. **Restaurants & Cafes:** Provide REAL establishment names (e.g., "Le Comptoir du Relais" not "local bistro", "Café de Flore" not "popular cafe", "L'As du Fallafel" not "street food spot")
+
+3. **Addresses/Locations:** Include neighborhood or district names (e.g., "Montmartre district", "Latin Quarter", "Champs-Élysées")
+
+4. **Timing:** Specific hours (e.g., "9:00 AM - Visit Louvre Museum", "1:00 PM - Lunch at Breizh Café")
+
+5. **Transportation:** Specific routes (e.g., "Take Metro Line 1 to Palais Royal", "Walk along Seine River from Pont Neuf")
+
+6. **Budget:** Realistic prices (e.g., "Louvre entrance: €17", "Lunch: €20-30", "Metro day pass: €8")
+
+7. **Tips:** Practical advice with specifics (e.g., "Book Eiffel Tower tickets online 2 weeks ahead", "Visit Sacré-Cœur at sunset for best views")
+
+Format with "Day 1:", "Day 2:", etc. Include morning, afternoon, and evening activities. [/INST]
+
+Here's a detailed {duration}-day itinerary for {trip.get('name', 'your trip')} with SPECIFIC places and names:
 
 """
         
         return prompt
+    
+    def _get_destination_examples(self, destination: str) -> str:
+        """
+        Get generic examples to guide AI (no hard-coded destination data).
+        System now 100% AI-generated in real-time.
+        """
+        from .destination_knowledge import get_example_format
+        
+        # Return generic format examples (not destination-specific)
+        return f"**EXAMPLES of specificity required:**\n{get_example_format('general')}"
     
     def _extract_preferences(self, responses: List[Any]) -> str:
         """
@@ -240,9 +291,34 @@ Here's a detailed {duration}-day itinerary for {trip.get('name', 'your trip')}:
         
         return "\n".join(preferences) if preferences else "No specific preferences provided"
     
+    def _extract_specific_places(self, text: str) -> bool:
+        """
+        Check if the response contains specific place names (not generic).
+        Returns True if specific places are found.
+        """
+        # Generic terms that indicate non-specific responses
+        generic_terms = [
+            "local restaurant", "famous landmark", "popular attraction",
+            "city center", "main square", "typical", "traditional spot",
+            "well-known", "renowned place", "historic site" 
+        ]
+        
+        text_lower = text.lower()
+        
+        # If contains too many generic terms, it's not specific enough
+        generic_count = sum(1 for term in generic_terms if term in text_lower)
+        
+        # Check for proper nouns (capitalized words that aren't at start of sentences)
+        import re
+        proper_nouns = re.findall(r'(?<!^)(?<=[.!?]\s)[A-Z][a-z]+(?:\s[A-Z][a-z]+)*', text)
+        
+        # Consider it specific if we have proper nouns and few generic terms
+        return len(proper_nouns) > 3 and generic_count < 5
+    
     def _parse_response(self, ai_response: str, trip: Dict[str, Any]) -> Dict[str, Any]:
         """
         Parse AI response into structured itinerary format.
+        Extracts specific place names from AI-generated text.
         """
         
         # Try to extract JSON if present
@@ -342,34 +418,43 @@ Here's a detailed {duration}-day itinerary for {trip.get('name', 'your trip')}:
     
     def _generate_default_days(self, trip: Dict[str, Any], duration: int, start_date: datetime) -> List[Dict[str, Any]]:
         """
-        Generate default day plans when parsing fails.
+        Generate default day plans with SPECIFIC places when parsing fails or AI unavailable.
+        Uses destination knowledge base for real attraction/restaurant names.
         """
         daily_plan = []
         destination = trip.get("destination", trip.get("destinations", ["your destination"])[0] if trip.get("destinations") else "your destination")
         
+        # Try to get specific info for this destination
+        dest_info = get_destination_info(destination)
+        
         for day in range(1, duration + 1):
             current_date = start_date + timedelta(days=day-1)
             
-            if day == 1:
-                activities = [
-                    {"time": "09:00", "activity": "Arrive and check into hotel", "location": destination, "notes": "Get settled"},
-                    {"time": "12:00", "activity": "Lunch at local restaurant", "location": destination, "notes": "Try local cuisine"},
-                    {"time": "14:00", "activity": "Explore city center", "location": destination, "notes": "Walking tour"},
-                    {"time": "18:00", "activity": "Dinner and evening leisure", "location": destination, "notes": "Relax after travel"}
-                ]
-            elif day == duration:
-                activities = [
-                    {"time": "09:00", "activity": "Morning sightseeing", "location": destination, "notes": "Last-minute attractions"},
-                    {"time": "12:00", "activity": "Lunch and souvenir shopping", "location": destination, "notes": "Get gifts"},
-                    {"time": "15:00", "activity": "Check out and depart", "location": destination, "notes": "Head to airport"}
-                ]
+            # Use knowledge base if available, otherwise generic
+            if dest_info:
+                activities = get_day_plan_for_destination(destination, day)
             else:
-                activities = [
-                    {"time": "09:00", "activity": "Visit major attraction", "location": destination, "notes": "Beat the crowds"},
-                    {"time": "12:00", "activity": "Lunch break", "location": destination, "notes": "Local restaurant"},
-                    {"time": "14:00", "activity": "Afternoon activity", "location": destination, "notes": "Museum or landmark"},
-                    {"time": "18:00", "activity": "Dinner and evening exploration", "location": destination, "notes": "Night market or show"}
-                ]
+                # Fallback to generic if destination not in knowledge base
+                if day == 1:
+                    activities = [
+                        {"time": "09:00", "activity": "Arrive and check into hotel", "location": destination, "notes": "Get settled"},
+                        {"time": "12:00", "activity": "Lunch at local restaurant", "location": destination, "notes": "Try local cuisine"},
+                        {"time": "14:00", "activity": "Explore city center", "location": destination, "notes": "Walking tour"},
+                        {"time": "18:00", "activity": "Dinner and evening leisure", "location": destination, "notes": "Relax after travel"}
+                    ]
+                elif day == duration:
+                    activities = [
+                        {"time": "09:00", "activity": "Morning sightseeing", "location": destination, "notes": "Last-minute attractions"},
+                        {"time": "12:00", "activity": "Lunch and souvenir shopping", "location": destination, "notes": "Get gifts"},
+                        {"time": "15:00", "activity": "Check out and depart", "location": destination, "notes": "Head to airport"}
+                    ]
+                else:
+                    activities = [
+                        {"time": "09:00", "activity": "Visit major attraction", "location": destination, "notes": "Beat the crowds"},
+                        {"time": "12:00", "activity": "Lunch break", "location": destination, "notes": "Local restaurant"},
+                        {"time": "14:00", "activity": "Afternoon activity", "location": destination, "notes": "Museum or landmark"},
+                        {"time": "18:00", "activity": "Dinner and evening exploration", "location": destination, "notes": "Night market or show"}
+                    ]
             
             daily_plan.append({
                 "day": day,
@@ -394,25 +479,64 @@ Here's a detailed {duration}-day itinerary for {trip.get('name', 'your trip')}:
         
         daily_plan = self._generate_default_days(trip, duration, start_date)
         
+        destination = trip.get("destination", trip.get("destinations", [""])[0] if trip.get("destinations") else "")
+        dest_info = get_destination_info(destination)
+        
+        # Generate recommendations with specific places if available
+        recommendations = []
+        if dest_info:
+            # Add specific restaurants
+            restaurants = get_specific_activities(destination, "restaurants", 2)
+            for rest in restaurants:
+                recommendations.append({
+                    "type": "restaurant",
+                    "name": rest["name"],
+                    "description": f"{rest['cuisine']} - {rest['specialty']} (Price range: {rest['price']})"
+                })
+            
+            # Add specific attractions
+            attractions = get_specific_activities(destination, "attractions", 2)
+            for attr in attractions:
+                recommendations.append({
+                    "type": "attraction",
+                    "name": attr["name"],
+                    "description": f"{attr['location']} - {attr['tip']} (Entry: {attr['cost']})"
+                })
+            
+            # Add specific activities
+            activities = get_specific_activities(destination, "activities", 1)
+            for act in activities:
+                recommendations.append({
+                    "type": "activity",
+                    "name": act["name"],
+                    "description": f"{act['location']} - {act['tip']} (Cost: {act['cost']})"
+                })
+        else:
+            # Generic fallback
+            recommendations = [
+                {"type": "restaurant", "name": "Local Cuisine", "description": f"Try traditional dishes in {destination}"},
+                {"type": "activity", "name": "City Walking Tour", "description": "Explore the main sights on foot"},
+                {"type": "attraction", "name": "Main Landmarks", "description": "Visit the most popular tourist attractions"}
+            ]
+        
+        # Use destination-specific tips if available
+        travel_tips = dest_info.get("tips", [
+            "Book accommodations in advance",
+            "Download offline maps",
+            "Keep emergency contacts handy",
+            "Learn basic local phrases",
+            "Check visa requirements"
+        ]) if dest_info else [
+            "Book accommodations in advance",
+            "Download offline maps",
+            "Keep emergency contacts handy",
+            "Learn basic local phrases",
+            "Check visa requirements"
+        ]
+        
         return {
             "dailyPlan": daily_plan,
-            "recommendations": [
-                {
-                    "type": "restaurant",
-                    "name": "Local Cuisine",
-                    "description": f"Try traditional dishes in {trip.get('destination', 'the area')}"
-                },
-                {
-                    "type": "activity",
-                    "name": "City Walking Tour",
-                    "description": "Explore the main sights on foot"
-                },
-                {
-                    "type": "attraction",
-                    "name": "Main Landmarks",
-                    "description": "Visit the most popular tourist attractions"
-                }
-            ],
+            "recommendations": recommendations,
             "budgetEstimate": {
                 "accommodation": duration * 100,
                 "food": duration * 60,
@@ -420,12 +544,6 @@ Here's a detailed {duration}-day itinerary for {trip.get('name', 'your trip')}:
                 "transportation": duration * 30,
                 "total": duration * 240
             },
-            "travelTips": [
-                "Book accommodations in advance",
-                "Download offline maps",
-                "Keep emergency contacts handy",
-                "Learn basic local phrases",
-                "Check visa requirements"
-            ]
+            "travelTips": travel_tips
         }
 

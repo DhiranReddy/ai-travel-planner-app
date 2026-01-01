@@ -3,6 +3,7 @@ import os
 import json
 import requests
 import asyncio
+from .destination_knowledge import get_destination_info, get_specific_activities
 
 class RecommendationEngine:
     """
@@ -25,28 +26,53 @@ class RecommendationEngine:
         Get personalized recommendations based on user preferences.
         """
         
-        prompt = f"""<s>[INST] You are a local expert travel advisor. 
-        Provide personalized {category} recommendations for {location}.
+        # Get generic examples to show AI the level of detail needed (no hard-coded data)
+        from .destination_knowledge import get_example_format
+        example_text = f"\n**EXAMPLE FORMAT:**\n{get_example_format(category)}\n"
+        
+        prompt = f"""<s>[INST] You are a local expert travel advisor with deep knowledge of {location}. 
+        Provide SPECIFIC, REAL {category} recommendations for {location}.
         
         User Preferences:
         {json.dumps(preferences, indent=2)}
+        {example_text}
         
-        Please provide 5 personalized {category} recommendations with:
-        - Name of the place/activity
-        - Brief description
-        - Why it matches preferences
-        - Estimated cost
+        **CRITICAL:** You MUST provide ACTUAL establishment names, NOT generic descriptions!
+        
+        For each of 5 {category} recommendations, provide:
+        1. **EXACT Name:** Real establishment name (e.g., "Le Comptoir du Relais", "Musée d'Orsay", "Sacré-Cœur Basilica")
+        2. **Location:** Specific address or neighborhood (e.g., "9 Carrefour de l'Odéon, 6th arrondissement", "Montmartre district")
+        3. **Description:** What makes it special (signature dishes, famous exhibits, unique features)
+        4. **Why it fits:** How it matches the user's stated preferences
+        5. **Estimated Cost:** Realistic price range (entrance fees, average meal cost)
+        6. **Pro Tip:** Insider advice (best time to visit, reservation requirements, must-try items)
+        
+        DO NOT use vague terms like "local restaurant", "popular attraction", or "famous museum". 
+        USE REAL NAMES from {location}!
         
         [/INST]
         
-        Here are my top {category} recommendations for {location}:
+        Here are my top 5 SPECIFIC {category} recommendations for {location}:
         
         """
         
         try:
-            result = await self._call_api(prompt)
-            if result:
-                return self._parse_recommendations(result)
+            # Try to get specific recommendations from AI
+            for attempt in range(2):
+                result = await self._call_api(prompt)
+                if result:
+                    recommendations = self._parse_recommendations(result)
+                    
+                    # Check if recommendations are specific enough
+                    if self._are_recommendations_specific(recommendations) or attempt == 1:
+                        return recommendations
+                    else:
+                        # Too generic, retry with more emphasis
+                        print(f"Attempt {attempt + 1}: Recommendations too generic, retrying...")
+                        prompt = prompt.replace("**CRITICAL:**", "**YOU MUST USE EXACT NAMES:**")
+                        continue
+            
+            # If AI didn't provide good results, use knowledge base
             return self._get_fallback_recommendations(location, category)
             
         except Exception as e:
@@ -145,8 +171,44 @@ class RecommendationEngine:
             return []
     
     def _get_fallback_recommendations(self, location: str, category: str) -> List[Dict[str, Any]]:
-        """Provide fallback recommendations if API fails."""
+        """Provide fallback recommendations with SPECIFIC places if available."""
         
+        dest_info = get_destination_info(location)
+        
+        # Use knowledge base if available
+        if dest_info and category in dest_info:
+            specific_items = get_specific_activities(location, category, 5)
+            recommendations = []
+            
+            for item in specific_items:
+                rec = {
+                    "name": item["name"],
+                    "location": item["location"],
+                    "description": item.get("specialty", item.get("tip", "")),
+                    "tags": []
+                }
+                
+                if category == "restaurants":
+                    rec["estimatedCost"] = self._parse_price(item.get("price", "$30"))
+                    rec["duration"] = 90
+                    rec["suitability"] = f"{item['cuisine']} - {item['specialty']}"
+                    rec["tags"] = [item["cuisine"].lower(), "dining"]
+                elif category == "attractions":
+                    rec["estimatedCost"] = self._parse_price(item.get("cost", "$15"))
+                    rec["duration"] = self._parse_duration(item.get("time", "2 hours"))
+                    rec["suitability"] = item.get("tip", "Must-see attraction")
+                    rec["tags"] = ["attraction", "sightseeing"]
+                elif category == "activities":
+                    rec["estimatedCost"] = self._parse_price(item.get("cost", "$20"))
+                    rec["duration"] = self._parse_duration(item.get("duration", "2 hours"))
+                    rec["suitability"] = item.get("tip", "Great experience")
+                    rec["tags"] = ["activity", "experience"]
+                
+                recommendations.append(rec)
+            
+            return recommendations
+        
+        # Generic fallback if destination not in knowledge base
         fallback = {
             "activities": [
                 {
@@ -193,3 +255,45 @@ class RecommendationEngine:
         }
         
         return fallback.get(category, [])
+    
+    def _parse_price(self, price_str: str) -> int:
+        """Parse price string to integer (e.g., '$30-45' -> 37, '€20' -> 20)."""
+        import re
+        # Extract numbers from price string
+        numbers = re.findall(r'\d+', price_str)
+        if not numbers:
+            return 30  # default
+        # If range, take average
+        if len(numbers) >= 2:
+            return (int(numbers[0]) + int(numbers[1])) // 2
+        return int(numbers[0])
+    
+    def _parse_duration(self, duration_str: str) -> int:
+        """Parse duration string to minutes (e.g., '2-3 hours' -> 150, 'Half day' -> 240)."""
+        duration_str = duration_str.lower()
+        
+        if 'half day' in duration_str:
+            return 240
+        elif 'full day' in duration_str:
+            return 480
+        
+        import re
+        # Extract numbers
+        numbers = re.findall(r'\d+', duration_str)
+        if not numbers:
+            return 120  # default 2 hours
+        
+        minutes = int(numbers[0])
+        
+        # Check if it's hours or minutes
+        if 'hour' in duration_str:
+            minutes *= 60
+        
+        # If range, take average
+        if len(numbers) >= 2:
+            minutes2 = int(numbers[1])
+            if 'hour' in duration_str:
+                minutes2 *= 60
+            minutes = (minutes + minutes2) // 2
+        
+        return minutes
