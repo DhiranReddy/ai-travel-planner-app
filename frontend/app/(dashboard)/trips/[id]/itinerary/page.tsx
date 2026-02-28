@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { itineraryService, type Itinerary, type ItineraryRestaurant, type ItineraryAttraction } from '@/lib/itinerary-service';
@@ -8,7 +8,7 @@ import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2, Utensils, Landmark, Star } from 'lucide-react';
+import { ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2, Utensils, Landmark, Star, ChevronDown } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function TripItineraryPage() {
@@ -33,6 +33,11 @@ export default function TripItineraryPage() {
     enabled: !!tripId,
   });
 
+  // Sort versions descending; selectedId defaults to the latest
+  const sorted = [...itineraries].sort((a, b) => b.version - a.version);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const activeItinerary = sorted.find((it) => it.id === selectedId) ?? sorted[0] ?? null;
+
   const generateMutation = useMutation({
     mutationFn: () => itineraryService.generateItinerary(tripId),
     onSuccess: () => {
@@ -49,6 +54,7 @@ export default function TripItineraryPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => itineraryService.deleteItinerary(id),
     onSuccess: () => {
+      setSelectedId(null);
       queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
       toast.success('Itinerary deleted');
     },
@@ -63,23 +69,14 @@ export default function TripItineraryPage() {
 
     return (
       <div key={itinerary.id} className="space-y-4">
-        {/* Header bar */}
-        <div className="flex items-center justify-between bg-neutral-900 border border-neutral-800 rounded-2xl px-5 py-4">
-          <div>
-            <p className="text-sm font-semibold text-white">
-              Version {itinerary.version} &nbsp;·&nbsp; {days.length} day{days.length !== 1 ? 's' : ''}
-            </p>
-            <p className="text-xs text-neutral-500 mt-0.5">
-              Generated {format(new Date(itinerary.created_at), 'MMM d, yyyy · h:mm a')}
-            </p>
-          </div>
-          <button
-            onClick={() => deleteMutation.mutate(itinerary.id)}
-            disabled={deleteMutation.isPending}
-            className="p-2 text-neutral-600 hover:text-red-400 hover:bg-neutral-800 rounded-xl transition-colors"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+        {/* Summary bar */}
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl px-5 py-4">
+          <p className="text-sm font-semibold text-white">
+            {days.length} day{days.length !== 1 ? 's' : ''}
+          </p>
+          <p className="text-xs text-neutral-500 mt-0.5">
+            Generated {format(new Date(itinerary.created_at), 'MMM d, yyyy · h:mm a')}
+          </p>
         </div>
 
         {/* Budget summary */}
@@ -275,9 +272,39 @@ export default function TripItineraryPage() {
         </button>
       </div>
 
+      {/* Version picker */}
+      {sorted.length > 0 && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="relative">
+            <select
+              value={selectedId ?? sorted[0]?.id ?? ''}
+              onChange={(e) => setSelectedId(e.target.value)}
+              className="appearance-none bg-neutral-900 border border-neutral-800 text-white text-sm rounded-xl pl-4 pr-9 py-2.5 cursor-pointer hover:border-neutral-700 focus:outline-none focus:border-neutral-600 transition-colors"
+            >
+              {sorted.map((it) => (
+                <option key={it.id} value={it.id}>
+                  Version {it.version} &mdash; {format(new Date(it.created_at), 'MMM d, yyyy')}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
+          </div>
+          {activeItinerary && (
+            <button
+              onClick={() => deleteMutation.mutate(activeItinerary.id)}
+              disabled={deleteMutation.isPending}
+              className="p-2.5 text-neutral-600 hover:text-red-400 hover:bg-neutral-800 rounded-xl transition-colors"
+              title="Delete this version"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Content */}
-      {itineraries.length > 0 ? (
-        itineraries.map((it) => renderItinerary(it))
+      {activeItinerary ? (
+        renderItinerary(activeItinerary)
       ) : (
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-12 text-center">
           <div className="w-14 h-14 rounded-2xl bg-neutral-800 flex items-center justify-center mx-auto mb-4">
