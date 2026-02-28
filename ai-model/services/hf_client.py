@@ -4,6 +4,7 @@ Hugging Face InferenceClient wrapper for travel AI services.
 from huggingface_hub import InferenceClient
 from typing import Optional
 import os
+import re
 import asyncio
 from dotenv import load_dotenv
 
@@ -16,9 +17,8 @@ class HFClient:
     """
     
     def __init__(self):
-        self.model = os.getenv("HF_MODEL", "mistralai/Mistral-7B-Instruct-v0.2")
+        self.model = os.getenv("HF_MODEL", "meta-llama/Meta-Llama-3.1-8B-Instruct")
         self.token = os.getenv("HF_API_TOKEN", "")
-        self.api_url = os.getenv("API_URL", "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.2")
         
         # Initialize InferenceClient
         self.client = InferenceClient(
@@ -35,37 +35,29 @@ class HFClient:
         repetition_penalty: float = 1.1
     ) -> Optional[str]:
         """
-        Generate text using Hugging Face InferenceClient.
-        
-        Args:
-            prompt: The input prompt
-            max_new_tokens: Maximum number of new tokens to generate
-            temperature: Sampling temperature (higher = more creative)
-            top_p: Nucleus sampling parameter
-            repetition_penalty: Penalty for repeating tokens
-            
-        Returns:
-            Generated text or None if error
+        Generate text using Hugging Face InferenceClient (chat_completion).
+        Automatically extracts content from Mistral [INST]...[/INST] prompt format.
         """
         try:
-            # Run synchronous client call in executor for async compatibility
+            # Extract the user message from Mistral [INST]...[/INST] format if present
+            inst_match = re.search(r'\[INST\](.*?)\[/INST\]', prompt, re.DOTALL)
+            user_message = inst_match.group(1).strip() if inst_match else prompt.strip()
+
             loop = asyncio.get_event_loop()
             response = await loop.run_in_executor(
                 None,
-                lambda: self.client.text_generation(
-                    prompt,
-                    max_new_tokens=max_new_tokens,
+                lambda: self.client.chat_completion(
+                    messages=[{"role": "user", "content": user_message}],
+                    max_tokens=max_new_tokens,
                     temperature=temperature,
                     top_p=top_p,
-                    repetition_penalty=repetition_penalty,
-                    return_full_text=False,
-                    do_sample=True
                 )
             )
-            
-            print(f"✓ HF API Response received ({len(response)} chars)")
-            return response
-            
+
+            result = response.choices[0].message.content or ""
+            print(f"✓ HF API Response received ({len(result)} chars)")
+            return result
+
         except Exception as e:
             print(f"✗ Error calling Hugging Face API: {str(e)}")
             return None
@@ -99,73 +91,107 @@ class HFClient:
         """
         destination_str = ', '.join(destinations) if isinstance(destinations, list) else str(destinations)
         
-        prompt = f"""<s>[INST] You are an expert travel planner creating a detailed itinerary. Generate a comprehensive day-by-day travel plan with SPECIFIC, REAL place names.
+        prompt = f"""<s>[INST] You are an expert travel planner. Generate a detailed {duration}-day itinerary for {destination_str} as a SINGLE valid JSON object. Do NOT include any text before or after the JSON.
 
-**Trip Overview:**
-Name: {trip_name}
+Trip: {trip_name}
 Destination(s): {destination_str}
-Duration: {duration} days
-Start Date: {start_date}
-Departing From: {origin}
+Duration: {duration} days (starting {start_date})
+From: {origin}
 
-**Traveler Preferences:**
+Traveler Preferences:
 {preferences}
 """
         
         if optimization_criteria:
-            prompt += f"\n**Focus:** {optimization_criteria}"
+            prompt += f"\nFocus: {optimization_criteria}"
         
         if additional_instructions:
-            prompt += f"\n**Special Requirements:** {additional_instructions}"
+            prompt += f"\nSpecial Requirements: {additional_instructions}"
         
         prompt += f"""
 
-**CRITICAL REQUIREMENTS:**
-1. Use EXACT establishment names (e.g., "Louvre Museum", "Le Jules Verne Restaurant", "Sacré-Cœur Basilica")
-2. Provide specific addresses/neighborhoods (e.g., "Montmartre district", "Champs-Élysées Avenue")
-3. Include precise timing for each activity (e.g., "9:00 AM - 12:00 PM")
-4. Add realistic costs in USD (e.g., "$15 entrance", "$50-80 per person")
-5. Suggest specific transportation (e.g., "Metro Line 1 to Palais Royal", "15-minute walk from hotel")
-6. Include insider tips for each location
+Return ONLY this JSON structure (no markdown, no extra text):
 
-**Format for each day:**
+{{
+  "dailyPlan": [
+    {{
+      "day": 1,
+      "date": "YYYY-MM-DD",
+      "theme": "Arrival & City Exploration",
+      "activities": [
+        {{
+          "time": "09:00",
+          "activity": "SPECIFIC activity name",
+          "location": "Exact address or neighborhood",
+          "notes": "What to see/do + insider tip",
+          "cost": "$XX"
+        }}
+      ],
+      "restaurants": [
+        {{
+          "meal": "Breakfast",
+          "name": "REAL restaurant name (e.g. Cafe de Flore)",
+          "cuisine": "French",
+          "specialty": "Signature dish or drink",
+          "address": "Full street address or neighborhood",
+          "cost": "$XX per person",
+          "tip": "Reservation needed / best table / what to order"
+        }},
+        {{
+          "meal": "Lunch",
+          "name": "REAL restaurant name",
+          "cuisine": "Cuisine type",
+          "specialty": "Must-order dish",
+          "address": "Address",
+          "cost": "$XX per person",
+          "tip": "Insider tip"
+        }},
+        {{
+          "meal": "Dinner",
+          "name": "REAL restaurant name",
+          "cuisine": "Cuisine type",
+          "specialty": "Must-order dish",
+          "address": "Address",
+          "cost": "$XX per person",
+          "tip": "Insider tip"
+        }}
+      ],
+      "attractions": [
+        {{
+          "name": "REAL attraction name (e.g. Eiffel Tower)",
+          "address": "Exact address",
+          "cost": "$XX adult entry",
+          "duration": "X hours",
+          "best_time": "Morning / Afternoon / Evening",
+          "tip": "Book online / skip line / best photo spot"
+        }}
+      ],
+      "estimatedBudget": 150
+    }}
+  ],
+  "budgetEstimate": {{
+    "accommodation": {duration * 100},
+    "food": {duration * 60},
+    "activities": {duration * 50},
+    "transportation": {duration * 30},
+    "total": {duration * 240}
+  }},
+  "travelTips": [
+    "Specific tip 1",
+    "Specific tip 2",
+    "Specific tip 3"
+  ]
+}}
 
-Day X: [Date] - [Theme/Focus]
+RULES:
+- Use REAL, specific names for every restaurant and attraction (e.g. "Louvre Museum", "Le Jules Verne", "Sacré-Cœur Basilica")
+- Include 3 restaurants per day (Breakfast, Lunch, Dinner) with real names
+- Include 1-3 attractions per day with real names and entry costs
+- Provide exact addresses or well-known neighborhoods
+- All {duration} days must be present in dailyPlan
+- Output ONLY the JSON, nothing else [/INST]
 
-Morning (8:00 AM - 12:00 PM):
-- 8:00 AM: [Specific Activity/Place Name]
-  Location: [Exact address or neighborhood]
-  Details: [What to see, do, experience]
-  Cost: [Realistic price]
-  Duration: [Time needed]
-  
-- 10:30 AM: [Next Activity/Place]
-  [Same detail level]
-
-Lunch (12:00 PM - 2:00 PM):
-- Restaurant: [Real restaurant name]
-  Location: [Address/neighborhood]
-  Specialty: [Famous dishes]
-  Cost: [Price range]
-  Reservation: [Required/Walk-in]
-
-Afternoon (2:00 PM - 6:00 PM):
-- [Continue with same format]
-
-Dinner (7:00 PM - 9:00 PM):
-- [Restaurant details]
-
-Evening (9:00 PM onwards):
-- [Optional activities]
-
-Transportation Notes: [Specific routes, tickets, tips]
-Daily Budget: [Realistic total]
-Pro Tips: [Insider advice, best times, what to avoid]
-
-Generate the complete {duration}-day itinerary now with ALL specific details for {destination_str}. [/INST]
-
-Here is your detailed {duration}-day itinerary for {destination_str}:
-
+```json
 """
         
         return prompt

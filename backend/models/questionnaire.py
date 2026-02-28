@@ -56,7 +56,7 @@ class QuestionnaireResponse(Document):
     """Questionnaire response document model"""
     
     questionnaire_id: str  # Reference to Questionnaire ID
-    participant_id: str  # Reference to Participant ID
+    participant_id: Optional[str] = None  # Reference to Participant ID (optional)
     answers: Dict[str, Any]  # Key-value pairs of question_id: answer
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)

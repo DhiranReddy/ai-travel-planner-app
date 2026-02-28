@@ -10,8 +10,8 @@ export interface Question {
 }
 
 export interface QuestionnaireResponse {
-  participant_id: string;
-  responses: Record<string, any>;
+  participant_id?: string;
+  answers: Record<string, any>;
   completed_at?: string;
 }
 
@@ -37,7 +37,8 @@ export interface QuestionnaireCreate {
 
 export interface ResponseCreate {
   questionnaire_id: string;
-  responses: Record<string, any>;
+  answers: Record<string, any>;
+  participant_id?: string;
 }
 
 class QuestionnaireService {
@@ -73,7 +74,11 @@ class QuestionnaireService {
 
   async submitResponse(data: ResponseCreate): Promise<{ message: string }> {
     try {
-      const response = await apiClient.post<{ message: string }>('/questionnaires/responses', data);
+      const response = await apiClient.post<{ message: string }>('/questionnaires/responses', {
+        questionnaire_id: data.questionnaire_id,
+        answers: data.answers,
+        participant_id: data.participant_id,
+      });
       return response.data;
     } catch (error) {
       logger.error('API request failed', { component: 'Service' }, error);

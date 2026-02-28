@@ -4,7 +4,6 @@ Questionnaire schemas for request/response validation
 
 from pydantic import BaseModel, Field
 from typing import Dict, Any, List, Optional
-from uuid import UUID
 
 
 class QuestionCreate(BaseModel):
@@ -42,8 +41,8 @@ class QuestionnaireResponse(BaseModel):
 
 class SubmitQuestionnaireResponseRequest(BaseModel):
     """Submit questionnaire response request schema"""
-    questionnaire_id: UUID
-    participant_id: UUID
+    questionnaire_id: str
+    participant_id: Optional[str] = None
     answers: Dict[str, Any] = Field(..., example={
         "1": "Budget: $2000-3000",
         "2": "Hotel"

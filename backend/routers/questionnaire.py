@@ -106,7 +106,22 @@ async def get_trip_questionnaires(
         )
     
     questionnaires = await Questionnaire.find(Questionnaire.trip_id == trip_id).to_list()
-    return [q.to_dict() for q in questionnaires]
+    result = []
+    for q in questionnaires:
+        q_dict = q.to_dict()
+        responses = await QuestionnaireResponseModel.find(
+            QuestionnaireResponseModel.questionnaire_id == str(q.id)
+        ).to_list()
+        q_dict["responses"] = [
+            {
+                "answers": r.answers,
+                "participant_id": r.participant_id,
+                "completed_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in responses
+        ]
+        result.append(q_dict)
+    return result
 
 
 @router.get("/{questionnaire_id}", response_model=QuestionnaireResponse)
@@ -165,7 +180,11 @@ async def submit_questionnaire_response(
             detail="Questionnaire not found"
         )
     
-    response = QuestionnaireResponseModel(**response_data.model_dump())
+    response = QuestionnaireResponseModel(
+        questionnaire_id=str(response_data.questionnaire_id),
+        participant_id=response_data.participant_id,
+        answers=response_data.answers,
+    )
     await response.insert()
     logger.info(f"Questionnaire response submitted: {response.id}")
     return {"message": "Response submitted successfully", "id": str(response.id)}

@@ -2,28 +2,50 @@ import apiClient from './api-client';
 import { logger } from './logger';
 
 export interface ItineraryActivity {
-  start_time: string;
-  title: string;
-  description: string;
+  time: string;
+  activity: string;
   location?: string;
-  duration_minutes?: number;
+  notes?: string;
+  cost?: string;
+}
+
+export interface ItineraryRestaurant {
+  meal: string;           // "Breakfast" | "Lunch" | "Dinner"
+  name: string;
+  cuisine?: string;
+  specialty?: string;
+  address?: string;
+  cost?: string;
+  tip?: string;
+}
+
+export interface ItineraryAttraction {
+  name: string;
+  address?: string;
+  cost?: string;
+  duration?: string;
+  best_time?: string;
+  tip?: string;
 }
 
 export interface ItineraryDay {
-  day_number: number;
-  title: string;
-  description?: string;
+  day: number;
+  date: string;
+  theme?: string;
   activities: ItineraryActivity[];
+  restaurants?: ItineraryRestaurant[];
+  attractions?: ItineraryAttraction[];
+  estimatedBudget?: number;
 }
 
 export interface Itinerary {
   id: string;
   trip_id: string;
-  title: string;
-  description?: string;
-  days: ItineraryDay[];
-  total_estimated_cost?: number;
-  ai_generated: boolean;
+  version: number;
+  daily_schedule: ItineraryDay[];
+  accommodations?: Record<string, any>[];
+  transportation?: Record<string, any>[];
+  estimated_cost?: Record<string, any>;
   created_at: string;
   updated_at: string;
 }
@@ -51,7 +73,7 @@ class ItineraryService {
 
   async generateItinerary(tripId: string): Promise<{ message: string; task_id: string }> {
     try {
-      const response = await apiClient.post<{ message: string; task_id: string }>(`/itineraries/generate/${tripId}`);
+      const response = await apiClient.post<{ message: string; task_id: string }>(`/itineraries/generate/${tripId}`, {});
       return response.data;
     } catch (error) {
       logger.error('Failed to generate itinerary', { component: 'ItineraryService' }, error);

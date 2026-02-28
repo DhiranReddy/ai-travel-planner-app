@@ -1,6 +1,7 @@
 from typing import List, Dict, Any, Optional
 import os
 import json
+import re
 from datetime import datetime, timedelta
 import asyncio
 from .destination_knowledge import get_destination_info, get_day_plan_for_destination, get_specific_activities
@@ -14,7 +15,7 @@ class ItineraryGenerator:
     def __init__(self):
         self.hf_client = get_hf_client()
         self.temperature = float(os.getenv("TEMPERATURE", "0.7"))
-        self.max_tokens = int(os.getenv("MAX_NEW_TOKENS", "1000"))
+        self.max_tokens = int(os.getenv("MAX_NEW_TOKENS", "2000"))
     
     async def generate(
         self,
@@ -164,20 +165,46 @@ class ItineraryGenerator:
     def _parse_response(self, ai_response: str, trip: Dict[str, Any]) -> Dict[str, Any]:
         """
         Parse AI response into structured itinerary format.
-        Extracts specific place names from AI-generated text.
+        Handles JSON output with restaurants and attractions per day.
         """
         
+        # Strip markdown code fences if present (```json ... ```)
+        cleaned = ai_response.strip()
+        if cleaned.startswith("```"):
+            # Remove opening fence
+            cleaned = re.sub(r'^```(?:json)?\s*', '', cleaned, flags=re.MULTILINE)
+            # Remove closing fence
+            cleaned = re.sub(r'\s*```\s*$', '', cleaned.strip())
+            cleaned = cleaned.strip()
+
         # Try to extract JSON if present
         try:
-            # Look for JSON in the response
-            start_idx = ai_response.find("{")
-            end_idx = ai_response.rfind("}") + 1
+            start_idx = cleaned.find("{")
+            end_idx = cleaned.rfind("}") + 1
             
             if start_idx != -1 and end_idx > start_idx:
-                json_str = ai_response[start_idx:end_idx]
+                json_str = cleaned[start_idx:end_idx]
                 parsed = json.loads(json_str)
+                
+                # Normalise: accept either "dailyPlan" or "daily_schedule" key
+                if "dailyPlan" in parsed and "daily_schedule" not in parsed:
+                    days = parsed["dailyPlan"]
+                    # Ensure each day has restaurants and attractions arrays
+                    for d in days:
+                        d.setdefault("restaurants", [])
+                        d.setdefault("attractions", [])
+                        for act in d.get("activities", []):
+                            act.setdefault("notes", act.pop("details", ""))
+                    parsed["daily_schedule"] = days
+                    del parsed["dailyPlan"]
+
+                # Normalise budget key
+                if "budgetEstimate" in parsed and "estimated_cost" not in parsed:
+                    parsed["estimated_cost"] = parsed.pop("budgetEstimate")
+
                 return parsed
-        except:
+        except Exception as e:
+            print(f"⚠ JSON parse failed: {e}")
             pass
         
         # If JSON parsing fails, create structured response from text
@@ -206,6 +233,8 @@ class ItineraryGenerator:
                         "day": current_day,
                         "date": (start_date + timedelta(days=current_day-1)).strftime("%Y-%m-%d"),
                         "activities": current_activities,
+                        "restaurants": [],
+                        "attractions": [],
                         "estimatedBudget": 100 + (current_day * 20)
                     })
                 
@@ -232,6 +261,8 @@ class ItineraryGenerator:
                 "day": current_day,
                 "date": (start_date + timedelta(days=current_day-1)).strftime("%Y-%m-%d"),
                 "activities": current_activities,
+                "restaurants": [],
+                "attractions": [],
                 "estimatedBudget": 100 + (current_day * 20)
             })
         
@@ -240,13 +271,9 @@ class ItineraryGenerator:
             daily_plan = self._generate_default_days(trip, duration, start_date)
         
         return {
-            "dailyPlan": daily_plan,
-            "recommendations": [
-                {"type": "restaurant", "name": "Local favorite restaurants", "description": "Check TripAdvisor for top-rated options"},
-                {"type": "activity", "name": "Walking tours", "description": "Great way to explore the city"},
-                {"type": "attraction", "name": "Must-see landmarks", "description": "Visit iconic sites early morning"}
-            ],
-            "budgetEstimate": {
+            "daily_schedule": daily_plan,
+            "recommendations": [],
+            "estimated_cost": {
                 "accommodation": duration * 100,
                 "food": duration * 60,
                 "activities": duration * 50,
@@ -306,6 +333,8 @@ class ItineraryGenerator:
                 "day": day,
                 "date": current_date.strftime("%Y-%m-%d"),
                 "activities": activities,
+                "restaurants": [],
+                "attractions": [],
                 "estimatedBudget": 100 + (day * 20)
             })
         
@@ -381,9 +410,9 @@ class ItineraryGenerator:
         ]
         
         return {
-            "dailyPlan": daily_plan,
+            "daily_schedule": daily_plan,
             "recommendations": recommendations,
-            "budgetEstimate": {
+            "estimated_cost": {
                 "accommodation": duration * 100,
                 "food": duration * 60,
                 "activities": duration * 50,

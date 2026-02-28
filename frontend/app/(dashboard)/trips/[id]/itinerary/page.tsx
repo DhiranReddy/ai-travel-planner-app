@@ -3,12 +3,12 @@
 import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { itineraryService, type Itinerary } from '@/lib/itinerary-service';
+import { itineraryService, type Itinerary, type ItineraryRestaurant, type ItineraryAttraction } from '@/lib/itinerary-service';
 import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2, Utensils, Landmark, Star } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function TripItineraryPage() {
@@ -27,230 +27,274 @@ export default function TripItineraryPage() {
     enabled: !!tripId,
   });
 
-  const { data: itineraries, isLoading } = useQuery({
+  const { data: itineraries = [], isLoading } = useQuery({
     queryKey: ['itineraries', tripId],
     queryFn: () => itineraryService.getTripItineraries(tripId),
     enabled: !!tripId,
   });
 
   const generateMutation = useMutation({
-    mutationFn: (tripId: string) => itineraryService.generateItinerary(tripId),
-    onSuccess: (data) => {
-      toast.success('AI itinerary generation started! This may take a minute.');
-      logger.success('Itinerary generation started', { component: 'TripItineraryPage', taskId: data.task_id });
-      // Poll for completion
+    mutationFn: () => itineraryService.generateItinerary(tripId),
+    onSuccess: () => {
+      toast.success('Generating itinerary… this may take up to a minute.');
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
-      }, 5000);
+      }, 8000);
     },
     onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || error.message || 'Failed to generate itinerary';
-      toast.error(errorMessage);
-      logger.error('Itinerary generation failed', { component: 'TripItineraryPage' }, error);
-    },
-  });
-
-  const optimizeMutation = useMutation({
-    mutationFn: (itineraryId: string) => itineraryService.optimizeItinerary(itineraryId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
-      toast.success('Itinerary optimized successfully');
-      logger.success('Itinerary optimized', { component: 'TripItineraryPage' });
-    },
-    onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || error.message || 'Failed to optimize itinerary';
-      toast.error(errorMessage);
-      logger.error('Itinerary optimization failed', { component: 'TripItineraryPage' }, error);
+      toast.error(error.response?.data?.detail || error.message || 'Failed to generate itinerary');
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (itineraryId: string) => itineraryService.deleteItinerary(itineraryId),
+    mutationFn: (id: string) => itineraryService.deleteItinerary(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
-      toast.success('Itinerary deleted successfully');
-      logger.success('Itinerary deleted', { component: 'TripItineraryPage' });
+      toast.success('Itinerary deleted');
     },
     onError: (error: any) => {
-      const errorMessage = error.response?.data?.detail || error.message || 'Failed to delete itinerary';
-      toast.error(errorMessage);
-      logger.error('Itinerary deletion failed', { component: 'TripItineraryPage' }, error);
+      toast.error(error.response?.data?.detail || 'Failed to delete itinerary');
     },
   });
 
-  const handleGenerate = () => {
-    logger.userAction('Generate itinerary', 'Generate button', { component: 'TripItineraryPage', tripId });
-    generateMutation.mutate(tripId);
-  };
+  const renderItinerary = (itinerary: Itinerary) => {
+    const days = itinerary.daily_schedule ?? [];
+    const cost = itinerary.estimated_cost;
 
-  const handleOptimize = (itineraryId: string) => {
-    logger.userAction('Optimize itinerary', 'Optimize button', { component: 'TripItineraryPage', itineraryId });
-    optimizeMutation.mutate(itineraryId);
-  };
-
-  const handleDelete = (itineraryId: string) => {
-    if (confirm('Delete this itinerary? This cannot be undone.')) {
-      logger.userAction('Delete itinerary', 'Delete button', { component: 'TripItineraryPage', itineraryId });
-      deleteMutation.mutate(itineraryId);
-    }
-  };
-
-  const renderItinerary = (itinerary: Itinerary) => (
-    <div key={itinerary.id} className="glass-card rounded-lg overflow-hidden mb-6 backdrop-blur-xl bg-white/5 border border-white/10">
-      <div className="px-6 py-4 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 text-white">
-        <div className="flex items-center justify-between">
+    return (
+      <div key={itinerary.id} className="space-y-4">
+        {/* Header bar */}
+        <div className="flex items-center justify-between bg-neutral-900 border border-neutral-800 rounded-2xl px-5 py-4">
           <div>
-            <h3 className="text-xl font-semibold">AI Generated Itinerary</h3>
-            <p className="text-white/80 text-sm mt-1">
-              Created {format(new Date(itinerary.created_at), 'MMM d, yyyy')}
+            <p className="text-sm font-semibold text-white">
+              Version {itinerary.version} &nbsp;·&nbsp; {days.length} day{days.length !== 1 ? 's' : ''}
+            </p>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Generated {format(new Date(itinerary.created_at), 'MMM d, yyyy · h:mm a')}
             </p>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => handleOptimize(itinerary.id)}
-              disabled={optimizeMutation.isPending}
-              className="px-3 py-1 bg-white/20 hover:bg-white/30 rounded-lg transition-colors text-sm backdrop-blur"
-            >
-              Optimize
-            </button>
-            <button
-              onClick={() => handleDelete(itinerary.id)}
-              disabled={deleteMutation.isPending}
-              className="p-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors backdrop-blur"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={() => deleteMutation.mutate(itinerary.id)}
+            disabled={deleteMutation.isPending}
+            className="p-2 text-neutral-600 hover:text-red-400 hover:bg-neutral-800 rounded-xl transition-colors"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
         </div>
-      </div>
 
-      <div className="p-6 space-y-6">
-        {itinerary.days.map((day, dayIndex) => (
-          <div key={dayIndex} className="border-l-4 border-blue-500 pl-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Calendar className="w-5 h-5 text-blue-400" />
-              <h4 className="text-lg font-semibold text-white">
-                Day {day.day_number}: {day.title}
-              </h4>
-            </div>
-            {day.description && (
-              <p className="text-slate-400 mb-4">{day.description}</p>
+        {/* Budget summary */}
+        {cost && Object.keys(cost).length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {(['accommodation', 'food', 'activities', 'transportation'] as const).map((key) =>
+              cost[key] != null ? (
+                <div key={key} className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4">
+                  <p className="text-xs text-neutral-500 capitalize mb-1">{key}</p>
+                  <p className="text-base font-semibold text-white">${cost[key].toLocaleString()}</p>
+                </div>
+              ) : null
             )}
+          </div>
+        )}
 
-            <div className="space-y-3">
-              {day.activities.map((activity, actIndex) => (
-                <div
-                  key={actIndex}
-                  className="bg-white/5 border border-white/10 rounded-lg p-4 hover:bg-white/10 transition-colors"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex-shrink-0 w-16 text-sm text-slate-400 font-medium">
-                      <Clock className="w-4 h-4 inline mr-1" />
-                      {activity.start_time}
-                    </div>
-                    <div className="flex-1">
-                      <h5 className="font-semibold text-white mb-1">{activity.title}</h5>
-                      <p className="text-slate-400 text-sm mb-2">{activity.description}</p>
-                      {activity.location && (
-                        <div className="flex items-center gap-1 text-sm text-slate-500">
-                          <MapPin className="w-3 h-3" />
-                          {activity.location}
+        {/* Daily schedule */}
+        <div className="space-y-3">
+          {days.map((day) => (
+            <div key={day.day} className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
+              {/* Day header */}
+              <div className="flex items-center gap-3 px-5 py-4 border-b border-neutral-800">
+                <div className="w-8 h-8 rounded-xl bg-neutral-800 flex items-center justify-center flex-shrink-0">
+                  <span className="text-xs font-bold text-white">{day.day}</span>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">Day {day.day}</p>
+                  <p className="text-xs text-neutral-500">
+                    <Calendar className="w-3 h-3 inline mr-1" />
+                    {day.date ? format(new Date(day.date), 'EEE, MMM d yyyy') : ''}
+                    {day.estimatedBudget ? ` · $${day.estimatedBudget} est.` : ''}
+                  </p>
+                </div>
+              </div>
+
+              {/* Activities */}
+              {(day.activities ?? []).length > 0 && (
+                <div className="divide-y divide-neutral-800">
+                  {(day.activities ?? []).map((activity, idx) => (
+                    <div key={idx} className="flex items-start gap-4 px-5 py-4 hover:bg-neutral-800/40 transition-colors">
+                      {activity.time && (
+                        <div className="flex-shrink-0 w-14 text-xs text-neutral-500 font-medium pt-0.5">
+                          <Clock className="w-3 h-3 inline mr-1" />
+                          {activity.time}
                         </div>
                       )}
-                    </div>
-                    {activity.duration_minutes && (
-                      <div className="flex-shrink-0 text-sm text-slate-400">
-                        {activity.duration_minutes}min
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-white leading-snug">{activity.activity}</p>
+                        {activity.notes && (
+                          <p className="text-xs text-neutral-500 mt-0.5 leading-snug">{activity.notes}</p>
+                        )}
+                        {activity.location && (
+                          <p className="text-xs text-neutral-600 mt-1 flex items-center gap-1">
+                            <MapPin className="w-3 h-3 flex-shrink-0" />
+                            {activity.location}
+                          </p>
+                        )}
+                        {activity.cost && (
+                          <p className="text-xs text-neutral-600 mt-0.5">{activity.cost}</p>
+                        )}
                       </div>
-                    )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Restaurants */}
+              {(day.restaurants ?? []).length > 0 && (
+                <div className="border-t border-neutral-800">
+                  <div className="flex items-center gap-2 px-5 py-3 bg-amber-950/20">
+                    <Utensils className="w-3.5 h-3.5 text-amber-500" />
+                    <span className="text-xs font-semibold text-amber-500 uppercase tracking-wide">Restaurants</span>
+                  </div>
+                  <div className="divide-y divide-neutral-800">
+                    {(day.restaurants ?? []).map((r: ItineraryRestaurant, idx: number) => (
+                      <div key={idx} className="px-5 py-4 hover:bg-neutral-800/40 transition-colors">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-[10px] font-semibold uppercase tracking-wide bg-amber-900/50 text-amber-400 px-2 py-0.5 rounded-full">
+                                {r.meal}
+                              </span>
+                              {r.cuisine && (
+                                <span className="text-[10px] text-neutral-500">{r.cuisine}</span>
+                              )}
+                            </div>
+                            <p className="text-sm font-semibold text-white leading-snug">{r.name}</p>
+                            {r.specialty && (
+                              <p className="text-xs text-neutral-400 mt-0.5">
+                                <Star className="w-3 h-3 inline mr-1 text-amber-500" />
+                                {r.specialty}
+                              </p>
+                            )}
+                            {r.address && (
+                              <p className="text-xs text-neutral-600 mt-1 flex items-center gap-1">
+                                <MapPin className="w-3 h-3 flex-shrink-0" />
+                                {r.address}
+                              </p>
+                            )}
+                            {r.tip && (
+                              <p className="text-xs text-neutral-500 mt-1 italic">{r.tip}</p>
+                            )}
+                          </div>
+                          {r.cost && (
+                            <span className="text-xs font-medium text-amber-400 flex-shrink-0">{r.cost}</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
+              )}
+
+              {/* Attractions */}
+              {(day.attractions ?? []).length > 0 && (
+                <div className="border-t border-neutral-800">
+                  <div className="flex items-center gap-2 px-5 py-3 bg-blue-950/20">
+                    <Landmark className="w-3.5 h-3.5 text-blue-400" />
+                    <span className="text-xs font-semibold text-blue-400 uppercase tracking-wide">Attractions</span>
+                  </div>
+                  <div className="divide-y divide-neutral-800">
+                    {(day.attractions ?? []).map((a: ItineraryAttraction, idx: number) => (
+                      <div key={idx} className="px-5 py-4 hover:bg-neutral-800/40 transition-colors">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-white leading-snug">{a.name}</p>
+                            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1">
+                              {a.duration && (
+                                <span className="text-xs text-neutral-500">
+                                  <Clock className="w-3 h-3 inline mr-1" />{a.duration}
+                                </span>
+                              )}
+                              {a.best_time && (
+                                <span className="text-xs text-neutral-500">Best: {a.best_time}</span>
+                              )}
+                            </div>
+                            {a.address && (
+                              <p className="text-xs text-neutral-600 mt-1 flex items-center gap-1">
+                                <MapPin className="w-3 h-3 flex-shrink-0" />{a.address}
+                              </p>
+                            )}
+                            {a.tip && (
+                              <p className="text-xs text-neutral-500 mt-1 italic">{a.tip}</p>
+                            )}
+                          </div>
+                          {a.cost && (
+                            <span className="text-xs font-medium text-blue-400 flex-shrink-0">{a.cost}</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+        <div className="relative w-10 h-10">
+          <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white"></div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="mb-6">
-        <Link
-          href={`/trips/${tripId}`}
-          className="inline-flex items-center text-slate-400 hover:text-white mb-4 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Trip
-        </Link>
-        <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-4">
+          <Link href={`/trips/${tripId}`} className="p-2 hover:bg-neutral-800 rounded-xl transition-colors">
+            <ArrowLeft className="w-5 h-5 text-neutral-400" />
+          </Link>
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">Itinerary</h1>
-            <p className="text-slate-400 mt-1">{trip?.name}</p>
+            <h1 className="text-2xl font-semibold text-white">Itinerary</h1>
+            {trip && <p className="text-sm text-neutral-500 mt-0.5">{trip.name}</p>}
           </div>
-          <button
-            onClick={handleGenerate}
-            disabled={generateMutation.isPending}
-            className="inline-flex items-center relative group"
-          >
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-200"></div>
-            <div className="relative px-4 py-2 bg-slate-900 rounded-lg flex items-center">
-              {generateMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin text-white" />
-                  <span className="text-white font-medium">Generating...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2 text-white" />
-                  <span className="text-white font-medium">Generate with AI</span>
-                </>
-              )}
-            </div>
-          </button>
         </div>
+        <button
+          onClick={() => generateMutation.mutate()}
+          disabled={generateMutation.isPending}
+          className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+        >
+          {generateMutation.isPending
+            ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
+            : <><Sparkles className="w-4 h-4" /> Generate with AI</>}
+        </button>
       </div>
 
-      {/* Itineraries */}
-      {itineraries && itineraries.length > 0 ? (
-        itineraries.map((itinerary) => renderItinerary(itinerary))
+      {/* Content */}
+      {itineraries.length > 0 ? (
+        itineraries.map((it) => renderItinerary(it))
       ) : (
-        <div className="glass-card rounded-lg p-12 text-center backdrop-blur-xl bg-white/5 border border-white/10">
-          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/50">
-            <Sparkles className="w-8 h-8 text-white" />
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-12 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-neutral-800 flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-7 h-7 text-neutral-400" />
           </div>
-          <h3 className="text-xl font-semibold text-white mb-2">No Itinerary Yet</h3>
-          <p className="text-slate-400 mb-6">
-            Let AI create a personalized day-by-day itinerary for your trip.
+          <h3 className="text-lg font-semibold text-white mb-2">No itinerary yet</h3>
+          <p className="text-sm text-neutral-500 mb-6 max-w-sm mx-auto">
+            Let AI create a personalised day-by-day plan based on your trip details and questionnaire responses.
           </p>
           <button
-            onClick={handleGenerate}
+            onClick={() => generateMutation.mutate()}
             disabled={generateMutation.isPending}
-            className="inline-flex items-center relative group"
+            className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
           >
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-200"></div>
-            <div className="relative px-6 py-3 bg-slate-900 rounded-lg flex items-center">
-              {generateMutation.isPending ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin text-white" />
-                  <span className="text-white font-semibold">Generating...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-5 h-5 mr-2 text-white" />
-                  <span className="text-white font-semibold">Generate Itinerary with AI</span>
-                </>
-              )}
-            </div>
+            {generateMutation.isPending
+              ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
+              : <><Sparkles className="w-4 h-4" /> Generate Itinerary with AI</>}
           </button>
         </div>
       )}

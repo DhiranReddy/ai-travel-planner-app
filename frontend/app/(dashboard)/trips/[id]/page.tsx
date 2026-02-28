@@ -18,12 +18,17 @@ import {
   Edit,
   Trash2,
   CheckCircle,
+  CheckCircle2,
   Clock,
   XCircle,
   Sparkles,
   FileText,
   ClipboardList,
   Compass,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  MessageSquareDot,
 } from 'lucide-react';
 
 export default function TripDetailPage() {
@@ -34,17 +39,31 @@ export default function TripDetailPage() {
   const tripId = params?.id as string;
   const isNewTrip = searchParams?.get('new') === 'true';
   const [questionnaireCreating, setQuestionnaireCreating] = useState(false);
+  const [showAnswers, setShowAnswers] = useState(false);
 
   useEffect(() => {
     logger.componentMount('TripDetailPage', { tripId });
     return () => logger.componentUnmount('TripDetailPage');
   }, [tripId]);
 
-  // Auto-create questionnaire for new trips
+  // Force fresh questionnaire + response data every time the page is visited
+  useEffect(() => {
+    if (tripId) {
+      queryClient.invalidateQueries({ queryKey: ['questionnaires', tripId] });
+    }
+  }, [tripId, queryClient]);
+
+  // Auto-create questionnaire for new trips (only if none exist yet)
   useEffect(() => {
     if (isNewTrip && tripId && !questionnaireCreating) {
       setQuestionnaireCreating(true);
-      createDefaultQuestionnaire();
+      questionnaireService.getTripQuestionnaires(tripId).then((existing) => {
+        if (existing.length === 0) {
+          createDefaultQuestionnaire();
+        }
+      }).catch(() => {
+        createDefaultQuestionnaire();
+      });
     }
   }, [isNewTrip, tripId]);
 
@@ -53,6 +72,30 @@ export default function TripDetailPage() {
     queryFn: () => tripService.getTrip(tripId),
     enabled: !!tripId,
   });
+
+  const { data: questionnaires = [] } = useQuery({
+    queryKey: ['questionnaires', tripId],
+    queryFn: () => questionnaireService.getTripQuestionnaires(tripId),
+    enabled: !!tripId,
+    refetchOnMount: 'always',
+    staleTime: 0,
+  });
+
+  const firstQuestionnaire = questionnaires[0] ?? null;
+
+  // Independent query — definitive source of truth for done/awaiting status
+  const { data: directResponses = [] } = useQuery({
+    queryKey: ['questionnaire-responses', firstQuestionnaire?.id],
+    queryFn: () => questionnaireService.getResponses(firstQuestionnaire!.id),
+    enabled: !!firstQuestionnaire?.id,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+  });
+
+  // Prefer the direct query; fall back to embedded data if available
+  const questionnaireResponses =
+    directResponses.length > 0 ? directResponses : (firstQuestionnaire?.responses ?? []);
 
   const createDefaultQuestionnaire = async () => {
     try {
@@ -188,61 +231,26 @@ export default function TripDetailPage() {
       </div>
 
       {/* Quick Access Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <Link
-          href={`/trips/${tripId}/itinerary`}
-          className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 hover:border-neutral-700 transition-all group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mb-3 group-hover:bg-neutral-700 transition-colors">
-            <Sparkles className="w-5 h-5 text-neutral-400" />
-          </div>
-          <h3 className="font-medium text-white mb-1 text-sm">AI Itinerary</h3>
-          <p className="text-xs text-neutral-500">Generate day-by-day plans</p>
-        </Link>
-
-        <Link
-          href={`/trips/${tripId}/participants`}
-          className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 hover:border-neutral-700 transition-all group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mb-3 group-hover:bg-neutral-700 transition-colors">
-            <Users className="w-5 h-5 text-neutral-400" />
-          </div>
-          <h3 className="font-medium text-white mb-1 text-sm">Participants</h3>
-          <p className="text-xs text-neutral-500">Manage trip members</p>
-        </Link>
-
-        <Link
-          href={`/trips/${tripId}/planning-tools`}
-          className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 hover:border-neutral-700 transition-all group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mb-3 group-hover:bg-neutral-700 transition-colors">
-            <Compass className="w-5 h-5 text-neutral-400" />
-          </div>
-          <h3 className="font-medium text-white mb-1 text-sm">Planning Tools</h3>
-          <p className="text-xs text-neutral-500">Weather, maps & pricing</p>
-        </Link>
-
-        <Link
-          href={`/trips/${tripId}/files`}
-          className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 hover:border-neutral-700 transition-all group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mb-3 group-hover:bg-neutral-700 transition-colors">
-            <FileText className="w-5 h-5 text-neutral-400" />
-          </div>
-          <h3 className="font-medium text-white mb-1 text-sm">Files</h3>
-          <p className="text-xs text-neutral-500">Documents & bookings</p>
-        </Link>
-
-        <Link
-          href={`/trips/${tripId}/questionnaires`}
-          className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 hover:border-neutral-700 transition-all group"
-        >
-          <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mb-3 group-hover:bg-neutral-700 transition-colors">
-            <ClipboardList className="w-5 h-5 text-neutral-400" />
-          </div>
-          <h3 className="font-medium text-white mb-1 text-sm">Polls</h3>
-          <p className="text-xs text-neutral-500">Group decisions</p>
-        </Link>
+      <div className="grid grid-cols-5 gap-3">
+        {[
+          { href: `/trips/${tripId}/itinerary`,       icon: Sparkles,     label: 'AI Itinerary',    sub: 'Day-by-day plans'    },
+          { href: `/trips/${tripId}/participants`,    icon: Users,        label: 'Participants',     sub: 'Manage members'      },
+          { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather & maps'      },
+          { href: `/trips/${tripId}/files`,           icon: FileText,     label: 'Files',           sub: 'Docs & bookings'     },
+          { href: `/trips/${tripId}/questionnaires`,  icon: ClipboardList,label: 'Questionnaires',  sub: 'Group preferences'   },
+        ].map(({ href, icon: Icon, label, sub }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex flex-col bg-neutral-900 border border-neutral-800 rounded-2xl p-5 hover:border-neutral-600 hover:bg-neutral-800/60 transition-all group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center mb-4 group-hover:bg-neutral-700 transition-colors flex-shrink-0">
+              <Icon className="w-4 h-4 text-neutral-400" />
+            </div>
+            <p className="text-sm font-medium text-white mb-1 leading-tight">{label}</p>
+            <p className="text-xs text-neutral-500 leading-snug">{sub}</p>
+          </Link>
+        ))}
       </div>
 
       {/* Trip Details */}
@@ -364,6 +372,100 @@ export default function TripDetailPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Questionnaire Status */}
+          <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">
+            <div className="p-5 border-b border-neutral-800 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <MessageSquareDot className="w-4 h-4 text-neutral-500" />
+                <h3 className="text-base font-semibold text-white">Questionnaire</h3>
+              </div>
+              {questionnaireResponses.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white text-black">
+                  <CheckCircle2 className="w-3 h-3" /> Done
+                </span>
+              )}
+            </div>
+
+            {!firstQuestionnaire ? (
+              <div className="p-5 text-center">
+                <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mx-auto mb-3">
+                  <ClipboardList className="w-5 h-5 text-neutral-600" />
+                </div>
+                <p className="text-xs text-neutral-500 mb-3">No questionnaire found for this trip.</p>
+                <Link
+                  href={`/trips/${tripId}/questionnaires`}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300 hover:text-white transition-colors"
+                >
+                  Create one <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            ) : questionnaireResponses.length === 0 ? (
+              <div className="p-5">
+                <p className="text-sm font-medium text-white truncate mb-1">{firstQuestionnaire.title}</p>
+                <p className="text-xs text-neutral-500 mb-4">
+                  {firstQuestionnaire.questions.length} question{firstQuestionnaire.questions.length !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; No responses yet
+                </p>
+                <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-800 border border-neutral-700">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-neutral-500"></div>
+                    <span className="text-xs text-neutral-400">Awaiting responses</span>
+                  </div>
+                  <Link
+                    href={`/trips/${tripId}/questionnaires`}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-neutral-300 hover:text-white transition-colors"
+                  >
+                    Answer <ChevronRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="p-5 space-y-4">
+                <p className="text-xs text-neutral-500">
+                  {firstQuestionnaire.questions.length} question{firstQuestionnaire.questions.length !== 1 ? 's' : ''} answered
+                </p>
+
+                {/* Toggle to show/hide answers */}
+                <button
+                  onClick={() => setShowAnswers((v) => !v)}
+                  className="w-full flex items-center justify-between p-3 rounded-xl bg-neutral-800 border border-neutral-700 hover:border-neutral-600 transition-colors group"
+                >
+                  <span className="text-xs font-medium text-neutral-300 group-hover:text-white transition-colors">
+                    {showAnswers ? 'Hide answers' : 'View answers'}
+                  </span>
+                  {showAnswers
+                    ? <ChevronUp className="w-3.5 h-3.5 text-neutral-500" />
+                    : <ChevronDown className="w-3.5 h-3.5 text-neutral-500" />}
+                </button>
+
+                {showAnswers && (
+                  <div className="space-y-3">
+                    {firstQuestionnaire.questions.map((q, idx) => {
+                      const savedAnswers = questionnaireResponses[0]?.answers;
+                      const answer = savedAnswers?.[q.id || String(idx)]
+                        ?? savedAnswers?.[String(idx)]
+                        ?? savedAnswers?.[q.id]
+                        ?? null;
+                      return (
+                        <div key={q.id || idx} className="space-y-1">
+                          <p className="text-xs text-neutral-500 leading-snug">{q.question_text}</p>
+                          <p className="text-xs font-medium text-white bg-neutral-800 rounded-lg px-3 py-2">
+                            {answer !== null && answer !== undefined ? String(answer) : <span className="text-neutral-600 italic">Not answered</span>}
+                          </p>
+                        </div>
+                      );
+                    })}
+                    <Link
+                      href={`/trips/${tripId}/questionnaires`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400 hover:text-white transition-colors pt-1"
+                    >
+                      Edit answers <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

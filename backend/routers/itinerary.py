@@ -2,7 +2,7 @@
 Itinerary router - handles all itinerary-related endpoints (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status, Body
 from typing import List, Optional
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -88,8 +88,7 @@ async def get_itinerary(
 @router.post("/generate/{trip_id}", status_code=status.HTTP_202_ACCEPTED)
 async def generate_itinerary(
     trip_id: str,
-    request: GenerateItineraryRequest,
-    background_tasks: BackgroundTasks,
+    request: Optional[GenerateItineraryRequest] = Body(default=None),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -154,8 +153,8 @@ async def generate_itinerary(
         ai_result = await ai_client.generate_itinerary(
             trip=trip_data,
             responses=responses_data,
-            optimization_criteria=request.optimization_criteria,
-            additional_instructions=request.additional_instructions
+            optimization_criteria=request.optimization_criteria if request else None,
+            additional_instructions=request.additional_instructions if request else None
         )
         
         # Get the latest version number
@@ -166,13 +165,23 @@ async def generate_itinerary(
         next_version = (latest_itinerary.version + 1) if latest_itinerary else 1
         
         # Save itinerary to database
+        # ai_result["recommendations"] may be a list [{type,name,...}] or a dict {accommodations:[],transportation:[]}
+        recs = ai_result.get("recommendations", [])
+        if isinstance(recs, dict):
+            accommodations = recs.get("accommodations", [])
+            transportation = recs.get("transportation", [])
+        else:
+            # List of {type, name, description} — split by type
+            accommodations = [r for r in recs if isinstance(r, dict) and r.get("type") in ("accommodation", "hotel")]
+            transportation = [r for r in recs if isinstance(r, dict) and r.get("type") in ("transportation", "transport")]
+
         new_itinerary = Itinerary(
             trip_id=trip_id,
             version=next_version,
-            daily_schedule=ai_result.get("dailyPlan", []),
-            accommodations=ai_result.get("recommendations", {}).get("accommodations", []),
-            transportation=ai_result.get("recommendations", {}).get("transportation", []),
-            estimated_cost=ai_result.get("budgetEstimate", {})
+            daily_schedule=ai_result.get("daily_schedule", ai_result.get("dailyPlan", [])),
+            accommodations=accommodations or None,
+            transportation=transportation or None,
+            estimated_cost=ai_result.get("estimated_cost", ai_result.get("budgetEstimate", ai_result.get("estimatedCost", {})))
         )
         
         await new_itinerary.insert()
@@ -247,10 +256,10 @@ async def optimize_itinerary(
         new_itinerary = Itinerary(
             trip_id=itinerary.trip_id,
             version=itinerary.version + 1,
-            daily_schedule=ai_result.get("dailyPlan", itinerary.daily_schedule),
+            daily_schedule=ai_result.get("daily_schedule", ai_result.get("dailyPlan", itinerary.daily_schedule)),
             accommodations=ai_result.get("accommodations", itinerary.accommodations),
             transportation=ai_result.get("transportation", itinerary.transportation),
-            estimated_cost=ai_result.get("estimatedCost", itinerary.estimated_cost)
+            estimated_cost=ai_result.get("estimated_cost", ai_result.get("estimatedCost", itinerary.estimated_cost))
         )
         
         await new_itinerary.insert()
