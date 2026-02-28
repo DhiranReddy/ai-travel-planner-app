@@ -73,56 +73,52 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-black">
       {/* Left side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-indigo-600 via-purple-600 to-blue-600 p-12 flex-col justify-between relative overflow-hidden">
-        {/* Background pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl"></div>
-        </div>
+      <div className="hidden lg:flex lg:w-1/2 bg-black border-r border-zinc-800 p-16 flex-col justify-between relative overflow-hidden grid-pattern">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/50 to-black pointer-events-none" />
         
         <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
-              <span className="text-2xl">✈️</span>
+          <Link href="/" className="inline-flex items-center gap-3 mb-20 group">
+            <div className="text-2xl font-bold tracking-tighter">
+              TRAVEL<span className="text-zinc-500">PLANNER</span>
             </div>
-            <span className="text-2xl font-bold text-white">TravelPlanner</span>
-          </div>
+          </Link>
           
-          <div className="mt-20">
-            <h1 className="text-4xl font-bold text-white mb-6 leading-tight">
-              Join thousands of travelers worldwide
+          <div className="mt-32">
+            <h1 className="text-5xl font-bold text-white mb-8 leading-tight tracking-tighter">
+              Start your<br />
+              <span className="text-outline">JOURNEY</span>
             </h1>
-            <p className="text-xl text-indigo-100 leading-relaxed mb-8">
-              Get started with AI-powered trip planning, collaborative itineraries, and seamless travel management.
+            <p className="text-xl text-zinc-400 leading-relaxed max-w-md mb-12">
+              Join thousands of travelers planning better trips with AI-powered itineraries.
             </p>
             
-            <div className="space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+            <div className="space-y-6">
+              <div className="flex items-start gap-4">
+                <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
                 <div className="text-white">
-                  <div className="font-semibold">AI-Powered Itineraries</div>
-                  <div className="text-sm text-indigo-100">Smart recommendations based on your preferences</div>
+                  <div className="font-semibold text-lg">AI-Powered Planning</div>
+                  <div className="text-sm text-zinc-500">Smart recommendations</div>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="flex items-start gap-4">
+                <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
                 <div className="text-white">
-                  <div className="font-semibold">Collaborative Planning</div>
-                  <div className="text-sm text-indigo-100">Plan together with friends and family</div>
+                  <div className="font-semibold text-lg">Collaborate</div>
+                  <div className="text-sm text-zinc-500">Plan with friends & family</div>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="flex items-start gap-4">
+                <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
@@ -145,108 +141,115 @@ export default function RegisterPage() {
       </div>
       
       {/* Right side - Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-gray-50">
+      <div className="flex-1 flex items-center justify-center p-8 bg-black">
         <div className="w-full max-w-md">
-          <div className="mb-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">Create your account</h2>
-            <p className="text-gray-600">Start planning your dream trips today</p>
+          {/* Tabs */}
+          <div className="flex gap-8 mb-12 border-b border-neutral-800">
+            <Link href="/login" className="pb-4 text-neutral-500 hover:text-neutral-400 font-medium text-sm tracking-wide">
+              SIGN IN
+            </Link>
+            <button className="pb-4 text-white font-medium border-b-2 border-white -mb-[2px] text-sm tracking-wide">
+              SIGN UP
+            </button>
           </div>
           
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <div className="mb-10">
+            <h2 className="text-4xl font-normal text-white mb-3">Create account</h2>
+            <p className="text-neutral-500">
+              Already have an account?{' '}
+              <Link href="/login" className="text-white hover:underline font-medium">
+                Sign in
+              </Link>
+            </p>
+          </div>
+          
+          <div className="modern-card p-8">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
-                <label htmlFor="name" className="block text-sm font-semibold text-gray-900 mb-2">
-                  Full name
+                <label htmlFor="name" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
+                  Full Name
                 </label>
                 <input
                   {...register('name')}
                   type="text"
                   id="name"
-                  disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 disabled:bg-gray-100 disabled:cursor-not-allowed"
                   placeholder="John Doe"
+                  className="corporate-input bg-black text-white"
+                  disabled={isLoading}
                 />
                 {errors.name && (
-                  <p className="mt-2 text-sm text-red-600">{errors.name.message}</p>
+                  <p className="mt-2 text-sm text-red-500">{errors.name.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-semibold text-gray-900 mb-2">
-                  Email address
+                <label htmlFor="email" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
+                  Email
                 </label>
                 <input
                   {...register('email')}
                   type="email"
                   id="email"
+                  placeholder="your@email.com"
+                  className="corporate-input bg-black text-white"
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  placeholder="you@company.com"
                 />
                 {errors.email && (
-                  <p className="mt-2 text-sm text-red-600">{errors.email.message}</p>
+                  <p className="mt-2 text-sm text-red-500">{errors.email.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="password" className="block text-sm font-semibold text-gray-900 mb-2">
+                <label htmlFor="password" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
                   Password
                 </label>
                 <input
                   {...register('password')}
                   type="password"
                   id="password"
+                  placeholder="••••••••"
+                  className="corporate-input bg-black text-white"
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  placeholder="Create a strong password"
                 />
                 {errors.password && (
-                  <p className="mt-2 text-sm text-red-600">{errors.password.message}</p>
+                  <p className="mt-2 text-sm text-red-500">{errors.password.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-semibold text-gray-900 mb-2">
-                  Confirm password
+                <label htmlFor="confirmPassword" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
+                  Confirm Password
                 </label>
                 <input
                   {...register('confirmPassword')}
                   type="password"
                   id="confirmPassword"
+                  placeholder="••••••••"
+                  className="corporate-input bg-black text-white"
                   disabled={isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  placeholder="Confirm your password"
                 />
                 {errors.confirmPassword && (
-                  <p className="mt-2 text-sm text-red-600">{errors.confirmPassword.message}</p>
+                  <p className="mt-2 text-sm text-red-500">{errors.confirmPassword.message}</p>
                 )}
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-indigo-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                className="w-full btn-primary group justify-center flex items-center"
               >
-                {isLoading ? 'Creating account...' : 'Create account'}
+                {isLoading ? 'CREATING ACCOUNT...' : 'CONTINUE'}
+                {isLoading ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
               </button>
             </form>
-            
-            <div className="mt-6 text-center">
-              <p className="text-sm text-gray-600">
-                Already have an account?{' '}
-                <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
-                  Sign in
-                </Link>
-              </p>
-            </div>
           </div>
           
           <div className="mt-8 text-center">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-zinc-500">
               By creating an account, you agree to our{' '}
-              <Link href="/terms" className="underline hover:text-gray-700">Terms of Service</Link>
+              <Link href="/terms" className="underline hover:text-white transition-colors">Terms of Service</Link>
               {' '}and{' '}
-              <Link href="/privacy" className="underline hover:text-gray-700">Privacy Policy</Link>
+              <Link href="/privacy" className="underline hover:text-white transition-colors">Privacy Policy</Link>
             </p>
           </div>
         </div>

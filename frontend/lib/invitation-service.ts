@@ -17,7 +17,9 @@ export interface InvitationWithTrip extends Invitation {
   trip: {
     id: string;
     name: string;
-    destination: string;
+    destination?: string;
+    destinations?: string[];
+    origin?: string;
     start_date: string;
     end_date: string;
     description?: string;

@@ -1,70 +1,352 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
+import { toast } from 'sonner';
+import { format } from 'date-fns';
+import { User, Phone, Link as LinkIcon, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save } from 'lucide-react';
 
 export default function SettingsPage() {
   const router = useRouter();
-  const user = authService.getStoredUser();
+  const queryClient = useQueryClient();
+
+  // Profile form state
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+
+  // Password form state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     logger.componentMount('SettingsPage');
     return () => logger.componentUnmount('SettingsPage');
   }, []);
 
+  // Fetch fresh user data from API
+  const { data: user, isLoading } = useQuery({
+    queryKey: ['me'],
+    queryFn: () => authService.getCurrentUser(),
+  });
+
+  // Populate form when user data loads
+  useEffect(() => {
+    if (user) {
+      setName(user.name ?? '');
+      setPhone(user.phone ?? '');
+      setAvatarUrl(user.avatar_url ?? '');
+    }
+  }, [user]);
+
+  // Update profile mutation
+  const profileMutation = useMutation({
+    mutationFn: (data: { name?: string; phone?: string; avatar_url?: string }) =>
+      authService.updateProfile(data),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['me'], updated);
+      toast.success('Profile updated successfully');
+      logger.success('Profile updated', { component: 'SettingsPage' });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.detail || 'Failed to update profile';
+      toast.error(msg);
+    },
+  });
+
+  // Change password mutation
+  const passwordMutation = useMutation({
+    mutationFn: (data: { current_password: string; new_password: string }) =>
+      authService.changePassword(data),
+    onSuccess: () => {
+      toast.success('Password changed successfully');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      logger.success('Password changed', { component: 'SettingsPage' });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.detail || 'Failed to change password';
+      toast.error(msg);
+    },
+  });
+
+  const handleProfileSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    profileMutation.mutate({
+      name: name.trim() || undefined,
+      phone: phone.trim() || undefined,
+      avatar_url: avatarUrl.trim() || undefined,
+    });
+  };
+
+  const handlePasswordChange = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      toast.error('New passwords do not match');
+      return;
+    }
+    if (newPassword.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    passwordMutation.mutate({ current_password: currentPassword, new_password: newPassword });
+  };
+
+  const handleLogout = async () => {
+    await authService.logout();
+    toast.success('Logged out successfully');
+    router.push('/login');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white"></div>
+      </div>
+    );
+  }
+
   if (!user) {
     router.push('/login');
     return null;
   }
 
+  const initials = user.name
+    ? user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+    : user.email.slice(0, 2).toUpperCase();
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 animate-fade-in max-w-3xl">
+      {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-        <p className="text-gray-600 mt-1">Manage your account settings and preferences</p>
+        <h1 className="text-3xl font-semibold text-white">Settings</h1>
+        <p className="text-neutral-500 mt-1 text-sm">Manage your account and preferences</p>
       </div>
 
-      <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
-        <h2 className="text-xl font-bold text-gray-900 mb-6">Profile Information</h2>
-        
-        <div className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
-            <input
-              type="text"
-              value={user.name}
-              readOnly
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50"
-            />
+      {/* Profile Information */}
+      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">
+        <div className="p-6 border-b border-neutral-800 flex items-center gap-3">
+          <User className="w-5 h-5 text-neutral-500" />
+          <h2 className="text-base font-semibold text-white">Profile Information</h2>
+        </div>
+        <form onSubmit={handleProfileSave} className="p-6 space-y-5">
+          {/* Avatar preview */}
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-neutral-800 border border-neutral-700 flex items-center justify-center flex-shrink-0 overflow-hidden">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-lg font-semibold text-white">{initials}</span>
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-white">{user.name}</p>
+              <p className="text-xs text-neutral-500">{user.email}</p>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-            <input
-              type="email"
-              value={user.email}
-              readOnly
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1.5">Full Name</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your full name"
+                className="corporate-input w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1.5">Email Address</label>
+              <input
+                type="email"
+                value={user.email}
+                readOnly
+                className="corporate-input w-full opacity-50 cursor-not-allowed"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1.5 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5" /> Phone Number
+              </label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+1 234 567 8900"
+                className="corporate-input w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1.5 flex items-center gap-1.5">
+                <LinkIcon className="w-3.5 h-3.5" /> Avatar URL
+              </label>
+              <input
+                type="url"
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://example.com/avatar.jpg"
+                className="corporate-input w-full"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Account Status</label>
+          <div className="flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={profileMutation.isPending}
+              className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              {profileMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Account Details */}
+      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">
+        <div className="p-6 border-b border-neutral-800 flex items-center gap-3">
+          <ShieldCheck className="w-5 h-5 text-neutral-500" />
+          <h2 className="text-base font-semibold text-white">Account Details</h2>
+        </div>
+        <div className="p-6 space-y-1">
+          <div className="flex items-center justify-between py-3 border-b border-neutral-800">
+            <div className="flex items-center gap-2 text-sm text-neutral-400">
+              <ShieldCheck className="w-4 h-4" /> Account Status
+            </div>
             <div className="flex items-center gap-2">
-              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                user.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+              <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
+                user.is_active ? 'bg-white text-black border-white' : 'text-neutral-500 border-neutral-700'
               }`}>
                 {user.is_active ? 'Active' : 'Inactive'}
               </span>
-              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                user.is_verified ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700'
+              <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
+                user.is_verified ? 'text-neutral-300 border-neutral-600' : 'text-neutral-500 border-neutral-800'
               }`}>
                 {user.is_verified ? 'Verified' : 'Unverified'}
               </span>
             </div>
           </div>
+          <div className="flex items-center justify-between py-3 border-b border-neutral-800">
+            <div className="flex items-center gap-2 text-sm text-neutral-400">
+              <Calendar className="w-4 h-4" /> Member Since
+            </div>
+            <span className="text-sm text-white">
+              {format(new Date(user.created_at), 'MMM dd, yyyy')}
+            </span>
+          </div>
+          <div className="flex items-center justify-between py-3">
+            <div className="flex items-center gap-2 text-sm text-neutral-400">
+              <Clock className="w-4 h-4" /> Last Login
+            </div>
+            <span className="text-sm text-white">
+              {user.last_login
+                ? format(new Date(user.last_login), "MMM dd, yyyy 'at' h:mm a")
+                : 'N/A'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Change Password */}
+      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">
+        <div className="p-6 border-b border-neutral-800 flex items-center gap-3">
+          <Lock className="w-5 h-5 text-neutral-500" />
+          <h2 className="text-base font-semibold text-white">Change Password</h2>
+        </div>
+        <form onSubmit={handlePasswordChange} className="p-6 space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-neutral-400 mb-1.5">Current Password</label>
+            <div className="relative">
+              <input
+                type={showCurrent ? 'text' : 'password'}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter current password"
+                required
+                className="corporate-input w-full pr-10"
+              />
+              <button type="button" onClick={() => setShowCurrent((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors">
+                {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1.5">New Password</label>
+              <div className="relative">
+                <input
+                  type={showNew ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min 8 chars, upper, lower, digit"
+                  required
+                  className="corporate-input w-full pr-10"
+                />
+                <button type="button" onClick={() => setShowNew((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors">
+                  {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1.5">Confirm New Password</label>
+              <div className="relative">
+                <input
+                  type={showConfirm ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  required
+                  className={`corporate-input w-full pr-10 ${
+                    confirmPassword && confirmPassword !== newPassword ? 'border-red-800' : ''
+                  }`}
+                />
+                <button type="button" onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors">
+                  {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {confirmPassword && confirmPassword !== newPassword && (
+                <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
+              )}
+            </div>
+          </div>
+          <p className="text-xs text-neutral-600">Password must be at least 8 characters with 1 uppercase, 1 lowercase, and 1 digit.</p>
+          <div className="flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={passwordMutation.isPending || !currentPassword || !newPassword || newPassword !== confirmPassword}
+              className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+            >
+              <Lock className="w-4 h-4" />
+              {passwordMutation.isPending ? 'Updating...' : 'Update Password'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Sign Out */}
+      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">
+        <div className="p-6 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-white">Sign Out</p>
+            <p className="text-xs text-neutral-500 mt-0.5">Sign out of your account on this device</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-neutral-300 rounded-full text-sm font-medium hover:border-neutral-500 hover:text-white transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
         </div>
       </div>
     </div>

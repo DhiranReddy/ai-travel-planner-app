@@ -10,8 +10,9 @@ import hashlib
 from utils.config import config
 from utils.logging_config import logger
 
-# Password hashing context - using pbkdf2_sha256 (built-in, no external deps, Windows compatible)
-pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
+# Password hashing context - support both bcrypt and pbkdf2_sha256 for backward compatibility
+# New passwords use pbkdf2_sha256, but we can verify old bcrypt hashes
+pwd_context = CryptContext(schemes=["pbkdf2_sha256", "bcrypt"], deprecated="auto")
 
 # JWT settings from config
 SECRET_KEY = config.JWT_SECRET_KEY

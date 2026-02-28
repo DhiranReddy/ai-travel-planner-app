@@ -4,15 +4,36 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { tripService, Trip } from '@/lib/trip-service';
+import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight } from 'lucide-react';
+import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight, Plane } from 'lucide-react';
 import { format } from 'date-fns';
 import { DashboardSkeleton } from '@/components/LoadingSkeleton';
+import { TripCard } from '@/components/TripCard';
 
 export default function DashboardPage() {
+  const [greeting, setGreeting] = useState('');
+  const [userName, setUserName] = useState('');
+
   useEffect(() => {
     logger.componentMount('DashboardPage');
     logger.info('Dashboard loaded', { component: 'DashboardPage' });
+
+    // Get user name
+    const user = authService.getStoredUser();
+    if (user) {
+      setUserName(user.name);
+    }
+
+    // Set greeting based on time of day
+    const hour = new Date().getHours();
+    if (hour < 12) {
+      setGreeting('Good morning');
+    } else if (hour < 18) {
+      setGreeting('Good afternoon');
+    } else {
+      setGreeting('Good evening');
+    }
 
     return () => {
       logger.componentUnmount('DashboardPage');
@@ -36,129 +57,113 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-      <div className="section-padding py-8 space-y-8">
+    <div className="min-h-screen">
+      <div className="space-y-8 animate-fade-in">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">
-              Welcome back! 👋
+            <h1 className="text-4xl font-bold text-white mb-2">
+              {greeting}, {userName}
             </h1>
-            <p className="text-gray-600 text-lg">Here's what's happening with your trips today</p>
+            <p className="text-neutral-500 text-base">Overview of your travel plans and insights</p>
           </div>
           <Link
             href="/trips/new"
-            className="btn-primary inline-flex items-center gap-2 w-full md:w-auto justify-center"
+            className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all w-full md:w-auto justify-center"
           >
-            <Plus className="w-5 h-5" />
-            Create New Trip
+            <Plus className="w-4 h-4" />
+            Create Trip
           </Link>
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Trips */}
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 card-hover">
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
-                <MapPin className="w-6 h-6 text-indigo-600" />
-              </div>
-              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
-                Total
-              </span>
+          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up group">
+            <div className="flex items-center gap-2 mb-3">
+              <MapPin className="w-4 h-4 text-neutral-500" />
+              <span className="text-xs text-neutral-500 uppercase tracking-wider">Total Trips</span>
             </div>
-            <p className="text-3xl font-bold text-gray-900 mb-1">{trips.length}</p>
-            <p className="text-sm text-gray-600">Total Trips</p>
+            <p className="text-3xl font-semibold text-white mb-1">{trips.length}</p>
+            <p className="text-xs text-neutral-600">All destinations</p>
           </div>
 
           {/* Active Trips */}
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 card-hover">
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-green-600" />
-              </div>
-              <span className="text-xs font-semibold text-green-600 bg-green-50 px-3 py-1 rounded-full">
-                Active
-              </span>
+          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up delay-100 group">
+            <div className="flex items-center gap-2 mb-3">
+              <TrendingUp className="w-4 h-4 text-neutral-500" />
+              <span className="text-xs text-neutral-500 uppercase tracking-wider">Active</span>
             </div>
-            <p className="text-3xl font-bold text-gray-900 mb-1">{activeTrips.length}</p>
-            <p className="text-sm text-gray-600">Active Trips</p>
+            <p className="text-3xl font-semibold text-white mb-1">{activeTrips.length}</p>
+            <p className="text-xs text-neutral-600">In planning</p>
           </div>
 
           {/* Upcoming Trips */}
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 card-hover">
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                <Calendar className="w-6 h-6 text-purple-600" />
-              </div>
-              <span className="text-xs font-semibold text-purple-600 bg-purple-50 px-3 py-1 rounded-full">
-                Soon
-              </span>
+          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up delay-200 group">
+            <div className="flex items-center gap-2 mb-3">
+              <Calendar className="w-4 h-4 text-neutral-500" />
+              <span className="text-xs text-neutral-500 uppercase tracking-wider">Upcoming</span>
             </div>
-            <p className="text-3xl font-bold text-gray-900 mb-1">{upcomingTrips.length}</p>
-            <p className="text-sm text-gray-600">Upcoming</p>
+            <p className="text-3xl font-semibold text-white mb-1">{upcomingTrips.length}</p>
+            <p className="text-xs text-neutral-600">Soon</p>
           </div>
 
           {/* Participants */}
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 card-hover">
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                <UsersIcon className="w-6 h-6 text-orange-600" />
-              </div>
-              <span className="text-xs font-semibold text-orange-600 bg-orange-50 px-3 py-1 rounded-full">
-                Team
-              </span>
+          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up delay-300 group">
+            <div className="flex items-center gap-2 mb-3">
+              <UsersIcon className="w-4 h-4 text-neutral-500" />
+              <span className="text-xs text-neutral-500 uppercase tracking-wider">Travelers</span>
             </div>
-            <p className="text-3xl font-bold text-gray-900 mb-1">0</p>
-            <p className="text-sm text-gray-600">Participants</p>
+            <p className="text-3xl font-semibold text-white mb-1">0</p>
+            <p className="text-xs text-neutral-600">Total</p>
           </div>
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 rounded-xl shadow-xl p-8">
+        <div className="bg-neutral-900 rounded-2xl p-8 border border-neutral-800 animate-slide-up delay-400">
           <div className="flex items-center gap-3 mb-6">
-            <Sparkles className="w-6 h-6 text-white" />
-            <h2 className="text-2xl font-bold text-white">Quick Actions</h2>
+            <Sparkles className="w-5 h-5 text-neutral-500" />
+            <h2 className="text-xl font-semibold text-white">Quick Actions</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Link
               href="/trips/new"
-              className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg p-4 hover:bg-white/20 transition-all group"
+              className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
             >
-              <Plus className="w-8 h-8 text-white mb-3 group-hover:scale-110 transition-transform" />
-              <h3 className="text-white font-semibold mb-1">Create Trip</h3>
-              <p className="text-white/80 text-sm">Start planning a new adventure</p>
+              <Plus className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+              <h3 className="text-white font-medium mb-1">Create Trip</h3>
+              <p className="text-neutral-600 text-sm">Start planning a new adventure</p>
             </Link>
             <Link
               href="/trips"
-              className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg p-4 hover:bg-white/20 transition-all group"
+              className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
             >
-              <FileText className="w-8 h-8 text-white mb-3 group-hover:scale-110 transition-transform" />
-              <h3 className="text-white font-semibold mb-1">View All Trips</h3>
-              <p className="text-white/80 text-sm">Browse your travel history</p>
+              <FileText className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+              <h3 className="text-white font-medium mb-1">View All Trips</h3>
+              <p className="text-neutral-600 text-sm">Browse your travel history</p>
             </Link>
             <Link
               href="/settings"
-              className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg p-4 hover:bg-white/20 transition-all group"
+              className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
             >
-              <Settings className="w-8 h-8 text-white mb-3 group-hover:scale-110 transition-transform" />
-              <h3 className="text-white font-semibold mb-1">Settings</h3>
-              <p className="text-white/80 text-sm">Manage your preferences</p>
+              <Settings className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+              <h3 className="text-white font-medium mb-1">Settings</h3>
+              <p className="text-neutral-600 text-sm">Manage your preferences</p>
             </Link>
           </div>
         </div>
 
         {/* Upcoming Trips */}
-        <div className="bg-white rounded-xl shadow-lg border border-gray-100">
-          <div className="p-6 border-b border-gray-100">
+        <div className="bg-neutral-900 rounded-2xl border border-neutral-800 animate-slide-up delay-500">
+          <div className="p-6 border-b border-neutral-800">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900">Upcoming Trips</h2>
-                <p className="text-gray-600 text-sm mt-1">Your next adventures await</p>
+              <div className="flex items-center gap-3">
+                <Plane className="w-5 h-5 text-neutral-500" />
+                <h2 className="text-xl font-semibold text-white">Upcoming Trips</h2>
               </div>
               <Link 
                 href="/trips" 
-                className="text-indigo-600 hover:text-indigo-700 font-semibold text-sm flex items-center gap-1 group"
+                className="text-sm text-neutral-500 hover:text-white transition-colors flex items-center gap-1 group"
               >
                 View All
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -168,40 +173,42 @@ export default function DashboardPage() {
           <div className="p-6">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-200 border-t-indigo-600"></div>
+                <div className="relative w-10 h-10">
+                  <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white"></div>
+                </div>
               </div>
             ) : upcomingTrips.length > 0 ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {upcomingTrips.slice(0, 5).map((trip) => (
                   <Link
                     key={trip.id}
                     href={`/trips/${trip.id}`}
-                    className="flex items-center gap-4 p-4 rounded-lg border border-gray-200 hover:border-indigo-300 hover:shadow-md transition-all group bg-gray-50 hover:bg-indigo-50"
+                    className="flex items-center gap-4 p-4 border border-neutral-800 rounded-xl hover:border-neutral-700 hover:bg-black transition-all group"
                   >
-                    <div className="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                      <MapPin className="w-7 h-7 text-white" />
+                    <div className="flex-shrink-0 w-12 h-12 bg-neutral-800 rounded-xl flex items-center justify-center group-hover:bg-neutral-700 transition-colors">
+                      <MapPin className="w-5 h-5 text-neutral-500" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-lg font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors truncate">
+                      <h3 className="text-base font-medium text-white truncate">
                         {trip.name}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-gray-600">
+                      <div className="flex flex-wrap items-center gap-3 mt-1 text-sm text-neutral-600">
                         <span className="flex items-center gap-1.5">
-                          <MapPin className="w-4 h-4 text-indigo-500" />
-                          {trip.destination}
+                          <MapPin className="w-3.5 h-3.5" />
+                          {trip.destinations?.[0] || trip.destination || 'Unknown'}
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <Calendar className="w-4 h-4 text-purple-500" />
+                          <Calendar className="w-3.5 h-3.5" />
                           {format(new Date(trip.start_date), 'MMM dd')} - {format(new Date(trip.end_date), 'MMM dd, yyyy')}
                         </span>
                       </div>
                     </div>
                     <div className="flex-shrink-0">
                       <span
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold ${
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
                           trip.status === 'confirmed'
-                            ? 'bg-green-100 text-green-700 border border-green-200'
-                            : 'bg-yellow-100 text-yellow-700 border border-yellow-200'
+                            ? 'bg-white text-black border-white'
+                            : 'bg-transparent text-neutral-500 border-neutral-700'
                         }`}
                       >
                         {trip.status}
@@ -212,17 +219,16 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="text-center py-16">
-                <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-5">
-                  <Calendar className="w-10 h-10 text-indigo-600" />
+                <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-5">
+                  <Calendar className="w-8 h-8 text-neutral-600" />
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">No upcoming trips</h3>
-                <p className="text-gray-600 mb-6">Start planning your next adventure today!</p>
+                <h3 className="text-lg font-medium text-white mb-2">No upcoming trips</h3>
+                <p className="text-sm text-neutral-500 mb-6">Start planning your next adventure today!</p>
                 <Link
                   href="/trips/new"
-                  className="btn-primary inline-flex items-center gap-2"
+                  className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
                 >
-                  <Plus className="w-5 h-5" />
-                  Create New Trip
+                  Create Trip <Plus className="w-4 h-4" />
                 </Link>
               </div>
             )}

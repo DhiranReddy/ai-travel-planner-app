@@ -70,10 +70,13 @@ class ItineraryService {
   }
 
   async deleteItinerary(itineraryId: string): Promise<void> {
+    logger.info('Deleting itinerary', { component: 'ItineraryService', action: 'DELETE_ITINERARY', itineraryId });
+    
     try {
-      const response = await apiClient.delete(`/itineraries/${itineraryId}`);
-      } catch (error) {
-      logger.error('Failed to delete itinerary', { component: 'ItineraryService' }, error);
+      await apiClient.delete(`/itineraries/${itineraryId}`);
+      logger.success('Itinerary deleted', { component: 'ItineraryService', itineraryId });
+    } catch (error) {
+      logger.error('Failed to delete itinerary', { component: 'ItineraryService', itineraryId }, error);
       throw error;
     }
   }

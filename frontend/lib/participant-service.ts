@@ -52,7 +52,8 @@ class ParticipantService {
 
   async removeParticipant(participantId: string): Promise<void> {
     try {
-      const response = await apiClient.delete(`/participants/${participantId}`);
+      await apiClient.delete(`/participants/${participantId}`);
+      logger.success('Participant removed', { component: 'ParticipantService', participantId });
     } catch (error) {
       logger.error('Failed to remove participant', { component: 'ParticipantService' }, error);
       throw error;

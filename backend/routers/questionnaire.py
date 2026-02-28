@@ -34,7 +34,7 @@ async def create_questionnaire(
         try:
             trip = await Trip.get(ObjectId(questionnaire_data.trip_id))
         except InvalidId:
-            logger.warning(f"[CREATE_QUESTIONNAIRE] ✗ Invalid trip ID format: {questionnaire_data.trip_id}")
+            logger.warning(f"[CREATE_QUESTIONNAIRE] X Invalid trip ID format: {questionnaire_data.trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid trip ID format"
@@ -52,21 +52,25 @@ async def create_questionnaire(
                 detail="You do not have permission to create questionnaires for this trip"
             )
         
-        # Validate questions structure
-        if not questionnaire_data.questions or len(questionnaire_data.questions) == 0:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Questionnaire must have at least one question"
-            )
+        # Convert questions to dict format
+        questions_dict = [q.model_dump() for q in questionnaire_data.questions]
         
-        questionnaire = Questionnaire(**questionnaire_data.model_dump())
+        # Create questionnaire with proper fields
+        questionnaire = Questionnaire(
+            trip_id=questionnaire_data.trip_id,
+            title=questionnaire_data.title,
+            description=questionnaire_data.description,
+            questions=questions_dict,
+            is_active=True,
+            created_by=str(current_user.id)
+        )
         await questionnaire.insert()
-        logger.info(f"[CREATE_QUESTIONNAIRE] ✓ Questionnaire created for trip: {trip.id} with {len(questionnaire_data.questions)} questions")
-        return questionnaire
+        logger.info(f"[CREATE_QUESTIONNAIRE] OK Questionnaire created for trip: {trip.id} with {len(questions_dict)} questions")
+        return questionnaire.to_dict()
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[CREATE_QUESTIONNAIRE] ✗ Failed to create questionnaire: {str(e)}")
+        logger.error(f"[CREATE_QUESTIONNAIRE] X Failed to create questionnaire: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create questionnaire: {str(e)}"
@@ -102,7 +106,7 @@ async def get_trip_questionnaires(
         )
     
     questionnaires = await Questionnaire.find(Questionnaire.trip_id == trip_id).to_list()
-    return questionnaires
+    return [q.to_dict() for q in questionnaires]
 
 
 @router.get("/{questionnaire_id}", response_model=QuestionnaireResponse)
@@ -115,7 +119,7 @@ async def get_questionnaire(
     try:
         questionnaire = await Questionnaire.get(ObjectId(questionnaire_id))
     except InvalidId:
-        logger.warning(f"[GET_QUESTIONNAIRE] ✗ Invalid questionnaire ID format: {questionnaire_id}")
+        logger.warning(f"[GET_QUESTIONNAIRE] X Invalid questionnaire ID format: {questionnaire_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid questionnaire ID format"
@@ -135,8 +139,8 @@ async def get_questionnaire(
             detail="You do not have permission to view this questionnaire"
         )
     
-    logger.info(f"[GET_QUESTIONNAIRE] ✓ Successfully retrieved questionnaire")
-    return questionnaire
+    logger.info(f"[GET_QUESTIONNAIRE] OK Successfully retrieved questionnaire")
+    return questionnaire.to_dict()
 
 
 @router.post("/responses", status_code=status.HTTP_201_CREATED)
@@ -149,7 +153,7 @@ async def submit_questionnaire_response(
     try:
         questionnaire = await Questionnaire.get(ObjectId(response_data.questionnaire_id))
     except InvalidId:
-        logger.warning(f"[SUBMIT_RESPONSE] ✗ Invalid questionnaire ID format")
+        logger.warning(f"[SUBMIT_RESPONSE] X Invalid questionnaire ID format")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid questionnaire ID format"

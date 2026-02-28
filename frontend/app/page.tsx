@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { logger } from '@/lib/logger';
-import { MapPin, Users, DollarSign, Calendar, Sparkles, Globe } from 'lucide-react';
+import { ArrowRight, MapPin, Users, Calendar, Sparkles, Globe2, Award, Zap, Shield } from 'lucide-react';
 
 export default function HomePage() {
   useEffect(() => {
@@ -32,32 +32,32 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-gray-50">
+    <div className="min-h-screen bg-black text-white">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm shadow-sm">
+      <header className="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-xl border-b border-neutral-800/50">
         <nav className="section-padding">
-          <div className="flex items-center justify-between h-16 lg:h-20">
+          <div className="flex items-center justify-between h-20">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
-                <Globe className="w-6 h-6 text-white" />
+              <div className="text-2xl font-bold tracking-tighter">
+                TRAVEL<span className="text-neutral-600">PLANNER</span>
               </div>
-              <span className="text-2xl font-bold text-gray-900">TravelPlanner</span>
             </div>
             
-            <div className="hidden md:flex items-center gap-4">
+            <div className="hidden md:flex items-center gap-8">
               <Link
                 href="/login"
                 onClick={handleGetStarted}
-                className="text-indigo-600 hover:text-indigo-700 font-medium px-4 py-2"
+                className="text-sm text-neutral-500 hover:text-white transition-colors duration-300"
               >
-                Sign In
+                SIGN IN
               </Link>
               <Link
                 href="/register"
                 onClick={handleSignUp}
-                className="btn-primary"
+                className="btn-primary group"
               >
-                Get Started
+                GET STARTED
+                <ArrowRight className="w-4 h-4 ml-2 inline-block transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>
           </div>
@@ -65,164 +65,142 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-        <div className="section-padding py-16 md:py-24">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Left Content */}
-            <div>
-              <div className="inline-flex items-center bg-indigo-100 text-indigo-700 px-4 py-2 rounded-full mb-6">
-                <Sparkles className="w-4 h-4 mr-2" />
-                <span className="text-sm font-semibold">AI-Powered Trip Planning</span>
-              </div>
-              
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
-                Travel planning that starts with{' '}
-                <span className="text-indigo-600">you™</span>
-              </h1>
-              
-              <p className="text-xl text-gray-600 leading-relaxed mb-8">
-                Plan unforgettable journeys with AI-powered itineraries, collaborative tools, and seamless trip management. Your perfect adventure awaits.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link
-                  href="/register"
-                  onClick={handleSignUp}
-                  className="btn-primary text-center"
-                >
-                  Start Planning
-                </Link>
-                <Link
-                  href="/login"
-                  onClick={handleGetStarted}
-                  className="btn-secondary text-center"
-                >
-                  Sign In
-                </Link>
-              </div>
-              
-              <div className="mt-12 grid grid-cols-3 gap-6">
-                <div>
-                  <div className="text-3xl font-bold text-indigo-600">10k+</div>
-                  <div className="text-sm text-gray-600">Active Travelers</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-indigo-600">50k+</div>
-                  <div className="text-sm text-gray-600">Trips Planned</div>
-                </div>
-                <div>
-                  <div className="text-3xl font-bold text-indigo-600">98%</div>
-                  <div className="text-sm text-gray-600">Satisfaction</div>
-                </div>
-              </div>
+      <section className="relative min-h-screen flex items-center grid-pattern pt-20">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/50 to-black pointer-events-none" />
+        
+        <div className="section-padding py-20 md:py-32 relative z-10">
+          <div className="max-w-5xl">
+            {/* Label */}
+            <div className="inline-flex items-center border border-neutral-800 px-4 py-2 rounded-lg mb-8 animate-fade-in">
+              <Sparkles className="w-4 h-4 mr-2 text-neutral-500" />
+              <span className="text-xs uppercase tracking-wider text-neutral-500">AI-Powered Travel Planning</span>
+            </div>
+            
+            {/* Main Heading */}
+            <h1 className="text-6xl md:text-8xl lg:text-9xl font-bold leading-[0.9] mb-8 animate-slide-up">
+              PLAN YOUR<br />
+              <span className="text-outline">PERFECT</span><br />
+              JOURNEY<span className="text-neutral-600">_</span>
+            </h1>
+            
+            <p className="text-xl md:text-2xl text-neutral-400 max-w-2xl mb-12 leading-relaxed animate-slide-up" style={{ animationDelay: '0.2s' }}>
+              Experience the future of travel planning with AI-powered itineraries,<br className="hidden md:block" /> 
+              collaborative tools, and seamless trip management.
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 animate-slide-up" style={{ animationDelay: '0.4s' }}>
+              <Link
+                href="/register"
+                onClick={handleSignUp}
+                className="btn-primary group inline-flex items-center justify-center"
+              >
+                START PLANNING
+                <ArrowRight className="w-4 h-4 ml-2 inline-block transition-transform duration-300 group-hover:translate-x-1" />
+              </Link>
+              <Link
+                href="/login"
+                onClick={handleGetStarted}
+                className="btn-secondary inline-flex items-center justify-center"
+              >
+                SIGN IN
+              </Link>
             </div>
 
-            {/* Right Content - Features */}
-            <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">Why Choose TravelPlanner?</h3>
-              <div className="space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Sparkles className="w-6 h-6 text-indigo-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-gray-900 mb-1">AI-Powered Recommendations</h4>
-                    <p className="text-gray-600 text-sm">Get personalized itineraries based on your preferences and travel style</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Users className="w-6 h-6 text-purple-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-gray-900 mb-1">Collaborative Planning</h4>
-                    <p className="text-gray-600 text-sm">Plan trips together with friends and family in real-time</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Calendar className="w-6 h-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-gray-900 mb-1">Smart Itinerary Management</h4>
-                    <p className="text-gray-600 text-sm">Organize activities, manage budgets, and track everything in one place</p>
-                  </div>
-                </div>
+            {/* Stats */}
+            <div className="mt-20 grid grid-cols-3 gap-8 pt-12 border-t border-neutral-800">
+              <div>
+                <div className="text-4xl md:text-5xl font-bold mb-2">10K+</div>
+                <div className="text-sm uppercase tracking-wider text-neutral-600">Active Users</div>
+              </div>
+              <div>
+                <div className="text-4xl md:text-5xl font-bold mb-2">50K+</div>
+                <div className="text-sm uppercase tracking-wider text-neutral-600">Trips Planned</div>
+              </div>
+              <div>
+                <div className="text-4xl md:text-5xl font-bold mb-2">98%</div>
+                <div className="text-sm uppercase tracking-wider text-neutral-600">Satisfaction</div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-16 bg-white">
+      {/* Philosophy Section */}
+      <section className="py-32 border-t border-zinc-800">
         <div className="section-padding">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              Everything you need for perfect travel planning
+          <div className="max-w-4xl">
+            <div className="text-sm uppercase tracking-wider text-zinc-500 mb-8">[ OUR PHILOSOPHY ]</div>
+            <h2 className="text-4xl md:text-6xl font-bold leading-tight mb-8">
+              Travel planning<br />
+              reimagined for the<br />
+              <span className="text-zinc-500">modern explorer</span>
             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Powerful features to make your trip planning seamless and enjoyable
+            <p className="text-xl text-zinc-400 leading-relaxed max-w-2xl">
+              We combine cutting-edge AI technology with intuitive design to create 
+              travel experiences that are both personalized and effortless. 
+              Your journey begins here.
             </p>
           </div>
+        </div>
+      </section>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 card-hover">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
-                <MapPin className="w-6 h-6 text-indigo-600" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Smart Itineraries</h3>
-              <p className="text-gray-600">
-                AI-powered itinerary generation based on your preferences, budget, and travel dates. Get personalized recommendations for activities and attractions.
+      {/* Features Grid */}
+      <section className="py-32 border-t border-zinc-800">
+        <div className="section-padding">
+          <div className="text-sm uppercase tracking-wider text-zinc-500 mb-16">[ FEATURES ]</div>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-zinc-800">
+            {/* Feature 1 */}
+            <div className="bg-black p-12 card-hover">
+              <MapPin className="w-8 h-8 mb-6 text-zinc-400" />
+              <h3 className="text-2xl font-bold mb-4">AI Itineraries</h3>
+              <p className="text-zinc-400 leading-relaxed">
+                Personalized travel plans generated by advanced AI based on your preferences, budget, and style.
               </p>
             </div>
 
-            <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 card-hover">
-              <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
-                <Users className="w-6 h-6 text-purple-600" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Collaborative Planning</h3>
-              <p className="text-gray-600">
-                Invite friends and family to collaborate on trip planning. Share ideas, vote on activities, and keep everyone in sync with real-time updates.
-              </p>
-            </div>
-            <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 card-hover">
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
-                <DollarSign className="w-6 h-6 text-green-600" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Budget Management</h3>
-              <p className="text-gray-600">
-                Track expenses, split costs with travel companions, and stay within budget. Get real-time insights on spending and save money on your trips.
+            {/* Feature 2 */}
+            <div className="bg-black p-12 card-hover">
+              <Users className="w-8 h-8 mb-6 text-zinc-400" />
+              <h3 className="text-2xl font-bold mb-4">Collaboration</h3>
+              <p className="text-zinc-400 leading-relaxed">
+                Plan together with friends and family. Share ideas, vote on activities, and stay in sync.
               </p>
             </div>
 
-            <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 card-hover">
-              <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
-                <Calendar className="w-6 h-6 text-orange-600" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Day-by-Day Planning</h3>
-              <p className="text-gray-600">
-                Organize your trip with detailed day-by-day itineraries. Add activities, make reservations, and keep all your travel documents in one place.
+            {/* Feature 3 */}
+            <div className="bg-black p-12 card-hover">
+              <Calendar className="w-8 h-8 mb-6 text-zinc-400" />
+              <h3 className="text-2xl font-bold mb-4">Smart Planning</h3>
+              <p className="text-zinc-400 leading-relaxed">
+                Day-by-day itinerary planning with activity scheduling and real-time updates.
               </p>
             </div>
 
-            <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 card-hover">
-              <div className="w-12 h-12 bg-pink-100 rounded-lg flex items-center justify-center mb-4">
-                <Sparkles className="w-6 h-6 text-pink-600" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">AI Recommendations</h3>
-              <p className="text-gray-600">
-                Get personalized recommendations powered by AI. Discover hidden gems, popular attractions, and experiences tailored to your travel style.
+            {/* Feature 4 */}
+            <div className="bg-black p-12 card-hover">
+              <Award className="w-8 h-8 mb-6 text-zinc-400" />
+              <h3 className="text-2xl font-bold mb-4">Premium Experience</h3>
+              <p className="text-zinc-400 leading-relaxed">
+                Curated recommendations from local experts and verified travelers worldwide.
               </p>
             </div>
 
-            <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 card-hover">
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-                <Globe className="w-6 h-6 text-blue-600" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">Global Coverage</h3>
-              <p className="text-gray-600">
-                Plan trips to destinations worldwide. Access flight options, hotel recommendations, and local insights for thousands of cities around the globe.
+            {/* Feature 5 */}
+            <div className="bg-black p-12 card-hover">
+              <Zap className="w-8 h-8 mb-6 text-zinc-400" />
+              <h3 className="text-2xl font-bold mb-4">Lightning Fast</h3>
+              <p className="text-zinc-400 leading-relaxed">
+                Generate complete itineraries in seconds. No more hours of research and planning.
+              </p>
+            </div>
+
+            {/* Feature 6 */}
+            <div className="bg-black p-12 card-hover">
+              <Shield className="w-8 h-8 mb-6 text-zinc-400" />
+              <h3 className="text-2xl font-bold mb-4">Secure & Private</h3>
+              <p className="text-zinc-400 leading-relaxed">
+                Your travel data is encrypted and protected. We never share your information.
               </p>
             </div>
           </div>
@@ -230,76 +208,59 @@ export default function HomePage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600">
+      <section className="py-32 border-t border-zinc-800">
         <div className="section-padding">
-          <div className="max-w-4xl mx-auto text-center text-white">
-            <h2 className="text-3xl md:text-4xl font-bold mb-6">
-              Ready to start your adventure?
+          <div className="max-w-4xl mx-auto text-center">
+            <h2 className="text-5xl md:text-7xl font-bold leading-tight mb-8">
+              Ready to start<br />
+              your next<br />
+              <span className="text-outline">ADVENTURE</span>?
             </h2>
-            <p className="text-xl mb-10 text-indigo-100">
-              Join thousands of travelers who plan smarter and explore better with TravelPlanner.
+            <p className="text-xl text-zinc-400 mb-12 max-w-2xl mx-auto">
+              Join thousands of travelers who plan their perfect trips with TravelPlanner
             </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/register"
-                onClick={handleSignUp}
-                className="bg-white text-indigo-600 hover:bg-gray-50 font-bold py-3 px-8 rounded-lg transition-all duration-300 hover:shadow-xl"
-              >
-                Get Started Free
-              </Link>
-              <Link
-                href="/login"
-                onClick={handleGetStarted}
-                className="border-2 border-white text-white hover:bg-white/10 font-bold py-3 px-8 rounded-lg transition-all duration-300"
-              >
-                Sign In
-              </Link>
-            </div>
+            <Link
+              href="/register"
+              onClick={handleSignUp}
+              className="btn-primary group inline-flex items-center"
+            >
+              GET STARTED NOW
+              <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12">
+      <footer className="border-t border-zinc-800 py-12">
         <div className="section-padding">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <Globe className="w-6 h-6 text-indigo-400" />
-                <span className="text-xl font-bold">TravelPlanner</span>
-              </div>
-              <p className="text-gray-400 text-sm">
+          <div className="grid md:grid-cols-4 gap-12 mb-12">
+            <div className="col-span-2">
+              <div className="text-xl font-bold mb-4">TRAVELPLANNER</div>
+              <p className="text-zinc-500 max-w-sm">
                 AI-powered travel planning platform for modern explorers.
               </p>
             </div>
             <div>
-              <h3 className="font-bold mb-4">Product</h3>
-              <ul className="space-y-2 text-gray-400 text-sm">
-                <li><a href="#" className="hover:text-white">Features</a></li>
-                <li><a href="#" className="hover:text-white">Pricing</a></li>
-                <li><a href="#" className="hover:text-white">API</a></li>
-              </ul>
+              <div className="text-sm font-bold mb-4 uppercase tracking-wider">Product</div>
+              <div className="space-y-2">
+                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Features</Link></div>
+                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Pricing</Link></div>
+                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">FAQ</Link></div>
+              </div>
             </div>
             <div>
-              <h3 className="font-bold mb-4">Company</h3>
-              <ul className="space-y-2 text-gray-400 text-sm">
-                <li><a href="#" className="hover:text-white">About</a></li>
-                <li><a href="#" className="hover:text-white">Blog</a></li>
-                <li><a href="#" className="hover:text-white">Careers</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="font-bold mb-4">Support</h3>
-              <ul className="space-y-2 text-gray-400 text-sm">
-                <li><a href="#" className="hover:text-white">Help Center</a></li>
-                <li><a href="#" className="hover:text-white">Contact</a></li>
-                <li><a href="#" className="hover:text-white">Terms</a></li>
-              </ul>
+              <div className="text-sm font-bold mb-4 uppercase tracking-wider">Company</div>
+              <div className="space-y-2">
+                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">About</Link></div>
+                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Contact</Link></div>
+                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Privacy</Link></div>
+              </div>
             </div>
           </div>
-          <div className="border-t border-gray-800 pt-8 text-center text-gray-400 text-sm">
-            © {new Date().getFullYear()} TravelPlanner. All rights reserved.
+          <div className="pt-8 border-t border-zinc-800 flex justify-between items-center">
+            <div className="text-sm text-zinc-500">© 2026 TravelPlanner. All rights reserved.</div>
+            <div className="text-sm text-zinc-500">Made with AI</div>
           </div>
         </div>
       </footer>

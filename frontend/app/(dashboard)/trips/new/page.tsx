@@ -28,6 +28,7 @@ type TripFormData = z.infer<typeof tripSchema>;
 export default function NewTripPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
@@ -38,18 +39,28 @@ export default function NewTripPage() {
   });
 
   const onSubmit = async (data: TripFormData) => {
+    // Prevent double submission
+    if (isSubmitting) {
+      logger.debug('Submission already in progress, ignoring', { component: 'NewTripPage' });
+      return;
+    }
+
     logger.formSubmit('CreateTripForm', data, { component: 'NewTripPage' });
     setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       const trip = await tripService.createTrip(data);
       toast.success('Trip created successfully!');
       logger.success('Trip created', { component: 'NewTripPage', tripId: trip.id });
-      router.push(`/trips/${trip.id}`);
+      
+      // Redirect to trip detail page (questionnaire will be created there)
+      router.push(`/trips/${trip.id}?new=true`);
     } catch (error: any) {
       const errorMessage = error.response?.data?.detail || error.message || 'Failed to create trip';
       toast.error(errorMessage);
       logger.error('Trip creation failed', { component: 'NewTripPage' }, error);
+      setIsSubmitting(false);
     } finally {
       setIsLoading(false);
     }
@@ -82,7 +93,7 @@ export default function NewTripPage() {
               {...register('name')}
               type="text"
               id="name"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               placeholder="Summer Vacation in Bali"
             />
             {errors.name && (
@@ -98,7 +109,7 @@ export default function NewTripPage() {
               {...register('destination')}
               type="text"
               id="destination"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               placeholder="Bali, Indonesia"
             />
             {errors.destination && (
@@ -115,7 +126,7 @@ export default function NewTripPage() {
                 {...register('start_date')}
                 type="date"
                 id="start_date"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               />
               {errors.start_date && (
                 <p className="mt-1 text-sm text-red-600">{errors.start_date.message}</p>
@@ -130,7 +141,7 @@ export default function NewTripPage() {
                 {...register('end_date')}
                 type="date"
                 id="end_date"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               />
               {errors.end_date && (
                 <p className="mt-1 text-sm text-red-600">{errors.end_date.message}</p>
@@ -146,7 +157,7 @@ export default function NewTripPage() {
               {...register('budget', { valueAsNumber: true })}
               type="number"
               id="budget"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               placeholder="5000"
               min="0"
               step="100"
@@ -164,7 +175,7 @@ export default function NewTripPage() {
               {...register('description')}
               id="description"
               rows={4}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none text-gray-900"
               placeholder="Tell us about your trip plans..."
             />
             {errors.description && (

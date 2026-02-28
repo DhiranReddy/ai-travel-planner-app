@@ -46,7 +46,7 @@ async def send_invitation(
         try:
             trip = await Trip.get(ObjectId(invitation_data.trip_id))
         except InvalidId:
-            logger.warning(f"[SEND_INVITATION] ✗ Invalid trip ID format: {invitation_data.trip_id}")
+            logger.warning(f"[SEND_INVITATION] X Invalid trip ID format: {invitation_data.trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid trip ID format"
@@ -219,7 +219,10 @@ async def accept_invitation(
         trip_id=invitation.trip_id,
         name=invitation.name,
         email=invitation.email,
-        status="accepted"
+        user_id=str(current_user.id) if current_user else None,
+        role="member",
+        status="accepted",
+        joined_at=datetime.utcnow()
     )
     
     await participant.insert()

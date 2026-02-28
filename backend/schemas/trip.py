@@ -4,7 +4,7 @@ Trip schemas for request/response validation
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional, List
-from datetime import date
+from datetime import datetime, date
 from uuid import UUID
 
 from models.trip import TripStatus
@@ -25,10 +25,15 @@ class CreateTripRequest(BaseModel):
     name: str = Field(..., example="Europe Summer Trip", min_length=3, max_length=100)
     start_date: date = Field(..., example="2024-07-01")
     end_date: date = Field(..., example="2024-07-15")
-    origin: str = Field(..., example="New York, USA", min_length=3, max_length=200)
-    destinations: List[str] = Field(..., example=["Paris, France", "Rome, Italy", "Barcelona, Spain"], min_length=1, max_length=10)
+    
+    # Support both singular destination (simple form) and multiple destinations
+    destination: Optional[str] = Field(None, example="Bali, Indonesia")
+    destinations: Optional[List[str]] = Field(None, example=["Paris, France", "Rome, Italy"])
+    
+    origin: Optional[str] = Field(None, example="New York, USA")
+    description: Optional[str] = Field(None, example="A wonderful summer adventure")
+    budget: Optional[float] = Field(None, example=5000.0)
     constraints: Optional[TripConstraints] = None
-    owner_email: EmailStr = Field(..., example="owner@example.com")
     
     @field_validator('end_date')
     @classmethod
@@ -42,16 +47,26 @@ class CreateTripRequest(BaseModel):
     
     @field_validator('destinations')
     @classmethod
-    def validate_destinations(cls, destinations):
-        """Validate destinations list"""
-        if not destinations:
-            raise ValueError('At least one destination is required')
-        if len(destinations) > 10:
-            raise ValueError('Maximum 10 destinations allowed')
-        for dest in destinations:
-            if len(dest.strip()) < 3:
-                raise ValueError('Each destination must be at least 3 characters')
-        return destinations
+    def validate_destinations_field(cls, destinations, info):
+        """Convert single destination to list, or validate destinations list"""
+        # If destinations is provided, validate it
+        if destinations:
+            if len(destinations) > 10:
+                raise ValueError('Maximum 10 destinations allowed')
+            for dest in destinations:
+                if len(dest.strip()) < 2:
+                    raise ValueError('Each destination must be at least 2 characters')
+            return destinations
+        
+        # If destinations is not provided, check for single destination field
+        destination = info.data.get('destination')
+        if destination:
+            if len(destination.strip()) < 2:
+                raise ValueError('Destination must be at least 2 characters')
+            return [destination.strip()]
+        
+        # If neither is provided, this will be caught by the endpoint validation
+        return None
 
 
 class UpdateTripRequest(BaseModel):
@@ -60,18 +75,23 @@ class UpdateTripRequest(BaseModel):
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     origin: Optional[str] = None
+    destination: Optional[str] = None
     destinations: Optional[List[str]] = None
+    description: Optional[str] = None
+    budget: Optional[float] = None
     constraints: Optional[TripConstraints] = None
 
 
 class TripResponse(BaseModel):
     """Trip response schema"""
-    id: UUID
+    id: str
     name: str
-    start_date: date
-    end_date: date
+    start_date: str  # Serialize as string for JSON compatibility
+    end_date: str    # Serialize as string for JSON compatibility
     origin: str
     destinations: List[str]
+    description: Optional[str] = None
+    budget: Optional[float] = None
     constraints: Optional[dict] = None
     owner_id: str
     owner_email: str

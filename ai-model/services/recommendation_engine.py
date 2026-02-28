@@ -1,20 +1,19 @@
 from typing import List, Dict, Any
 import os
 import json
-import requests
 import asyncio
 from .destination_knowledge import get_destination_info, get_specific_activities
+from .hf_client import get_hf_client
 
 class RecommendationEngine:
     """
-    Service for generating personalized recommendations for activities, 
-    restaurants, and attractions using HuggingFace models.
+    Service for generating personalized recommendations using HuggingFace InferenceClient.
     """
     
     def __init__(self):
-        self.model = os.getenv("HF_MODEL", "mistralai/Mistral-7B-Instruct-v0.2")
-        self.api_token = os.getenv("HF_API_TOKEN", "")
-        self.api_url = f"https://router.huggingface.co/models/{self.model}"
+        self.hf_client = get_hf_client()
+        self.temperature = float(os.getenv("TEMPERATURE", "0.7"))
+        self.max_tokens = int(os.getenv("MAX_NEW_TOKENS", "600"))
     
     async def get_recommendations(
         self,
@@ -23,93 +22,43 @@ class RecommendationEngine:
         category: str
     ) -> List[Dict[str, Any]]:
         """
-        Get personalized recommendations based on user preferences.
+        Get personalized recommendations based on user preferences using dynamic HF prompts.
         """
         
-        # Get generic examples to show AI the level of detail needed (no hard-coded data)
-        from .destination_knowledge import get_example_format
-        example_text = f"\n**EXAMPLE FORMAT:**\n{get_example_format(category)}\n"
-        
-        prompt = f"""<s>[INST] You are a local expert travel advisor with deep knowledge of {location}. 
-        Provide SPECIFIC, REAL {category} recommendations for {location}.
-        
-        User Preferences:
-        {json.dumps(preferences, indent=2)}
-        {example_text}
-        
-        **CRITICAL:** You MUST provide ACTUAL establishment names, NOT generic descriptions!
-        
-        For each of 5 {category} recommendations, provide:
-        1. **EXACT Name:** Real establishment name (e.g., "Le Comptoir du Relais", "Musée d'Orsay", "Sacré-Cœur Basilica")
-        2. **Location:** Specific address or neighborhood (e.g., "9 Carrefour de l'Odéon, 6th arrondissement", "Montmartre district")
-        3. **Description:** What makes it special (signature dishes, famous exhibits, unique features)
-        4. **Why it fits:** How it matches the user's stated preferences
-        5. **Estimated Cost:** Realistic price range (entrance fees, average meal cost)
-        6. **Pro Tip:** Insider advice (best time to visit, reservation requirements, must-try items)
-        
-        DO NOT use vague terms like "local restaurant", "popular attraction", or "famous museum". 
-        USE REAL NAMES from {location}!
-        
-        [/INST]
-        
-        Here are my top 5 SPECIFIC {category} recommendations for {location}:
-        
-        """
+        # Build recommendation prompt using HF client
+        prompt = self.hf_client.build_recommendation_prompt(
+            location=location,
+            category=category,
+            preferences=preferences,
+            count=5
+        )
         
         try:
-            # Try to get specific recommendations from AI
-            for attempt in range(2):
-                result = await self._call_api(prompt)
-                if result:
-                    recommendations = self._parse_recommendations(result)
-                    
-                    # Check if recommendations are specific enough
-                    if self._are_recommendations_specific(recommendations) or attempt == 1:
-                        return recommendations
-                    else:
-                        # Too generic, retry with more emphasis
-                        print(f"Attempt {attempt + 1}: Recommendations too generic, retrying...")
-                        prompt = prompt.replace("**CRITICAL:**", "**YOU MUST USE EXACT NAMES:**")
-                        continue
+            print(f"🎯 Generating {category} recommendations for {location}...")
             
-            # If AI didn't provide good results, use knowledge base
-            return self._get_fallback_recommendations(location, category)
-            
-        except Exception as e:
-            print(f"Error getting recommendations: {str(e)}")
-            return self._get_fallback_recommendations(location, category)
-    
-    async def _call_api(self, prompt: str) -> str:
-        """Call HuggingFace API."""
-        headers = {"Content-Type": "application/json"}
-        if self.api_token:
-            headers["Authorization"] = f"Bearer {self.api_token}"
-        
-        payload = {
-            "inputs": prompt,
-            "parameters": {
-                "max_new_tokens": 512,
-                "temperature": 0.7,
-                "return_full_text": False
-            },
-            "options": {"wait_for_model": True}
-        }
-        
-        try:
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: requests.post(self.api_url, headers=headers, json=payload, timeout=30)
+            # Call HuggingFace InferenceClient
+            result = await self.hf_client.generate_text(
+                prompt=prompt,
+                max_new_tokens=self.max_tokens,
+                temperature=self.temperature
             )
             
-            if response.status_code == 200:
-                result = response.json()
-                if isinstance(result, list) and len(result) > 0:
-                    return result[0].get("generated_text", "")
-                return str(result)
-            return None
-        except:
-            return None
+            if result and len(result.strip()) > 100:
+                print(f"✓ Recommendations generated ({len(result)} chars)")
+                recommendations = self._parse_recommendations(result)
+                
+                if recommendations and len(recommendations) > 0:
+                    return recommendations
+                else:
+                    print("⚠ Failed to parse recommendations, using fallback")
+                    return self._get_fallback_recommendations(location, category)
+            else:
+                print("⚠ AI response too short, using fallback")
+                return self._get_fallback_recommendations(location, category)
+            
+        except Exception as e:
+            print(f"✗ Error getting recommendations: {str(e)}")
+            return self._get_fallback_recommendations(location, category)
     
     def _parse_recommendations(self, text: str) -> List[Dict[str, Any]]:
         """Parse AI response into recommendation list."""

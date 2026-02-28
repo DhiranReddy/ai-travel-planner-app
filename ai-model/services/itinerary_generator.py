@@ -2,32 +2,19 @@ from typing import List, Dict, Any, Optional
 import os
 import json
 from datetime import datetime, timedelta
-import requests
 import asyncio
 from .destination_knowledge import get_destination_info, get_day_plan_for_destination, get_specific_activities
+from .hf_client import get_hf_client
 
 class ItineraryGenerator:
     """
-    Service for generating AI-powered travel itineraries using HuggingFace models.
-    Uses free HuggingFace Inference API - no API key required!
+    Service for generating AI-powered travel itineraries using HuggingFace InferenceClient.
     """
     
     def __init__(self):
-        self.model = os.getenv("HF_MODEL", "mistralai/Mistral-7B-Instruct-v0.2")
+        self.hf_client = get_hf_client()
         self.temperature = float(os.getenv("TEMPERATURE", "0.7"))
-        self.max_tokens = int(os.getenv("MAX_NEW_TOKENS", "1024"))
-        self.api_token = os.getenv("HF_API_TOKEN", "")
-        self.use_local = os.getenv("USE_LOCAL_MODEL", "false").lower() == "true"
-        
-        # HuggingFace Inference API endpoint (new router endpoint)
-        self.api_url = f"https://router.huggingface.co/models/{self.model}"
-        
-        # Backup models in case primary is busy
-        self.backup_models = [
-            "mistralai/Mistral-7B-Instruct-v0.2",
-            "google/flan-t5-xxl",
-            "tiiuae/falcon-7b-instruct"
-        ]
+        self.max_tokens = int(os.getenv("MAX_NEW_TOKENS", "1000"))
     
     async def generate(
         self,
@@ -40,159 +27,7 @@ class ItineraryGenerator:
         Generate a complete itinerary based on trip details and participant responses.
         """
         
-        # Build the prompt
-        prompt = self._build_prompt(
-            trip,
-            responses,
-            optimization_criteria,
-            additional_instructions
-        )
-        
-        try:
-            # Try primary model first with validation
-            max_attempts = 2
-            for attempt in range(max_attempts):
-                result = await self._call_huggingface_api(prompt, self.api_url)
-                
-                if result:
-                    # Check if response contains specific places
-                    if self._extract_specific_places(result) or attempt == max_attempts - 1:
-                        return self._parse_response(result, trip)
-                    else:
-                        # Response too generic, add more emphasis and retry
-                        print(f"Attempt {attempt + 1}: Response too generic, retrying with stronger emphasis...")
-                        prompt = prompt.replace(
-                            "**IMPORTANT:**",
-                            "**CRITICAL - YOU MUST USE REAL ESTABLISHMENT NAMES:**"
-                        )
-                        continue
-                
-            # If still no result, try backup models
-            if not result:
-                # Try backup models if primary fails
-                for backup_model in self.backup_models:
-                    if backup_model != self.model:
-                        backup_url = f"https://router.huggingface.co/models/{backup_model}"
-                        result = await self._call_huggingface_api(prompt, backup_url)
-                        if result:
-                            break
-            
-            if result:
-                # Parse the AI response into structured format
-                return self._parse_response(result, trip)
-            else:
-                # Return fallback itinerary if all models fail
-                return self._generate_fallback_itinerary(trip)
-            
-        except Exception as e:
-            print(f"Error calling HuggingFace API: {str(e)}")
-            return self._generate_fallback_itinerary(trip)
-    
-    async def _call_huggingface_api(self, prompt: str, api_url: str) -> Optional[str]:
-        """
-        Call HuggingFace Inference API asynchronously.
-        """
-        headers = {"Content-Type": "application/json"}
-        
-        # Add API token if available (optional - works without it too)
-        if self.api_token:
-            headers["Authorization"] = f"Bearer {self.api_token}"
-        
-        payload = {
-            "inputs": prompt,
-            "parameters": {
-                "max_new_tokens": self.max_tokens,
-                "temperature": self.temperature,
-                "top_p": 0.9,
-                "do_sample": True,
-                "return_full_text": False
-            },
-            "options": {
-                "wait_for_model": True,
-                "use_cache": False
-            }
-        }
-        
-        try:
-            # Run blocking request in executor to avoid blocking event loop
-            loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: requests.post(api_url, headers=headers, json=payload, timeout=60)
-            )
-            
-            if response.status_code == 200:
-                result = response.json()
-                
-                # Handle different response formats
-                if isinstance(result, list) and len(result) > 0:
-                    return result[0].get("generated_text", "")
-                elif isinstance(result, dict):
-                    return result.get("generated_text", "")
-                
-                return str(result)
-            else:
-                print(f"HuggingFace API error: {response.status_code} - {response.text}")
-                return None
-                
-        except Exception as e:
-            print(f"Error in HuggingFace API call: {str(e)}")
-            return None
-    
-    async def optimize(
-        self,
-        current_itinerary: Dict[str, Any],
-        feedback: str,
-        optimization_type: str
-    ) -> Dict[str, Any]:
-        """
-        Optimize an existing itinerary based on user feedback.
-        """
-        
-        prompt = f"""<s>[INST] You are a travel itinerary optimizer. Modify the itinerary based on user feedback.
-
-Current Itinerary:
-{json.dumps(current_itinerary, indent=2)}
-
-User Feedback: {feedback}
-Optimization Type: {optimization_type}
-
-**IMPORTANT:** Maintain SPECIFIC place names in your optimization!
-- Use REAL attraction names (e.g., "Louvre Museum", "Eiffel Tower")
-- Use ACTUAL restaurant names (e.g., "Le Comptoir du Relais", "Café de Flore")
-- Include specific neighborhoods/districts
-- Provide exact timing and realistic costs
-
-Provide an optimized version with these specific details. [/INST]
-
-Here's the optimized itinerary with specific places:
-"""
-        
-        try:
-            result = await self._call_huggingface_api(prompt, self.api_url)
-            
-            if result:
-                return self._parse_response(result, current_itinerary.get("trip", {}))
-            else:
-                # Return slightly modified version if optimization fails
-                return current_itinerary
-                
-        except Exception as e:
-            print(f"Error optimizing itinerary: {str(e)}")
-            return current_itinerary
-    
-    def _build_prompt(
-        self,
-        trip: Dict[str, Any],
-        responses: List[Any],
-        optimization_criteria: Optional[str],
-        additional_instructions: Optional[str]
-    ) -> str:
-        """
-        Build a detailed prompt for the AI model.
-        """
-        
-        # Calculate trip duration
+        # Extract trip details
         try:
             start_date = datetime.fromisoformat(trip.get("startDate", "").replace("Z", "+00:00"))
             end_date = datetime.fromisoformat(trip.get("endDate", "").replace("Z", "+00:00"))
@@ -201,74 +36,85 @@ Here's the optimized itinerary with specific places:
             start_date = datetime.now()
             duration = 3
         
+        trip_name = trip.get('name', 'Trip')
+        destinations = trip.get('destinations', [trip.get('destination', 'Unknown')])
+        if isinstance(destinations, str):
+            destinations = [destinations]
+        origin = trip.get('origin', 'Unknown')
+        
         # Extract preferences from responses
         preferences = self._extract_preferences(responses)
         
-        destination = ', '.join(trip.get('destinations', [trip.get('destination', 'Unknown')]))
+        # Build dynamic prompt using HF client
+        prompt = self.hf_client.build_itinerary_prompt(
+            trip_name=trip_name,
+            destinations=destinations,
+            duration=duration,
+            start_date=start_date.strftime('%Y-%m-%d'),
+            origin=origin,
+            preferences=preferences,
+            optimization_criteria=optimization_criteria,
+            additional_instructions=additional_instructions
+        )
         
-        prompt = f"""<s>[INST] You are an expert travel planner. Create a detailed day-by-day itinerary for the following trip.
-
-**Trip Details:**
-- Name: {trip.get('name', 'Trip')}
-- Destination(s): {destination}
-- Duration: {duration} days
-- Start Date: {start_date.strftime('%Y-%m-%d')}
-- Origin: {trip.get('origin', 'Unknown')}
-
-**Traveler Preferences:**
-{preferences}
-"""
-        
-        if optimization_criteria:
-            prompt += f"\n**Optimization Focus:** {optimization_criteria}"
-        
-        if additional_instructions:
-            prompt += f"\n**Special Instructions:** {additional_instructions}"
-        
-        # Add examples based on destination to guide AI
-        example_text = self._get_destination_examples(destination)
-        
-        prompt += f"""
-
-**CRITICAL:** You MUST provide SPECIFIC, REAL place names! 
-
-{example_text}
-
-**IMPORTANT:** You must provide SPECIFIC, REAL place names, not generic suggestions!
-
-Create a comprehensive {duration}-day itinerary with SPECIFIC details:
-
-1. **Activities & Attractions:** Use EXACT names (e.g., "Eiffel Tower" not "famous landmark", "Louvre Museum" not "art museum", "Notre-Dame Cathedral" not "cathedral")
-
-2. **Restaurants & Cafes:** Provide REAL establishment names (e.g., "Le Comptoir du Relais" not "local bistro", "Café de Flore" not "popular cafe", "L'As du Fallafel" not "street food spot")
-
-3. **Addresses/Locations:** Include neighborhood or district names (e.g., "Montmartre district", "Latin Quarter", "Champs-Élysées")
-
-4. **Timing:** Specific hours (e.g., "9:00 AM - Visit Louvre Museum", "1:00 PM - Lunch at Breizh Café")
-
-5. **Transportation:** Specific routes (e.g., "Take Metro Line 1 to Palais Royal", "Walk along Seine River from Pont Neuf")
-
-6. **Budget:** Realistic prices (e.g., "Louvre entrance: €17", "Lunch: €20-30", "Metro day pass: €8")
-
-7. **Tips:** Practical advice with specifics (e.g., "Book Eiffel Tower tickets online 2 weeks ahead", "Visit Sacré-Cœur at sunset for best views")
-
-Format with "Day 1:", "Day 2:", etc. Include morning, afternoon, and evening activities. [/INST]
-
-Here's a detailed {duration}-day itinerary for {trip.get('name', 'your trip')} with SPECIFIC places and names:
-
-"""
-        
-        return prompt
+        try:
+            print(f"🤖 Generating {duration}-day itinerary for {', '.join(destinations)}...")
+            
+            # Call HuggingFace InferenceClient
+            result = await self.hf_client.generate_text(
+                prompt=prompt,
+                max_new_tokens=self.max_tokens,
+                temperature=self.temperature
+            )
+            
+            if result and len(result.strip()) > 100:
+                print(f"✓ Itinerary generated successfully ({len(result)} chars)")
+                return self._parse_response(result, trip)
+            else:
+                print("⚠ AI response too short or empty, using fallback")
+                return self._generate_fallback_itinerary(trip)
+            
+        except Exception as e:
+            print(f"✗ Error generating itinerary: {str(e)}")
+            return self._generate_fallback_itinerary(trip)
     
-    def _get_destination_examples(self, destination: str) -> str:
+    async def optimize(
+        self,
+        current_itinerary: Dict[str, Any],
+        feedback: str,
+        optimization_type: str
+    ) -> Dict[str, Any]:
         """
-        Get generic examples to guide AI (no hard-coded destination data).
-        System now 100% AI-generated in real-time.
+        Optimize an existing itinerary based on user feedback using dynamic HF prompts.
         """
-        from .destination_knowledge import get_example_format
         
-        # Return generic format examples (not destination-specific)
-        return f"**EXAMPLES of specificity required:**\n{get_example_format('general')}"
+        # Build optimization prompt using HF client
+        prompt = self.hf_client.build_optimization_prompt(
+            current_itinerary=current_itinerary,
+            feedback=feedback,
+            optimization_type=optimization_type
+        )
+        
+        try:
+            print(f"🔧 Optimizing itinerary based on: {optimization_type}")
+            
+            # Call HuggingFace InferenceClient
+            result = await self.hf_client.generate_text(
+                prompt=prompt,
+                max_new_tokens=self.max_tokens,
+                temperature=self.temperature
+            )
+            
+            if result:
+                print("✓ Itinerary optimized successfully")
+                return self._parse_response(result, current_itinerary.get("trip", {}))
+            else:
+                print("⚠ Optimization failed, returning original")
+                return current_itinerary
+                
+        except Exception as e:
+            print(f"✗ Error optimizing itinerary: {str(e)}")
+            return current_itinerary
     
     def _extract_preferences(self, responses: List[Any]) -> str:
         """

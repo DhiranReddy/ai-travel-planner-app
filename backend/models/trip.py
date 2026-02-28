@@ -4,7 +4,7 @@ Trip model for MongoDB using Beanie
 
 from beanie import Document, Link
 from pydantic import Field
-from datetime import datetime, date
+from datetime import datetime
 from typing import Optional, List
 from enum import Enum
 from bson import ObjectId
@@ -22,10 +22,12 @@ class Trip(Document):
     """Trip document model"""
     
     name: str
-    start_date: date
-    end_date: date
+    start_date: datetime
+    end_date: datetime
     origin: str
     destinations: List[str]
+    description: Optional[str] = None
+    budget: Optional[float] = None
     constraints: Optional[dict] = None
     owner_id: str
     owner_email: str
@@ -46,4 +48,23 @@ class Trip(Document):
                 "destinations": ["Paris", "Rome", "Barcelona"],
                 "status": "draft"
             }
+        }
+    
+    def to_dict(self):
+        """Convert Trip to dictionary with proper serialization"""
+        return {
+            "id": str(self.id),
+            "name": self.name,
+            "start_date": self.start_date.isoformat() if self.start_date else None,
+            "end_date": self.end_date.isoformat() if self.end_date else None,
+            "origin": self.origin,
+            "destinations": self.destinations,
+            "description": self.description,
+            "budget": self.budget,
+            "constraints": self.constraints,
+            "owner_id": self.owner_id,
+            "owner_email": self.owner_email,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

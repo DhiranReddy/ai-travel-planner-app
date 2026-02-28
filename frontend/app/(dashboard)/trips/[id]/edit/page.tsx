@@ -53,7 +53,7 @@ export default function EditTripPage() {
     if (trip) {
       reset({
         name: trip.name,
-        destination: trip.destination,
+        destination: trip.destinations?.[0] || trip.destination || '',
         start_date: trip.start_date.split('T')[0],
         end_date: trip.end_date.split('T')[0],
         description: trip.description || '',
@@ -134,7 +134,7 @@ export default function EditTripPage() {
               {...register('name')}
               type="text"
               id="name"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
             />
             {errors.name && (
               <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
@@ -149,7 +149,7 @@ export default function EditTripPage() {
               {...register('destination')}
               type="text"
               id="destination"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
             />
             {errors.destination && (
               <p className="mt-1 text-sm text-red-600">{errors.destination.message}</p>
@@ -165,7 +165,7 @@ export default function EditTripPage() {
                 {...register('start_date')}
                 type="date"
                 id="start_date"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               />
               {errors.start_date && (
                 <p className="mt-1 text-sm text-red-600">{errors.start_date.message}</p>
@@ -180,7 +180,7 @@ export default function EditTripPage() {
                 {...register('end_date')}
                 type="date"
                 id="end_date"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               />
               {errors.end_date && (
                 <p className="mt-1 text-sm text-red-600">{errors.end_date.message}</p>
@@ -195,7 +195,7 @@ export default function EditTripPage() {
             <select
               {...register('status')}
               id="status"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
             >
               <option value="planning">Planning</option>
               <option value="confirmed">Confirmed</option>
@@ -215,7 +215,7 @@ export default function EditTripPage() {
               {...register('budget', { valueAsNumber: true })}
               type="number"
               id="budget"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
               min="0"
               step="100"
             />
@@ -232,7 +232,7 @@ export default function EditTripPage() {
               {...register('description')}
               id="description"
               rows={4}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none text-gray-900"
             />
             {errors.description && (
               <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>

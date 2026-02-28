@@ -4,13 +4,16 @@ import { logger } from './logger';
 export interface Trip {
   id: string;
   name: string;
-  destination: string;
+  origin: string;
+  destinations: string[];
+  destination?: string; // For backward compatibility
   start_date: string;
   end_date: string;
   description?: string;
   budget?: number;
-  status: 'planning' | 'confirmed' | 'completed' | 'cancelled';
-  created_by: string;
+  status: 'draft' | 'collecting_responses' | 'generating_itinerary' | 'completed' | 'planning' | 'confirmed' | 'cancelled';
+  owner_id: string;
+  owner_email: string;
   created_at: string;
   updated_at: string;
 }

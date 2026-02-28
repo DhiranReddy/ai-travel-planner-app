@@ -49,7 +49,7 @@ async def upload_file(
         try:
             trip = await Trip.get(ObjectId(trip_id))
         except InvalidId:
-            logger.warning(f"[UPLOAD_FILE] ✗ Invalid trip ID format: {trip_id}")
+            logger.warning(f"[UPLOAD_FILE] X Invalid trip ID format: {trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid trip ID format"
@@ -80,7 +80,7 @@ async def upload_file(
                 detail=str(e)
             )
         except Exception as e:
-            logger.error(f"[UPLOAD_FILE] ✗ Error saving file '{file.filename}': {str(e)}")
+            logger.error(f"[UPLOAD_FILE] X Error saving file '{file.filename}': {str(e)}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Error uploading file: {str(e)}"

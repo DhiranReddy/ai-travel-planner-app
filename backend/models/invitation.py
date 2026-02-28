@@ -55,8 +55,7 @@ class Invitation(Document):
     
     def is_expired(self) -> bool:
         """Check if invitation has expired"""
-        return datetime.utcnow() > self.expires_at
-        """Check if invitation is expired"""
         if self.status != InvitationStatus.PENDING:
             return False
-        return datetime.fromisoformat(self.expires_at) < datetime.utcnow()
+        return datetime.utcnow() > self.expires_at
+

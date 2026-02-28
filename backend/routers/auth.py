@@ -59,7 +59,7 @@ async def register(user_data: UserCreate):
         
         logger.debug(f"[REGISTER] Inserting user into database: {user_data.email}")
         await new_user.insert()
-        logger.info(f"[REGISTER] ✓ New user registered successfully: {new_user.email} (ID: {new_user.id})")
+        logger.info(f"[REGISTER] [OK] New user registered successfully: {new_user.email} (ID: {new_user.id})")
         
         # Create access token
         logger.debug(f"[REGISTER] Creating access token for: {new_user.email}")
@@ -78,7 +78,7 @@ async def register(user_data: UserCreate):
             last_login=new_user.last_login.isoformat() if new_user.last_login else None
         )
         
-        logger.info(f"[REGISTER] ✓ Registration completed for: {new_user.email}")
+        logger.info(f"[REGISTER] [OK] Registration completed for: {new_user.email}")
         return TokenResponse(
             access_token=access_token,
             token_type="bearer",
@@ -87,7 +87,7 @@ async def register(user_data: UserCreate):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[REGISTER] ✗ Registration error for {user_data.email}: {str(e)}")
+        logger.error(f"[REGISTER] [ERROR] Registration error for {user_data.email}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to register user"
@@ -111,7 +111,7 @@ async def login(credentials: UserLogin):
         user = await User.find_one(User.email == credentials.email)
         
         if not user:
-            logger.warning(f"[LOGIN] ✗ User not found: {credentials.email}")
+            logger.warning(f"[LOGIN] [ERROR] User not found: {credentials.email}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Incorrect email or password",
@@ -120,7 +120,7 @@ async def login(credentials: UserLogin):
         
         logger.debug(f"[LOGIN] Verifying password for: {credentials.email}")
         if not verify_password(credentials.password, user.hashed_password):
-            logger.warning(f"[LOGIN] ✗ Invalid password for: {credentials.email}")
+            logger.warning(f"[LOGIN] [ERROR] Invalid password for: {credentials.email}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Incorrect email or password",
@@ -130,7 +130,7 @@ async def login(credentials: UserLogin):
         # Check if user is active
         logger.debug(f"[LOGIN] Checking if user is active: {credentials.email}")
         if not user.is_active:
-            logger.warning(f"[LOGIN] ✗ Inactive account: {credentials.email}")
+            logger.warning(f"[LOGIN] [ERROR] Inactive account: {credentials.email}")
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Account is inactive. Please contact support."
@@ -141,7 +141,7 @@ async def login(credentials: UserLogin):
         user.last_login = datetime.utcnow()
         await user.save()
         
-        logger.info(f"[LOGIN] ✓ User logged in successfully: {user.email} (ID: {user.id})")
+        logger.info(f"[LOGIN] [OK] User logged in successfully: {user.email} (ID: {user.id})")
         
         # Create access token
         logger.debug(f"[LOGIN] Creating access token for: {user.email}")
@@ -160,7 +160,7 @@ async def login(credentials: UserLogin):
             last_login=user.last_login.isoformat() if user.last_login else None
         )
         
-        logger.info(f"[LOGIN] ✓ Login completed for: {user.email}")
+        logger.info(f"[LOGIN] [OK] Login completed for: {user.email}")
         return TokenResponse(
             access_token=access_token,
             token_type="bearer",
@@ -169,7 +169,7 @@ async def login(credentials: UserLogin):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[LOGIN] ✗ Login error for {credentials.email}: {str(e)}")
+        logger.error(f"[LOGIN] [ERROR] Login error for {credentials.email}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Login failed"
@@ -226,7 +226,7 @@ async def update_profile(
         logger.debug(f"[UPDATE_PROFILE] Saving profile changes for: {current_user.email}")
         await current_user.save()
         
-        logger.info(f"[UPDATE_PROFILE] ✓ Profile updated successfully: {current_user.email}")
+        logger.info(f"[UPDATE_PROFILE] [OK] Profile updated successfully: {current_user.email}")
         return UserResponse(
             id=str(current_user.id),
             email=current_user.email,
@@ -239,7 +239,7 @@ async def update_profile(
             last_login=current_user.last_login.isoformat() if current_user.last_login else None
         )
     except Exception as e:
-        logger.error(f"[UPDATE_PROFILE] ✗ Profile update error for {current_user.email}: {str(e)}")
+        logger.error(f"[UPDATE_PROFILE] [ERROR] Profile update error for {current_user.email}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to update profile: {str(e)}"
@@ -262,7 +262,7 @@ async def change_password(
         # Verify current password
         logger.debug(f"[CHANGE_PASSWORD] Verifying current password for: {current_user.email}")
         if not verify_password(password_data.current_password, current_user.hashed_password):
-            logger.warning(f"[CHANGE_PASSWORD] ✗ Incorrect current password for: {current_user.email}")
+            logger.warning(f"[CHANGE_PASSWORD] [ERROR] Incorrect current password for: {current_user.email}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Current password is incorrect"
@@ -270,7 +270,7 @@ async def change_password(
         
         # Check if new password is same as old
         if password_data.current_password == password_data.new_password:
-            logger.warning(f"[CHANGE_PASSWORD] ✗ New password same as old for: {current_user.email}")
+            logger.warning(f"[CHANGE_PASSWORD] [ERROR] New password same as old for: {current_user.email}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="New password must be different from current password"
@@ -282,12 +282,12 @@ async def change_password(
         current_user.updated_at = datetime.utcnow()
         await current_user.save()
         
-        logger.info(f"[CHANGE_PASSWORD] ✓ Password changed successfully: {current_user.email}")
+        logger.info(f"[CHANGE_PASSWORD] [OK] Password changed successfully: {current_user.email}")
         return {"message": "Password changed successfully"}
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[LOGIN] ✗ Login error for {credentials.email}: {str(e)}")
+        logger.error(f"[CHANGE_PASSWORD] [ERROR] Password change error: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to change password"
@@ -324,9 +324,9 @@ async def forgot_password(request: PasswordResetRequest):
             to_name=user.name,
             reset_token=reset_token
         )
-        logger.info(f"[FORGOT_PASSWORD] ✓ Password reset email sent to: {user.email}")
+        logger.info(f"[FORGOT_PASSWORD] [OK] Password reset email sent to: {user.email}")
     except Exception as e:
-        logger.error(f"[FORGOT_PASSWORD] ✗ Error sending reset email to {user.email}: {str(e)}")
+        logger.error(f"[FORGOT_PASSWORD] [ERROR] Error sending reset email to {user.email}: {str(e)}")
         # Don't fail the request if email fails
     
     return {"message": "If the email exists, a reset link has been sent"}
@@ -346,7 +346,7 @@ async def reset_password(reset_data: PasswordReset):
         logger.debug(f"[RESET_PASSWORD] Verifying reset token")
         email = verify_reset_token(reset_data.token)
         if not email:
-            logger.warning(f"[RESET_PASSWORD] ✗ Invalid or expired token")
+            logger.warning(f"[RESET_PASSWORD] [ERROR] Invalid or expired token")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid or expired reset token"
@@ -356,7 +356,7 @@ async def reset_password(reset_data: PasswordReset):
         logger.debug(f"[RESET_PASSWORD] Looking up user: {email}")
         user = await User.find_one(User.email == email)
         if not user:
-            logger.warning(f"[RESET_PASSWORD] ✗ User not found: {email}")
+            logger.warning(f"[RESET_PASSWORD] [ERROR] User not found: {email}")
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="User not found"
@@ -368,12 +368,12 @@ async def reset_password(reset_data: PasswordReset):
         user.updated_at = datetime.utcnow()
         await user.save()
         
-        logger.info(f"[RESET_PASSWORD] ✓ Password reset successful for: {user.email}")
+        logger.info(f"[RESET_PASSWORD] [OK] Password reset successful for: {user.email}")
         return {"message": "Password reset successfully"}
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[RESET_PASSWORD] ✗ Password reset error: {str(e)}")
+        logger.error(f"[RESET_PASSWORD] [ERROR] Password reset error: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to reset password: {str(e)}"

@@ -11,24 +11,24 @@ export default function ParticipantsPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Participants</h1>
-          <p className="text-gray-600 mt-1">Manage trip participants and invitations</p>
+          <h1 className="text-3xl font-bold text-white">Participants</h1>
+          <p className="text-neutral-400 mt-1">Manage trip participants and invitations</p>
         </div>
-        <button className="inline-flex items-center bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg font-medium hover:from-blue-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg">
-          <UserPlus className="w-5 h-5 mr-2" />
+        <button className="btn-primary inline-flex items-center">
+          <UserPlus className="w-5 h-5 mr-2 icon-hover-bounce" />
           Invite Participant
         </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-md p-12 text-center border border-gray-100">
-        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <UsersIcon className="w-8 h-8 text-gray-400" />
+      <div className="modern-card p-12 text-center border border-zinc-800">
+        <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <UsersIcon className="w-8 h-8 text-black icon-hover-bounce" />
         </div>
-        <h3 className="text-lg font-medium text-gray-900 mb-2">No participants yet</h3>
-        <p className="text-gray-600 mb-6">Invite friends and family to collaborate on trip planning</p>
+        <h3 className="text-lg font-medium text-white mb-2">No participants yet</h3>
+        <p className="text-neutral-400 mb-6">Invite friends and family to collaborate on trip planning</p>
       </div>
     </div>
   );

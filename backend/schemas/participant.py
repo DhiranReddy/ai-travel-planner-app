@@ -3,6 +3,7 @@ Participant schemas for request/response validation
 """
 
 from pydantic import BaseModel, EmailStr, Field
+from typing import Optional
 from uuid import UUID
 
 
@@ -10,15 +11,20 @@ class CreateParticipantRequest(BaseModel):
     """Create participant request schema"""
     name: str = Field(..., example="John Doe")
     email: EmailStr = Field(..., example="john@example.com")
-    trip_id: UUID
+    trip_id: str
+    role: Optional[str] = Field(default="member", example="member")
 
 
 class ParticipantResponse(BaseModel):
     """Participant response schema"""
-    id: UUID
+    id: str
     name: str
     email: str
-    trip_id: UUID
+    trip_id: str
+    user_id: Optional[str] = None
+    role: str
+    status: str
+    joined_at: Optional[str] = None
     created_at: str
     updated_at: str
 

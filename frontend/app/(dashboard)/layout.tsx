@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { authService, User } from '@/lib/auth-service';
@@ -16,10 +16,11 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Check authentication
     if (!authService.isAuthenticated()) {
       logger.warn('User not authenticated, redirecting to login', {
         component: 'DashboardLayout',
@@ -29,7 +30,6 @@ export default function DashboardLayout({
       return;
     }
 
-    // Get user from localStorage
     const storedUser = authService.getStoredUser();
     if (storedUser) {
       setUser(storedUser);
@@ -39,6 +39,17 @@ export default function DashboardLayout({
       });
     }
   }, [router]);
+
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setIsProfileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleLogout = async () => {
     logger.userAction('Logout clicked', 'Dashboard logout button', {
@@ -55,181 +66,155 @@ export default function DashboardLayout({
     { name: 'My Trips', href: '/trips', icon: Map },
     { name: 'Participants', href: '/participants', icon: Users },
     { name: 'Itineraries', href: '/itineraries', icon: FileText },
-    { name: 'Settings', href: '/settings', icon: Settings },
   ];
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-black">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
+          <div className="relative w-12 h-12 mx-auto mb-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-2 border-zinc-800 border-t-white"></div>
+          </div>
+          <p className="text-zinc-400 animate-pulse-soft">Loading...</p>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Sidebar for desktop */}
-      <div className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0">
-        <div className="flex-1 flex flex-col min-h-0 bg-white border-r border-gray-200">
-          <div className="flex-1 flex flex-col pt-5 pb-4 overflow-y-auto">
-            {/* Logo */}
-            <div className="flex items-center flex-shrink-0 px-4 mb-8">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                <span className="text-xl text-white">✈️</span>
-              </div>
-              <span className="ml-3 text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                TravelPlanner
-              </span>
-            </div>
+  const initials = user.name
+    ? user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+    : user.email.slice(0, 2).toUpperCase();
 
-            {/* Navigation */}
-            <nav className="flex-1 px-2 space-y-1">
+  return (
+    <div className="min-h-screen bg-black">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 bg-black border-b border-neutral-900 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+          <div className="flex items-center justify-between h-16">
+            {/* Logo */}
+            <Link href="/dashboard" className="flex items-center gap-3 flex-shrink-0">
+              <div className="w-8 h-8 bg-neutral-900 rounded-lg flex items-center justify-center border border-neutral-800">
+                <span className="text-base">✈️</span>
+              </div>
+              <span className="text-base font-semibold text-white">TravelPlanner</span>
+            </Link>
+
+            {/* Desktop Nav Links */}
+            <nav className="hidden md:flex items-center gap-1">
               {navigation.map((item) => {
-                const Icon = item.icon;
                 const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
                 return (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-gradient-to-r from-blue-50 to-purple-50 text-blue-600'
-                        : 'text-gray-700 hover:bg-gray-50'
+                        ? 'bg-neutral-900 text-white border border-neutral-800'
+                        : 'text-neutral-500 hover:text-white hover:bg-neutral-900/50'
                     }`}
                   >
-                    <Icon className={`mr-3 h-5 w-5 ${isActive ? 'text-blue-600' : 'text-gray-400'}`} />
                     {item.name}
                   </Link>
                 );
               })}
             </nav>
-          </div>
 
-          {/* User section */}
-          <div className="flex-shrink-0 flex border-t border-gray-200 p-4">
-            <div className="flex-1 flex items-center">
-              <div className="flex-shrink-0">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                  <span className="text-white font-medium text-sm">
-                    {user.name.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-              </div>
-              <div className="ml-3 flex-1">
-                <p className="text-sm font-medium text-gray-700">{user.name}</p>
-                <p className="text-xs text-gray-500 truncate">{user.email}</p>
-              </div>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="ml-2 p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-              title="Logout"
-            >
-              <LogOut className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile sidebar */}
-      {isSidebarOpen && (
-        <div className="md:hidden fixed inset-0 z-40 flex">
-          <div className="fixed inset-0 bg-gray-600 bg-opacity-75" onClick={() => setIsSidebarOpen(false)}></div>
-          <div className="relative flex-1 flex flex-col max-w-xs w-full bg-white">
-            <div className="absolute top-0 right-0 -mr-12 pt-2">
-              <button
-                onClick={() => setIsSidebarOpen(false)}
-                className="ml-1 flex items-center justify-center h-10 w-10 rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+            {/* Right: Settings + Profile */}
+            <div className="flex items-center gap-2">
+              <Link
+                href="/settings"
+                className={`p-2 rounded-xl transition-colors ${
+                  pathname === '/settings'
+                    ? 'bg-neutral-900 text-white border border-neutral-800'
+                    : 'text-neutral-500 hover:text-white hover:bg-neutral-900'
+                }`}
+                title="Settings"
               >
-                <X className="h-6 w-6 text-white" />
-              </button>
-            </div>
-            <div className="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
-              <div className="flex items-center flex-shrink-0 px-4 mb-8">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                  <span className="text-xl text-white">✈️</span>
-                </div>
-                <span className="ml-3 text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  TravelPlanner
-                </span>
-              </div>
-              <nav className="px-2 space-y-1">
-                {navigation.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setIsSidebarOpen(false)}
-                      className={`group flex items-center px-3 py-2 text-sm font-medium rounded-lg ${
-                        isActive
-                          ? 'bg-gradient-to-r from-blue-50 to-purple-50 text-blue-600'
-                          : 'text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      <Icon className={`mr-3 h-5 w-5 ${isActive ? 'text-blue-600' : 'text-gray-400'}`} />
-                      {item.name}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-            <div className="flex-shrink-0 flex border-t border-gray-200 p-4">
-              <div className="flex-1 flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                    <span className="text-white font-medium text-sm">
-                      {user.name.charAt(0).toUpperCase()}
-                    </span>
+                <Settings className="w-5 h-5" />
+              </Link>
+
+              {/* Profile dropdown */}
+              <div className="relative" ref={profileRef}>
+                <button
+                  onClick={() => setIsProfileOpen((v) => !v)}
+                  className="flex items-center gap-2 p-1 rounded-xl hover:bg-neutral-900 transition-colors"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center">
+                    <span className="text-xs font-semibold text-white">{initials}</span>
                   </div>
-                </div>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-gray-700">{user.name}</p>
-                  <p className="text-xs text-gray-500">{user.email}</p>
-                </div>
+                </button>
+
+                {isProfileOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-neutral-950 border border-neutral-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div className="px-4 py-3 border-b border-neutral-800">
+                      <p className="text-sm font-medium text-white truncate">{user.name}</p>
+                      <p className="text-xs text-neutral-500 truncate mt-0.5">{user.email}</p>
+                    </div>
+                    <div className="p-2">
+                      <Link
+                        href="/settings"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-2 px-3 py-2 text-sm text-neutral-400 hover:text-white hover:bg-neutral-900 rounded-xl transition-colors"
+                      >
+                        <Settings className="w-4 h-4" />
+                        Settings
+                      </Link>
+                      <button
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-neutral-400 hover:text-white hover:bg-neutral-900 rounded-xl transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Mobile menu toggle */}
               <button
-                onClick={handleLogout}
-                className="ml-2 p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                onClick={() => setIsMobileMenuOpen((v) => !v)}
+                className="md:hidden p-2 rounded-xl text-neutral-500 hover:text-white hover:bg-neutral-900 transition-colors"
               >
-                <LogOut className="h-5 w-5" />
+                {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
           </div>
         </div>
-      )}
+
+        {/* Mobile Nav */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-neutral-900 px-4 py-3 space-y-1">
+            {navigation.map((item) => {
+              const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-neutral-900 text-white border border-neutral-800'
+                      : 'text-neutral-500 hover:text-white hover:bg-neutral-900/50'
+                  }`}
+                >
+                  <item.icon className="w-4 h-4" />
+                  {item.name}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </header>
 
       {/* Main content */}
-      <div className="md:pl-64 flex flex-col flex-1">
-        {/* Mobile header */}
-        <div className="md:hidden sticky top-0 z-10 flex-shrink-0 flex h-16 bg-white shadow">
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            className="px-4 border-r border-gray-200 text-gray-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <div className="flex-1 px-4 flex justify-between">
-            <div className="flex-1 flex items-center">
-              <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                TravelPlanner
-              </span>
-            </div>
+      <main className="bg-black grid-pattern">
+        <div className="py-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+            {children}
           </div>
         </div>
-
-        <main className="flex-1">
-          <div className="py-6">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
-              {children}
-            </div>
-          </div>
-        </main>
-      </div>
+      </main>
     </div>
   );
 }

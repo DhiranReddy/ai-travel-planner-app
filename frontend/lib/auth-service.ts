@@ -91,6 +91,33 @@ class AuthService {
     }
   }
 
+  async updateProfile(data: { name?: string; phone?: string; avatar_url?: string }): Promise<User> {
+    logger.info('Updating user profile', { component: 'AuthService', action: 'UPDATE_PROFILE' });
+
+    try {
+      const response = await apiClient.put<User>('/auth/me', data);
+      // Refresh stored user
+      localStorage.setItem('user', JSON.stringify(response.data));
+      logger.success('Profile updated', { component: 'AuthService' });
+      return response.data;
+    } catch (error: any) {
+      logger.error('Failed to update profile', { component: 'AuthService' }, error);
+      throw error;
+    }
+  }
+
+  async changePassword(data: { current_password: string; new_password: string }): Promise<void> {
+    logger.info('Changing password', { component: 'AuthService', action: 'CHANGE_PASSWORD' });
+
+    try {
+      await apiClient.post('/auth/change-password', data);
+      logger.success('Password changed', { component: 'AuthService' });
+    } catch (error: any) {
+      logger.error('Failed to change password', { component: 'AuthService' }, error);
+      throw error;
+    }
+  }
+
   getStoredUser(): User | null {
     const userStr = localStorage.getItem('user');
     if (userStr) {

@@ -43,7 +43,7 @@ async def get_trip_itineraries(
     try:
         trip = await Trip.get(ObjectId(trip_id))
     except InvalidId:
-        logger.warning(f"[GET_ITINERARIES] ✗ Invalid trip ID format: {trip_id}")
+        logger.warning(f"[GET_ITINERARIES] X Invalid trip ID format: {trip_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid trip ID format"
@@ -56,8 +56,8 @@ async def get_trip_itineraries(
         )
     
     itineraries = await Itinerary.find(Itinerary.trip_id == trip_id).to_list()
-    logger.info(f"[GET_ITINERARIES] ✓ Found {len(itineraries)} itineraries for trip {trip_id}")
-    return itineraries
+    logger.info(f"[GET_ITINERARIES] OK Found {len(itineraries)} itineraries for trip {trip_id}")
+    return [i.to_dict() for i in itineraries]
 
 
 @router.get("/{itinerary_id}", response_model=ItineraryResponse)
@@ -70,7 +70,7 @@ async def get_itinerary(
     try:
         itinerary = await Itinerary.get(ObjectId(itinerary_id))
     except InvalidId:
-        logger.warning(f"[GET_ITINERARY] ✗ Invalid itinerary ID format: {itinerary_id}")
+        logger.warning(f"[GET_ITINERARY] X Invalid itinerary ID format: {itinerary_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid itinerary ID format"
@@ -81,8 +81,8 @@ async def get_itinerary(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Itinerary with ID {itinerary_id} not found"
         )
-    logger.info(f"[GET_ITINERARY] ✓ Successfully retrieved itinerary")
-    return itinerary
+    logger.info(f"[GET_ITINERARY] OK Successfully retrieved itinerary")
+    return itinerary.to_dict()
 
 
 @router.post("/generate/{trip_id}", status_code=status.HTTP_202_ACCEPTED)
@@ -105,7 +105,7 @@ async def generate_itinerary(
     try:
         trip_oid = ObjectId(trip_id)
     except InvalidId:
-        logger.warning(f"[GENERATE_ITINERARY] ✗ Invalid trip ID format: {trip_id}")
+        logger.warning(f"[GENERATE_ITINERARY] X Invalid trip ID format: {trip_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid trip ID format"

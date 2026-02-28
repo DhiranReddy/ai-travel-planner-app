@@ -30,21 +30,21 @@ async def create_participant(
         try:
             trip = await Trip.get(ObjectId(participant_data.trip_id))
         except InvalidId:
-            logger.warning(f"[CREATE_PARTICIPANT] ✗ Invalid trip ID format: {participant_data.trip_id}")
+            logger.warning(f"[CREATE_PARTICIPANT] X Invalid trip ID format: {participant_data.trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid trip ID format"
             )
         
         if not trip:
-            logger.warning(f"[CREATE_PARTICIPANT] ✗ Trip not found: {participant_data.trip_id}")
+            logger.warning(f"[CREATE_PARTICIPANT] X Trip not found: {participant_data.trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Trip not found"
             )
         
         if trip.owner_id != str(current_user.id):
-            logger.warning(f"[CREATE_PARTICIPANT] ✗ Unauthorized attempt to add participant by {current_user.email}")
+            logger.warning(f"[CREATE_PARTICIPANT] X Unauthorized attempt to add participant by {current_user.email}")
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission to add participants to this trip"
@@ -57,7 +57,7 @@ async def create_participant(
             Participant.email == participant_data.email
         )
         if existing:
-            logger.warning(f"[CREATE_PARTICIPANT] ✗ Duplicate participant: {participant_data.email}")
+            logger.warning(f"[CREATE_PARTICIPANT] X Duplicate participant: {participant_data.email}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Participant with this email already exists for this trip"
@@ -65,12 +65,12 @@ async def create_participant(
         
         participant = Participant(**participant_data.model_dump())
         await participant.insert()
-        logger.info(f"[CREATE_PARTICIPANT] ✓ Participant created: {participant.email} for trip {trip.id}")
-        return participant
+        logger.info(f"[CREATE_PARTICIPANT] OK Participant created: {participant.email} for trip {trip.id}")
+        return participant.to_dict()
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[CREATE_PARTICIPANT] ✗ Failed to create participant: {str(e)}")
+        logger.error(f"[CREATE_PARTICIPANT] X Failed to create participant: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create participant: {str(e)}"
@@ -106,8 +106,8 @@ async def get_trip_participants(
         )
     
     participants = await Participant.find(Participant.trip_id == trip_id).to_list()
-    logger.info(f"[GET_PARTICIPANTS] ✓ Found {len(participants)} participants for trip {trip_id}")
-    return participants
+    logger.info(f"[GET_PARTICIPANTS] OK Found {len(participants)} participants for trip {trip_id}")
+    return [p.to_dict() for p in participants]
 
 
 @router.get("/{participant_id}", response_model=ParticipantResponse)
@@ -120,7 +120,7 @@ async def get_participant(
     try:
         participant = await Participant.get(ObjectId(participant_id))
     except InvalidId:
-        logger.warning(f"[GET_PARTICIPANT] ✗ Invalid participant ID format: {participant_id}")
+        logger.warning(f"[GET_PARTICIPANT] X Invalid participant ID format: {participant_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid participant ID format"
@@ -140,8 +140,8 @@ async def get_participant(
             detail="You do not have permission to view this participant"
         )
     
-    logger.info(f"[GET_PARTICIPANT] ✓ Participant {participant_id} retrieved")
-    return participant
+    logger.info(f"[GET_PARTICIPANT] OK Participant {participant_id} retrieved")
+    return participant.to_dict()
 
 
 @router.delete("/{participant_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -154,7 +154,7 @@ async def delete_participant(
     try:
         participant = await Participant.get(ObjectId(participant_id))
     except InvalidId:
-        logger.warning(f"[DELETE_PARTICIPANT] ✗ Invalid participant ID format: {participant_id}")
+        logger.warning(f"[DELETE_PARTICIPANT] X Invalid participant ID format: {participant_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid participant ID format"
@@ -176,6 +176,6 @@ async def delete_participant(
     
     logger.debug(f"[DELETE_PARTICIPANT] Deleting participant {participant_id}")
     await participant.delete()
-    logger.info(f"[DELETE_PARTICIPANT] ✓ Participant {participant_id} deleted by {current_user.email}")
+    logger.info(f"[DELETE_PARTICIPANT] OK Participant {participant_id} deleted by {current_user.email}")
     logger.info(f"Participant deleted: {participant_id}")
     return None

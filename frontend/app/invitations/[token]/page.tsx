@@ -172,7 +172,7 @@ export default function InvitationPage() {
                 <MapPin className="w-5 h-5 text-gray-400 mt-0.5 mr-3 flex-shrink-0" />
                 <div>
                   <p className="text-sm text-gray-600">Destination</p>
-                  <p className="text-lg font-medium text-gray-900">{trip.destination}</p>
+                  <p className="text-lg font-medium text-gray-900">{trip.destinations?.[0] || trip.destination || 'Unknown'}</p>
                 </div>
               </div>
               <div className="flex items-start">

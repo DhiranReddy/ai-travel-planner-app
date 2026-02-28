@@ -87,10 +87,10 @@ async def calculate_distance_matrix(
             destinations=request.destinations,
             mode=request.mode
         )
-        logger.info(f"[DISTANCE_MATRIX] ✓ Successfully calculated distances")
+        logger.info(f"[DISTANCE_MATRIX] OK Successfully calculated distances")
         return result
     except Exception as e:
-        logger.error(f"[DISTANCE_MATRIX] ✗ Error calculating distances: {str(e)}")
+        logger.error(f"[DISTANCE_MATRIX] X Error calculating distances: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error calculating distances: {str(e)}"
@@ -117,10 +117,10 @@ async def get_directions(
             waypoints=request.waypoints,
             mode=request.mode
         )
-        logger.info(f"[DIRECTIONS] ✓ Successfully retrieved directions")
+        logger.info(f"[DIRECTIONS] OK Successfully retrieved directions")
         return result
     except Exception as e:
-        logger.error(f"[DIRECTIONS] ✗ Error getting directions: {str(e)}")
+        logger.error(f"[DIRECTIONS] X Error getting directions: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error getting directions: {str(e)}"
@@ -138,10 +138,10 @@ async def geocode_address(
     logger.info(f"[GEOCODE] Request from {current_user.email}: '{address}'")
     try:
         result = await google_maps.geocode_address(address)
-        logger.info(f"[GEOCODE] ✓ Successfully geocoded address")
+        logger.info(f"[GEOCODE] OK Successfully geocoded address")
         return result
     except Exception as e:
-        logger.error(f"[GEOCODE] ✗ Error geocoding address: {str(e)}")
+        logger.error(f"[GEOCODE] X Error geocoding address: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error geocoding address: {str(e)}"
@@ -160,10 +160,10 @@ async def reverse_geocode(
     logger.info(f"[REVERSE_GEOCODE] Request from {current_user.email}: ({lat}, {lng})")
     try:
         result = await google_maps.reverse_geocode(lat, lng)
-        logger.info(f"[REVERSE_GEOCODE] ✓ Successfully converted coordinates to address")
+        logger.info(f"[REVERSE_GEOCODE] OK Successfully converted coordinates to address")
         return result
     except Exception as e:
-        logger.error(f"[REVERSE_GEOCODE] ✗ Error reverse geocoding: {str(e)}")
+        logger.error(f"[REVERSE_GEOCODE] X Error reverse geocoding: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error reverse geocoding: {str(e)}"

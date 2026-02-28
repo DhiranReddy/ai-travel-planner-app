@@ -27,35 +27,56 @@ async def create_trip(
         # Additional validation
         logger.debug(f"[CREATE_TRIP] Validating trip dates: {trip_data.start_date} to {trip_data.end_date}")
         if trip_data.end_date <= trip_data.start_date:
-            logger.warning(f"[CREATE_TRIP] ✗ Invalid dates for user {current_user.email}")
+            logger.warning(f"[CREATE_TRIP] X Invalid dates for user {current_user.email}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="End date must be after start date"
             )
         
-        logger.debug(f"[CREATE_TRIP] Validating destinations: {len(trip_data.destinations) if trip_data.destinations else 0}")
-        if not trip_data.destinations or len(trip_data.destinations) == 0:
-            logger.warning(f"[CREATE_TRIP] ✗ No destinations provided by user {current_user.email}")
+        # Handle destinations - ensure we have at least one
+        destinations = trip_data.destinations
+        if not destinations:
+            if trip_data.destination:
+                destinations = [trip_data.destination.strip()]
+            else:
+                logger.warning(f"[CREATE_TRIP] X No destinations provided by user {current_user.email}")
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="At least one destination is required"
+                )
+        
+        logger.debug(f"[CREATE_TRIP] Validating destinations: {len(destinations)}")
+        if len(destinations) == 0:
+            logger.warning(f"[CREATE_TRIP] X Empty destinations list from user {current_user.email}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="At least one destination is required"
             )
         
+        # Use first destination as origin if not provided
+        origin = trip_data.origin if trip_data.origin else destinations[0]
+        
         logger.debug(f"[CREATE_TRIP] Creating trip document for user: {current_user.email}")
         trip = Trip(
-            **trip_data.model_dump(exclude={"constraints"}),
+            name=trip_data.name,
+            start_date=trip_data.start_date,
+            end_date=trip_data.end_date,
+            origin=origin,
+            destinations=destinations,
             constraints=trip_data.constraints.model_dump() if trip_data.constraints else None,
+            description=trip_data.description,
+            budget=trip_data.budget,
             owner_id=str(current_user.id),
             owner_email=current_user.email,
             status=TripStatus.DRAFT
         )
         await trip.insert()
-        logger.info(f"[CREATE_TRIP] ✓ Trip created successfully: {trip.id} by {current_user.email} | Destinations: {', '.join(trip_data.destinations)}")
-        return trip
+        logger.info(f"[CREATE_TRIP] OK Trip created successfully: {trip.id} by {current_user.email} | Destinations: {', '.join(destinations)}")
+        return trip.to_dict()
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[CREATE_TRIP] ✗ Failed to create trip for {current_user.email}: {str(e)}")
+        logger.error(f"[CREATE_TRIP] X Failed to create trip for {current_user.email}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create trip: {str(e)}"
@@ -69,8 +90,8 @@ async def get_all_trips(
     """Get all trips for the authenticated user"""
     logger.info(f"[GET_TRIPS] Fetching all trips for user: {current_user.email}")
     trips = await Trip.find(Trip.owner_id == str(current_user.id)).to_list()
-    logger.info(f"[GET_TRIPS] ✓ Found {len(trips)} trips for user: {current_user.email}")
-    return trips
+    logger.info(f"[GET_TRIPS] OK Found {len(trips)} trips for user: {current_user.email}")
+    return [trip.to_dict() for trip in trips]
 
 
 @router.get("/{trip_id}", response_model=TripResponse)
@@ -83,14 +104,14 @@ async def get_trip(
     try:
         trip = await Trip.get(ObjectId(trip_id))
     except InvalidId:
-        logger.warning(f"[GET_TRIP] ✗ Invalid trip ID format: {trip_id}")
+        logger.warning(f"[GET_TRIP] X Invalid trip ID format: {trip_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid trip ID format"
         )
     
     if not trip:
-        logger.warning(f"[GET_TRIP] ✗ Trip not found: {trip_id}")
+        logger.warning(f"[GET_TRIP] X Trip not found: {trip_id}")
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Trip with ID {trip_id} not found"
@@ -99,14 +120,14 @@ async def get_trip(
     # Verify ownership
     logger.debug(f"[GET_TRIP] Verifying ownership for trip {trip_id}")
     if trip.owner_id != str(current_user.id):
-        logger.warning(f"[GET_TRIP] ✗ Unauthorized access attempt to trip {trip_id} by {current_user.email}")
+        logger.warning(f"[GET_TRIP] X Unauthorized access attempt to trip {trip_id} by {current_user.email}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to access this trip"
         )
     
-    logger.info(f"[GET_TRIP] ✓ Trip {trip_id} retrieved for user: {current_user.email}")
-    return trip
+    logger.info(f"[GET_TRIP] OK Trip {trip_id} retrieved for user: {current_user.email}")
+    return trip.to_dict()
 
 
 @router.put("/{trip_id}", response_model=TripResponse)
@@ -122,7 +143,7 @@ async def update_trip(
         try:
             trip = await Trip.get(ObjectId(trip_id))
         except InvalidId:
-            logger.warning(f"[UPDATE_TRIP] ✗ Invalid trip ID format: {trip_id}")
+            logger.warning(f"[UPDATE_TRIP] X Invalid trip ID format: {trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid trip ID format"
@@ -151,7 +172,7 @@ async def update_trip(
             start = update_data.get("start_date", trip.start_date)
             end = update_data.get("end_date", trip.end_date)
             if end <= start:
-                logger.warning(f"[UPDATE_TRIP] ✗ Invalid dates for trip {trip_id}")
+                logger.warning(f"[UPDATE_TRIP] X Invalid dates for trip {trip_id}")
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="End date must be after start date"
@@ -162,12 +183,12 @@ async def update_trip(
             setattr(trip, key, value)
         
         await trip.save()
-        logger.info(f"[UPDATE_TRIP] ✓ Trip updated successfully: {trip.id} by {current_user.email}")
-        return trip
+        logger.info(f"[UPDATE_TRIP] OK Trip updated successfully: {trip.id} by {current_user.email}")
+        return trip.to_dict()
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[UPDATE_TRIP] ✗ Failed to update trip {trip_id}: {str(e)}")
+        logger.error(f"[UPDATE_TRIP] X Failed to update trip {trip_id}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to update trip: {str(e)}"
@@ -205,8 +226,8 @@ async def update_trip_status(
     
     trip.status = status
     await trip.save()
-    logger.info(f"[UPDATE_TRIP_STATUS] ✓ Trip status updated: {trip.id} -> {status}")
-    return trip
+    logger.info(f"[UPDATE_TRIP_STATUS] OK Trip status updated: {trip.id} -> {status}")
+    return trip.to_dict()
 
 
 @router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -220,7 +241,7 @@ async def delete_trip(
         try:
             trip = await Trip.get(ObjectId(trip_id))
         except InvalidId:
-            logger.warning(f"[DELETE_TRIP] ✗ Invalid trip ID format: {trip_id}")
+            logger.warning(f"[DELETE_TRIP] X Invalid trip ID format: {trip_id}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid trip ID format"
@@ -234,7 +255,7 @@ async def delete_trip(
         
         # Verify ownership
         if trip.owner_id != str(current_user.id):
-            logger.warning(f"[DELETE_TRIP] ✗ Unauthorized delete attempt on trip {trip_id} by {current_user.email}")
+            logger.warning(f"[DELETE_TRIP] X Unauthorized delete attempt on trip {trip_id} by {current_user.email}")
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission to delete this trip"
@@ -242,7 +263,7 @@ async def delete_trip(
         
         logger.debug(f"[DELETE_TRIP] Deleting trip {trip_id}")
         await trip.delete()
-        logger.info(f"[DELETE_TRIP] ✓ Trip deleted successfully: {trip_id} by {current_user.email}")
+        logger.info(f"[DELETE_TRIP] OK Trip deleted successfully: {trip_id} by {current_user.email}")
         logger.info(f"Trip deleted: {trip_id}")
         return None
     except HTTPException:

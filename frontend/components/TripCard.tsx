@@ -8,62 +8,52 @@ interface TripCardProps {
 }
 
 const statusColors = {
-  planning: 'bg-yellow-100 text-yellow-700',
-  confirmed: 'bg-green-100 text-green-700',
-  completed: 'bg-gray-100 text-gray-700',
-  cancelled: 'bg-red-100 text-red-700',
+  planning: 'bg-transparent text-neutral-500 border-neutral-700',
+  confirmed: 'bg-white text-black border-white',
+  completed: 'bg-transparent text-neutral-600 border-neutral-800',
+  cancelled: 'bg-transparent text-neutral-600 border-neutral-800',
 };
 
-const gradients = [
-  'from-blue-500 to-cyan-500',
-  'from-purple-500 to-pink-500',
-  'from-orange-500 to-red-500',
-  'from-green-500 to-teal-500',
-  'from-indigo-500 to-purple-500',
-  'from-pink-500 to-rose-500',
-];
-
 export function TripCard({ trip }: TripCardProps) {
-  const gradient = gradients[trip.id.charCodeAt(0) % gradients.length];
-
+  // Get the destination to display (support both old and new format)
+  const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
+  
   return (
     <Link
       href={`/trips/${trip.id}`}
-      className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden group transform hover:-translate-y-1"
+      className="bg-neutral-900 rounded-2xl border border-neutral-800 hover:border-neutral-700 transition-all duration-300 overflow-hidden group"
     >
-      <div className={`h-48 bg-gradient-to-br ${gradient} flex items-center justify-center relative overflow-hidden`}>
-        <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors"></div>
-        <MapPin className="w-16 h-16 text-white opacity-40 group-hover:opacity-60 transition-opacity" />
-        <div className="absolute bottom-4 left-4 right-4">
-          <p className="text-white text-sm font-medium truncate drop-shadow-lg">
-            {trip.destination}
-          </p>
-        </div>
-      </div>
       <div className="p-6">
-        <div className="flex items-start justify-between mb-2">
-          <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-            {trip.name}
-          </h3>
-          <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ml-2 ${statusColors[trip.status]}`}>
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex-1">
+            <h3 className="text-lg font-medium text-white group-hover:text-neutral-200 transition-colors mb-1 line-clamp-1">
+              {trip.name}
+            </h3>
+            <div className="flex items-center gap-1.5 text-sm text-neutral-600">
+              <MapPin className="w-3.5 h-3.5" />
+              <span className="truncate">{displayDestination}</span>
+            </div>
+          </div>
+          <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ml-2 border ${statusColors[trip.status]}`}>
             {trip.status}
           </span>
         </div>
-        <div className="space-y-2 text-sm text-gray-600">
-          <div className="flex items-center">
-            <Calendar className="w-4 h-4 mr-2 flex-shrink-0" />
-            <span className="truncate">
-              {format(new Date(trip.start_date), 'MMM dd')} - {format(new Date(trip.end_date), 'MMM dd, yyyy')}
-            </span>
-          </div>
+        
+        <div className="flex items-center gap-1.5 text-sm text-neutral-600 mb-3">
+          <Calendar className="w-3.5 h-3.5" />
+          <span>
+            {format(new Date(trip.start_date), 'MMM dd')} - {format(new Date(trip.end_date), 'MMM dd, yyyy')}
+          </span>
         </div>
+        
         {trip.description && (
-          <p className="mt-3 text-sm text-gray-600 line-clamp-2">{trip.description}</p>
+          <p className="text-sm text-neutral-600 line-clamp-2 mb-3">{trip.description}</p>
         )}
+        
         {trip.budget && (
-          <div className="mt-4 pt-4 border-t border-gray-100">
-            <span className="text-sm font-medium text-gray-700">
-              Budget: <span className="text-blue-600">${trip.budget.toLocaleString()}</span>
+          <div className="pt-3 border-t border-neutral-800">
+            <span className="text-xs text-neutral-600">
+              Budget: <span className="text-neutral-400 font-medium">${trip.budget.toLocaleString()}</span>
             </span>
           </div>
         )}

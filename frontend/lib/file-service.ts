@@ -98,8 +98,9 @@ class FileService {
 
   async deleteFile(fileId: string): Promise<void> {
     try {
-      const response = await apiClient.delete(`/files/${fileId}`);
-      } catch (error) {
+      await apiClient.delete(`/files/${fileId}`);
+      logger.success('File deleted', { component: 'FileService', fileId });
+    } catch (error) {
       logger.error('Failed to delete file', { component: 'FileService' }, error);
       throw error;
     }

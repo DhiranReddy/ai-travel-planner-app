@@ -93,8 +93,9 @@ class QuestionnaireService {
 
   async deleteQuestionnaire(questionnaireId: string): Promise<void> {
     try {
-      const response = await apiClient.delete(`/questionnaires/${questionnaireId}`);
-      } catch (error) {
+      await apiClient.delete(`/questionnaires/${questionnaireId}`);
+      logger.success('Questionnaire deleted', { component: 'QuestionnaireService', questionnaireId });
+    } catch (error) {
       logger.error('Failed to delete questionnaire', { component: 'QuestionnaireService' }, error);
       throw error;
     }
