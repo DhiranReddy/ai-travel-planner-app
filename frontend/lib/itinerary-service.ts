@@ -46,6 +46,7 @@ export interface Itinerary {
   accommodations?: Record<string, any>[];
   transportation?: Record<string, any>[];
   estimated_cost?: Record<string, any>;
+  travelTips?: string[];
   created_at: string;
   updated_at: string;
 }

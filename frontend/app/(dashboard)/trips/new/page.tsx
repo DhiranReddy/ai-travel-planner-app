@@ -66,139 +66,124 @@ export default function NewTripPage() {
     }
   };
 
+  const inputClass =
+    'w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-neutral-500 transition-colors';
+  const labelClass = 'block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide';
+  const errorClass = 'mt-1.5 text-xs text-red-400';
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link
-          href="/trips"
-          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5 text-gray-600" />
+        <Link href="/trips" className="p-2 hover:bg-neutral-800 rounded-xl transition-colors">
+          <ArrowLeft className="w-5 h-5 text-neutral-400" />
         </Link>
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Create New Trip</h1>
-          <p className="text-gray-600 mt-1">Plan your next adventure</p>
+          <h1 className="text-2xl font-semibold text-white">Create New Trip</h1>
+          <p className="text-sm text-neutral-500 mt-0.5">Plan your next adventure</p>
         </div>
       </div>
 
-      {/* Form */}
-      <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {/* Form card */}
+      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+
+          {/* Trip Name */}
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-              Trip Name *
-            </label>
+            <label htmlFor="name" className={labelClass}>Trip Name *</label>
             <input
               {...register('name')}
               type="text"
               id="name"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
+              className={inputClass}
               placeholder="Summer Vacation in Bali"
             />
-            {errors.name && (
-              <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
-            )}
+            {errors.name && <p className={errorClass}>{errors.name.message}</p>}
           </div>
 
+          {/* Destination */}
           <div>
-            <label htmlFor="destination" className="block text-sm font-medium text-gray-700 mb-2">
-              Destination *
-            </label>
+            <label htmlFor="destination" className={labelClass}>Destination *</label>
             <input
               {...register('destination')}
               type="text"
               id="destination"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
+              className={inputClass}
               placeholder="Bali, Indonesia"
             />
-            {errors.destination && (
-              <p className="mt-1 text-sm text-red-600">{errors.destination.message}</p>
-            )}
+            {errors.destination && <p className={errorClass}>{errors.destination.message}</p>}
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          {/* Dates */}
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="start_date" className="block text-sm font-medium text-gray-700 mb-2">
-                Start Date *
-              </label>
+              <label htmlFor="start_date" className={labelClass}>Start Date *</label>
               <input
                 {...register('start_date')}
                 type="date"
                 id="start_date"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
+                className={`${inputClass} [color-scheme:dark]`}
               />
-              {errors.start_date && (
-                <p className="mt-1 text-sm text-red-600">{errors.start_date.message}</p>
-              )}
+              {errors.start_date && <p className={errorClass}>{errors.start_date.message}</p>}
             </div>
-
             <div>
-              <label htmlFor="end_date" className="block text-sm font-medium text-gray-700 mb-2">
-                End Date *
-              </label>
+              <label htmlFor="end_date" className={labelClass}>End Date *</label>
               <input
                 {...register('end_date')}
                 type="date"
                 id="end_date"
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
+                className={`${inputClass} [color-scheme:dark]`}
               />
-              {errors.end_date && (
-                <p className="mt-1 text-sm text-red-600">{errors.end_date.message}</p>
-              )}
+              {errors.end_date && <p className={errorClass}>{errors.end_date.message}</p>}
             </div>
           </div>
 
+          {/* Budget */}
           <div>
-            <label htmlFor="budget" className="block text-sm font-medium text-gray-700 mb-2">
-              Budget (USD)
-            </label>
+            <label htmlFor="budget" className={labelClass}>Budget (USD)</label>
             <input
               {...register('budget', { valueAsNumber: true })}
               type="number"
               id="budget"
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-gray-900"
+              className={inputClass}
               placeholder="5000"
               min="0"
               step="100"
             />
-            {errors.budget && (
-              <p className="mt-1 text-sm text-red-600">{errors.budget.message}</p>
-            )}
+            {errors.budget && <p className={errorClass}>{errors.budget.message}</p>}
           </div>
 
+          {/* Description */}
           <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
-              Description
-            </label>
+            <label htmlFor="description" className={labelClass}>Description</label>
             <textarea
               {...register('description')}
               id="description"
               rows={4}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none text-gray-900"
+              className={`${inputClass} resize-none`}
               placeholder="Tell us about your trip plans..."
             />
-            {errors.description && (
-              <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>
-            )}
+            {errors.description && <p className={errorClass}>{errors.description.message}</p>}
           </div>
 
-          <div className="flex justify-end gap-4 pt-4">
+          {/* Actions */}
+          <div className="flex justify-end gap-3 pt-2">
             <Link
               href="/trips"
-              className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+              className="px-5 py-2.5 border border-neutral-700 text-neutral-400 rounded-full text-sm font-medium hover:bg-neutral-800 hover:text-white transition-colors"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex items-center bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg font-medium hover:from-blue-700 hover:to-purple-700 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 bg-white text-black px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Save className="w-5 h-5 mr-2" />
-              {isLoading ? 'Creating...' : 'Create Trip'}
+              <Save className="w-4 h-4" />
+              {isLoading ? 'Creating…' : 'Create Trip'}
             </button>
           </div>
+
         </form>
       </div>
     </div>

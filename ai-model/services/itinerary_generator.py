@@ -15,7 +15,7 @@ class ItineraryGenerator:
     def __init__(self):
         self.hf_client = get_hf_client()
         self.temperature = float(os.getenv("TEMPERATURE", "0.7"))
-        self.max_tokens = int(os.getenv("MAX_NEW_TOKENS", "2000"))
+        self.max_tokens = int(os.getenv("MAX_NEW_TOKENS", "8192"))
     
     async def generate(
         self,
@@ -61,11 +61,12 @@ class ItineraryGenerator:
         try:
             print(f"🤖 Generating {duration}-day itinerary for {', '.join(destinations)}...")
             
-            # Call HuggingFace InferenceClient
+            # Call HuggingFace InferenceClient (pass system message for stronger instruction following)
             result = await self.hf_client.generate_text(
                 prompt=prompt,
                 max_new_tokens=self.max_tokens,
-                temperature=self.temperature
+                temperature=self.temperature,
+                system_message=self.hf_client.get_last_system_message()
             )
             
             if result and len(result.strip()) > 100:
@@ -137,7 +138,49 @@ class ItineraryGenerator:
                             preferences.append(f"- {question}: {value}")
         
         return "\n".join(preferences) if preferences else "No specific preferences provided"
-    
+
+    def _deduplicate_days(self, days: list) -> list:
+        """
+        Remove duplicate restaurants, activities, and attractions across days.
+        Keeps the first occurrence; removes any later day that re-uses the same name.
+        """
+        seen_restaurants:  set = set()
+        seen_activities:   set = set()
+        seen_attractions:  set = set()
+
+        def norm(s: str) -> str:
+            return s.strip().lower()
+
+        for day in days:
+            # Restaurants: deduplicate by name
+            unique_restaurants = []
+            for r in day.get("restaurants", []):
+                key = norm(r.get("name", ""))
+                if key and key not in seen_restaurants:
+                    seen_restaurants.add(key)
+                    unique_restaurants.append(r)
+            day["restaurants"] = unique_restaurants
+
+            # Activities: deduplicate by activity text
+            unique_activities = []
+            for a in day.get("activities", []):
+                key = norm(a.get("activity", ""))
+                if key and key not in seen_activities:
+                    seen_activities.add(key)
+                    unique_activities.append(a)
+            day["activities"] = unique_activities
+
+            # Attractions: deduplicate by name
+            unique_attractions = []
+            for a in day.get("attractions", []):
+                key = norm(a.get("name", ""))
+                if key and key not in seen_attractions:
+                    seen_attractions.add(key)
+                    unique_attractions.append(a)
+            day["attractions"] = unique_attractions
+
+        return days
+
     def _extract_specific_places(self, text: str) -> bool:
         """
         Check if the response contains specific place names (not generic).
@@ -197,6 +240,9 @@ class ItineraryGenerator:
                             act.setdefault("notes", act.pop("details", ""))
                     parsed["daily_schedule"] = days
                     del parsed["dailyPlan"]
+
+                # Deduplicate restaurants, activities, attractions across days
+                parsed["daily_schedule"] = self._deduplicate_days(parsed.get("daily_schedule", []))
 
                 # Normalise budget key
                 if "budgetEstimate" in parsed and "estimated_cost" not in parsed:

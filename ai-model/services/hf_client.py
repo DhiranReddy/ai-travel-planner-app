@@ -6,6 +6,8 @@ from typing import Optional
 import os
 import re
 import asyncio
+import json
+from datetime import datetime, timedelta
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -17,7 +19,7 @@ class HFClient:
     """
     
     def __init__(self):
-        self.model = os.getenv("HF_MODEL", "meta-llama/Meta-Llama-3.1-8B-Instruct")
+        self.model = os.getenv("HF_MODEL", "Qwen/Qwen2.5-7B-Instruct")
         self.token = os.getenv("HF_API_TOKEN", "")
         
         # Initialize InferenceClient
@@ -32,22 +34,28 @@ class HFClient:
         max_new_tokens: int = 500,
         temperature: float = 0.7,
         top_p: float = 0.9,
-        repetition_penalty: float = 1.1
+        repetition_penalty: float = 1.1,
+        system_message: Optional[str] = None
     ) -> Optional[str]:
         """
         Generate text using Hugging Face InferenceClient (chat_completion).
-        Automatically extracts content from Mistral [INST]...[/INST] prompt format.
+        Supports an optional system_message for stronger instruction following.
         """
         try:
             # Extract the user message from Mistral [INST]...[/INST] format if present
             inst_match = re.search(r'\[INST\](.*?)\[/INST\]', prompt, re.DOTALL)
             user_message = inst_match.group(1).strip() if inst_match else prompt.strip()
 
+            messages = []
+            if system_message:
+                messages.append({"role": "system", "content": system_message})
+            messages.append({"role": "user", "content": user_message})
+
             loop = asyncio.get_event_loop()
             response = await loop.run_in_executor(
                 None,
                 lambda: self.client.chat_completion(
-                    messages=[{"role": "user", "content": user_message}],
+                    messages=messages,
                     max_tokens=max_new_tokens,
                     temperature=temperature,
                     top_p=top_p,
@@ -90,111 +98,104 @@ class HFClient:
             Formatted prompt string
         """
         destination_str = ', '.join(destinations) if isinstance(destinations, list) else str(destinations)
-        
-        prompt = f"""<s>[INST] You are an expert travel planner. Generate a detailed {duration}-day itinerary for {destination_str} as a SINGLE valid JSON object. Do NOT include any text before or after the JSON.
+
+        system = (
+            "You are a world-class travel expert with deep local knowledge of every major city. "
+            "You ALWAYS name real, specific places — actual restaurant names, actual attraction names, actual street addresses. "
+            "You NEVER write generic phrases like 'local restaurant', 'popular attraction', 'famous landmark', 'nearby park', or 'traditional market'. "
+            "Every single place you mention must be a real establishment or location that a tourist could look up on Google Maps RIGHT NOW. "
+            "IMPORTANT: Every restaurant, activity, and attraction must appear ONLY ONCE across the entire itinerary — never reuse the same venue on a different day. "
+            "You respond ONLY with valid JSON, no prose, no markdown fences, no commentary."
+        )
+
+        extra = ""
+        if optimization_criteria:
+            extra += f"\nFocus: {optimization_criteria}"
+        if additional_instructions:
+            extra += f"\nSpecial requirements: {additional_instructions}"
+
+        # Pre-build date list for every day so the model sees exactly which days to fill
+        try:
+            base_date = datetime.strptime(start_date, "%Y-%m-%d")
+        except Exception:
+            base_date = datetime.now()
+
+        day_slots = []
+        for i in range(duration):
+            day_date = (base_date + timedelta(days=i)).strftime("%Y-%m-%d")
+            day_slots.append({"day": i + 1, "date": day_date})
+
+        day_slots_json = json.dumps(day_slots, indent=2)
+
+        user = f"""You must create a complete {duration}-day travel itinerary for {destination_str}.
 
 Trip: {trip_name}
-Destination(s): {destination_str}
-Duration: {duration} days (starting {start_date})
-From: {origin}
+From: {origin} → {destination_str}
+Start date: {start_date} | Total days: {duration}
+Traveller preferences:
+{preferences}{extra}
 
-Traveler Preferences:
-{preferences}
-"""
-        
-        if optimization_criteria:
-            prompt += f"\nFocus: {optimization_criteria}"
-        
-        if additional_instructions:
-            prompt += f"\nSpecial Requirements: {additional_instructions}"
-        
-        prompt += f"""
+RULES (strictly enforced):
+1. Use REAL, specific place names only — names a tourist can search on Google Maps.
+   GOOD: "Burj Khalifa observation deck (Level 148)" | BAD: "famous tower"
+   GOOD: "Nobu Dubai, Atlantis The Palm" | BAD: "upscale restaurant"
+   GOOD: "Gold Souk, Deira, Sikkat Al Khail St" | BAD: "local souk"
+2. Each day: 3 activities (with times), 3 restaurants (Breakfast/Lunch/Dinner), 2 attractions.
+3. Include realistic costs in local currency or USD.
+4. YOU MUST OUTPUT ALL {duration} DAYS — the slots below define exactly which days are needed.
 
-Return ONLY this JSON structure (no markdown, no extra text):
+The "dailyPlan" array MUST have one entry for EACH of these {duration} day-slots — fill ALL of them:
+{day_slots_json}
+
+Output ONLY valid JSON in this exact shape (no ```json, no text outside braces):
 
 {{
   "dailyPlan": [
     {{
       "day": 1,
-      "date": "YYYY-MM-DD",
-      "theme": "Arrival & City Exploration",
+      "date": "{day_slots[0]['date']}",
+      "theme": "[catchy theme for day 1]",
       "activities": [
-        {{
-          "time": "09:00",
-          "activity": "SPECIFIC activity name",
-          "location": "Exact address or neighborhood",
-          "notes": "What to see/do + insider tip",
-          "cost": "$XX"
-        }}
+        {{"time": "09:00", "activity": "[REAL venue + what to do]", "location": "[address]", "notes": "[tip]", "cost": "[price]"}},
+        {{"time": "13:00", "activity": "[REAL venue + what to do]", "location": "[address]", "notes": "[tip]", "cost": "[price]"}},
+        {{"time": "18:00", "activity": "[REAL venue + what to do]", "location": "[address]", "notes": "[tip]", "cost": "[price]"}}
       ],
       "restaurants": [
-        {{
-          "meal": "Breakfast",
-          "name": "REAL restaurant name (e.g. Cafe de Flore)",
-          "cuisine": "French",
-          "specialty": "Signature dish or drink",
-          "address": "Full street address or neighborhood",
-          "cost": "$XX per person",
-          "tip": "Reservation needed / best table / what to order"
-        }},
-        {{
-          "meal": "Lunch",
-          "name": "REAL restaurant name",
-          "cuisine": "Cuisine type",
-          "specialty": "Must-order dish",
-          "address": "Address",
-          "cost": "$XX per person",
-          "tip": "Insider tip"
-        }},
-        {{
-          "meal": "Dinner",
-          "name": "REAL restaurant name",
-          "cuisine": "Cuisine type",
-          "specialty": "Must-order dish",
-          "address": "Address",
-          "cost": "$XX per person",
-          "tip": "Insider tip"
-        }}
+        {{"meal": "Breakfast", "name": "[REAL name]", "cuisine": "[type]", "specialty": "[dish]", "address": "[addr]", "cost": "[price]", "tip": "[tip]"}},
+        {{"meal": "Lunch",     "name": "[REAL name]", "cuisine": "[type]", "specialty": "[dish]", "address": "[addr]", "cost": "[price]", "tip": "[tip]"}},
+        {{"meal": "Dinner",    "name": "[REAL name]", "cuisine": "[type]", "specialty": "[dish]", "address": "[addr]", "cost": "[price]", "tip": "[tip]"}}
       ],
       "attractions": [
-        {{
-          "name": "REAL attraction name (e.g. Eiffel Tower)",
-          "address": "Exact address",
-          "cost": "$XX adult entry",
-          "duration": "X hours",
-          "best_time": "Morning / Afternoon / Evening",
-          "tip": "Book online / skip line / best photo spot"
-        }}
+        {{"name": "[REAL attraction]", "address": "[addr]", "cost": "[entry]", "duration": "[Xh]", "best_time": "Morning", "tip": "[tip]"}},
+        {{"name": "[REAL attraction]", "address": "[addr]", "cost": "[entry]", "duration": "[Xh]", "best_time": "Afternoon", "tip": "[tip]"}}
       ],
-      "estimatedBudget": 150
-    }}
+      "estimatedBudget": 200
+    }},
+    ... (repeat for day 2 through day {duration} — ALL {duration} days required)
   ],
   "budgetEstimate": {{
-    "accommodation": {duration * 100},
-    "food": {duration * 60},
-    "activities": {duration * 50},
+    "accommodation": {duration * 120},
+    "food": {duration * 80},
+    "activities": {duration * 60},
     "transportation": {duration * 30},
-    "total": {duration * 240}
+    "total": {duration * 290}
   }},
   "travelTips": [
-    "Specific tip 1",
-    "Specific tip 2",
-    "Specific tip 3"
+    "[specific tip for {destination_str}]",
+    "[specific tip]",
+    "[specific tip]"
   ]
-}}
+}}"""
 
-RULES:
-- Use REAL, specific names for every restaurant and attraction (e.g. "Louvre Museum", "Le Jules Verne", "Sacré-Cœur Basilica")
-- Include 3 restaurants per day (Breakfast, Lunch, Dinner) with real names
-- Include 1-3 attractions per day with real names and entry costs
-- Provide exact addresses or well-known neighborhoods
-- All {duration} days must be present in dailyPlan
-- Output ONLY the JSON, nothing else [/INST]
+        # Store system message on the instance so the generator can pass it
+        self._last_system_message = system
 
-```json
-"""
-        
-        return prompt
+        # Wrap in [INST] so generate_text can extract it (system is passed separately)
+        return f"<s>[INST] {user} [/INST]"
+
+    def get_last_system_message(self) -> Optional[str]:
+        """Return the system message built by the last build_*_prompt call."""
+        return getattr(self, '_last_system_message', None)
     
     def build_recommendation_prompt(
         self,
