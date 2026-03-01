@@ -87,6 +87,9 @@ export default function TripItineraryPage() {
   const [selectedId,   setSelectedId]   = useState<string | null>(null);
   const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({ 1: true });
   const [isSolo, setIsSolo] = useState(false);
+  const [showFeedback, setShowFeedback]   = useState(false);
+  const [feedbackText, setFeedbackText]   = useState('');
+  const [optType, setOptType]             = useState('general');
 
   useEffect(() => {
     if (tripId) setIsSolo(!!localStorage.getItem(`solo_${tripId}`));
@@ -130,6 +133,17 @@ export default function TripItineraryPage() {
       setTimeout(() => queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] }), 8000);
     },
     onError: (error: any) => toast.error(error.response?.data?.detail || error.message || 'Failed to generate itinerary'),
+  });
+
+  const refineMutation = useMutation({
+    mutationFn: () => itineraryService.optimizeItinerary(activeItinerary!.id, feedbackText, optType),
+    onSuccess: () => {
+      toast.success('Refining itinerary… this may take up to a minute.');
+      setShowFeedback(false);
+      setFeedbackText('');
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] }), 8000);
+    },
+    onError: (error: any) => toast.error(error.response?.data?.detail || error.message || 'Failed to refine itinerary'),
   });
 
   const deleteMutation = useMutation({
@@ -407,27 +421,98 @@ export default function TripItineraryPage() {
         </button>
       </div>
 
-      {/* Version picker */}
+      {/* Version picker + Refine button */}
       {sorted.length > 0 && (
-        <div className="flex items-center justify-between gap-3">
-          <div className="relative">
-            <select
-              value={selectedId ?? sorted[0]?.id ?? ''}
-              onChange={(e) => { setSelectedId(e.target.value); setExpandedDays({ 1: true }); }}
-              className="appearance-none bg-neutral-900 border border-neutral-800 text-white text-sm rounded-xl pl-4 pr-9 py-2.5 cursor-pointer hover:border-neutral-700 focus:outline-none focus:border-neutral-600 transition-colors">
-              {sorted.map((it) => (
-                <option key={it.id} value={it.id}>
-                  Version {it.version} — {format(new Date(it.created_at), 'MMM d, yyyy')}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="relative">
+              <select
+                value={selectedId ?? sorted[0]?.id ?? ''}
+                onChange={(e) => { setSelectedId(e.target.value); setExpandedDays({ 1: true }); }}
+                className="appearance-none bg-neutral-900 border border-neutral-800 text-white text-sm rounded-xl pl-4 pr-9 py-2.5 cursor-pointer hover:border-neutral-700 focus:outline-none focus:border-neutral-600 transition-colors">
+                {sorted.map((it) => (
+                  <option key={it.id} value={it.id}>
+                    Version {it.version} — {format(new Date(it.created_at), 'MMM d, yyyy')}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowFeedback((v) => !v)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
+                  showFeedback
+                    ? 'bg-neutral-800 border-neutral-600 text-white'
+                    : 'border-neutral-700 text-neutral-400 hover:text-white hover:bg-neutral-800'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+                Refine with AI
+              </button>
+              {activeItinerary && (
+                <button onClick={() => deleteMutation.mutate(activeItinerary.id)} disabled={deleteMutation.isPending}
+                  className="p-2.5 text-neutral-600 hover:text-red-400 hover:bg-neutral-800 rounded-xl transition-colors" title="Delete this version">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
-          {activeItinerary && (
-            <button onClick={() => deleteMutation.mutate(activeItinerary.id)} disabled={deleteMutation.isPending}
-              className="p-2.5 text-neutral-600 hover:text-red-400 hover:bg-neutral-800 rounded-xl transition-colors" title="Delete this version">
-              <Trash2 className="w-4 h-4" />
-            </button>
+
+          {/* Feedback panel */}
+          {showFeedback && (
+            <div className="bg-neutral-900 border border-neutral-700 rounded-2xl p-5 space-y-4">
+              <div>
+                <p className="text-sm font-semibold text-white mb-1">What would you like to change?</p>
+                <p className="text-xs text-neutral-500">Describe what you want adjusted — the AI will revise only those parts.</p>
+              </div>
+
+              {/* Preset chips */}
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: 'More budget-friendly', type: 'budget' },
+                  { label: 'Slower pace', type: 'pace' },
+                  { label: 'More active / outdoors', type: 'active' },
+                  { label: 'Better restaurants', type: 'food' },
+                  { label: 'Family friendly', type: 'family' },
+                  { label: 'Avoid crowds', type: 'offbeat' },
+                ].map(({ label, type }) => (
+                  <button
+                    key={type}
+                    onClick={() => { setOptType(type); setFeedbackText((t) => t ? t : label); }}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                      optType === type
+                        ? 'bg-white text-black border-white'
+                        : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Free-text input */}
+              <textarea
+                value={feedbackText}
+                onChange={(e) => setFeedbackText(e.target.value)}
+                placeholder="e.g. Day 2 is too packed, swap the evening restaurant for something by the water, and add a morning yoga class..."
+                rows={3}
+                className="w-full bg-neutral-800 border border-neutral-700 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-600 resize-none focus:outline-none focus:border-neutral-500 transition-colors"
+              />
+
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs text-neutral-600">A new version will be saved — original is kept.</p>
+                <button
+                  onClick={() => refineMutation.mutate()}
+                  disabled={!feedbackText.trim() || refineMutation.isPending}
+                  className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-40"
+                >
+                  {refineMutation.isPending
+                    ? <><Loader2 className="w-4 h-4 animate-spin" /> Refining…</>
+                    : <><Sparkles className="w-4 h-4" /> Apply feedback</>}
+                </button>
+              </div>
+            </div>
           )}
         </div>
       )}

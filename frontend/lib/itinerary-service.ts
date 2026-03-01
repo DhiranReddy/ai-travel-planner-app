@@ -82,9 +82,16 @@ class ItineraryService {
     }
   }
 
-  async optimizeItinerary(itineraryId: string): Promise<Itinerary> {
+  async optimizeItinerary(
+    itineraryId: string,
+    feedback: string,
+    optimizationType: string = 'general'
+  ): Promise<Itinerary> {
     try {
-      const response = await apiClient.post<Itinerary>(`/itineraries/${itineraryId}/optimize`);
+      const response = await apiClient.post<Itinerary>(`/itineraries/${itineraryId}/optimize`, {
+        feedback,
+        optimization_type: optimizationType,
+      });
       return response.data;
     } catch (error) {
       logger.error('Failed to optimize itinerary', { component: 'ItineraryService' }, error);

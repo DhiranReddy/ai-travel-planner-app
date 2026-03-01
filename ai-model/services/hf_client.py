@@ -272,47 +272,48 @@ Here are {count} authentic {category} recommendations in {location}:
     ) -> str:
         """
         Build a dynamic prompt for itinerary optimization based on user feedback.
-        
-        Args:
-            current_itinerary: The existing itinerary data
-            feedback: User's feedback/complaints
-            optimization_type: Type of optimization (budget, time, pace, activities)
-            
-        Returns:
-            Formatted prompt string
+        Returns the same JSON structure as the original itinerary.
         """
         import json
-        
-        prompt = f"""<s>[INST] You are an expert travel planner optimizing an existing itinerary based on user feedback.
 
-**Current Itinerary:**
-{json.dumps(current_itinerary, indent=2)}
+        # Pull just the daily schedule + budget to keep the prompt concise
+        days = current_itinerary.get("dailyPlan", current_itinerary.get("daily_schedule", []))
+        budget = current_itinerary.get("estimatedCost", current_itinerary.get("estimated_cost", {}))
+        tips = current_itinerary.get("travelTips", [])
+        num_days = len(days)
 
-**User Feedback:**
-{feedback}
+        system = (
+            "You are a world-class travel expert revising an existing itinerary based on user feedback. "
+            "You ALWAYS use real, specific place names — actual restaurants, actual attractions. "
+            "NEVER use generic phrases like 'local restaurant' or 'popular attraction'. "
+            "NEVER repeat the same venue across different days. "
+            "You respond ONLY with valid JSON, no prose, no markdown fences."
+        )
+        self._last_system_message = system
 
-**Optimization Type:**
-{optimization_type}
+        user = f"""Revise the following {num_days}-day itinerary based on this feedback:
 
-**Task:** Modify the itinerary to address the user's feedback while:
-1. Maintaining ALL specific place names (real establishments, attractions, restaurants)
-2. Keeping realistic timing and costs
-3. Preserving the overall trip structure and flow
-4. Adding better alternatives where needed
+FEEDBACK: {feedback}
+OPTIMIZATION TYPE: {optimization_type}
 
-**Common Optimizations:**
-- Budget: Suggest free/cheaper alternatives, cooking options, happy hours
-- Time: Reduce activities, group nearby places, skip long queues
-- Pace: Add rest periods, reduce rushed activities, space things out
-- Activities: Add more variety, adjust activity types, include user's interests
+CURRENT ITINERARY (daily_schedule only):
+{json.dumps(days, indent=2)}
 
-Provide the optimized itinerary with the same level of detail and SPECIFIC names. [/INST]
+INSTRUCTIONS:
+- Apply the feedback throughout ALL {num_days} days
+- Keep days and dates intact; only change activities/restaurants/attractions that conflict with the feedback
+- Replace changed venues with REAL, specific alternatives (names a tourist can Google Maps right now)
+- Never repeat a venue that already appeared on another day
+- Return ALL {num_days} days even if only some were changed
 
-Here is the optimized itinerary addressing your feedback:
+Output ONLY valid JSON in this exact shape (no ```json, no text outside braces):
+{{
+  "dailyPlan": [ /* all {num_days} days with same structure as input */ ],
+  "budgetEstimate": {json.dumps(budget)},
+  "travelTips": {json.dumps(tips)}
+}}"""
 
-"""
-        
-        return prompt
+        return f"<s>[INST] {user} [/INST]"
 
 
 # Global client instance

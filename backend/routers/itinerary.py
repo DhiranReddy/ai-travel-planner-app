@@ -264,7 +264,7 @@ async def optimize_itinerary(
         
         await new_itinerary.insert()
         
-        return new_itinerary
+        return new_itinerary.to_dict()
         
     except Exception as e:
         logger.error(f"Error optimizing itinerary: {str(e)}")
