@@ -168,20 +168,44 @@ async def get_invitation(
     except (InvalidId, Exception):
         inviter = None
     
+    from schemas.invitation import TripBrief
+    from datetime import datetime as _dt
+
+    def _s(val):
+        if val is None:
+            return None
+        if isinstance(val, _dt):
+            return val.isoformat()
+        return str(val)
+
     return InvitationWithTripDetails(
-        invitation=invitation,
-        trip_name=trip.name,
-        trip_start_date=str(trip.start_date),
-        trip_end_date=str(trip.end_date),
-        trip_destinations=trip.destinations,
-        invited_by_name=inviter.name if inviter else "Unknown"
+        id=_s(invitation.id),
+        trip_id=_s(invitation.trip_id),
+        email=invitation.email,
+        name=invitation.name,
+        token=invitation.token,
+        status=invitation.status.value,
+        message=invitation.message,
+        expires_at=_s(invitation.expires_at),
+        accepted_at=_s(invitation.accepted_at),
+        invited_by_name=inviter.name if inviter else "Unknown",
+        trip=TripBrief(
+            id=str(trip.id),
+            name=trip.name,
+            destinations=trip.destinations or [],
+            destination=trip.destinations[0] if trip.destinations else None,
+            origin=getattr(trip, 'origin', None),
+            start_date=_s(trip.start_date),
+            end_date=_s(trip.end_date),
+            description=getattr(trip, 'description', None),
+        )
     )
 
 
 @router.post("/{token}/accept", status_code=status.HTTP_200_OK)
 async def accept_invitation(
     token: str,
-    accept_data: AcceptInvitationRequest,
+    accept_data: Optional[AcceptInvitationRequest] = None,
     current_user: Optional[User] = Depends(get_optional_user)
 ):
     """

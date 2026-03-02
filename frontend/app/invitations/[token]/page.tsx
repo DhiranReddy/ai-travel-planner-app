@@ -7,7 +7,7 @@ import { invitationService } from '@/lib/invitation-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { MapPin, Calendar, Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { MapPin, Calendar, Mail, CheckCircle, XCircle, Loader2, Plane } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function InvitationPage() {
@@ -24,6 +24,8 @@ export default function InvitationPage() {
     queryKey: ['invitation', token],
     queryFn: () => invitationService.getInvitation(token),
     enabled: !!token,
+    staleTime: 0,        // always fetch fresh — invitation state changes
+    gcTime: 0,           // don't cache after unmount
   });
 
   const acceptMutation = useMutation({
@@ -51,9 +53,7 @@ export default function InvitationPage() {
     onSuccess: () => {
       toast.success('Invitation declined');
       logger.success('Invitation declined', { component: 'InvitationPage', token });
-      setTimeout(() => {
-        router.push('/trips');
-      }, 1500);
+      setTimeout(() => router.push('/trips'), 1500);
     },
     onError: (error: any) => {
       const errorMessage = error.response?.data?.detail || error.message || 'Failed to decline invitation';
@@ -76,10 +76,10 @@ export default function InvitationPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-black">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading invitation...</p>
+          <Loader2 className="w-10 h-10 text-neutral-500 animate-spin mx-auto mb-4" />
+          <p className="text-neutral-500 text-sm">Loading invitation…</p>
         </div>
       </div>
     );
@@ -87,16 +87,18 @@ export default function InvitationPage() {
 
   if (!invitation) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
-          <XCircle className="w-16 h-16 text-red-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Invalid Invitation</h2>
-          <p className="text-gray-600 mb-6">
+      <div className="min-h-screen flex items-center justify-center bg-black px-4">
+        <div className="max-w-md w-full bg-neutral-900 border border-neutral-800 rounded-2xl p-10 text-center">
+          <div className="w-14 h-14 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <XCircle className="w-7 h-7 text-red-400" />
+          </div>
+          <h2 className="text-xl font-semibold text-white mb-2">Invalid Invitation</h2>
+          <p className="text-neutral-500 text-sm mb-6">
             This invitation link is invalid, expired, or has already been used.
           </p>
           <Link
             href="/trips"
-            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all"
           >
             Go to Trips
           </Link>
@@ -107,16 +109,16 @@ export default function InvitationPage() {
 
   if (invitation.status === 'accepted') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
-          <CheckCircle className="w-16 h-16 text-green-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Already Accepted</h2>
-          <p className="text-gray-600 mb-6">
-            You've already accepted this invitation.
-          </p>
+      <div className="min-h-screen flex items-center justify-center bg-black px-4">
+        <div className="max-w-md w-full bg-neutral-900 border border-neutral-800 rounded-2xl p-10 text-center">
+          <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <CheckCircle className="w-7 h-7 text-emerald-400" />
+          </div>
+          <h2 className="text-xl font-semibold text-white mb-2">Already Accepted</h2>
+          <p className="text-neutral-500 text-sm mb-6">You've already accepted this invitation.</p>
           <Link
             href={`/trips/${invitation.trip?.id}`}
-            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all"
           >
             View Trip
           </Link>
@@ -127,16 +129,16 @@ export default function InvitationPage() {
 
   if (invitation.status === 'declined') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 text-center">
-          <XCircle className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Invitation Declined</h2>
-          <p className="text-gray-600 mb-6">
-            You've declined this invitation.
-          </p>
+      <div className="min-h-screen flex items-center justify-center bg-black px-4">
+        <div className="max-w-md w-full bg-neutral-900 border border-neutral-800 rounded-2xl p-10 text-center">
+          <div className="w-14 h-14 bg-neutral-800 rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <XCircle className="w-7 h-7 text-neutral-500" />
+          </div>
+          <h2 className="text-xl font-semibold text-white mb-2">Invitation Declined</h2>
+          <p className="text-neutral-500 text-sm mb-6">You've declined this invitation.</p>
           <Link
             href="/trips"
-            className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all"
           >
             Go to Trips
           </Link>
@@ -146,97 +148,100 @@ export default function InvitationPage() {
   }
 
   const trip = invitation.trip;
+  const dest = trip?.destinations?.[0] ?? trip?.destination ?? 'Unknown';
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 px-4">
-      <div className="max-w-2xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-6">
-          <Mail className="w-12 h-12 mb-3" />
-          <h1 className="text-3xl font-bold mb-2">You're Invited!</h1>
-          <p className="text-blue-100">Join this exciting trip</p>
+    <div className="min-h-screen flex items-center justify-center bg-black px-4">
+      <div className="max-w-lg w-full">
+        {/* Logo / brand */}
+        <div className="flex items-center justify-center gap-2 mb-8">
+          <Plane className="w-5 h-5 text-white" />
+          <span className="text-white font-semibold tracking-wide text-lg">Voyanta</span>
         </div>
 
-        {/* Content */}
-        <div className="p-8">
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">{trip?.name}</h2>
-            <p className="text-gray-600">
-              Invited by <span className="font-medium text-gray-900">{invitation.email}</span>
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
+          {/* Card header */}
+          <div className="px-8 pt-8 pb-6 border-b border-neutral-800">
+            <div className="w-12 h-12 bg-neutral-800 rounded-xl flex items-center justify-center mb-5">
+              <Mail className="w-6 h-6 text-neutral-300" />
+            </div>
+            <h1 className="text-2xl font-semibold text-white mb-1">You're Invited</h1>
+            <p className="text-neutral-500 text-sm">
+              You've been invited to join a trip on Voyanta.
             </p>
           </div>
 
-          {trip && (
-            <div className="space-y-4 mb-8 bg-gray-50 rounded-xl p-6">
-              <div className="flex items-start">
-                <MapPin className="w-5 h-5 text-gray-400 mt-0.5 mr-3 flex-shrink-0" />
-                <div>
-                  <p className="text-sm text-gray-600">Destination</p>
-                  <p className="text-lg font-medium text-gray-900">{trip.destinations?.[0] || trip.destination || 'Unknown'}</p>
+          {/* Trip details */}
+          <div className="px-8 py-6 border-b border-neutral-800 space-y-4">
+            <div>
+              <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Trip</p>
+              <p className="text-white font-medium text-lg">{trip?.name}</p>
+              {invitation.invited_by_name && (
+                <p className="text-neutral-500 text-sm mt-1">Invited by {invitation.invited_by_name}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-neutral-800 rounded-xl p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <MapPin className="w-3.5 h-3.5 text-neutral-500" />
+                  <p className="text-xs text-neutral-500">Destination</p>
                 </div>
+                <p className="text-sm text-white font-medium">{dest}</p>
               </div>
-              <div className="flex items-start">
-                <Calendar className="w-5 h-5 text-gray-400 mt-0.5 mr-3 flex-shrink-0" />
-                <div>
-                  <p className="text-sm text-gray-600">Dates</p>
-                  <p className="text-lg font-medium text-gray-900">
-                    {format(new Date(trip.start_date), 'MMM dd, yyyy')} -{' '}
-                    {format(new Date(trip.end_date), 'MMM dd, yyyy')}
+              {trip && (
+                <div className="bg-neutral-800 rounded-xl p-4">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Calendar className="w-3.5 h-3.5 text-neutral-500" />
+                    <p className="text-xs text-neutral-500">Dates</p>
+                  </div>
+                  <p className="text-sm text-white font-medium">
+                    {format(new Date(trip.start_date), 'MMM d')} – {format(new Date(trip.end_date), 'MMM d, yyyy')}
                   </p>
-                </div>
-              </div>
-              {trip.description && (
-                <div className="pt-4 border-t border-gray-200">
-                  <p className="text-sm text-gray-600 mb-2">Description</p>
-                  <p className="text-gray-900">{trip.description}</p>
                 </div>
               )}
             </div>
-          )}
+
+            {trip?.description && (
+              <div className="bg-neutral-800 rounded-xl p-4">
+                <p className="text-xs text-neutral-500 mb-1">Description</p>
+                <p className="text-sm text-neutral-300">{trip.description}</p>
+              </div>
+            )}
+          </div>
 
           {/* Actions */}
-          <div className="flex gap-4">
+          <div className="px-8 py-6 space-y-3">
             <button
               onClick={handleAccept}
               disabled={acceptMutation.isPending || declineMutation.isPending}
-              className="flex-1 inline-flex items-center justify-center px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 font-semibold"
+              className="w-full inline-flex items-center justify-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all disabled:opacity-40"
             >
               {acceptMutation.isPending ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Accepting...
-                </>
+                <><Loader2 className="w-4 h-4 animate-spin" /> Accepting…</>
               ) : (
-                <>
-                  <CheckCircle className="w-5 h-5 mr-2" />
-                  Accept Invitation
-                </>
+                <><CheckCircle className="w-4 h-4" /> Accept Invitation</>
               )}
             </button>
             <button
               onClick={handleDecline}
               disabled={acceptMutation.isPending || declineMutation.isPending}
-              className="flex-1 inline-flex items-center justify-center px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50 font-semibold"
+              className="w-full inline-flex items-center justify-center gap-2 bg-transparent text-neutral-400 border border-neutral-700 px-6 py-3 rounded-full text-sm font-medium hover:border-neutral-500 hover:text-white transition-all disabled:opacity-40"
             >
               {declineMutation.isPending ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Declining...
-                </>
+                <><Loader2 className="w-4 h-4 animate-spin" /> Declining…</>
               ) : (
-                <>
-                  <XCircle className="w-5 h-5 mr-2" />
-                  Decline
-                </>
+                <><XCircle className="w-4 h-4" /> Decline</>
               )}
             </button>
-          </div>
 
-          <p className="text-sm text-gray-500 text-center mt-6">
-            By accepting, you'll be added as a participant to this trip.
-          </p>
+            <p className="text-xs text-neutral-600 text-center pt-1">
+              By accepting, you'll be added as a participant to this trip.
+            </p>
+          </div>
         </div>
       </div>
     </div>
   );
 }
+

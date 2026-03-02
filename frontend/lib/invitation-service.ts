@@ -14,6 +14,8 @@ export interface Invitation {
 
 export interface InvitationWithTrip extends Invitation {
   email: string;
+  name: string;
+  invited_by_name?: string;
   trip: {
     id: string;
     name: string;

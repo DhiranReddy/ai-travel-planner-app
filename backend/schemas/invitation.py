@@ -71,11 +71,28 @@ class AcceptInvitationRequest(BaseModel):
     user_id: Optional[str] = None  # If user is already registered
 
 
+class TripBrief(BaseModel):
+    """Minimal trip info embedded in invitation response"""
+    id: str
+    name: str
+    destinations: list
+    destination: Optional[str] = None
+    origin: Optional[str] = None
+    start_date: str
+    end_date: str
+    description: Optional[str] = None
+
+
 class InvitationWithTripDetails(BaseModel):
-    """Schema for invitation with trip details"""
-    invitation: InvitationResponse
-    trip_name: str
-    trip_start_date: str
-    trip_end_date: str
-    trip_destinations: list
+    """Schema for invitation with trip details — matches frontend InvitationWithTrip"""
+    id: str
+    trip_id: str
+    email: str
+    name: str
+    token: str
+    status: str
+    message: Optional[str] = None
+    expires_at: str
+    accepted_at: Optional[str] = None
     invited_by_name: str
+    trip: TripBrief

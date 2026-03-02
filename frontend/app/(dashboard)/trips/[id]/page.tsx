@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
 import { itineraryService } from '@/lib/itinerary-service';
+import { participantService } from '@/lib/participant-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -114,6 +115,12 @@ export default function TripDetailPage() {
   const latestItinerary = itineraries.length
     ? itineraries.reduce((a, b) => (a.version >= b.version ? a : b))
     : null;
+
+  const { data: participants = [] } = useQuery({
+    queryKey: ['participants', tripId],
+    queryFn: () => participantService.getTripParticipants(tripId),
+    enabled: !!tripId,
+  });
 
   // Independent query — definitive source of truth for done/awaiting status
   const { data: directResponses = [] } = useQuery({
@@ -508,21 +515,56 @@ export default function TripDetailPage() {
         <div className="space-y-6">
           {/* Participants */}
           <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-white">Participants</h2>
               <Link
                 href={`/trips/${tripId}/participants`}
                 className="text-sm font-medium text-neutral-400 hover:text-white transition-colors"
               >
-                Invite
+                Manage
               </Link>
             </div>
-            <div className="text-center py-8">
-              <div className="w-12 h-12 rounded-2xl bg-neutral-800 flex items-center justify-center mx-auto mb-3">
-                <Users className="w-6 h-6 text-neutral-600" />
+            {participants.length === 0 ? (
+              <div className="text-center py-6">
+                <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mx-auto mb-3">
+                  <Users className="w-5 h-5 text-neutral-600" />
+                </div>
+                <p className="text-sm text-neutral-500 mb-3">No participants yet</p>
+                <Link
+                  href={`/trips/${tripId}/participants`}
+                  className="text-xs font-medium text-neutral-400 hover:text-white transition-colors"
+                >
+                  Invite someone →
+                </Link>
               </div>
-              <p className="text-sm text-neutral-500">No participants yet</p>
-            </div>
+            ) : (
+              <div className="space-y-1">
+                {participants.slice(0, 5).map((p) => {
+                  const initials = p.name.split(' ').map((n: string) => n[0] ?? '').join('').slice(0, 2).toUpperCase();
+                  const roleColor = p.role === 'owner' ? 'text-amber-400' : p.role === 'admin' ? 'text-blue-400' : 'text-neutral-500';
+                  return (
+                    <div key={p.id} className="flex items-center gap-3 py-2">
+                      <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center text-xs font-medium text-white flex-shrink-0">
+                        {initials}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-white truncate">{p.name}</p>
+                        <p className="text-xs text-neutral-500 truncate">{p.email}</p>
+                      </div>
+                      <span className={`text-xs ${roleColor} flex-shrink-0`}>{p.role}</span>
+                    </div>
+                  );
+                })}
+                {participants.length > 5 && (
+                  <Link
+                    href={`/trips/${tripId}/participants`}
+                    className="block text-center text-xs text-neutral-500 hover:text-white pt-2 transition-colors"
+                  >
+                    +{participants.length - 5} more
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Quick Stats */}
