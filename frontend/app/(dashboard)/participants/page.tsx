@@ -49,9 +49,19 @@ export default function ParticipantsPage() {
 
   const isLoading = tripsLoading || participantQueries.some((q) => q.isLoading);
 
+  // Current user — exclude them from all participant lists
+  const currentUserEmail: string = (() => {
+    try { return JSON.parse(localStorage.getItem('user') || '{}').email ?? ''; } catch { return ''; }
+  })();
+
   // Build grouped list: { trip, participants[] } — only trips with participants
   const groups: { trip: Trip; participants: Participant[] }[] = trips
-    .map((trip, i) => ({ trip, participants: participantQueries[i]?.data ?? [] }))
+    .map((trip, i) => ({
+      trip,
+      participants: (participantQueries[i]?.data ?? []).filter(
+        (p) => p.email.toLowerCase() !== currentUserEmail.toLowerCase()
+      ),
+    }))
     .filter((g) => g.participants.length > 0);
 
   // Apply search filter across all groups

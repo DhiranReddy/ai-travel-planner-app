@@ -30,11 +30,19 @@ export default function TripParticipantsPage() {
     enabled: !!tripId,
   });
 
-  const { data: participants, isLoading } = useQuery({
+  const { data: rawParticipants, isLoading } = useQuery({
     queryKey: ['participants', tripId],
     queryFn: () => participantService.getTripParticipants(tripId),
     enabled: !!tripId,
   });
+
+  // Exclude the current user from the visible participants list
+  const currentUserEmail: string = (() => {
+    try { return JSON.parse(localStorage.getItem('user') || '{}').email ?? ''; } catch { return ''; }
+  })();
+  const participants = rawParticipants?.filter(
+    (p) => p.email.toLowerCase() !== currentUserEmail.toLowerCase()
+  );
 
   const inviteMutation = useMutation({
     mutationFn: (data: InvitationCreate) => invitationService.createInvitation(data),

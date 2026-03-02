@@ -9,6 +9,7 @@ from bson.errors import InvalidId
 
 from models.trip import Trip, TripStatus
 from models.user import User
+from models.participant import Participant
 from schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
 from dependencies.auth import get_current_user
 from utils.logging_config import logger
@@ -87,11 +88,40 @@ async def create_trip(
 async def get_all_trips(
     current_user: User = Depends(get_current_user)
 ):
-    """Get all trips for the authenticated user"""
+    """Get all trips for the authenticated user (owned + joined as participant)"""
     logger.info(f"[GET_TRIPS] Fetching all trips for user: {current_user.email}")
-    trips = await Trip.find(Trip.owner_id == str(current_user.id)).to_list()
-    logger.info(f"[GET_TRIPS] OK Found {len(trips)} trips for user: {current_user.email}")
-    return [trip.to_dict() for trip in trips]
+    user_id = str(current_user.id)
+
+    # Trips the user owns
+    owned_trips = await Trip.find(Trip.owner_id == user_id).to_list()
+
+    # Trips the user joined as a participant (match by user_id or email)
+    participant_records = await Participant.find(
+        {"$or": [
+            {"user_id": user_id},
+            {"email": current_user.email}
+        ],
+        "status": "accepted"}
+    ).to_list()
+
+    owned_trip_ids = {str(t.id) for t in owned_trips}
+    participant_trip_ids = {
+        ObjectId(p.trip_id) for p in participant_records
+        if p.trip_id not in owned_trip_ids
+    }
+
+    joined_trips = []
+    for tid in participant_trip_ids:
+        try:
+            t = await Trip.get(tid)
+            if t:
+                joined_trips.append(t)
+        except Exception:
+            pass
+
+    all_trips = owned_trips + joined_trips
+    logger.info(f"[GET_TRIPS] OK Found {len(owned_trips)} owned + {len(joined_trips)} joined trips for user: {current_user.email}")
+    return [trip.to_dict() for trip in all_trips]
 
 
 @router.get("/{trip_id}", response_model=TripResponse)
@@ -117,15 +147,23 @@ async def get_trip(
             detail=f"Trip with ID {trip_id} not found"
         )
     
-    # Verify ownership
-    logger.debug(f"[GET_TRIP] Verifying ownership for trip {trip_id}")
-    if trip.owner_id != str(current_user.id):
-        logger.warning(f"[GET_TRIP] X Unauthorized access attempt to trip {trip_id} by {current_user.email}")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to access this trip"
+    # Verify ownership or participation
+    logger.debug(f"[GET_TRIP] Verifying access for trip {trip_id}")
+    user_id = str(current_user.id)
+    is_owner = trip.owner_id == user_id
+    if not is_owner:
+        participant = await Participant.find_one(
+            {"trip_id": trip_id,
+             "$or": [{"user_id": user_id}, {"email": current_user.email}],
+             "status": "accepted"}
         )
-    
+        if not participant:
+            logger.warning(f"[GET_TRIP] X Unauthorized access attempt to trip {trip_id} by {current_user.email}")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to access this trip"
+            )
+
     logger.info(f"[GET_TRIP] OK Trip {trip_id} retrieved for user: {current_user.email}")
     return trip.to_dict()
 

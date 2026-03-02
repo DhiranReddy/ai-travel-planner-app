@@ -4,6 +4,7 @@ Participant router - handles all participant-related endpoints (MongoDB/Beanie)
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List
+from datetime import datetime
 from bson import ObjectId
 from bson.errors import InvalidId
 
@@ -15,6 +16,18 @@ from dependencies.auth import get_current_user
 from utils.logging_config import logger
 
 router = APIRouter()
+
+
+async def _can_access_trip(trip: Trip, current_user: User) -> bool:
+    """Return True if the user is the trip owner or an accepted participant."""
+    if trip.owner_id == str(current_user.id):
+        return True
+    participant = await Participant.find_one(
+        {"trip_id": str(trip.id),
+         "$or": [{"user_id": str(current_user.id)}, {"email": current_user.email}],
+         "status": "accepted"}
+    )
+    return participant is not None
 
 
 @router.post("", response_model=ParticipantResponse, status_code=status.HTTP_201_CREATED)
@@ -99,7 +112,7 @@ async def get_trip_participants(
             detail="Trip not found"
         )
     
-    if trip.owner_id != str(current_user.id):
+    if not await _can_access_trip(trip, current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to view participants for this trip"
@@ -107,7 +120,32 @@ async def get_trip_participants(
     
     participants = await Participant.find(Participant.trip_id == trip_id).to_list()
     logger.info(f"[GET_PARTICIPANTS] OK Found {len(participants)} participants for trip {trip_id}")
-    return [p.to_dict() for p in participants]
+
+    result = [p.to_dict() for p in participants]
+
+    # Prepend the trip owner as a synthetic participant if they don't already have a record
+    participant_emails = {p.email.lower() for p in participants}
+    if trip.owner_email.lower() not in participant_emails:
+        try:
+            owner_user = await User.get(ObjectId(trip.owner_id))
+            owner_name = owner_user.name if owner_user else trip.owner_email
+        except Exception:
+            owner_name = trip.owner_email
+        now_iso = datetime.utcnow().isoformat()
+        result.insert(0, {
+            "id": f"owner-{trip.owner_id}",
+            "name": owner_name,
+            "email": trip.owner_email,
+            "trip_id": trip_id,
+            "user_id": trip.owner_id,
+            "role": "owner",
+            "status": "accepted",
+            "joined_at": None,
+            "created_at": now_iso,
+            "updated_at": now_iso,
+        })
+
+    return result
 
 
 @router.get("/{participant_id}", response_model=ParticipantResponse)
@@ -132,9 +170,9 @@ async def get_participant(
             detail=f"Participant with ID {participant_id} not found"
         )
     
-    # Verify trip ownership
+    # Verify trip access (owner or accepted participant)
     trip = await Trip.get(ObjectId(participant.trip_id))
-    if trip and trip.owner_id != str(current_user.id):
+    if trip and not await _can_access_trip(trip, current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to view this participant"

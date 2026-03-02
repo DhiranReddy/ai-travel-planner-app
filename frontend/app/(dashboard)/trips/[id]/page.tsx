@@ -116,11 +116,19 @@ export default function TripDetailPage() {
     ? itineraries.reduce((a, b) => (a.version >= b.version ? a : b))
     : null;
 
-  const { data: participants = [] } = useQuery({
+  const { data: rawParticipants = [] } = useQuery({
     queryKey: ['participants', tripId],
     queryFn: () => participantService.getTripParticipants(tripId),
     enabled: !!tripId,
   });
+
+  // Exclude the current user from the visible participants list
+  const currentUserEmail: string = (() => {
+    try { return JSON.parse(localStorage.getItem('user') || '{}').email ?? ''; } catch { return ''; }
+  })();
+  const participants = rawParticipants.filter(
+    (p) => p.email.toLowerCase() !== currentUserEmail.toLowerCase()
+  );
 
   // Independent query — definitive source of truth for done/awaiting status
   const { data: directResponses = [] } = useQuery({
