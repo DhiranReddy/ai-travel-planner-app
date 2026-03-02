@@ -118,6 +118,24 @@ class AuthService {
     }
   }
 
+  async forgotPassword(email: string): Promise<void> {
+    try {
+      await apiClient.post('/auth/forgot-password', { email });
+    } catch (error: any) {
+      logger.error('Forgot password request failed', { component: 'AuthService' }, error);
+      throw error;
+    }
+  }
+
+  async resetPassword(token: string, new_password: string): Promise<void> {
+    try {
+      await apiClient.post('/auth/reset-password', { token, new_password });
+    } catch (error: any) {
+      logger.error('Reset password failed', { component: 'AuthService' }, error);
+      throw error;
+    }
+  }
+
   getStoredUser(): User | null {
     const userStr = localStorage.getItem('user');
     if (userStr) {
