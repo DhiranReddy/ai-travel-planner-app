@@ -151,12 +151,12 @@ export default function TripParticipantsPage() {
 
       {/* Invite Form */}
       {showInviteForm && (
-        <div className="glass-card p-6 mb-6 rounded-lg backdrop-blur-xl bg-white/5 border border-white/10 animate-fade-in">
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 mb-6 animate-fade-in">
           <h2 className="text-xl font-semibold text-white mb-4">Send Invitation</h2>
           <form onSubmit={handleInvite} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-slate-300 mb-2">
+                <label htmlFor="name" className="block text-sm font-medium text-neutral-400 mb-2">
                   Full Name
                 </label>
                 <input
@@ -165,12 +165,12 @@ export default function TripParticipantsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder:text-slate-500 hover:bg-white/10 transition-all"
+                  className="w-full px-4 py-2.5 bg-neutral-800 border border-neutral-700 rounded-xl text-white text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
                   disabled={inviteMutation.isPending}
                 />
               </div>
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-2">
+                <label htmlFor="email" className="block text-sm font-medium text-neutral-400 mb-2">
                   Email Address
                 </label>
                 <input
@@ -179,7 +179,7 @@ export default function TripParticipantsPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="participant@example.com"
-                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder:text-slate-500 hover:bg-white/10 transition-all"
+                  className="w-full px-4 py-2.5 bg-neutral-800 border border-neutral-700 rounded-xl text-white text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
                   disabled={inviteMutation.isPending}
                 />
               </div>
@@ -188,14 +188,9 @@ export default function TripParticipantsPage() {
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}
-                className="relative group"
+                className="px-5 py-2.5 bg-white text-black text-sm font-medium rounded-xl hover:bg-neutral-200 transition-colors disabled:opacity-50"
               >
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-200"></div>
-                <div className="relative px-4 py-2 bg-slate-900 rounded-lg">
-                  <span className="text-white font-medium">
-                    {inviteMutation.isPending ? 'Sending...' : 'Send Invitation'}
-                  </span>
-                </div>
+                {inviteMutation.isPending ? 'Sending...' : 'Send Invitation'}
               </button>
               <button
                 type="button"
@@ -204,7 +199,7 @@ export default function TripParticipantsPage() {
                   setEmail('');
                   setName('');
                 }}
-                className="px-4 py-2 bg-white/5 text-slate-300 rounded-lg hover:bg-white/10 border border-white/10 transition-colors"
+                className="px-5 py-2.5 bg-neutral-800 text-neutral-300 text-sm rounded-xl hover:bg-neutral-700 border border-neutral-700 transition-colors"
               >
                 Cancel
               </button>
@@ -214,18 +209,18 @@ export default function TripParticipantsPage() {
       )}
 
       {/* Participants List */}
-      <div className="glass-card rounded-lg overflow-hidden backdrop-blur-xl bg-white/5 border border-white/10">
-        <div className="px-6 py-4 border-b border-white/10">
+      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-neutral-800">
           <h2 className="text-lg font-semibold text-white">
             {participants?.length || 0} Participant{participants?.length !== 1 ? 's' : ''}
           </h2>
         </div>
-        <div className="divide-y divide-white/10">
+        <div className="divide-y divide-neutral-800">
           {participants && participants.length > 0 ? (
             participants.map((participant) => (
               <div
                 key={participant.id}
-                className="px-6 py-4 flex items-center justify-between hover:bg-white/5 transition-colors"
+                className="px-6 py-4 flex items-center justify-between hover:bg-neutral-800/50 transition-colors"
               >
                 <div className="flex items-center space-x-4 flex-1">
                   <div className="flex-shrink-0">
@@ -240,7 +235,7 @@ export default function TripParticipantsPage() {
                     <div className="flex items-center gap-2 mt-1">
                       <div className="flex items-center gap-1">
                         {getRoleIcon(participant.role)}
-                        <span className="text-xs text-slate-400 capitalize">{participant.role}</span>
+                        <span className="text-xs text-neutral-500 capitalize">{participant.role}</span>
                       </div>
                       {getStatusBadge(participant.status)}
                     </div>
@@ -260,9 +255,9 @@ export default function TripParticipantsPage() {
             ))
           ) : (
             <div className="px-6 py-12 text-center">
-              <Mail className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+              <Mail className="w-12 h-12 text-neutral-600 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-white mb-2">No participants yet</h3>
-              <p className="text-slate-400 mb-4">Start inviting people to collaborate on this trip.</p>
+              <p className="text-neutral-500 mb-4">Start inviting people to collaborate on this trip.</p>
             </div>
           )}
         </div>

@@ -22,11 +22,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Log app initialization (server-side)
-  if (typeof window === 'undefined') {
-    console.log('🚀 Voyanta – Travel, Engineered. [SSR]');
-  }
-
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className} suppressHydrationWarning>
