@@ -135,6 +135,39 @@ class AIModelClient:
             response.raise_for_status()
             return response.json()
 
+    async def generate_packing_list(
+        self,
+        trip_data: Dict[str, Any],
+        itinerary_data: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate an AI-powered packing list for a trip.
+
+        Args:
+            trip_data: Trip details (name, dates, destinations, etc.)
+            itinerary_data: Optional itinerary to extract activity context
+
+        Returns:
+            Packing list with categories and tips
+        """
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.post(
+                    f"{self.base_url}/api/packing-list",
+                    json={
+                        "trip": trip_data,
+                        "itinerary": itinerary_data
+                    }
+                )
+                response.raise_for_status()
+                return response.json()
+        except httpx.TimeoutException:
+            raise ValueError("AI service timeout — packing list generation took too long")
+        except httpx.HTTPError as e:
+            raise ValueError(f"AI service error: {str(e)}")
+        except Exception as e:
+            raise ValueError(f"Failed to generate packing list: {str(e)}")
+
 
 # Create a singleton instance
 ai_client = AIModelClient()

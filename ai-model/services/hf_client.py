@@ -315,6 +315,98 @@ Output ONLY valid JSON in this exact shape (no ```json, no text outside braces):
 
         return f"<s>[INST] {user} [/INST]"
 
+    def build_packing_list_prompt(
+        self,
+        trip_name: str,
+        destinations: list,
+        duration: int,
+        start_date: str,
+        activities_summary: str,
+        constraints: str = ""
+    ) -> str:
+        """
+        Build a dynamic prompt for packing list generation.
+
+        Args:
+            trip_name: Name of the trip
+            destinations: List of destination cities/places
+            duration: Number of days
+            start_date: Trip start date (YYYY-MM-DD)
+            activities_summary: Brief summary of planned activities / itinerary highlights
+            constraints: Any special constraints (budget, children, medical, etc.)
+
+        Returns:
+            Formatted prompt string
+        """
+        destination_str = ', '.join(destinations) if isinstance(destinations, list) else str(destinations)
+
+        system = (
+            "You are an expert travel packing consultant who creates precise, destination-specific packing lists. "
+            "You consider the destination's climate, planned activities, trip duration, and traveller constraints. "
+            "You ALWAYS suggest real, specific product types — never vague items like 'comfortable clothes'. "
+            "You respond ONLY with valid JSON, no prose, no markdown fences, no commentary."
+        )
+        self._last_system_message = system
+
+        constraints_section = f"\nCONSTRAINTS / SPECIAL NOTES: {constraints}" if constraints else ""
+
+        user = f"""Create a comprehensive packing list for this trip:
+
+TRIP: {trip_name}
+DESTINATION(S): {destination_str}
+DURATION: {duration} days (starting {start_date})
+PLANNED ACTIVITIES: {activities_summary}{constraints_section}
+
+RULES:
+1. Tailor items to the destination climate, culture, and activities.
+2. Mark high-priority items as "essential": true.
+3. Provide realistic quantities (e.g. "3-4" not just "some").
+4. Add a short "note" only when genuinely useful (e.g. voltage adapter needed, visa document).
+5. Include at least 5 categories: Clothing, Toiletries, Electronics, Documents, and Activities-specific items.
+6. Add 3-5 actionable packing tips at the end.
+
+Output ONLY valid JSON in this exact shape (no ```json, no text outside braces):
+{{
+  "categories": [
+    {{
+      "name": "Clothing",
+      "items": [
+        {{"item": "Lightweight moisture-wicking t-shirts", "essential": true, "quantity": "4-5", "note": "Quick-dry fabric recommended for {destination_str}"}}
+      ]
+    }},
+    {{
+      "name": "Documents",
+      "items": [
+        {{"item": "Passport", "essential": true, "quantity": "1", "note": "Check expiry — must be valid 6 months beyond travel date"}}
+      ]
+    }},
+    {{
+      "name": "Toiletries",
+      "items": [
+        {{"item": "Sunscreen SPF 50+", "essential": true, "quantity": "1 bottle", "note": ""}}
+      ]
+    }},
+    {{
+      "name": "Electronics",
+      "items": [
+        {{"item": "Universal travel adapter", "essential": true, "quantity": "1", "note": "Check plug type for {destination_str}"}}
+      ]
+    }},
+    {{
+      "name": "Activities",
+      "items": [
+        {{"item": "Comfortable walking shoes", "essential": true, "quantity": "1 pair", "note": "Break them in before the trip"}}
+      ]
+    }}
+  ],
+  "tips": [
+    "Roll clothes instead of folding to save 30% more space",
+    "Pack a day's worth of essentials in your carry-on in case checked luggage is delayed"
+  ]
+}}"""
+
+        return f"<s>[INST] {user} [/INST]"
+
 
 # Global client instance
 _client = None

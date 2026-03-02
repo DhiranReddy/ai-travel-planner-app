@@ -37,7 +37,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    logger.info('Travel Planner App initialized', {
+    logger.info('Voyanta App initialized', {
       component: 'Providers',
       action: 'APP_INIT',
     });

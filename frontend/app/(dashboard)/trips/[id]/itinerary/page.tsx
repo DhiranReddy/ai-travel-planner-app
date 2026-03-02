@@ -21,9 +21,10 @@ import {
   ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2,
   Landmark, Star, ChevronDown, ChevronUp, Lightbulb, ExternalLink,
   DollarSign, Utensils, UtensilsCrossed, Coffee,
-  CheckCircle2, AlertTriangle, Users, ClipboardList,
+  CheckCircle2, AlertTriangle, Users, ClipboardList, Download,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { exportItineraryPDF } from '@/lib/export-pdf';
 
 // ── Timeline helpers ───────────────────────────────────────────────────────────
 type TLItem =
@@ -413,12 +414,24 @@ export default function TripItineraryPage() {
             {trip && <p className="text-sm text-neutral-500 mt-0.5">{trip.name}</p>}
           </div>
         </div>
-        <button onClick={() => generateMutation.mutate()} disabled={generateMutation.isPending}
-          className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50">
-          {generateMutation.isPending
-            ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
-            : <><Sparkles className="w-4 h-4" /> Generate with AI</>}
-        </button>
+        <div className="flex items-center gap-2">
+          {activeItinerary && trip && (
+            <button
+              onClick={() => exportItineraryPDF(activeItinerary, trip)}
+              className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors"
+              title="Export as PDF"
+            >
+              <Download className="w-4 h-4" />
+              PDF
+            </button>
+          )}
+          <button onClick={() => generateMutation.mutate()} disabled={generateMutation.isPending}
+            className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50">
+            {generateMutation.isPending
+              ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
+              : <><Sparkles className="w-4 h-4" /> Generate with AI</>}
+          </button>
+        </div>
       </div>
 
       {/* Version picker + Refine button */}

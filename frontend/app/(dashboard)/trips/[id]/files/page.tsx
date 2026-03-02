@@ -8,7 +8,7 @@ import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Download, Trash2, FileText, Image as ImageIcon, File, Share2 } from 'lucide-react';
+import { ArrowLeft, Upload, Download, Trash2, FileText, Image as ImageIcon, File } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function TripFilesPage() {
@@ -113,9 +113,9 @@ export default function TripFilesPage() {
   };
 
   const getFileIcon = (fileType: string) => {
-    if (fileType.startsWith('image/')) return <ImageIcon className="w-5 h-5 text-blue-600" />;
-    if (fileType.includes('pdf')) return <FileText className="w-5 h-5 text-red-600" />;
-    return <File className="w-5 h-5 text-gray-600" />;
+    if (fileType.startsWith('image/')) return <ImageIcon className="w-4 h-4 text-blue-400" />;
+    if (fileType.includes('pdf')) return <FileText className="w-4 h-4 text-red-400" />;
+    return <File className="w-4 h-4 text-neutral-400" />;
   };
 
   const formatFileSize = (bytes: number) => {
@@ -126,154 +126,192 @@ export default function TripFilesPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
-        <Link
-          href={`/trips/${tripId}`}
-          className="inline-flex items-center text-gray-600 hover:text-gray-900 mb-4"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Trip
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Files & Documents</h1>
-          <p className="text-gray-600 mt-1">{trip?.name}</p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-black text-white">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
-      {/* Upload Form */}
-      <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-4">Upload File</h2>
-        <form onSubmit={handleUpload} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Select File
-            </label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              onChange={handleFileSelect}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 bg-white"
-              disabled={uploadMutation.isPending}
-            />
-            {selectedFile && (
-              <p className="text-sm text-gray-600 mt-2">
-                Selected: {selectedFile.name} ({formatFileSize(selectedFile.size)})
-              </p>
-            )}
-          </div>
-          <div>
-            <label htmlFor="category" className="block text-sm font-medium text-gray-700 mb-2">
-              Category
-            </label>
-            <select
-              id="category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 bg-white"
-              disabled={uploadMutation.isPending}
-            >
-              <option value="document">Document</option>
-              <option value="image">Image</option>
-              <option value="itinerary">Itinerary</option>
-              <option value="booking">Booking</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
-              Description (Optional)
-            </label>
-            <input
-              type="text"
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Add a description..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 bg-white"
-              disabled={uploadMutation.isPending}
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={!selectedFile || uploadMutation.isPending}
-            className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+        {/* ── Header ──────────────────────────────────────────────────────── */}
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/trips/${tripId}`}
+            className="w-9 h-9 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center hover:bg-neutral-800 transition-colors flex-shrink-0"
           >
-            <Upload className="w-4 h-4 mr-2" />
-            {uploadMutation.isPending ? 'Uploading...' : 'Upload File'}
-          </button>
-        </form>
-      </div>
-
-      {/* Files List */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">
-            {files?.length || 0} File{files?.length !== 1 ? 's' : ''}
-          </h2>
+            <ArrowLeft className="w-4 h-4 text-neutral-400" />
+          </Link>
+          <div>
+            <div className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-neutral-400" />
+              <h1 className="text-xl font-semibold">Files &amp; Documents</h1>
+            </div>
+            <p className="text-xs text-neutral-500 mt-0.5">{trip?.name}</p>
+          </div>
         </div>
-        <div className="divide-y divide-gray-200">
-          {files && files.length > 0 ? (
-            files.map((file) => (
-              <div
-                key={file.id}
-                className="px-6 py-4 flex items-center justify-between hover:bg-gray-50"
+
+        {/* ── Upload Form ──────────────────────────────────────────────────── */}
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6">
+          <h2 className="text-base font-semibold text-white mb-5 flex items-center gap-2">
+            <Upload className="w-4 h-4 text-neutral-400" />
+            Upload File
+          </h2>
+          <form onSubmit={handleUpload} className="space-y-4">
+            {/* File picker */}
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide">
+                Select File
+              </label>
+              <label className="flex items-center gap-3 w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl cursor-pointer hover:border-neutral-600 transition-colors">
+                <Upload className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+                <span className="text-sm text-neutral-300 truncate">
+                  {selectedFile ? selectedFile.name : 'Choose file…'}
+                </span>
+                {selectedFile && (
+                  <span className="ml-auto text-xs text-neutral-500 flex-shrink-0">
+                    {formatFileSize(selectedFile.size)}
+                  </span>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  onChange={handleFileSelect}
+                  className="sr-only"
+                  disabled={uploadMutation.isPending}
+                />
+              </label>
+            </div>
+
+            {/* Category */}
+            <div>
+              <label htmlFor="category" className="block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide">
+                Category
+              </label>
+              <select
+                id="category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-sm text-white focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
+                disabled={uploadMutation.isPending}
               >
-                <div className="flex items-center space-x-4 flex-1">
-                  <div className="flex-shrink-0">
+                <option value="document">Document</option>
+                <option value="image">Image</option>
+                <option value="itinerary">Itinerary</option>
+                <option value="booking">Booking</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            {/* Description */}
+            <div>
+              <label htmlFor="description" className="block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide">
+                Description <span className="normal-case font-normal text-neutral-600">(optional)</span>
+              </label>
+              <input
+                type="text"
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Add a description…"
+                className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
+                disabled={uploadMutation.isPending}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={!selectedFile || uploadMutation.isPending}
+              className="flex items-center gap-2 px-5 py-2.5 bg-white text-black text-sm font-medium rounded-xl hover:bg-neutral-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {uploadMutation.isPending ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                  Uploading…
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4" />
+                  Upload File
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+
+        {/* ── Files List ───────────────────────────────────────────────────── */}
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white">
+              {files?.length || 0} File{files?.length !== 1 ? 's' : ''}
+            </h2>
+          </div>
+
+          {files && files.length > 0 ? (
+            <ul className="divide-y divide-neutral-800">
+              {files.map((file) => (
+                <li
+                  key={file.id}
+                  className="flex items-center gap-4 px-6 py-4 hover:bg-neutral-800/40 transition-colors"
+                >
+                  {/* Icon */}
+                  <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center flex-shrink-0">
                     {getFileIcon(file.file_type)}
                   </div>
+
+                  {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">{file.filename}</p>
-                    <div className="flex items-center gap-3 mt-1">
+                    <p className="text-sm font-medium text-white truncate">{file.filename}</p>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
                       {file.category && (
-                        <span className="text-xs text-gray-600 capitalize">{file.category}</span>
+                        <span className="text-xs text-neutral-400 capitalize bg-neutral-800 px-2 py-0.5 rounded-full">
+                          {file.category}
+                        </span>
                       )}
-                      <span className="text-xs text-gray-500">{formatFileSize(file.file_size)}</span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-neutral-600">{formatFileSize(file.file_size)}</span>
+                      <span className="text-xs text-neutral-600">
                         {format(new Date(file.uploaded_at), 'MMM d, yyyy')}
                       </span>
                     </div>
                     {file.description && (
-                      <p className="text-xs text-gray-600 mt-1">{file.description}</p>
+                      <p className="text-xs text-neutral-500 mt-1 truncate">{file.description}</p>
                     )}
                   </div>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleDownload(file.id, file.filename)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                    title="Download"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(file.id, file.filename)}
-                    disabled={deleteMutation.isPending}
-                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      onClick={() => handleDownload(file.id, file.filename)}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-700 transition-colors"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(file.id, file.filename)}
+                      disabled={deleteMutation.isPending}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-red-400/10 transition-colors disabled:opacity-40"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="px-6 py-12 text-center">
-              <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No files yet</h3>
-              <p className="text-gray-600">Upload documents, images, or booking confirmations.</p>
+            <div className="flex flex-col items-center gap-3 py-14 text-neutral-400">
+              <div className="w-14 h-14 rounded-2xl bg-neutral-800 border border-neutral-700 flex items-center justify-center">
+                <FileText className="w-7 h-7 text-neutral-600" />
+              </div>
+              <div className="text-center">
+                <p className="text-white font-medium mb-1">No files yet</p>
+                <p className="text-sm text-neutral-500">Upload documents, images, or booking confirmations.</p>
+              </div>
             </div>
           )}
         </div>
+
       </div>
     </div>
   );

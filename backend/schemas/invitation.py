@@ -2,15 +2,14 @@
 Invitation Pydantic schemas for validation
 """
 
-from pydantic import BaseModel, EmailStr
-from typing import Optional
-from uuid import UUID
+from pydantic import BaseModel, EmailStr, model_validator
+from typing import Optional, Any
 from datetime import datetime
 
 
 class SendInvitationRequest(BaseModel):
     """Schema for sending an invitation"""
-    trip_id: UUID
+    trip_id: str
     email: EmailStr
     name: str
     message: Optional[str] = None
@@ -18,8 +17,8 @@ class SendInvitationRequest(BaseModel):
 
 class InvitationResponse(BaseModel):
     """Schema for invitation response"""
-    id: UUID
-    trip_id: UUID
+    id: str
+    trip_id: str
     email: str
     name: str
     token: str
@@ -28,14 +27,48 @@ class InvitationResponse(BaseModel):
     created_at: str
     expires_at: str
     accepted_at: Optional[str] = None
-    
+
+    @model_validator(mode='before')
+    @classmethod
+    def coerce_fields(cls, values: Any) -> Any:
+        # Support both Beanie documents and dicts
+        if hasattr(values, '__dict__') or hasattr(values, 'model_fields'):
+            # It's a Beanie document — convert to dict-like access
+            def get(field: str):
+                return getattr(values, field, None)
+        else:
+            def get(field: str):
+                return values.get(field)
+
+        def to_str(val: Any) -> Optional[str]:
+            if val is None:
+                return None
+            if isinstance(val, datetime):
+                return val.isoformat()
+            return str(val)
+
+        # Build a plain dict with coerced values
+        raw_id = get('id') or get('_id')
+        return {
+            'id': to_str(raw_id),
+            'trip_id': to_str(get('trip_id')),
+            'email': get('email'),
+            'name': get('name'),
+            'token': get('token'),
+            'status': str(get('status')) if get('status') is not None else None,
+            'message': get('message'),
+            'created_at': to_str(get('created_at')),
+            'expires_at': to_str(get('expires_at')),
+            'accepted_at': to_str(get('accepted_at')),
+        }
+
     class Config:
         from_attributes = True
 
 
 class AcceptInvitationRequest(BaseModel):
     """Schema for accepting an invitation"""
-    user_id: Optional[UUID] = None  # If user is already registered
+    user_id: Optional[str] = None  # If user is already registered
 
 
 class InvitationWithTripDetails(BaseModel):

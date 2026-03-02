@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="i-pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFBE00"/>
+      <stop offset="100%" stop-color="#FF6200"/>
+    </linearGradient>
+    <radialGradient id="i-sphere" cx="38%" cy="30%" r="65%">
+      <stop offset="0%"   stop-color="#5EF0E8"/>
+      <stop offset="45%"  stop-color="#12AACC"/>
+      <stop offset="100%" stop-color="#065A8A"/>
+    </radialGradient>
+    <radialGradient id="i-sphere-dark" cx="70%" cy="65%" r="65%">
+      <stop offset="0%"   stop-color="#03243A" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#03243A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="i-orbit" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#5EF0E8" stop-opacity="0.9"/>
+      <stop offset="60%"  stop-color="#29CCE0" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#5EF0E8" stop-opacity="0.05"/>
+    </linearGradient>
+    <linearGradient id="i-plane" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#C8E8F5"/>
+    </linearGradient>
+    <filter id="i-glow">
+      <feGaussianBlur stdDeviation="1.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Map pin -->
+  <path d="M32 62 C32 62 10 42 10 24 A22 22 0 0 1 54 24 C54 42 32 62 32 62Z"
+        fill="url(#i-pin)"/>
+
+  <!-- Sphere -->
+  <circle cx="32" cy="24" r="17" fill="url(#i-sphere)"/>
+  <circle cx="32" cy="24" r="17" fill="url(#i-sphere-dark)"/>
+  <ellipse cx="32" cy="24" rx="17" ry="7" fill="none" stroke="white" stroke-width="0.7" opacity="0.22"/>
+  <line x1="32" y1="7" x2="32" y2="41" stroke="white" stroke-width="0.7" opacity="0.22"/>
+  <path d="M18 15 A17 17 0 0 1 46 15" stroke="white" stroke-width="1.2" stroke-linecap="round" opacity="0.35" fill="none"/>
+
+  <!-- Orbit ring -->
+  <ellipse cx="32" cy="24" rx="24" ry="7"
+           fill="none" stroke="url(#i-orbit)" stroke-width="2.2"
+           transform="rotate(-15 32 24)" filter="url(#i-glow)"/>
+
+  <!-- Paper plane -->
+  <g transform="translate(32,22) rotate(-22)">
+    <polygon points="-10,5 14,0 -10,-5" fill="url(#i-plane)"/>
+    <polygon points="-10,5 2,7 14,0"   fill="#A8D4EA" opacity="0.75"/>
+    <line x1="-10" y1="5" x2="14" y2="0" stroke="white" stroke-width="0.5" opacity="0.45"/>
+  </g>
+
+  <!-- Sparkles -->
+  <path d="M12 9 L13 6.5 L14 9 L16.5 10 L14 11 L13 13.5 L12 11 L9.5 10Z" fill="white" opacity="0.9"/>
+  <path d="M49 14 L50 12 L51 14 L53 15 L51 16 L50 18 L49 16 L47 15Z" fill="#7FF8F0" opacity="0.75"/>
+</svg>

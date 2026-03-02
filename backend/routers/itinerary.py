@@ -32,6 +32,11 @@ class OptimizeItineraryRequest(BaseModel):
     optimization_type: str  # 'cheaper', 'faster', 'child-friendly', etc.
 
 
+class PackingListRequest(BaseModel):
+    """Request schema for generating a packing list"""
+    itinerary_id: Optional[str] = None  # optional: include itinerary context
+
+
 @router.get("/trip/{trip_id}", response_model=List[ItineraryResponse])
 async def get_trip_itineraries(
     trip_id: str,
@@ -297,3 +302,67 @@ async def delete_itinerary(
     
     await itinerary.delete()
     return None
+
+
+@router.post("/packing-list/{trip_id}")
+async def generate_packing_list(
+    trip_id: str,
+    request: Optional[PackingListRequest] = Body(default=None),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Generate an AI-powered packing list for a trip.
+
+    Optionally pass an itinerary_id to enhance suggestions with planned activities.
+    """
+    logger.info(f"[PACKING_LIST] Generating for trip {trip_id} by {current_user.email}")
+
+    try:
+        trip_oid = ObjectId(trip_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+
+    trip = await Trip.get(trip_oid)
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Trip with ID {trip_id} not found"
+        )
+
+    # Optionally fetch itinerary for richer context
+    itinerary_data = None
+    itinerary_id = request.itinerary_id if request else None
+    if itinerary_id:
+        try:
+            itinerary = await Itinerary.get(ObjectId(itinerary_id))
+            if itinerary:
+                itinerary_data = itinerary.to_dict()
+        except Exception:
+            pass  # itinerary context is optional
+
+    trip_data = {
+        "name": trip.name,
+        "startDate": trip.start_date.isoformat() if trip.start_date else None,
+        "endDate": trip.end_date.isoformat() if trip.end_date else None,
+        "destinations": trip.destinations if hasattr(trip, "destinations") else [trip.destination] if hasattr(trip, "destination") else [],
+        "budget": getattr(trip, "budget", None),
+        "maxParticipants": getattr(trip, "max_participants", None),
+        "travelStyle": getattr(trip, "travel_style", None),
+    }
+
+    try:
+        result = await ai_client.generate_packing_list(
+            trip_data=trip_data,
+            itinerary_data=itinerary_data
+        )
+        logger.info(f"[PACKING_LIST] OK Generated successfully for trip {trip_id}")
+        return result
+    except Exception as e:
+        logger.error(f"[PACKING_LIST] Error: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error generating packing list: {str(e)}"
+        )

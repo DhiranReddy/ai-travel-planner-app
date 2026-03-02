@@ -80,9 +80,7 @@ export default function RegisterPage() {
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 mb-20 group">
-            <div className="text-2xl font-bold tracking-tighter">
-              TRAVEL<span className="text-zinc-500">PLANNER</span>
-            </div>
+            <img src="/voyanta-dark.svg" alt="Voyanta" className="h-10 w-auto" />
           </Link>
           
           <div className="mt-32">
@@ -134,7 +132,7 @@ export default function RegisterPage() {
         
         <div className="relative z-10">
           <p className="text-sm text-indigo-100">
-            "TravelPlanner transformed how we plan our family vacations. The AI recommendations were spot-on!"
+            "Voyanta transformed how we plan our family vacations. The AI recommendations were spot-on!"
           </p>
           <p className="text-white font-semibold mt-2">— Sarah Johnson, Travel Enthusiast</p>
         </div>

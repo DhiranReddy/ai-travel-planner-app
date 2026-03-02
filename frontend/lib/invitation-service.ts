@@ -29,6 +29,7 @@ export interface InvitationWithTrip extends Invitation {
 export interface InvitationCreate {
   trip_id: string;
   email: string;
+  name: string;
   role?: 'admin' | 'member';
 }
 

@@ -8,15 +8,38 @@ interface TripCardProps {
 }
 
 const statusColors = {
-  planning: 'bg-transparent text-neutral-500 border-neutral-700',
+  planning:  'bg-transparent text-neutral-500 border-neutral-700',
   confirmed: 'bg-white text-black border-white',
   completed: 'bg-transparent text-neutral-600 border-neutral-800',
   cancelled: 'bg-transparent text-neutral-600 border-neutral-800',
 };
 
+function getCountdown(startDate: string, endDate: string) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(endDate);
+  end.setHours(23, 59, 59, 999);
+  const daysUntil = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  if (today > end)         return null;
+  if (daysUntil <= 0)      return { label: 'In progress',   style: 'emerald' };
+  if (daysUntil === 1)     return { label: 'Tomorrow!',     style: 'amber'   };
+  if (daysUntil <= 7)      return { label: `In ${daysUntil} days`, style: 'amber' };
+  if (daysUntil <= 30)     return { label: `In ${daysUntil} days`, style: 'neutral' };
+  return                          { label: `In ${daysUntil} days`, style: 'neutral' };
+}
+
+const countdownStyles: Record<string, string> = {
+  emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+  amber:   'bg-amber-500/15 text-amber-400 border-amber-500/30',
+  neutral: 'bg-neutral-800 text-neutral-500 border-neutral-700',
+};
+
 export function TripCard({ trip }: TripCardProps) {
   // Get the destination to display (support both old and new format)
   const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
+  const countdown = getCountdown(trip.start_date, trip.end_date);
   
   return (
     <Link
@@ -34,9 +57,16 @@ export function TripCard({ trip }: TripCardProps) {
               <span className="truncate">{displayDestination}</span>
             </div>
           </div>
-          <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ml-2 border ${statusColors[trip.status]}`}>
-            {trip.status}
-          </span>
+          <div className="flex flex-col items-end gap-1.5 ml-2 flex-shrink-0">
+            <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status]}`}>
+              {trip.status}
+            </span>
+            {countdown && (
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap border ${countdownStyles[countdown.style]}`}>
+                {countdown.label}
+              </span>
+            )}
+          </div>
         </div>
         
         <div className="flex items-center gap-1.5 text-sm text-neutral-600 mb-3">

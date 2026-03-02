@@ -32,7 +32,26 @@ import {
   MessageSquareDot,
   MapPinned,
   UtensilsCrossed,
+  Timer,
+  Copy,
+  Loader2,
+  Luggage,
 } from 'lucide-react';
+
+function getCountdownInfo(startDate: string, endDate: string) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(endDate);
+  end.setHours(23, 59, 59, 999);
+  const daysUntil = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  const tripLen   = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  if (today > end)    return null;
+  if (daysUntil <= 0) return { days: null, label: 'Currently underway', sub: `${tripLen} day trip`, kind: 'active' as const };
+  if (daysUntil === 1) return { days: 1, label: 'day until departure', sub: 'Tomorrow!', kind: 'urgent' as const };
+  return { days: daysUntil, label: daysUntil === 1 ? 'day until departure' : 'days until departure', sub: `${tripLen} day trip`, kind: daysUntil <= 7 ? 'urgent' as const : 'normal' as const };
+}
 
 export default function TripDetailPage() {
   const router = useRouter();
@@ -164,6 +183,16 @@ export default function TripDetailPage() {
     }
   };
 
+  const duplicateMutation = useMutation({
+    mutationFn: () => tripService.duplicateTrip(tripId),
+    onSuccess: (copy) => {
+      queryClient.invalidateQueries({ queryKey: ['trips'] });
+      toast.success('Trip duplicated!');
+      router.push(`/trips/${copy.id}`);
+    },
+    onError: (error: any) => toast.error(error.response?.data?.detail || 'Failed to duplicate trip'),
+  });
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -239,6 +268,15 @@ export default function TripDetailPage() {
             Edit
           </button>
           <button
+            onClick={() => duplicateMutation.mutate()}
+            disabled={duplicateMutation.isPending}
+            className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
+          >
+            {duplicateMutation.isPending
+              ? <><Loader2 className="w-4 h-4 animate-spin" /> Duplicating…</>
+              : <><Copy className="w-4 h-4" /> Duplicate</>}
+          </button>
+          <button
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
@@ -249,14 +287,48 @@ export default function TripDetailPage() {
         </div>
       </div>
 
+      {/* Countdown banner */}
+      {(() => {
+        const cd = getCountdownInfo(trip.start_date, trip.end_date);
+        if (!cd) return null;
+        const base = cd.kind === 'active' ? 'border-emerald-800/50 bg-emerald-950/20'
+                   : cd.kind === 'urgent' ? 'border-amber-800/50 bg-amber-950/20'
+                   : 'border-neutral-800 bg-neutral-900';
+        const numColor = cd.kind === 'active' ? 'text-emerald-400'
+                       : cd.kind === 'urgent' ? 'text-amber-400'
+                       : 'text-white';
+        return (
+          <div className={`flex items-center gap-5 rounded-2xl border p-5 ${base}`}>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
+              cd.kind === 'active' ? 'bg-emerald-500/20' : cd.kind === 'urgent' ? 'bg-amber-500/20' : 'bg-neutral-800'
+            }`}>
+              <Timer className={`w-5 h-5 ${numColor}`} />
+            </div>
+            <div className="flex items-baseline gap-2">
+              {cd.days != null && (
+                <span className={`text-4xl font-bold tabular-nums leading-none ${numColor}`}>{cd.days}</span>
+              )}
+              <span className="text-sm font-medium text-neutral-300">{cd.label}</span>
+            </div>
+            <div className="ml-auto text-right">
+              <p className="text-xs text-neutral-500">{cd.sub}</p>
+              <p className="text-xs text-neutral-600 mt-0.5">
+                {format(new Date(trip.start_date), 'MMM d')} &rarr; {format(new Date(trip.end_date), 'MMM d, yyyy')}
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Quick Access Cards */}
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
           { href: `/trips/${tripId}/itinerary`,       icon: Sparkles,     label: 'AI Itinerary',    sub: 'Day-by-day plans'    },
           { href: `/trips/${tripId}/participants`,    icon: Users,        label: 'Participants',     sub: 'Manage members'      },
           { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather & maps'      },
           { href: `/trips/${tripId}/files`,           icon: FileText,     label: 'Files',           sub: 'Docs & bookings'     },
           { href: `/trips/${tripId}/questionnaires`,  icon: ClipboardList,label: 'Questionnaires',  sub: 'Group preferences'   },
+          { href: `/trips/${tripId}/packing-list`,    icon: Luggage,      label: 'Packing List',    sub: 'AI-powered packing'  },
         ].map(({ href, icon: Icon, label, sub }) => (
           <Link
             key={href}

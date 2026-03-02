@@ -51,6 +51,23 @@ export interface Itinerary {
   updated_at: string;
 }
 
+export interface PackingItem {
+  item: string;
+  essential: boolean;
+  quantity: string;
+  note?: string;
+}
+
+export interface PackingCategory {
+  name: string;
+  items: PackingItem[];
+}
+
+export interface PackingList {
+  categories: PackingCategory[];
+  tips: string[];
+}
+
 class ItineraryService {
   async getTripItineraries(tripId: string): Promise<Itinerary[]> {
     try {
@@ -107,6 +124,19 @@ class ItineraryService {
       logger.success('Itinerary deleted', { component: 'ItineraryService', itineraryId });
     } catch (error) {
       logger.error('Failed to delete itinerary', { component: 'ItineraryService', itineraryId }, error);
+      throw error;
+    }
+  }
+
+  async generatePackingList(tripId: string, itineraryId?: string): Promise<PackingList> {
+    try {
+      const response = await apiClient.post<PackingList>(
+        `/itineraries/packing-list/${tripId}`,
+        itineraryId ? { itinerary_id: itineraryId } : {}
+      );
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to generate packing list', { component: 'ItineraryService' }, error);
       throw error;
     }
   }

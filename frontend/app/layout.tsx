@@ -7,8 +7,14 @@ import { logger } from "@/lib/logger";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Travel Planner - AI-Powered Collaborative Travel Planning",
-  description: "Plan your perfect trip with AI-powered itinerary generation and collaborative features",
+  title: "Voyanta – Travel, Engineered.",
+  description: "Voyanta – AI-powered travel planning platform. Generate collaborative itineraries, manage trips, and explore the world smarter.",
+  icons: {
+    icon: [
+      { url: '/voyanta-icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/voyanta-icon.svg',
+  },
 };
 
 export default function RootLayout({
@@ -18,7 +24,7 @@ export default function RootLayout({
 }>) {
   // Log app initialization (server-side)
   if (typeof window === 'undefined') {
-    console.log('🚀 Travel Planner App - Server-side render');
+    console.log('🚀 Voyanta – Travel, Engineered. [SSR]');
   }
 
   return (

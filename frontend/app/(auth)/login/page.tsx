@@ -59,9 +59,7 @@ export default function LoginPage() {
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 mb-20 group">
-            <div className="text-2xl font-bold tracking-tighter">
-              TRAVEL<span className="text-zinc-500">PLANNER</span>
-            </div>
+            <img src="/voyanta-dark.svg" alt="Voyanta" className="h-10 w-auto" />
           </Link>
           
           <div className="mt-32">

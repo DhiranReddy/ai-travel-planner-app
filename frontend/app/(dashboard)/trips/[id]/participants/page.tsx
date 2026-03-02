@@ -16,6 +16,7 @@ export default function TripParticipantsPage() {
   const queryClient = useQueryClient();
   const tripId = params?.id as string;
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [showInviteForm, setShowInviteForm] = useState(false);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ export default function TripParticipantsPage() {
       toast.success('Invitation sent successfully');
       logger.success('Invitation sent', { component: 'TripParticipantsPage', email });
       setEmail('');
+      setName('');
       setShowInviteForm(false);
     },
     onError: (error: any) => {
@@ -71,8 +73,12 @@ export default function TripParticipantsPage() {
       toast.error('Please enter an email address');
       return;
     }
+    if (!name.trim()) {
+      toast.error('Please enter the participant\'s name');
+      return;
+    }
     logger.userAction('Invite participant', 'Invite form submit', { component: 'TripParticipantsPage', email });
-    inviteMutation.mutate({ trip_id: tripId, email, role: 'member' });
+    inviteMutation.mutate({ trip_id: tripId, email, name: name.trim(), role: 'member' });
   };
 
   const handleRemove = (participantId: string, participantEmail: string) => {
@@ -148,19 +154,35 @@ export default function TripParticipantsPage() {
         <div className="glass-card p-6 mb-6 rounded-lg backdrop-blur-xl bg-white/5 border border-white/10 animate-fade-in">
           <h2 className="text-xl font-semibold text-white mb-4">Send Invitation</h2>
           <form onSubmit={handleInvite} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-2">
-                Email Address
-              </label>
-              <input
-                type="email"
-                id="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="participant@example.com"
-                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder:text-slate-500 hover:bg-white/10 transition-all"
-                disabled={inviteMutation.isPending}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-slate-300 mb-2">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Jane Doe"
+                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder:text-slate-500 hover:bg-white/10 transition-all"
+                  disabled={inviteMutation.isPending}
+                />
+              </div>
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-2">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  id="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="participant@example.com"
+                  className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder:text-slate-500 hover:bg-white/10 transition-all"
+                  disabled={inviteMutation.isPending}
+                />
+              </div>
             </div>
             <div className="flex gap-3">
               <button
@@ -180,6 +202,7 @@ export default function TripParticipantsPage() {
                 onClick={() => {
                   setShowInviteForm(false);
                   setEmail('');
+                  setName('');
                 }}
                 className="px-4 py-2 bg-white/5 text-slate-300 rounded-lg hover:bg-white/10 border border-white/10 transition-colors"
               >

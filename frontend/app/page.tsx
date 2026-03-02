@@ -38,9 +38,7 @@ export default function HomePage() {
         <nav className="section-padding">
           <div className="flex items-center justify-between h-20">
             <div className="flex items-center gap-3">
-              <div className="text-2xl font-bold tracking-tighter">
-                TRAVEL<span className="text-neutral-600">PLANNER</span>
-              </div>
+              <img src="/voyanta-dark.svg" alt="Voyanta" className="h-9 w-auto" />
             </div>
             
             <div className="hidden md:flex items-center gap-8">
@@ -217,7 +215,7 @@ export default function HomePage() {
               <span className="text-outline">ADVENTURE</span>?
             </h2>
             <p className="text-xl text-zinc-400 mb-12 max-w-2xl mx-auto">
-              Join thousands of travelers who plan their perfect trips with TravelPlanner
+              Join thousands of travelers engineering their perfect trips with Voyanta
             </p>
             <Link
               href="/register"
@@ -236,9 +234,9 @@ export default function HomePage() {
         <div className="section-padding">
           <div className="grid md:grid-cols-4 gap-12 mb-12">
             <div className="col-span-2">
-              <div className="text-xl font-bold mb-4">TRAVELPLANNER</div>
+              <img src="/voyanta-dark.svg" alt="Voyanta" className="h-8 w-auto mb-4" />
               <p className="text-zinc-500 max-w-sm">
-                AI-powered travel planning platform for modern explorers.
+                Voyanta – Travel, Engineered. AI-powered planning for modern explorers.
               </p>
             </div>
             <div>
@@ -259,7 +257,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="pt-8 border-t border-zinc-800 flex justify-between items-center">
-            <div className="text-sm text-zinc-500">© 2026 TravelPlanner. All rights reserved.</div>
+            <div className="text-sm text-zinc-500">© 2026 Voyanta. All rights reserved.</div>
             <div className="text-sm text-zinc-500">Made with AI</div>
           </div>
         </div>

@@ -92,11 +92,8 @@ export default function DashboardLayout({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
-            <Link href="/dashboard" className="flex items-center gap-3 flex-shrink-0">
-              <div className="w-8 h-8 bg-neutral-900 rounded-lg flex items-center justify-center border border-neutral-800">
-                <span className="text-base">✈️</span>
-              </div>
-              <span className="text-base font-semibold text-white">TravelPlanner</span>
+            <Link href="/dashboard" className="flex items-center flex-shrink-0">
+              <img src="/voyanta-dark.svg" alt="Voyanta" className="h-14 w-auto" />
             </Link>
 
             {/* Desktop Nav Links */}

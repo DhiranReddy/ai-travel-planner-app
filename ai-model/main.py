@@ -143,6 +143,22 @@ async def optimize_itinerary(request: Dict[str, Any]):
         raise HTTPException(status_code=500, detail=f"Error optimizing itinerary: {str(e)}")
 
 
+@app.post("/api/packing-list")
+async def generate_packing_list(request: Dict[str, Any]):
+    """
+    Generate an AI-powered packing list for a trip.
+    Accepts { trip: {...}, itinerary: {...} | null }
+    """
+    try:
+        result = await itinerary_generator.generate_packing_list(
+            trip=request.get("trip", {}),
+            itinerary=request.get("itinerary")
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating packing list: {str(e)}")
+
+
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8001))
     host = os.getenv("HOST", "0.0.0.0")

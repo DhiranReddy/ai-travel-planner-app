@@ -117,7 +117,186 @@ class ItineraryGenerator:
         except Exception as e:
             print(f"✗ Error optimizing itinerary: {str(e)}")
             return current_itinerary
-    
+
+    async def generate_packing_list(
+        self,
+        trip: Dict[str, Any],
+        itinerary: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate a packing list for a trip using AI.
+
+        Args:
+            trip: Trip data (name, dates, destinations, constraints, etc.)
+            itinerary: Optional existing itinerary to extract activity context from
+
+        Returns:
+            Dict with 'categories' list and 'tips' list
+        """
+        # ── Trip metadata ────────────────────────────────────────────
+        trip_name = trip.get("name", "Trip")
+        destinations = trip.get("destinations", [trip.get("destination", "Unknown")])
+        if isinstance(destinations, str):
+            destinations = [destinations]
+
+        try:
+            start_date = datetime.fromisoformat(
+                trip.get("startDate", "").replace("Z", "+00:00")
+            )
+            end_date = datetime.fromisoformat(
+                trip.get("endDate", "").replace("Z", "+00:00")
+            )
+            duration = max((end_date - start_date).days + 1, 1)
+        except Exception:
+            start_date = datetime.now()
+            duration = 3
+
+        constraints_parts = []
+        if trip.get("budget"):
+            constraints_parts.append(f"Budget: {trip['budget']}")
+        if trip.get("maxParticipants"):
+            constraints_parts.append(f"Group size: {trip['maxParticipants']}")
+        if trip.get("travelStyle"):
+            constraints_parts.append(f"Travel style: {trip['travelStyle']}")
+        constraints = "; ".join(constraints_parts) if constraints_parts else ""
+
+        # ── Extract activity context from itinerary ──────────────────
+        activities_summary = "General sightseeing and leisure"
+        if itinerary:
+            daily_plan = itinerary.get(
+                "dailyPlan", itinerary.get("daily_schedule", [])
+            )
+            activity_names: list[str] = []
+            for day in daily_plan[:3]:  # summarise first 3 days
+                for a in day.get("activities", []):
+                    name = a.get("activity", "")
+                    if name:
+                        activity_names.append(name)
+                for a in day.get("attractions", []):
+                    name = a.get("name", "")
+                    if name:
+                        activity_names.append(name)
+            if activity_names:
+                activities_summary = "; ".join(activity_names[:8])
+
+        # ── Build prompt & call AI ───────────────────────────────────
+        prompt = self.hf_client.build_packing_list_prompt(
+            trip_name=trip_name,
+            destinations=destinations,
+            duration=duration,
+            start_date=start_date.strftime("%Y-%m-%d"),
+            activities_summary=activities_summary,
+            constraints=constraints
+        )
+
+        try:
+            print(f"🧳 Generating packing list for {', '.join(destinations)} ({duration} days)…")
+
+            result = await self.hf_client.generate_text(
+                prompt=prompt,
+                max_new_tokens=min(self.max_tokens, 4096),
+                temperature=self.temperature,
+                system_message=self.hf_client.get_last_system_message()
+            )
+
+            if result and len(result.strip()) > 50:
+                print(f"✓ Packing list generated ({len(result)} chars)")
+                parsed = self._parse_packing_list(result)
+                if parsed:
+                    return parsed
+
+            print("⚠ Packing list generation failed — returning fallback")
+            return self._fallback_packing_list(destinations, duration)
+
+        except Exception as e:
+            print(f"✗ Error generating packing list: {str(e)}")
+            return self._fallback_packing_list(destinations, duration)
+
+    def _parse_packing_list(self, raw: str) -> Optional[Dict[str, Any]]:
+        """Extract and validate the packing list JSON from the raw AI response."""
+        try:
+            # Strip markdown fences if present
+            text = raw.strip()
+            text = re.sub(r"^```(?:json)?\s*", "", text)
+            text = re.sub(r"\s*```$", "", text)
+
+            # Find the outermost JSON object
+            start = text.find("{")
+            end = text.rfind("}") + 1
+            if start == -1 or end == 0:
+                return None
+
+            data = json.loads(text[start:end])
+            if "categories" in data and isinstance(data["categories"], list):
+                return data
+            return None
+        except Exception:
+            return None
+
+    def _fallback_packing_list(
+        self, destinations: list, duration: int
+    ) -> Dict[str, Any]:
+        """Return a reasonable generic packing list when the AI fails."""
+        return {
+            "categories": [
+                {
+                    "name": "Clothing",
+                    "items": [
+                        {"item": "T-shirts / tops", "essential": True, "quantity": str(min(duration + 1, 7)), "note": ""},
+                        {"item": "Trousers / jeans", "essential": True, "quantity": "2-3", "note": ""},
+                        {"item": "Underwear & socks", "essential": True, "quantity": str(min(duration + 1, 7)), "note": ""},
+                        {"item": "Light jacket or hoodie", "essential": True, "quantity": "1", "note": "Evenings can be cool"},
+                        {"item": "Comfortable walking shoes", "essential": True, "quantity": "1 pair", "note": ""},
+                        {"item": "Flip flops / sandals", "essential": False, "quantity": "1 pair", "note": ""},
+                    ],
+                },
+                {
+                    "name": "Documents",
+                    "items": [
+                        {"item": "Passport / ID", "essential": True, "quantity": "1", "note": "Check expiry date"},
+                        {"item": "Travel insurance documents", "essential": True, "quantity": "1", "note": "Digital copy also recommended"},
+                        {"item": "Flight / transport tickets", "essential": True, "quantity": "1", "note": ""},
+                        {"item": "Accommodation confirmations", "essential": True, "quantity": "1", "note": ""},
+                        {"item": "Local currency / credit cards", "essential": True, "quantity": "—", "note": "Notify your bank before travelling"},
+                    ],
+                },
+                {
+                    "name": "Toiletries",
+                    "items": [
+                        {"item": "Toothbrush & toothpaste", "essential": True, "quantity": "1 each", "note": ""},
+                        {"item": "Shampoo & conditioner", "essential": True, "quantity": "Travel size", "note": ""},
+                        {"item": "Deodorant", "essential": True, "quantity": "1", "note": ""},
+                        {"item": "Sunscreen SPF 50+", "essential": True, "quantity": "1 bottle", "note": ""},
+                        {"item": "Prescription medications", "essential": True, "quantity": "Full supply +2 days", "note": "Carry in hand luggage"},
+                    ],
+                },
+                {
+                    "name": "Electronics",
+                    "items": [
+                        {"item": "Phone + charger", "essential": True, "quantity": "1", "note": ""},
+                        {"item": "Universal travel adapter", "essential": True, "quantity": "1", "note": ""},
+                        {"item": "Portable power bank", "essential": False, "quantity": "1", "note": "10 000 mAh minimum recommended"},
+                        {"item": "Camera", "essential": False, "quantity": "1", "note": ""},
+                    ],
+                },
+                {
+                    "name": "Activities",
+                    "items": [
+                        {"item": "Day backpack / tote bag", "essential": True, "quantity": "1", "note": ""},
+                        {"item": "Reusable water bottle", "essential": True, "quantity": "1", "note": ""},
+                        {"item": "Sunglasses", "essential": False, "quantity": "1", "note": ""},
+                        {"item": "Travel umbrella / rain poncho", "essential": False, "quantity": "1", "note": ""},
+                    ],
+                },
+            ],
+            "tips": [
+                "Roll clothes instead of folding to save space and reduce wrinkles.",
+                "Pack a change of clothes in your carry-on in case checked luggage is delayed.",
+                "Use packing cubes to keep your bag organised.",
+                "Leave space in your bag for souvenirs.",
+            ],
+        }
+
     def _extract_preferences(self, responses: List[Any]) -> str:
         """
         Extract and format user preferences from questionnaire responses.

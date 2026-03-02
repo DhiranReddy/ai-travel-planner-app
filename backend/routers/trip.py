@@ -230,6 +230,45 @@ async def update_trip_status(
     return trip.to_dict()
 
 
+@router.post("/{trip_id}/duplicate", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
+async def duplicate_trip(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Duplicate a trip, creating a new copy in DRAFT status."""
+    logger.info(f"[DUPLICATE_TRIP] Request for trip {trip_id} by {current_user.email}")
+    try:
+        try:
+            original = await Trip.get(ObjectId(trip_id))
+        except InvalidId:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid trip ID format")
+
+        if not original:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+
+        copy = Trip(
+            name=f"{original.name} (Copy)",
+            start_date=original.start_date,
+            end_date=original.end_date,
+            origin=original.origin,
+            destinations=list(original.destinations or []),
+            description=original.description,
+            budget=original.budget,
+            constraints=original.constraints,
+            owner_id=str(current_user.id),
+            owner_email=current_user.email,
+            status=TripStatus.DRAFT,
+        )
+        await copy.insert()
+        logger.info(f"[DUPLICATE_TRIP] OK Created copy {copy.id} from {trip_id}")
+        return copy.to_dict()
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[DUPLICATE_TRIP] X {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to duplicate trip: {str(e)}")
+
+
 @router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_trip(
     trip_id: str,

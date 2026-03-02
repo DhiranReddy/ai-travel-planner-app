@@ -91,6 +91,18 @@ class TripService {
       throw error;
     }
   }
+
+  async duplicateTrip(id: string): Promise<Trip> {
+    logger.info('Duplicating trip', { component: 'TripService', action: 'DUPLICATE_TRIP', tripId: id });
+    try {
+      const response = await apiClient.post<Trip>(`/trips/${id}/duplicate`);
+      logger.success('Trip duplicated', { component: 'TripService', tripId: response.data.id });
+      return response.data;
+    } catch (error: any) {
+      logger.error('Failed to duplicate trip', { component: 'TripService', tripId: id }, error);
+      throw error;
+    }
+  }
 }
 
 export const tripService = new TripService();
