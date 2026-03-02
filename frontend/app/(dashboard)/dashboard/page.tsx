@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueries } from '@tanstack/react-query';
 import { tripService, Trip } from '@/lib/trip-service';
+import { participantService } from '@/lib/participant-service';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight, Plane } from 'lucide-react';
@@ -51,7 +52,17 @@ export default function DashboardPage() {
   });
 
   const activeTrips = trips.filter((trip) => trip.status === 'planning' || trip.status === 'confirmed');
-  
+
+  const participantQueries = useQueries({
+    queries: trips.map((trip) => ({
+      queryKey: ['participants', trip.id],
+      queryFn: () => participantService.getTripParticipants(trip.id),
+      enabled: trips.length > 0,
+    })),
+  });
+
+  const totalTravelers = participantQueries.reduce((sum, q) => sum + (q.data?.length ?? 0), 0);
+
   if (isLoading) {
     return <DashboardSkeleton />;
   }
@@ -114,7 +125,7 @@ export default function DashboardPage() {
               <UsersIcon className="w-4 h-4 text-neutral-500" />
               <span className="text-xs text-neutral-500 uppercase tracking-wider">Travelers</span>
             </div>
-            <p className="text-3xl font-semibold text-white mb-1">0</p>
+            <p className="text-3xl font-semibold text-white mb-1">{totalTravelers}</p>
             <p className="text-xs text-neutral-600">Total</p>
           </div>
         </div>
