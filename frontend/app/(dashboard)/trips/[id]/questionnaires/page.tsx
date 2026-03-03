@@ -8,7 +8,7 @@ import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowLeft, ClipboardList, Users, ChevronDown, ChevronUp, Trash2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Users, ChevronDown, ChevronUp, Trash2, CheckCircle2, Link2, Check } from 'lucide-react';
 import { format } from 'date-fns';
 
 function QuestionnaireCard({
@@ -26,6 +26,15 @@ function QuestionnaireCard({
   const [expanded, setExpanded] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleCopyLink = () => {
+    const url = `${window.location.origin}/trips/${tripId}/questionnaires`;
+    navigator.clipboard.writeText(url).then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    });
+  };
 
   // Always fetch existing responses — this is the source of truth
   const { data: existingResponses = [] } = useQuery({
@@ -95,6 +104,15 @@ function QuestionnaireCard({
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={handleCopyLink}
+              className={`p-2 rounded-xl transition-colors ${
+                linkCopied ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-600 hover:text-white hover:bg-neutral-800'
+              }`}
+              title="Copy link to share"
+            >
+              {linkCopied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+            </button>
             <button
               onClick={() => onDelete(questionnaire.id, questionnaire.title)}
               disabled={isDeleting}

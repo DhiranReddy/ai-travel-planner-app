@@ -44,6 +44,9 @@ export default function TripParticipantsPage() {
     (p) => p.email.toLowerCase() !== currentUserEmail.toLowerCase()
   );
 
+  // Only owners can invite or remove participants
+  const isOwner = !!trip && trip.owner_email?.toLowerCase() === currentUserEmail.toLowerCase();
+
   const inviteMutation = useMutation({
     mutationFn: (data: InvitationCreate) => invitationService.createInvitation(data),
     onSuccess: () => {
@@ -144,21 +147,23 @@ export default function TripParticipantsPage() {
             <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">Participants</h1>
             <p className="text-slate-400 mt-1">{trip?.name}</p>
           </div>
-          <button
-            onClick={() => setShowInviteForm(!showInviteForm)}
-            className="inline-flex items-center relative group"
-          >
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-200"></div>
-            <div className="relative px-4 py-2 bg-slate-900 rounded-lg flex items-center">
-              <UserPlus className="w-4 h-4 mr-2 text-white" />
-              <span className="text-white font-medium">Invite Participant</span>
-            </div>
-          </button>
+          {isOwner && (
+            <button
+              onClick={() => setShowInviteForm(!showInviteForm)}
+              className="inline-flex items-center relative group"
+            >
+              <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-200"></div>
+              <div className="relative px-4 py-2 bg-slate-900 rounded-lg flex items-center">
+                <UserPlus className="w-4 h-4 mr-2 text-white" />
+                <span className="text-white font-medium">Invite Participant</span>
+              </div>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Invite Form */}
-      {showInviteForm && (
+      {isOwner && showInviteForm && (
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 mb-6 animate-fade-in">
           <h2 className="text-xl font-semibold text-white mb-4">Send Invitation</h2>
           <form onSubmit={handleInvite} className="space-y-4">
@@ -249,7 +254,7 @@ export default function TripParticipantsPage() {
                     </div>
                   </div>
                 </div>
-                {participant.role !== 'owner' && (
+                {isOwner && participant.role !== 'owner' && (
                   <button
                     onClick={() => handleRemove(participant.id, participant.email)}
                     disabled={removeMutation.isPending}

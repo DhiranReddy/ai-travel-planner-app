@@ -10,7 +10,7 @@ import { participantService } from '@/lib/participant-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import {
   ArrowLeft,
   MapPin,
@@ -37,6 +37,7 @@ import {
   Copy,
   Loader2,
   Luggage,
+  Crown,
 } from 'lucide-react';
 
 function getCountdownInfo(startDate: string, endDate: string) {
@@ -238,6 +239,10 @@ export default function TripDetailPage() {
         return <CheckCircle className="w-4 h-4 text-neutral-400" />;
       case 'cancelled':
         return <XCircle className="w-4 h-4 text-neutral-400" />;
+      case 'collecting_responses':
+        return <Clock className="w-4 h-4 text-blue-400" />;
+      case 'generating_itinerary':
+        return <Clock className="w-4 h-4 text-violet-400" />;
       default:
         return <Clock className="w-4 h-4 text-neutral-400" />;
     }
@@ -251,10 +256,33 @@ export default function TripDetailPage() {
         return 'bg-transparent text-neutral-400 border-neutral-700';
       case 'cancelled':
         return 'bg-transparent text-neutral-500 border-neutral-700';
+      case 'collecting_responses':
+        return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+      case 'generating_itinerary':
+        return 'bg-violet-500/10 text-violet-400 border-violet-500/20';
       default:
         return 'bg-transparent text-neutral-500 border-neutral-700';
     }
   };
+
+  const TRIP_STATUS_LABELS: Record<string, string> = {
+    draft:                'Draft',
+    collecting_responses: 'Collecting responses',
+    generating_itinerary: 'Generating itinerary',
+    completed:            'Completed',
+    cancelled:            'Cancelled',
+    planning:             'Planning',
+    confirmed:            'Confirmed',
+  };
+  const tripStatusLabel = TRIP_STATUS_LABELS[trip.status] ?? trip.status;
+
+  // Determine if the current logged-in user is the trip owner
+  const isOwner = (() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('user') || '{}');
+      return stored.email?.toLowerCase() === trip.owner_email?.toLowerCase();
+    } catch { return false; }
+  })();
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -269,36 +297,49 @@ export default function TripDetailPage() {
             <div className="flex items-center gap-2 mt-3">
               {getStatusIcon()}
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor()}`}>
-                {trip.status}
+                {tripStatusLabel}
               </span>
+              {isOwner ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                  <Crown className="w-3 h-3" /> Owner
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  <Users className="w-3 h-3" /> Member
+                </span>
+              )}
             </div>
           </div>
         </div>
         <div className="flex gap-3">
-          <button
-            onClick={() => router.push(`/trips/${tripId}/edit`)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
-          >
-            <Edit className="w-4 h-4" />
-            Edit
-          </button>
-          <button
-            onClick={() => duplicateMutation.mutate()}
-            disabled={duplicateMutation.isPending}
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
-          >
-            {duplicateMutation.isPending
-              ? <><Loader2 className="w-4 h-4 animate-spin" /> Duplicating…</>
-              : <><Copy className="w-4 h-4" /> Duplicate</>}
-          </button>
-          <button
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
-          >
-            <Trash2 className="w-4 h-4" />
-            {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
-          </button>
+          {isOwner && (
+            <>
+              <button
+                onClick={() => router.push(`/trips/${tripId}/edit`)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+              >
+                <Edit className="w-4 h-4" />
+                Edit
+              </button>
+              <button
+                onClick={() => duplicateMutation.mutate()}
+                disabled={duplicateMutation.isPending}
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
+              >
+                {duplicateMutation.isPending
+                  ? <><Loader2 className="w-4 h-4 animate-spin" /> Duplicating…</>
+                  : <><Copy className="w-4 h-4" /> Duplicate</>}
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleteMutation.isPending}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -529,7 +570,7 @@ export default function TripDetailPage() {
                 href={`/trips/${tripId}/participants`}
                 className="text-sm font-medium text-neutral-400 hover:text-white transition-colors"
               >
-                Manage
+                {isOwner ? 'Manage' : 'View all'}
               </Link>
             </div>
             {participants.length === 0 ? (
@@ -538,12 +579,14 @@ export default function TripDetailPage() {
                   <Users className="w-5 h-5 text-neutral-600" />
                 </div>
                 <p className="text-sm text-neutral-500 mb-3">No participants yet</p>
-                <Link
-                  href={`/trips/${tripId}/participants`}
-                  className="text-xs font-medium text-neutral-400 hover:text-white transition-colors"
-                >
-                  Invite someone →
-                </Link>
+                {isOwner && (
+                  <Link
+                    href={`/trips/${tripId}/participants`}
+                    className="text-xs font-medium text-neutral-400 hover:text-white transition-colors"
+                  >
+                    Invite someone →
+                  </Link>
+                )}
               </div>
             ) : (
               <div className="space-y-1">
@@ -605,6 +648,62 @@ export default function TripDetailPage() {
               )}
             </div>
           </div>
+
+          {/* Questionnaire Status */}
+          {(() => {
+            // Build activity feed from existing data
+            type FeedItem = { key: string; icon: React.ReactNode; text: string; ts: Date };
+            const feed: FeedItem[] = [];
+
+            // Trip created
+            feed.push({ key: 'trip-created', icon: <MapPin className="w-3.5 h-3.5 text-neutral-500" />, text: 'Trip created', ts: new Date(trip.created_at) });
+
+            // Participants who accepted (skip synthetic owner entry from backend)
+            rawParticipants
+              .filter((p) => p.status === 'accepted' && !p.id.startsWith('owner-'))
+              .forEach((p) => {
+                feed.push({
+                  key: `joined-${p.id}`,
+                  icon: <Users className="w-3.5 h-3.5 text-blue-400" />,
+                  text: `${p.name} joined`,
+                  ts: new Date(p.joined_at ?? p.created_at),
+                });
+              });
+
+            // Itineraries generated
+            itineraries.forEach((it) => {
+              feed.push({
+                key: `itinerary-${it.id}`,
+                icon: <Sparkles className="w-3.5 h-3.5 text-violet-400" />,
+                text: `Itinerary v${it.version} generated`,
+                ts: new Date(it.created_at),
+              });
+            });
+
+            feed.sort((a, b) => b.ts.getTime() - a.ts.getTime());
+            const recent = feed.slice(0, 6);
+
+            return (
+              <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+                <h3 className="text-lg font-semibold text-white mb-4">Activity</h3>
+                <div className="space-y-0">
+                  {recent.map((item, idx) => (
+                    <div key={item.key} className={`flex items-start gap-3 py-3 ${idx < recent.length - 1 ? 'border-b border-neutral-800' : ''}`}>
+                      <div className="w-7 h-7 rounded-lg bg-neutral-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        {item.icon}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-white">{item.text}</p>
+                        <p className="text-xs text-neutral-600 mt-0.5">
+                          {formatDistanceToNow(item.ts, { addSuffix: true })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Questionnaire Status */}
           <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">

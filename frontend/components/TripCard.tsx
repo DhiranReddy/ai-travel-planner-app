@@ -7,11 +7,30 @@ interface TripCardProps {
   trip: Trip;
 }
 
-const statusColors = {
-  planning:  'bg-transparent text-neutral-500 border-neutral-700',
-  confirmed: 'bg-white text-black border-white',
-  completed: 'bg-transparent text-neutral-600 border-neutral-800',
-  cancelled: 'bg-transparent text-neutral-600 border-neutral-800',
+const STATUS_LABELS: Record<string, string> = {
+  draft:                 'Draft',
+  collecting_responses:  'Collecting',
+  generating_itinerary:  'Generating',
+  completed:             'Completed',
+  cancelled:             'Cancelled',
+  planning:              'Planning',
+  confirmed:             'Confirmed',
+};
+
+function statusLabel(s: string) {
+  return STATUS_LABELS[s] ?? s;
+}
+
+const statusColors: Record<string, string> = {
+  // legacy / frontend-only
+  planning:              'bg-transparent text-neutral-500 border-neutral-700',
+  confirmed:             'bg-white text-black border-white',
+  // real backend statuses
+  draft:                 'bg-transparent text-neutral-500 border-neutral-700',
+  collecting_responses:  'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  generating_itinerary:  'bg-violet-500/10 text-violet-400 border-violet-500/20',
+  completed:             'bg-transparent text-neutral-600 border-neutral-800',
+  cancelled:             'bg-transparent text-neutral-600 border-neutral-800',
 };
 
 function getCountdown(startDate: string, endDate: string) {
@@ -58,8 +77,8 @@ export function TripCard({ trip }: TripCardProps) {
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5 ml-2 flex-shrink-0">
-            <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status]}`}>
-              {trip.status}
+            <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status] ?? 'bg-transparent text-neutral-500 border-neutral-700'}`}>
+              {statusLabel(trip.status)}
             </span>
             {countdown && (
               <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap border ${countdownStyles[countdown.style]}`}>

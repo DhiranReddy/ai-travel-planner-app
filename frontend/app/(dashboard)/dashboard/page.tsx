@@ -12,6 +12,17 @@ import { format } from 'date-fns';
 import { DashboardSkeleton } from '@/components/LoadingSkeleton';
 import { TripCard } from '@/components/TripCard';
 
+const STATUS_LABELS: Record<string, string> = {
+  draft:                'Draft',
+  collecting_responses: 'Collecting',
+  generating_itinerary: 'Generating',
+  completed:            'Completed',
+  cancelled:            'Cancelled',
+  planning:             'Planning',
+  confirmed:            'Confirmed',
+};
+function statusLabel(s: string) { return STATUS_LABELS[s] ?? s; }
+
 export default function DashboardPage() {
   const [greeting, setGreeting] = useState('');
   const [userName, setUserName] = useState('');
@@ -51,7 +62,14 @@ export default function DashboardPage() {
     return startDate > new Date() && trip.status !== 'cancelled';
   });
 
-  const activeTrips = trips.filter((trip) => trip.status === 'planning' || trip.status === 'confirmed');
+  // "Active" = not completed and not cancelled
+  const activeTrips = trips.filter((trip) => trip.status !== 'completed' && trip.status !== 'cancelled');
+
+  // Next upcoming departure — soonest trip that hasn't started yet
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const nextTrip = trips
+    .filter((t) => new Date(t.start_date) >= today && t.status !== 'cancelled')
+    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())[0] ?? null;
 
   const participantQueries = useQueries({
     queries: trips.map((trip) => ({
@@ -86,6 +104,47 @@ export default function DashboardPage() {
             Create Trip
           </Link>
         </div>
+
+        {/* Next Departure Banner */}
+        {nextTrip && (() => {
+          const ms = new Date(nextTrip.start_date).setHours(0,0,0,0) - today.getTime();
+          const daysUntil = Math.ceil(ms / (1000 * 60 * 60 * 24));
+          const isUnderway = daysUntil <= 0;
+          const isUrgent   = !isUnderway && daysUntil <= 7;
+          const label = isUnderway ? 'In progress' : daysUntil === 1 ? 'Tomorrow!' : `In ${daysUntil} day${daysUntil !== 1 ? 's' : ''}`;
+          const dest  = nextTrip.destinations?.[0] || nextTrip.destination || 'Unknown';
+          return (
+            <Link
+              href={`/trips/${nextTrip.id}`}
+              className={`flex items-center gap-5 rounded-2xl border p-5 transition-all hover:opacity-90 ${
+                isUnderway ? 'border-emerald-800/50 bg-emerald-950/20'
+                : isUrgent ? 'border-amber-800/50 bg-amber-950/20'
+                : 'border-neutral-800 bg-neutral-900'
+              }`}
+            >
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                isUnderway ? 'bg-emerald-500/20' : isUrgent ? 'bg-amber-500/20' : 'bg-neutral-800'
+              }`}>
+                <Plane className={`w-5 h-5 ${
+                  isUnderway ? 'text-emerald-400' : isUrgent ? 'text-amber-400' : 'text-neutral-400'
+                }`} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-neutral-500 uppercase tracking-wider mb-0.5">Next Departure</p>
+                <p className="text-base font-semibold text-white truncate">{nextTrip.name}</p>
+                <p className="text-sm text-neutral-500 truncate">{dest}</p>
+              </div>
+              <div className="text-right flex-shrink-0">
+                <p className={`text-2xl font-bold tabular-nums ${
+                  isUnderway ? 'text-emerald-400' : isUrgent ? 'text-amber-400' : 'text-white'
+                }`}>{label}</p>
+                <p className="text-xs text-neutral-600 mt-0.5">
+                  {format(new Date(nextTrip.start_date), 'EEE, MMM d')} → {format(new Date(nextTrip.end_date), 'MMM d, yyyy')}
+                </p>
+              </div>
+            </Link>
+          );
+        })()}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -217,12 +276,13 @@ export default function DashboardPage() {
                     <div className="flex-shrink-0">
                       <span
                         className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
-                          trip.status === 'confirmed'
-                            ? 'bg-white text-black border-white'
-                            : 'bg-transparent text-neutral-500 border-neutral-700'
+                          trip.status === 'confirmed'            ? 'bg-white text-black border-white'
+                          : trip.status === 'collecting_responses' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                          : trip.status === 'generating_itinerary' ? 'bg-violet-500/10 text-violet-400 border-violet-500/20'
+                          : 'bg-transparent text-neutral-500 border-neutral-700'
                         }`}
                       >
-                        {trip.status}
+                        {statusLabel(trip.status)}
                       </span>
                     </div>
                   </Link>
