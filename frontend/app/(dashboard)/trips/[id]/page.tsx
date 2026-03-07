@@ -8,6 +8,7 @@ import { questionnaireService } from '@/lib/questionnaire-service';
 import { itineraryService } from '@/lib/itinerary-service';
 import { participantService } from '@/lib/participant-service';
 import { expenseService } from '@/lib/expense-service';
+import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -677,7 +678,7 @@ export default function TripDetailPage() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs text-neutral-500">Spent</span>
                     <span className="text-xs text-neutral-400">
-                      {expenseSummary.currency} {expenseSummary.total_expenses.toFixed(0)} / {trip.budget.toFixed(0)}
+                      {formatCurrency(expenseSummary.total_expenses, expenseSummary.currency)} / {formatCurrency(trip.budget, expenseSummary.currency)}
                     </span>
                   </div>
                   <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
@@ -700,7 +701,7 @@ export default function TripDetailPage() {
                 {/* Status Alert */}
                 {expenseSummary.over_budget && (
                   <div className="p-2.5 rounded-lg bg-red-950/30 border border-red-800/30">
-                    <p className="text-xs text-red-400 font-medium">Over budget by {expenseSummary.currency} {Math.abs(expenseSummary.budget_remaining ?? 0).toFixed(0)}</p>
+                    <p className="text-xs text-red-400 font-medium">Over budget by {formatCurrency(Math.abs(expenseSummary.budget_remaining ?? 0), expenseSummary.currency)}</p>
                   </div>
                 )}
                 {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) >= 80 && (
@@ -710,7 +711,7 @@ export default function TripDetailPage() {
                 )}
                 {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) < 80 && (
                   <div className="p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-800/30">
-                    <p className="text-xs text-emerald-400 font-medium">{expenseSummary.currency} {expenseSummary.budget_remaining?.toFixed(0)} remaining</p>
+                    <p className="text-xs text-emerald-400 font-medium">{formatCurrency(expenseSummary.budget_remaining ?? 0, expenseSummary.currency)} remaining</p>
                   </div>
                 )}
               </div>

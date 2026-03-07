@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { TripExpenseSummary } from '@/lib/expense-service';
+import { formatCurrency } from '@/lib/currency';
 import { DollarSign, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface BudgetOverviewProps {
@@ -80,19 +81,19 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
         <div>
           <p className="text-xs text-neutral-500 mb-1">Total Budget</p>
           <p className="text-xl font-bold text-white">
-            {summary.currency} {summary.trip_budget?.toFixed(2)}
+            {formatCurrency(summary.trip_budget || 0, summary.currency)}
           </p>
         </div>
         <div>
           <p className="text-xs text-neutral-500 mb-1">Spent</p>
           <p className={`text-xl font-bold ${isOverBudget ? 'text-red-400' : 'text-white'}`}>
-            {summary.currency} {summary.total_expenses.toFixed(2)}
+            {formatCurrency(summary.total_expenses, summary.currency)}
           </p>
         </div>
         <div>
           <p className="text-xs text-neutral-500 mb-1">Remaining</p>
           <p className={`text-xl font-bold ${isOverBudget ? 'text-red-400' : isNearLimit ? 'text-amber-400' : 'text-emerald-400'}`}>
-            {summary.currency} {Math.abs(remaining).toFixed(2)}
+            {formatCurrency(Math.abs(remaining), summary.currency)}
             {isOverBudget && ' over'}
           </p>
         </div>
@@ -122,7 +123,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
             <div>
               <p className="text-sm font-medium text-red-400">Budget Exceeded</p>
               <p className="text-xs text-red-400/80 mt-0.5">
-                You've exceeded your budget by {summary.currency} {Math.abs(remaining).toFixed(2)}. Consider reviewing your expenses.
+                You've exceeded your budget by {formatCurrency(Math.abs(remaining), summary.currency)}. Consider reviewing your expenses.
               </p>
             </div>
           </div>
@@ -136,7 +137,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
             <div>
               <p className="text-sm font-medium text-amber-400">Approaching Budget Limit</p>
               <p className="text-xs text-amber-400/80 mt-0.5">
-                You're at {utilizationPercent.toFixed(1)}% of your budget. Only {summary.currency} {remaining.toFixed(2)} remaining.
+                You're at {utilizationPercent.toFixed(1)}% of your budget. Only {formatCurrency(remaining, summary.currency)} remaining.
               </p>
             </div>
           </div>

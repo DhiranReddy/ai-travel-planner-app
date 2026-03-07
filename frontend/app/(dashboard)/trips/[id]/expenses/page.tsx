@@ -29,6 +29,7 @@ import {
   PieChart,
 } from 'lucide-react';
 import BudgetOverview from '@/components/BudgetOverview';
+import { CURRENCIES, formatCurrency } from '@/lib/currency';
 
 const CATEGORY_LABELS: Record<string, string> = {
   accommodation: 'Accommodation',
@@ -187,7 +188,7 @@ export default function TripExpensesPage() {
               <div>
                 <p className="text-neutral-400 text-sm mb-1">Total Expenses</p>
                 <p className="text-3xl font-bold text-white">
-                  {summary.currency} {summary.total_expenses.toFixed(2)}
+                  {formatCurrency(summary.total_expenses, summary.currency)}
                 </p>
                 <p className="text-neutral-500 text-xs mt-1">{summary.total_count} transactions</p>
               </div>
@@ -200,7 +201,7 @@ export default function TripExpensesPage() {
               <div>
                 <p className="text-neutral-400 text-sm mb-1">Outstanding</p>
                 <p className="text-3xl font-bold text-amber-400">
-                  {summary.currency} {summary.outstanding_amount.toFixed(2)}
+                  {formatCurrency(summary.outstanding_amount, summary.currency)}
                 </p>
                 <p className="text-neutral-500 text-xs mt-1">Pending payment</p>
               </div>
@@ -214,7 +215,7 @@ export default function TripExpensesPage() {
                 <p className="text-neutral-400 text-sm mb-1">Split Between</p>
                 <p className="text-3xl font-bold text-white">{participants.length}</p>
                 <p className="text-neutral-500 text-xs mt-1">
-                  {summary.currency} {(summary.total_expenses / Math.max(participants.length, 1)).toFixed(2)} per person
+                  {formatCurrency(summary.total_expenses / Math.max(participants.length, 1), summary.currency)} per person
                 </p>
               </div>
               <Users className="w-10 h-10 text-blue-500" />
@@ -240,7 +241,7 @@ export default function TripExpensesPage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-white truncate">{CATEGORY_LABELS[cat.category] || cat.category}</p>
                   <p className="text-xs text-neutral-400">
-                    {cat.currency} {cat.total.toFixed(2)} ({cat.count})
+                    {formatCurrency(cat.total, cat.currency)} ({cat.count})
                   </p>
                 </div>
               </div>
@@ -387,7 +388,7 @@ function ExpenseCard({
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-sm text-white font-medium">
-                        {expense.currency} {split.amount.toFixed(2)}
+                        {formatCurrency(split.amount, expense.currency)}
                       </span>
                       <button
                         onClick={() => onTogglePaid(expense.id, split.participant_id, split.paid)}
@@ -410,7 +411,7 @@ function ExpenseCard({
         <div className="flex items-start gap-3">
           <div className="text-right">
             <p className="text-2xl font-bold text-white">
-              {expense.currency} {expense.amount.toFixed(2)}
+              {formatCurrency(expense.amount, expense.currency)}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -564,15 +565,20 @@ function ExpenseFormModal({
 
             <div>
               <label className="block text-sm font-medium text-neutral-300 mb-2">
-                Currency
+                Currency *
               </label>
-              <input
-                type="text"
+              <select
                 value={formData.currency}
                 onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
                 className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
-                placeholder="USD"
-              />
+                required
+              >
+                {CURRENCIES.map(curr => (
+                  <option key={curr.code} value={curr.code}>
+                    {curr.symbol} {curr.code} - {curr.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
