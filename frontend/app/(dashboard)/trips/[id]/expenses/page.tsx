@@ -28,6 +28,7 @@ import {
   Receipt,
   PieChart,
 } from 'lucide-react';
+import BudgetOverview from '@/components/BudgetOverview';
 
 const CATEGORY_LABELS: Record<string, string> = {
   accommodation: 'Accommodation',
@@ -221,6 +222,9 @@ export default function TripExpensesPage() {
           </div>
         </div>
       )}
+
+      {/* Budget Overview */}
+      {summary && <BudgetOverview summary={summary} />}
 
       {/* Category Breakdown */}
       {summary && summary.by_category.length > 0 && (

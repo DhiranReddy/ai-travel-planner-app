@@ -161,14 +161,29 @@ async def get_trip_expense_summary(
         for cat, data in category_summary.items()
     ]
     
-    logger.info(f"[GET_EXPENSE_SUMMARY] Total: {total_amount}, Outstanding: {outstanding}")
+    # Calculate budget information
+    trip_budget = trip.budget
+    budget_remaining = None
+    budget_utilization = None
+    over_budget = False
+    
+    if trip_budget:
+        budget_remaining = round(trip_budget - total_amount, 2)
+        budget_utilization = round((total_amount / trip_budget) * 100, 2) if trip_budget > 0 else 0
+        over_budget = total_amount > trip_budget
+    
+    logger.info(f"[GET_EXPENSE_SUMMARY] Total: {total_amount}, Outstanding: {outstanding}, Budget: {trip_budget}")
     
     return TripExpenseSummaryResponse(
         total_expenses=round(total_amount, 2),
         currency=currency,
         by_category=by_category,
         total_count=len(expenses),
-        outstanding_amount=round(outstanding, 2)
+        outstanding_amount=round(outstanding, 2),
+        trip_budget=trip_budget,
+        budget_remaining=budget_remaining,
+        budget_utilization_percent=budget_utilization,
+        over_budget=over_budget
     )
 
 

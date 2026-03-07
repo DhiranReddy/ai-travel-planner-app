@@ -7,6 +7,7 @@ import { tripService } from '@/lib/trip-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
 import { itineraryService } from '@/lib/itinerary-service';
 import { participantService } from '@/lib/participant-service';
+import { expenseService } from '@/lib/expense-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -130,6 +131,13 @@ export default function TripDetailPage() {
   const participants = rawParticipants.filter(
     (p) => p.email.toLowerCase() !== currentUserEmail.toLowerCase()
   );
+
+  // Fetch expense summary for budget tracking
+  const { data: expenseSummary } = useQuery({
+    queryKey: ['expense-summary', tripId],
+    queryFn: () => expenseService.getTripExpenseSummary(tripId),
+    enabled: !!tripId,
+  });
 
   // Independent query — definitive source of truth for done/awaiting status
   const { data: directResponses = [] } = useQuery({
@@ -649,6 +657,65 @@ export default function TripDetailPage() {
               )}
             </div>
           </div>
+
+          {/* Budget Summary */}
+          {expenseSummary && trip.budget && (
+            <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-white">Budget</h3>
+                <Link
+                  href={`/trips/${tripId}/expenses`}
+                  className="text-sm font-medium text-neutral-400 hover:text-white transition-colors"
+                >
+                  View all
+                </Link>
+              </div>
+              
+              <div className="space-y-4">
+                {/* Budget Progress Bar */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs text-neutral-500">Spent</span>
+                    <span className="text-xs text-neutral-400">
+                      {expenseSummary.currency} {expenseSummary.total_expenses.toFixed(0)} / {trip.budget.toFixed(0)}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-500 ${
+                        expenseSummary.over_budget 
+                          ? 'bg-red-500' 
+                          : (expenseSummary.budget_utilization_percent ?? 0) >= 80 
+                            ? 'bg-amber-500' 
+                            : 'bg-emerald-500'
+                      }`}
+                      style={{ width: `${Math.min(expenseSummary.budget_utilization_percent ?? 0, 100)}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    {expenseSummary.budget_utilization_percent?.toFixed(1)}% used
+                  </p>
+                </div>
+
+                {/* Status Alert */}
+                {expenseSummary.over_budget && (
+                  <div className="p-2.5 rounded-lg bg-red-950/30 border border-red-800/30">
+                    <p className="text-xs text-red-400 font-medium">Over budget by {expenseSummary.currency} {Math.abs(expenseSummary.budget_remaining ?? 0).toFixed(0)}</p>
+                  </div>
+                )}
+                {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) >= 80 && (
+                  <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-800/30">
+                    <p className="text-xs text-amber-400 font-medium">Approaching budget limit</p>
+                  </div>
+                )}
+                {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) < 80 && (
+                  <div className="p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-800/30">
+                    <p className="text-xs text-emerald-400 font-medium">{expenseSummary.currency} {expenseSummary.budget_remaining?.toFixed(0)} remaining</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Questionnaire Status */}
           {(() => {

@@ -2,8 +2,8 @@
 Expense schemas for request/response validation
 """
 
-from pydantic import BaseModel, Field
-from typing import Optional, List
+from pydantic import BaseModel, Field, field_validator
+from typing import Optional, List, Union
 from datetime import datetime
 from models.expense import ExpenseCategory
 
@@ -29,12 +29,24 @@ class CreateExpenseRequest(BaseModel):
     amount: float = Field(gt=0, description="Total amount")
     currency: str = Field(default="USD", min_length=3, max_length=3)
     category: ExpenseCategory
-    date: datetime
+    date: Union[datetime, str]
     paid_by: str
     split_between: List[ExpenseSplitCreate] = []
     receipt_file_id: Optional[str] = None
     notes: Optional[str] = Field(None, max_length=1000)
     location: Optional[str] = Field(None, max_length=200)
+    
+    @field_validator('date', mode='before')
+    @classmethod
+    def parse_date(cls, v):
+        """Parse date string to datetime"""
+        if isinstance(v, str):
+            # Try parsing as date-only format (YYYY-MM-DD)
+            if len(v) == 10 and v.count('-') == 2:
+                return datetime.strptime(v, '%Y-%m-%d')
+            # Otherwise let pydantic handle it
+            return v
+        return v
     
     class Config:
         json_schema_extra = {
@@ -44,7 +56,7 @@ class CreateExpenseRequest(BaseModel):
                 "amount": 120.50,
                 "currency": "USD",
                 "category": "food",
-                "date": "2026-03-10T19:00:00Z",
+                "date": "2026-03-10",
                 "paid_by": "507f1f77bcf86cd799439012",
                 "split_between": [
                     {"participant_id": "user123", "amount": 60.25, "paid": False},
@@ -61,12 +73,26 @@ class UpdateExpenseRequest(BaseModel):
     amount: Optional[float] = Field(None, gt=0)
     currency: Optional[str] = Field(None, min_length=3, max_length=3)
     category: Optional[ExpenseCategory] = None
-    date: Optional[datetime] = None
+    date: Optional[Union[datetime, str]] = None
     paid_by: Optional[str] = None
     split_between: Optional[List[ExpenseSplitCreate]] = None
     receipt_file_id: Optional[str] = None
     notes: Optional[str] = Field(None, max_length=1000)
     location: Optional[str] = Field(None, max_length=200)
+    
+    @field_validator('date', mode='before')
+    @classmethod
+    def parse_date(cls, v):
+        """Parse date string to datetime"""
+        if v is None:
+            return v
+        if isinstance(v, str):
+            # Try parsing as date-only format (YYYY-MM-DD)
+            if len(v) == 10 and v.count('-') == 2:
+                return datetime.strptime(v, '%Y-%m-%d')
+            # Otherwise let pydantic handle it
+            return v
+        return v
 
 
 class ExpenseResponse(BaseModel):
@@ -109,3 +135,7 @@ class TripExpenseSummaryResponse(BaseModel):
     by_category: List[ExpenseSummary]
     total_count: int
     outstanding_amount: float  # Amount not yet settled
+    trip_budget: Optional[float] = None
+    budget_remaining: Optional[float] = None
+    budget_utilization_percent: Optional[float] = None
+    over_budget: bool = False

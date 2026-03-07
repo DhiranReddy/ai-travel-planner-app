@@ -65,6 +65,10 @@ export interface TripExpenseSummary {
   by_category: ExpenseSummary[];
   total_count: number;
   outstanding_amount: number;
+  trip_budget?: number;
+  budget_remaining?: number;
+  budget_utilization_percent?: number;
+  over_budget: boolean;
 }
 
 class ExpenseService {
