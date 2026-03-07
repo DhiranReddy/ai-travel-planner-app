@@ -71,6 +71,36 @@ export interface TripExpenseSummary {
   over_budget: boolean;
 }
 
+export interface CategoryBreakdown {
+  category: string;
+  amount: number;
+  percentage: number;
+}
+
+export interface DailySpending {
+  date: string;
+  amount: number;
+}
+
+export interface TopExpense {
+  id: string;
+  title: string;
+  amount: number;
+  category: string;
+  date: string;
+}
+
+export interface ExpenseAnalytics {
+  total_spent: number;
+  currency: string;
+  budget?: number;
+  by_category: CategoryBreakdown[];
+  daily_spending: DailySpending[];
+  top_expenses: TopExpense[];
+  average_daily: number;
+  days_tracked: number;
+}
+
 class ExpenseService {
   async createExpense(data: ExpenseCreate): Promise<Expense> {
     try {
@@ -99,6 +129,16 @@ class ExpenseService {
       return response.data;
     } catch (error) {
       logger.error('Failed to get trip expense summary', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async getTripExpenseAnalytics(tripId: string): Promise<ExpenseAnalytics> {
+    try {
+      const response = await apiClient.get<ExpenseAnalytics>(`/expenses/trip/${tripId}/analytics`);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to get trip expense analytics', { component: 'ExpenseService' }, error);
       throw error;
     }
   }

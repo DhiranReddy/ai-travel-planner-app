@@ -148,8 +148,8 @@ async def get_trip_expense_summary(
     outstanding = 0
     for expense in expenses:
         for split in expense.split_between:
-            if not split.get("paid", False):
-                outstanding += split.get("amount", 0)
+            if not split.paid:
+                outstanding += split.amount
     
     by_category = [
         ExpenseSummary(
@@ -270,8 +270,8 @@ async def mark_split_paid(
     # Find and update the split
     found = False
     for split in expense.split_between:
-        if split.get("participant_id") == payment_data.participant_id:
-            split["paid"] = payment_data.paid
+        if split.participant_id == payment_data.participant_id:
+            split.paid = payment_data.paid
             found = True
             break
     
@@ -286,6 +286,102 @@ async def mark_split_paid(
     
     logger.info(f"[MARK_PAID] OK Split updated for {payment_data.participant_id}")
     return expense.to_dict()
+
+
+@router.get("/trip/{trip_id}/analytics")
+async def get_trip_expense_analytics(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get detailed expense analytics for charts and visualizations"""
+    logger.info(f"[EXPENSE_ANALYTICS] Fetching analytics for trip {trip_id}")
+    
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    expenses = await Expense.find({"trip_id": trip_id}).sort("+date").to_list()
+    
+    if not expenses:
+        return {
+            "total_spent": 0,
+            "currency": "USD",
+            "budget": trip.budget,
+            "by_category": [],
+            "daily_spending": [],
+            "top_expenses": [],
+            "average_daily": 0,
+            "days_tracked": 0
+        }
+    
+    # Calculate totals
+    total_spent = sum(e.amount for e in expenses)
+    currency = expenses[0].currency if expenses else "USD"
+    
+    # Category breakdown for pie chart
+    category_totals = defaultdict(float)
+    for expense in expenses:
+        category_totals[expense.category] += expense.amount
+    
+    by_category = [
+        {
+            "category": cat,
+            "amount": round(amount, 2),
+            "percentage": round((amount / total_spent) * 100, 2) if total_spent > 0 else 0
+        }
+        for cat, amount in category_totals.items()
+    ]
+    
+    # Daily spending for line chart
+    daily_totals = defaultdict(float)
+    for expense in expenses:
+        date_str = expense.date.strftime("%Y-%m-%d") if expense.date else "Unknown"
+        daily_totals[date_str] += expense.amount
+    
+    daily_spending = [
+        {"date": date, "amount": round(amount, 2)}
+        for date, amount in sorted(daily_totals.items())
+    ]
+    
+    # Top 5 expenses
+    sorted_expenses = sorted(expenses, key=lambda e: e.amount, reverse=True)
+    top_expenses = [
+        {
+            "id": str(e.id),
+            "title": e.title,
+            "amount": round(e.amount, 2),
+            "category": e.category,
+            "date": e.date.isoformat() if e.date else None
+        }
+        for e in sorted_expenses[:5]
+    ]
+    
+    # Calculate average daily spending
+    days_tracked = len(daily_totals)
+    average_daily = round(total_spent / days_tracked, 2) if days_tracked > 0 else 0
+    
+    logger.info(f"[EXPENSE_ANALYTICS] OK Total: {total_spent}, Categories: {len(by_category)}, Days: {days_tracked}")
+    
+    return {
+        "total_spent": round(total_spent, 2),
+        "currency": currency,
+        "budget": trip.budget,
+        "by_category": by_category,
+        "daily_spending": daily_spending,
+        "top_expenses": top_expenses,
+        "average_daily": average_daily,
+        "days_tracked": days_tracked
+    }
 
 
 @router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)

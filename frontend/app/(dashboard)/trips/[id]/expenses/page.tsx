@@ -169,16 +169,25 @@ export default function TripExpensesPage() {
             <p className="text-neutral-400 text-sm mt-1">{trip.destination}</p>
           )}
         </div>
-        <button
-          onClick={() => {
-            setEditingExpense(null);
-            setShowAddForm(true);
-          }}
-          className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          Add Expense
-        </button>
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/trips/${tripId}/analytics`}
+            className="inline-flex items-center gap-2 bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-700 transition-colors"
+          >
+            <PieChart className="w-4 h-4" />
+            View Analytics
+          </Link>
+          <button
+            onClick={() => {
+              setEditingExpense(null);
+              setShowAddForm(true);
+            }}
+            className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Add Expense
+          </button>
+        </div>
       </div>
 
       {/* Summary Cards */}
