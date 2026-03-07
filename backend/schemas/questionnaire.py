@@ -9,8 +9,11 @@ from typing import Dict, Any, List, Optional
 class QuestionCreate(BaseModel):
     """Question schema"""
     question_text: str
-    question_type: str = Field(..., pattern="^(text|multiple_choice|rating|yes_no)$")
+    question_type: str = Field(..., pattern="^(text|multiple_choice|multi_select|rating|yes_no|date|number)$")
     options: Optional[List[str]] = None
+    help_text: Optional[str] = None
+    min_value: Optional[float] = None  # For number type
+    max_value: Optional[float] = None  # For number type
     required: bool = True
 
 
@@ -46,4 +49,12 @@ class SubmitQuestionnaireResponseRequest(BaseModel):
     answers: Dict[str, Any] = Field(..., example={
         "1": "Budget: $2000-3000",
         "2": "Hotel"
+    })
+
+
+class UpdateQuestionnaireResponseRequest(BaseModel):
+    """Update questionnaire response request schema"""
+    answers: Dict[str, Any] = Field(..., example={
+        "1": "Updated budget: $3000-4000",
+        "2": "Airbnb"
     })

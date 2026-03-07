@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { expenseService, type Expense, type ExpenseCreate, type TripExpenseSummary } from '@/lib/expense-service';
 import { tripService } from '@/lib/trip-service';
 import { participantService, type Participant } from '@/lib/participant-service';
+import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -451,11 +452,22 @@ function ExpenseFormModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const [userCurrency, setUserCurrency] = useState('USD');
+
+  // Get user's currency preference
+  useEffect(() => {
+    authService.getCurrentUser().then(user => {
+      setUserCurrency(user.currency_preference || 'USD');
+    }).catch(() => {
+      setUserCurrency('USD');
+    });
+  }, []);
+
   const [formData, setFormData] = useState<Partial<ExpenseCreate>>({
     trip_id: tripId,
     title: editingExpense?.title || '',
     amount: editingExpense?.amount || 0,
-    currency: editingExpense?.currency || 'USD',
+    currency: editingExpense?.currency || userCurrency,
     category: editingExpense?.category || 'other',
     date: editingExpense?.date || format(new Date(), 'yyyy-MM-dd'),
     paid_by: editingExpense?.paid_by || currentUserId || '',
@@ -465,6 +477,16 @@ function ExpenseFormModal({
   });
 
   const [splitEqually, setSplitEqually] = useState(true);
+
+  // Update currency when user preference loads (only for new expenses)
+  useEffect(() => {
+    if (!editingExpense && userCurrency !== 'USD') {
+      setFormData(prev => ({
+        ...prev,
+        currency: userCurrency,
+      }));
+    }
+  }, [userCurrency, editingExpense]);
 
   useEffect(() => {
     if (splitEqually && formData.amount && participants.length > 0) {

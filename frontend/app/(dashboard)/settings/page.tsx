@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/lib/auth-service';
+import { CURRENCIES } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { User, Phone, Link as LinkIcon, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save } from 'lucide-react';
+import { User, Phone, Link as LinkIcon, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign } from 'lucide-react';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function SettingsPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [currencyPreference, setCurrencyPreference] = useState('USD');
 
   // Password form state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -43,12 +45,13 @@ export default function SettingsPage() {
       setName(user.name ?? '');
       setPhone(user.phone ?? '');
       setAvatarUrl(user.avatar_url ?? '');
+      setCurrencyPreference(user.currency_preference ?? 'USD');
     }
   }, [user]);
 
   // Update profile mutation
   const profileMutation = useMutation({
-    mutationFn: (data: { name?: string; phone?: string; avatar_url?: string }) =>
+    mutationFn: (data: { name?: string; phone?: string; avatar_url?: string; currency_preference?: string }) =>
       authService.updateProfile(data),
     onSuccess: (updated) => {
       queryClient.setQueryData(['me'], updated);
@@ -84,6 +87,7 @@ export default function SettingsPage() {
       name: name.trim() || undefined,
       phone: phone.trim() || undefined,
       avatar_url: avatarUrl.trim() || undefined,
+      currency_preference: currencyPreference || undefined,
     });
   };
 
@@ -196,6 +200,22 @@ export default function SettingsPage() {
                 placeholder="https://example.com/avatar.jpg"
                 className="corporate-input w-full"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-neutral-400 mb-1.5 flex items-center gap-1.5">
+                <DollarSign className="w-3.5 h-3.5" /> Currency Preference
+              </label>
+              <select
+                value={currencyPreference}
+                onChange={(e) => setCurrencyPreference(e.target.value)}
+                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              >
+                {CURRENCIES.map(curr => (
+                  <option key={curr.code} value={curr.code}>
+                    {curr.symbol} {curr.code} - {curr.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

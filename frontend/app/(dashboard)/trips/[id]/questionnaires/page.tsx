@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { questionnaireService, type Questionnaire } from '@/lib/questionnaire-service';
@@ -8,7 +9,7 @@ import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowLeft, ClipboardList, Users, ChevronDown, ChevronUp, Trash2, CheckCircle2, Link2, Check } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Users, ChevronDown, ChevronUp, Trash2, CheckCircle2, Link2, Check, Edit2, Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
 
 function QuestionnaireCard({
@@ -24,9 +25,10 @@ function QuestionnaireCard({
 }) {
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [answers, setAnswers] = useState<Record<string, any>>({});
   const [submitting, setSubmitting] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/trips/${tripId}/questionnaires`;
@@ -46,33 +48,57 @@ function QuestionnaireCard({
 
   const isAnswered = existingResponses.length > 0;
   const savedAnswers = isAnswered ? existingResponses[0].answers : null;
+  const responseId = isAnswered && existingResponses[0].id ? existingResponses[0].id : null;
 
-  const allRequired = questionnaire.questions
-    .every((q, idx) => !q.required || answers[q.id || String(idx)]?.trim());
+  // Initialize answers when entering edit mode
+  React.useEffect(() => {
+    if (isEditing && savedAnswers) {
+      setAnswers(savedAnswers);
+    }
+  }, [isEditing, savedAnswers]);
+
+  // Check if all required questions are answered (handle arrays for multi_select)
+  const allRequired = questionnaire.questions.every((q, idx) => {
+    if (!q.required) return true;
+    const qKey = q.id || String(idx);
+    const answer = answers[qKey];
+    if (Array.isArray(answer)) return answer.length > 0;
+    if (typeof answer === 'string') return answer.trim() !== '';
+    return answer !== null && answer !== undefined;
+  });
+
+  // Progress calculation
+  const answeredCount = questionnaire.questions.filter((q, idx) => {
+    const qKey = q.id || String(idx);
+    const answer = answers[qKey];
+    if (Array.isArray(answer)) return answer.length > 0;
+    if (typeof answer === 'string') return answer.trim() !== '';
+    return answer !== null && answer !== undefined;
+  }).length;
+  const progressPercent = (answeredCount / questionnaire.questions.length) * 100;
 
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      console.log('🔍 [SUBMIT] Submitting response for questionnaire:', questionnaire.id);
-      console.log('🔍 [SUBMIT] Answers:', answers);
-      
-      await questionnaireService.submitResponse({
-        questionnaire_id: questionnaire.id,
-        answers: answers,
-      });
-      
-      console.log('✅ [SUBMIT] Response submitted successfully');
+      if (isEditing && responseId) {
+        // Update existing response
+        await questionnaireService.updateResponse(responseId, answers);
+        toast.success('Responses updated successfully!');
+        setIsEditing(false);
+      } else {
+        // Create new response
+        await questionnaireService.submitResponse({
+          questionnaire_id: questionnaire.id,
+          answers: answers,
+        });
+        toast.success('Responses submitted successfully!');
+      }
       
       // Invalidate ALL related queries
       await queryClient.invalidateQueries({ queryKey: ['questionnaire-responses', questionnaire.id] });
       await queryClient.invalidateQueries({ queryKey: ['questionnaires', tripId] });
       await queryClient.refetchQueries({ queryKey: ['questionnaire-responses', questionnaire.id] });
-      
-      console.log('✅ [SUBMIT] Queries invalidated and refetched');
-      
-      toast.success('Responses submitted successfully!');
     } catch (err: any) {
-      console.error('❌ [SUBMIT] Failed to submit:', err);
       toast.error(err.response?.data?.detail || 'Failed to submit responses');
     } finally {
       setSubmitting(false);
@@ -147,32 +173,83 @@ function QuestionnaireCard({
       {/* Expandable panel */}
       {expanded && (
         <div className="border-t border-neutral-800">
-          {isAnswered ? (
+          {isAnswered && !isEditing ? (
             /* ── Answered view ── */
             <div className="p-6 space-y-4">
+              {/* Last updated timestamp */}
+              {existingResponses[0]?.updated_at && (
+                <div className="pb-3 border-b border-neutral-800">
+                  <p className="text-xs text-neutral-500">
+                    Last updated: {format(new Date(existingResponses[0].updated_at), 'MMM d, yyyy h:mm a')}
+                  </p>
+                </div>
+              )}
+              
               {questionnaire.questions.map((question, idx) => {
                 const qKey = question.id || String(idx);
                 const answer = savedAnswers?.[qKey] ?? savedAnswers?.[String(idx)] ?? null;
+                
+                // Format answer display (handle arrays for multi-select)
+                const displayAnswer = () => {
+                  if (answer === null || answer === undefined) {
+                    return <span className="text-neutral-600 italic font-normal">Not answered</span>;
+                  }
+                  if (Array.isArray(answer)) {
+                    return answer.join(', ');
+                  }
+                  return String(answer);
+                };
+                
                 return (
                   <div key={qKey} className="space-y-1.5">
                     <div className="flex items-start gap-2">
                       <span className="flex-shrink-0 w-5 h-5 rounded-md bg-neutral-800 flex items-center justify-center text-xs font-medium text-neutral-500">
                         {idx + 1}
                       </span>
-                      <p className="text-xs text-neutral-400 leading-snug">{question.question_text}</p>
+                      <div className="flex-1">
+                        <p className="text-xs text-neutral-400 leading-snug">{question.question_text}</p>
+                        {question.help_text && (
+                          <p className="text-xs text-neutral-600 italic mt-0.5">{question.help_text}</p>
+                        )}
+                      </div>
                     </div>
                     <p className="ml-7 text-sm font-medium text-white bg-neutral-800 rounded-xl px-3 py-2">
-                      {answer !== null && answer !== undefined
-                        ? String(answer)
-                        : <span className="text-neutral-600 italic font-normal">Not answered</span>}
+                      {displayAnswer()}
                     </p>
                   </div>
                 );
               })}
+              
+              {/* Edit button */}
+              <div className="pt-3 border-t border-neutral-800">
+                <button
+                  onClick={() => setIsEditing(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-neutral-800 text-white hover:bg-neutral-700 transition-colors"
+                >
+                  <Edit2 className="w-4 h-4" />
+                  Edit Responses
+                </button>
+              </div>
             </div>
           ) : (
             /* ── Answer form ── */
             <div className="p-6 space-y-6">
+              {/* Progress bar */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-neutral-400">Progress</span>
+                  <span className="text-white font-medium">
+                    {answeredCount} of {questionnaire.questions.length} answered
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-white transition-all duration-500 rounded-full"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+
               {questionnaire.questions.map((question, idx) => {
                 const qKey = question.id || String(idx);
                 return (
@@ -181,10 +258,15 @@ function QuestionnaireCard({
                       <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-neutral-800 flex items-center justify-center text-xs font-medium text-neutral-400">
                         {idx + 1}
                       </span>
-                      <p className="text-sm font-medium text-white leading-snug">
-                        {question.question_text}
-                        {question.required && <span className="text-neutral-600 ml-1">*</span>}
-                      </p>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-white leading-snug">
+                          {question.question_text}
+                          {question.required && <span className="text-neutral-600 ml-1">*</span>}
+                        </p>
+                        {question.help_text && (
+                          <p className="text-xs text-neutral-500 mt-1 italic">{question.help_text}</p>
+                        )}
+                      </div>
                     </div>
 
                     {question.question_type === 'multiple_choice' && question.options?.length ? (
@@ -202,6 +284,36 @@ function QuestionnaireCard({
                             {option}
                           </button>
                         ))}
+                      </div>
+                    ) : question.question_type === 'multi_select' && question.options?.length ? (
+                      <div className="ml-8 space-y-2">
+                        {question.options.map((option) => {
+                          const selectedArray = Array.isArray(answers[qKey]) ? answers[qKey] : [];
+                          const isSelected = selectedArray.includes(option);
+                          return (
+                            <label
+                              key={option}
+                              className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm border cursor-pointer transition-all bg-neutral-800 border-neutral-700 hover:border-neutral-500"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  setAnswers((prev) => {
+                                    const current = Array.isArray(prev[qKey]) ? prev[qKey] : [];
+                                    if (e.target.checked) {
+                                      return { ...prev, [qKey]: [...current, option] };
+                                    } else {
+                                      return { ...prev, [qKey]: current.filter((v: string) => v !== option) };
+                                    }
+                                  });
+                                }}
+                                className="w-4 h-4 rounded border-neutral-600 text-white focus:ring-white focus:ring-offset-0"
+                              />
+                              <span className="text-neutral-300">{option}</span>
+                            </label>
+                          );
+                        })}
                       </div>
                     ) : question.question_type === 'yes_no' ? (
                       <div className="ml-8 flex gap-2">
@@ -235,13 +347,33 @@ function QuestionnaireCard({
                           </button>
                         ))}
                       </div>
+                    ) : question.question_type === 'date' ? (
+                      <div className="ml-8 relative">
+                        <input
+                          type="date"
+                          value={answers[qKey] || ''}
+                          onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
+                          className="w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                        />
+                        <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
+                      </div>
+                    ) : question.question_type === 'number' ? (
+                      <input
+                        type="number"
+                        min={question.min_value}
+                        max={question.max_value}
+                        value={answers[qKey] || ''}
+                        onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
+                        placeholder={`${question.min_value !== undefined ? `Min: ${question.min_value}` : ''}${question.max_value !== undefined ? `, Max: ${question.max_value}` : ''}`}
+                        className="ml-8 w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                      />
                     ) : (
                       <textarea
                         rows={2}
                         placeholder="Your answer..."
                         value={answers[qKey] || ''}
                         onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
-                        className="ml-8 w-full corporate-input resize-none text-sm"
+                        className="ml-8 w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20 resize-none text-sm"
                       />
                     )}
                   </div>
@@ -249,13 +381,27 @@ function QuestionnaireCard({
               })}
 
               <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
-                <p className="text-xs text-neutral-600">* Required fields</p>
+                <div className="text-xs text-neutral-600">
+                  {isEditing ? (
+                    <button
+                      onClick={() => {
+                        setIsEditing(false);
+                        setAnswers({});
+                      }}
+                      className="text-neutral-400 hover:text-white transition-colors"
+                    >
+                      Cancel
+                    </button>
+                  ) : (
+                    <span>* Required fields</span>
+                  )}
+                </div>
                 <button
                   onClick={handleSubmit}
                   disabled={submitting || !allRequired}
                   className="inline-flex items-center gap-2 bg-white text-black px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-40"
                 >
-                  {submitting ? 'Submitting...' : 'Submit Responses'}
+                  {submitting ? (isEditing ? 'Updating...' : 'Submitting...') : (isEditing ? 'Update Responses' : 'Submit Responses')}
                 </button>
               </div>
             </div>

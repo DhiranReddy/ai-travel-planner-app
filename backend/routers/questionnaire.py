@@ -4,6 +4,7 @@ Questionnaire router - handles all questionnaire-related endpoints (MongoDB/Bean
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List
+from datetime import datetime
 from bson import ObjectId
 from bson.errors import InvalidId
 
@@ -13,7 +14,8 @@ from models.user import User
 from schemas.questionnaire import (
     CreateQuestionnaireRequest,
     QuestionnaireResponse,
-    SubmitQuestionnaireResponseRequest
+    SubmitQuestionnaireResponseRequest,
+    UpdateQuestionnaireResponseRequest
 )
 from dependencies.auth import get_current_user
 from utils.logging_config import logger
@@ -192,6 +194,40 @@ async def submit_questionnaire_response(
     return {"message": "Response submitted successfully", "id": str(response.id)}
 
 
+@router.put("/responses/{response_id}", status_code=status.HTTP_200_OK)
+async def update_questionnaire_response(
+    response_id: str,
+    update_data: UpdateQuestionnaireResponseRequest
+):
+    """Update an existing questionnaire response (public endpoint for participants)"""
+    logger.info(f"[UPDATE_RESPONSE] Updating response {response_id}")
+    
+    # Verify response exists
+    try:
+        response = await QuestionnaireResponseModel.get(ObjectId(response_id))
+    except InvalidId:
+        logger.warning(f"[UPDATE_RESPONSE] X Invalid response ID format")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid response ID format"
+        )
+    
+    if not response:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Response not found"
+        )
+    
+    # Update answers and timestamp
+    response.answers = update_data.answers
+    response.updated_at = datetime.utcnow()
+    await response.save()
+    
+    logger.info(f"[UPDATE_RESPONSE] ✅ Response updated: {response.id}")
+    logger.debug(f"[UPDATE_RESPONSE] Updated answers_count={len(update_data.answers)}")
+    return {"message": "Response updated successfully", "id": str(response.id), "updated_at": response.updated_at.isoformat()}
+
+
 @router.get("/{questionnaire_id}/responses")
 async def get_questionnaire_responses(
     questionnaire_id: str,
@@ -239,9 +275,11 @@ async def get_questionnaire_responses(
     # Format responses to match frontend interface
     formatted_responses = [
         {
+            "id": str(r.id),
             "participant_id": r.participant_id,
             "answers": r.answers,
             "completed_at": r.created_at.isoformat() if r.created_at else None,
+            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
         }
         for r in responses
     ]

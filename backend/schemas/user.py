@@ -39,6 +39,7 @@ class UserUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=2, max_length=100)
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
+    currency_preference: Optional[str] = Field(None, pattern="^[A-Z]{3}$")
 
 
 class ChangePassword(BaseModel):
@@ -73,6 +74,7 @@ class UserResponse(UserBase):
     id: str
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
+    currency_preference: str = 'USD'
     is_active: bool
     is_verified: bool
     created_at: str

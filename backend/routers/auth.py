@@ -72,6 +72,7 @@ async def register(user_data: UserCreate):
             name=new_user.name,
             phone=new_user.phone,
             avatar_url=new_user.avatar_url,
+            currency_preference=new_user.currency_preference,
             is_active=new_user.is_active,
             is_verified=new_user.is_verified,
             created_at=new_user.created_at.isoformat(),
@@ -154,6 +155,7 @@ async def login(credentials: UserLogin):
             name=user.name,
             phone=user.phone,
             avatar_url=user.avatar_url,
+            currency_preference=user.currency_preference,
             is_active=user.is_active,
             is_verified=user.is_verified,
             created_at=user.created_at.isoformat(),
@@ -190,6 +192,7 @@ async def get_current_user_profile(current_user: User = Depends(get_current_acti
         name=current_user.name,
         phone=current_user.phone,
         avatar_url=current_user.avatar_url,
+        currency_preference=current_user.currency_preference,
         is_active=current_user.is_active,
         is_verified=current_user.is_verified,
         created_at=current_user.created_at.isoformat(),
@@ -208,6 +211,7 @@ async def update_profile(
     - **name**: Update full name
     - **phone**: Update phone number
     - **avatar_url**: Update avatar URL
+    - **currency_preference**: Update preferred currency (3-letter code)
     """
     logger.info(f"[UPDATE_PROFILE] Profile update request for: {current_user.email}")
     try:
@@ -221,6 +225,9 @@ async def update_profile(
         if user_update.avatar_url is not None:
             logger.debug(f"[UPDATE_PROFILE] Updating avatar for: {current_user.email}")
             current_user.avatar_url = user_update.avatar_url
+        if user_update.currency_preference is not None:
+            logger.debug(f"[UPDATE_PROFILE] Updating currency preference to {user_update.currency_preference} for: {current_user.email}")
+            current_user.currency_preference = user_update.currency_preference
         
         current_user.updated_at = datetime.utcnow()
         logger.debug(f"[UPDATE_PROFILE] Saving profile changes for: {current_user.email}")
@@ -233,6 +240,7 @@ async def update_profile(
             name=current_user.name,
             phone=current_user.phone,
             avatar_url=current_user.avatar_url,
+            currency_preference=current_user.currency_preference,
             is_active=current_user.is_active,
             is_verified=current_user.is_verified,
             created_at=current_user.created_at.isoformat(),

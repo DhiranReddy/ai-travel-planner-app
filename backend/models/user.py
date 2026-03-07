@@ -17,6 +17,7 @@ class User(Document):
     name: str
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
+    currency_preference: str = 'USD'  # Default currency preference
     is_active: bool = True
     is_verified: bool = False
     created_at: datetime = Field(default_factory=datetime.utcnow)

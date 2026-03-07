@@ -4,15 +4,20 @@ import { logger } from './logger';
 export interface Question {
   id: string;
   question_text: string;
-  question_type: 'text' | 'multiple_choice' | 'rating' | 'yes_no';
+  question_type: 'text' | 'multiple_choice' | 'multi_select' | 'rating' | 'yes_no' | 'date' | 'number';
   options?: string[];
+  help_text?: string;
+  min_value?: number;
+  max_value?: number;
   required: boolean;
 }
 
 export interface QuestionnaireResponse {
+  id?: string;
   participant_id?: string;
   answers: Record<string, any>;
   completed_at?: string;
+  updated_at?: string;
 }
 
 export interface Questionnaire {
@@ -106,6 +111,20 @@ class QuestionnaireService {
       logger.success('Questionnaire deleted', { component: 'QuestionnaireService', questionnaireId });
     } catch (error) {
       logger.error('Failed to delete questionnaire', { component: 'QuestionnaireService' }, error);
+      throw error;
+    }
+  }
+
+  async updateResponse(responseId: string, answers: Record<string, any>): Promise<{ message: string; id: string; updated_at: string }> {
+    try {
+      const response = await apiClient.put<{ message: string; id: string; updated_at: string }>(
+        `/questionnaires/responses/${responseId}`,
+        { answers }
+      );
+      logger.success('Response updated', { component: 'QuestionnaireService', responseId });
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to update response', { component: 'QuestionnaireService' }, error);
       throw error;
     }
   }

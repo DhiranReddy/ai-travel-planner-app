@@ -158,13 +158,15 @@ export default function TripDetailPage() {
     try {
       const defaultQuestions = [
         { question_text: 'Are you traveling solo or with a group?', question_type: 'multiple_choice', options: ['Solo trip', 'Couple', 'Small group (3–5)', 'Large group (6+)', 'Family with kids'], required: true },
-        { question_text: 'What is your budget range per person?', question_type: 'multiple_choice', options: ['Under $500', '$500–1,000', '$1,000–2,000', '$2,000–5,000', '$5,000+'], required: true },
+        { question_text: 'What is your budget range per person?', question_type: 'multiple_choice', options: ['Under $500', '$500–1,000', '$1,000–2,000', '$2,000–5,000', '$5,000+'], help_text: 'This helps us recommend appropriate accommodations and activities', required: true },
         { question_text: 'What type of accommodation do you prefer?', question_type: 'multiple_choice', options: ['Budget hostel', 'Mid-range hotel', 'Luxury hotel', 'Airbnb/Vacation rental', 'Boutique hotel'], required: true },
         { question_text: 'What is your preferred travel pace?', question_type: 'multiple_choice', options: ['Relaxed — lots of downtime', 'Moderate — balanced itinerary', 'Fast-paced — see everything'], required: true },
-        { question_text: 'What activities interest you most?', question_type: 'multiple_choice', options: ['Cultural sites & museums', 'Adventure & outdoor activities', 'Food & dining experiences', 'Shopping & markets', 'Nightlife & entertainment', 'Beach & relaxation', 'Photography & sightseeing'], required: false },
+        { question_text: 'What activities interest you most?', question_type: 'multi_select', options: ['Cultural sites & museums', 'Adventure & outdoor activities', 'Food & dining experiences', 'Shopping & markets', 'Nightlife & entertainment', 'Beach & relaxation', 'Photography & sightseeing'], help_text: 'Select all that apply', required: false },
         { question_text: 'What is your physical activity level?', question_type: 'multiple_choice', options: ['Low — prefer easy walks & rides', 'Moderate — some walking & hiking', 'High — happy with long hikes & active days'], required: false },
         { question_text: 'What time do you usually start your day?', question_type: 'multiple_choice', options: ['Early bird (before 8am)', 'Morning (8–10am)', 'Late starter (after 10am)'], required: false },
-        { question_text: 'How do you prefer to get around at the destination?', question_type: 'multiple_choice', options: ['Public transport', 'Taxi / ride-share', 'Rental car', 'Walking / cycling', 'Organised tours'], required: false },
+        { question_text: 'How do you prefer to get around at the destination?', question_type: 'multi_select', options: ['Public transport', 'Taxi / ride-share', 'Rental car', 'Walking / cycling', 'Organised tours'], help_text: 'You can select multiple options', required: false },
+        { question_text: 'When would you prefer arrival and departure?', question_type: 'date', help_text: 'Optional: Specific date preference for key activities', required: false },
+        { question_text: 'Maximum daily walking distance (km)?', question_type: 'number', min_value: 1, max_value: 30, help_text: 'This helps us plan appropriate itineraries', required: false },
         { question_text: 'Do you have any dietary restrictions or food preferences?', question_type: 'text', required: false },
         { question_text: 'Any specific places, experiences, or events you want to include?', question_type: 'text', required: false },
         { question_text: 'Is this trip for a special occasion? (birthday, anniversary, honeymoon, etc.)', question_type: 'text', required: false },

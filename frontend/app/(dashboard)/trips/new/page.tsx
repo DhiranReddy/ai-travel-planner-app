@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { tripService } from '@/lib/trip-service';
+import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
@@ -29,6 +30,17 @@ export default function NewTripPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [userCurrency, setUserCurrency] = useState('USD');
+
+  // Get user's currency preference
+  useEffect(() => {
+    authService.getCurrentUser().then(user => {
+      setUserCurrency(user.currency_preference || 'USD');
+    }).catch(() => {
+      // Fallback to USD if can't fetch user
+      setUserCurrency('USD');
+    });
+  }, []);
 
   const {
     register,
@@ -140,7 +152,7 @@ export default function NewTripPage() {
 
           {/* Budget */}
           <div>
-            <label htmlFor="budget" className={labelClass}>Budget (USD)</label>
+            <label htmlFor="budget" className={labelClass}>Budget ({userCurrency})</label>
             <input
               {...register('budget', { valueAsNumber: true })}
               type="number"
@@ -150,6 +162,7 @@ export default function NewTripPage() {
               min="0"
               step="100"
             />
+            <p className="mt-1.5 text-xs text-neutral-600">Using your preferred currency from settings</p>
             {errors.budget && <p className={errorClass}>{errors.budget.message}</p>}
           </div>
 

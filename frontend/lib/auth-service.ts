@@ -18,6 +18,7 @@ export interface User {
   name: string;
   phone?: string;
   avatar_url?: string;
+  currency_preference: string;
   is_active: boolean;
   is_verified: boolean;
   created_at: string;
@@ -91,7 +92,7 @@ class AuthService {
     }
   }
 
-  async updateProfile(data: { name?: string; phone?: string; avatar_url?: string }): Promise<User> {
+  async updateProfile(data: { name?: string; phone?: string; avatar_url?: string; currency_preference?: string }): Promise<User> {
     logger.info('Updating user profile', { component: 'AuthService', action: 'UPDATE_PROFILE' });
 
     try {
