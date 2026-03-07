@@ -1,0 +1,145 @@
+import apiClient from './api-client';
+import { logger } from './logger';
+
+export interface ExpenseSplit {
+  participant_id: string;
+  amount: number;
+  paid: boolean;
+}
+
+export interface Expense {
+  id: string;
+  trip_id: string;
+  title: string;
+  amount: number;
+  currency: string;
+  category: 'accommodation' | 'transportation' | 'food' | 'activities' | 'shopping' | 'entertainment' | 'other';
+  date: string;
+  paid_by: string;
+  split_between: ExpenseSplit[];
+  receipt_file_id?: string;
+  notes?: string;
+  location?: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ExpenseCreate {
+  trip_id: string;
+  title: string;
+  amount: number;
+  currency?: string;
+  category: Expense['category'];
+  date: string;
+  paid_by: string;
+  split_between: Omit<ExpenseSplit, 'paid'>[];
+  receipt_file_id?: string;
+  notes?: string;
+  location?: string;
+}
+
+export interface ExpenseUpdate {
+  title?: string;
+  amount?: number;
+  currency?: string;
+  category?: Expense['category'];
+  date?: string;
+  paid_by?: string;
+  split_between?: Omit<ExpenseSplit, 'paid'>[];
+  receipt_file_id?: string;
+  notes?: string;
+  location?: string;
+}
+
+export interface ExpenseSummary {
+  category: string;
+  total: number;
+  count: number;
+  currency: string;
+}
+
+export interface TripExpenseSummary {
+  total_expenses: number;
+  currency: string;
+  by_category: ExpenseSummary[];
+  total_count: number;
+  outstanding_amount: number;
+}
+
+class ExpenseService {
+  async createExpense(data: ExpenseCreate): Promise<Expense> {
+    try {
+      const response = await apiClient.post<Expense>('/expenses', data);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to create expense', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async getTripExpenses(tripId: string, category?: string): Promise<Expense[]> {
+    try {
+      const params = category ? { category } : {};
+      const response = await apiClient.get<Expense[]>(`/expenses/trip/${tripId}`, { params });
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to get trip expenses', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async getTripExpenseSummary(tripId: string): Promise<TripExpenseSummary> {
+    try {
+      const response = await apiClient.get<TripExpenseSummary>(`/expenses/trip/${tripId}/summary`);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to get trip expense summary', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async getExpense(expenseId: string): Promise<Expense> {
+    try {
+      const response = await apiClient.get<Expense>(`/expenses/${expenseId}`);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to get expense', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async updateExpense(expenseId: string, data: ExpenseUpdate): Promise<Expense> {
+    try {
+      const response = await apiClient.patch<Expense>(`/expenses/${expenseId}`, data);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to update expense', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async markSplitPaid(expenseId: string, participantId: string, paid: boolean): Promise<Expense> {
+    try {
+      const response = await apiClient.patch<Expense>(`/expenses/${expenseId}/mark-paid`, {
+        participant_id: participantId,
+        paid
+      });
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to mark split as paid', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async deleteExpense(expenseId: string): Promise<void> {
+    try {
+      await apiClient.delete(`/expenses/${expenseId}`);
+    } catch (error) {
+      logger.error('Failed to delete expense', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+}
+
+export const expenseService = new ExpenseService();

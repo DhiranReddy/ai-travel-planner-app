@@ -186,7 +186,9 @@ async def submit_questionnaire_response(
         answers=response_data.answers,
     )
     await response.insert()
-    logger.info(f"Questionnaire response submitted: {response.id}")
+    logger.info(f"[SUBMIT_RESPONSE] ✅ Response saved: {response.id} for questionnaire {response_data.questionnaire_id}")
+    logger.info(f"[SUBMIT_RESPONSE] Stored questionnaire_id (string): '{str(response_data.questionnaire_id)}'")
+    logger.debug(f"[SUBMIT_RESPONSE] Response data: participant_id={response_data.participant_id}, answers_count={len(response_data.answers)}")
     return {"message": "Response submitted successfully", "id": str(response.id)}
 
 
@@ -219,10 +221,31 @@ async def get_questionnaire_responses(
             detail="You do not have permission to view responses for this questionnaire"
         )
     
+    logger.info(f"[GET_RESPONSES] Searching for responses with questionnaire_id: '{questionnaire_id}'")
     responses = await QuestionnaireResponseModel.find(
         QuestionnaireResponseModel.questionnaire_id == questionnaire_id
     ).to_list()
-    return responses
+    logger.info(f"[GET_RESPONSES] Found {len(responses)} responses for questionnaire {questionnaire_id}")
+    if responses:
+        logger.debug(f"[GET_RESPONSES] Response IDs: {[str(r.id) for r in responses]}")
+        logger.debug(f"[GET_RESPONSES] First response questionnaire_id: '{responses[0].questionnaire_id}'")
+    else:
+        logger.warning(f"[GET_RESPONSES] No responses found. Checking all responses in collection...")
+        all_responses = await QuestionnaireResponseModel.find_all().to_list()
+        logger.warning(f"[GET_RESPONSES] Total responses in DB: {len(all_responses)}")
+        if all_responses:
+            logger.warning(f"[GET_RESPONSES] Sample questionnaire_ids in DB: {[r.questionnaire_id for r in all_responses[:5]]}")
+    
+    # Format responses to match frontend interface
+    formatted_responses = [
+        {
+            "participant_id": r.participant_id,
+            "answers": r.answers,
+            "completed_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in responses
+    ]
+    return formatted_responses
 
 
 @router.delete("/{questionnaire_id}", status_code=status.HTTP_204_NO_CONTENT)

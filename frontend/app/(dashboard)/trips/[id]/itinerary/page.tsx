@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -21,10 +21,11 @@ import {
   ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2,
   Landmark, Star, ChevronDown, ChevronUp, Lightbulb, ExternalLink,
   DollarSign, Utensils, UtensilsCrossed, Coffee,
-  CheckCircle2, AlertTriangle, Users, ClipboardList, Download,
+  CheckCircle2, AlertTriangle, Users, ClipboardList, Download, List,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { exportItineraryPDF } from '@/lib/export-pdf';
+import CalendarView from '@/components/CalendarView';
 
 // ── Timeline helpers ───────────────────────────────────────────────────────────
 type TLItem =
@@ -69,8 +70,11 @@ export default function TripItineraryPage() {
 
   useEffect(() => {
     logger.componentMount('TripItineraryPage', { tripId });
+    // Force complete cache clear for questionnaire-related queries
+    queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
+    queryClient.invalidateQueries({ queryKey: ['questionnaire-responses'] });
     return () => logger.componentUnmount('TripItineraryPage');
-  }, [tripId]);
+  }, [tripId, queryClient]);
 
   const { data: trip } = useQuery({
     queryKey: ['trip', tripId],
@@ -91,6 +95,7 @@ export default function TripItineraryPage() {
   const [showFeedback, setShowFeedback]   = useState(false);
   const [feedbackText, setFeedbackText]   = useState('');
   const [optType, setOptType]             = useState('general');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
 
   useEffect(() => {
     if (tripId) setIsSolo(!!localStorage.getItem(`solo_${tripId}`));
@@ -107,13 +112,35 @@ export default function TripItineraryPage() {
     queryKey: ['questionnaires', tripId],
     queryFn:  () => questionnaireService.getTripQuestionnaires(tripId),
     enabled:  !!tripId,
-  });
-  const firstQ = questionnaires[0] ?? null;
-  const { data: qResponses = [] } = useQuery({
-    queryKey: ['questionnaire-responses', firstQ?.id],
-    queryFn:  () => questionnaireService.getResponses(firstQ!.id),
-    enabled:  !!firstQ?.id,
     staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+  });
+  
+  console.log('🔍 [DEBUG] All Questionnaires:', {
+    count: questionnaires.length,
+    questionnaires: questionnaires.map(q => ({
+      id: q.id,
+      title: q.title,
+      responseCount: q.responses?.length || 0
+    }))
+  });
+  
+  const firstQ = questionnaires[0] ?? null;
+  
+  console.log('🔍 [DEBUG] Selected Questionnaire:', {
+    id: firstQ?.id,
+    title: firstQ?.title,
+    embeddedResponses: firstQ?.responses?.length || 0
+  });
+  
+  // Use embedded responses from the questionnaire instead of a separate query
+  const qResponses = firstQ?.responses || [];
+  
+  console.log('🔍 [DEBUG] Using Embedded Responses:', {
+    questionnaireId: firstQ?.id,
+    responseCount: qResponses.length,
+    responses: qResponses
   });
   const { data: participants = [] } = useQuery({
     queryKey: ['participants', tripId],
@@ -124,8 +151,33 @@ export default function TripItineraryPage() {
   const questionnaireCompleted = qResponses.length > 0;
   const membersReady = isSolo || participants.length > 0;
 
+  console.log('🔍 [DEBUG] Questionnaire Status:', {
+    hasQuestionnaire: !!firstQ,
+    questionnaireId: firstQ?.id,
+    responseCount: qResponses.length,
+    isCompleted: questionnaireCompleted,
+    responses: qResponses
+  });
+
   const activeItinerary = sorted.find((it) => it.id === selectedId) ?? sorted[0] ?? null;
   const toggleDay = (n: number) => setExpandedDays((prev) => ({ ...prev, [n]: !prev[n] }));
+
+  // Handle calendar day click - expand that day and scroll to it
+  const handleCalendarDayClick = (date: Date, dayData?: ItineraryDay) => {
+    if (dayData) {
+      // Switch to list view
+      setViewMode('list');
+      // Expand the day
+      setExpandedDays((prev) => ({ ...prev, [dayData.day]: true }));
+      // Scroll to the day after a brief delay to allow render
+      setTimeout(() => {
+        const element = document.getElementById(`day-${dayData.day}`);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  };
 
   const generateMutation = useMutation({
     mutationFn: () => itineraryService.generateItinerary(tripId),
@@ -297,6 +349,57 @@ export default function TripItineraryPage() {
     const cost = itinerary.estimated_cost;
     const tips = itinerary.travelTips ?? [];
 
+    // Calendar view
+    if (viewMode === 'calendar' && trip) {
+      return (
+        <div className="space-y-4">
+          <CalendarView
+            dailySchedule={days}
+            tripStartDate={trip.start_date}
+            tripEndDate={trip.end_date}
+            onDayClick={handleCalendarDayClick}
+          />
+          
+          {/* Budget summary below calendar */}
+          {cost && Object.keys(cost).length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {(['accommodation', 'food', 'activities', 'transportation'] as const).map((key) =>
+                cost[key] != null ? (
+                  <div key={key} className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4">
+                    <p className="text-xs text-neutral-500 capitalize mb-1 flex items-center gap-1.5">
+                      <DollarSign className="w-3 h-3" />{key}
+                    </p>
+                    <p className="text-base font-semibold text-white">${Number(cost[key]).toLocaleString()}</p>
+                  </div>
+                ) : null
+              )}
+            </div>
+          )}
+
+          {/* Travel tips below calendar */}
+          {tips.length > 0 && (
+            <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <Lightbulb className="w-4 h-4 text-yellow-500" />
+                <p className="text-sm font-semibold text-white">Travel Tips</p>
+              </div>
+              <ul className="space-y-3">
+                {tips.map((tip, i) => (
+                  <li key={i} className="flex items-start gap-3">
+                    <span className="w-5 h-5 rounded-full bg-neutral-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="text-[10px] font-bold text-neutral-400">{i + 1}</span>
+                    </span>
+                    <p className="text-xs text-neutral-400 leading-relaxed">{tip}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // List view (default)
     return (
       <div className="space-y-4">
 
@@ -325,7 +428,7 @@ export default function TripItineraryPage() {
           const actCount  = (day.activities  ?? []).length;
 
           return (
-            <div key={day.day} className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
+            <div key={day.day} id={`day-${day.day}`} className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
 
               {/* Clickable day header */}
               <button onClick={() => toggleDay(day.day)}
@@ -416,14 +519,33 @@ export default function TripItineraryPage() {
         </div>
         <div className="flex items-center gap-2">
           {activeItinerary && trip && (
-            <button
-              onClick={() => exportItineraryPDF(activeItinerary, trip)}
-              className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors"
-              title="Export as PDF"
-            >
-              <Download className="w-4 h-4" />
-              PDF
-            </button>
+            <>
+              <button
+                onClick={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
+                className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors"
+                title={viewMode === 'list' ? 'Switch to calendar view' : 'Switch to list view'}
+              >
+                {viewMode === 'list' ? (
+                  <>
+                    <Calendar className="w-4 h-4" />
+                    Calendar
+                  </>
+                ) : (
+                  <>
+                    <List className="w-4 h-4" />
+                    List
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => exportItineraryPDF(activeItinerary, trip)}
+                className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors"
+                title="Export as PDF"
+              >
+                <Download className="w-4 h-4" />
+                PDF
+              </button>
+            </>
           )}
           <button onClick={() => generateMutation.mutate()} disabled={generateMutation.isPending}
             className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50">

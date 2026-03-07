@@ -1,0 +1,49 @@
+"""
+Rate limiting middleware for API security
+"""
+
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from fastapi import Request
+from typing import Callable
+import os
+
+# Initialize rate limiter
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=[os.getenv("RATE_LIMIT_DEFAULT", "100/minute")],
+    storage_uri=os.getenv("RATE_LIMIT_STORAGE", "memory://"),
+    strategy="fixed-window"
+)
+
+# Rate limit configurations for different endpoint types
+RATE_LIMITS = {
+    "auth": "5/minute",      # Login/Register
+    "api": "60/minute",      # General API calls
+    "ai": "10/minute",       # AI generation (expensive)
+    "upload": "20/minute",   # File uploads
+}
+
+
+def get_rate_limit(limit_type: str = "api") -> str:
+    """Get rate limit string for a specific endpoint type"""
+    return RATE_LIMITS.get(limit_type, RATE_LIMITS["api"])
+
+
+async def get_user_identifier(request: Request) -> str:
+    """
+    Get unique identifier for rate limiting
+    Tries to use authenticated user ID, falls back to IP address
+    """
+    # Try to get user ID from request state (set by auth middleware)
+    user = getattr(request.state, "user", None)
+    if user and hasattr(user, "id"):
+        return f"user:{user.id}"
+    
+    # Fall back to IP address
+    return get_remote_address(request)
+
+
+# Export for use in main.py
+__all__ = ["limiter", "get_rate_limit", "get_user_identifier", "RateLimitExceeded"]

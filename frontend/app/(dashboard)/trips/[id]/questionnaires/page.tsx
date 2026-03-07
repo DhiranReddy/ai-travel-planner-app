@@ -53,14 +53,26 @@ function QuestionnaireCard({
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
+      console.log('🔍 [SUBMIT] Submitting response for questionnaire:', questionnaire.id);
+      console.log('🔍 [SUBMIT] Answers:', answers);
+      
       await questionnaireService.submitResponse({
         questionnaire_id: questionnaire.id,
         answers: answers,
       });
-      queryClient.invalidateQueries({ queryKey: ['questionnaire-responses', questionnaire.id] });
-      queryClient.invalidateQueries({ queryKey: ['questionnaires', tripId] });
+      
+      console.log('✅ [SUBMIT] Response submitted successfully');
+      
+      // Invalidate ALL related queries
+      await queryClient.invalidateQueries({ queryKey: ['questionnaire-responses', questionnaire.id] });
+      await queryClient.invalidateQueries({ queryKey: ['questionnaires', tripId] });
+      await queryClient.refetchQueries({ queryKey: ['questionnaire-responses', questionnaire.id] });
+      
+      console.log('✅ [SUBMIT] Queries invalidated and refetched');
+      
       toast.success('Responses submitted successfully!');
     } catch (err: any) {
+      console.error('❌ [SUBMIT] Failed to submit:', err);
       toast.error(err.response?.data?.detail || 'Failed to submit responses');
     } finally {
       setSubmitting(false);

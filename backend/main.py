@@ -14,7 +14,7 @@ import time
 import os
 
 from database import connect_to_mongo, close_mongo_connection
-from routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files
+from routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense
 from utils.config import config
 from utils.logging_config import logger
 from utils.responses import error_response
@@ -124,6 +124,7 @@ app.include_router(itinerary.router, prefix="/itineraries", tags=["Itineraries"]
 app.include_router(invitation.router, prefix="/invitations", tags=["Invitations"])
 app.include_router(external.router, prefix="/external", tags=["External APIs"])
 app.include_router(files.router, prefix="/files", tags=["Files"])
+app.include_router(expense.router, prefix="/expenses", tags=["Expenses"])
 
 
 @app.get("/")

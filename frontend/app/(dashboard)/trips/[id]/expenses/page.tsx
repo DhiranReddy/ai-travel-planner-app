@@ -1,0 +1,752 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { expenseService, type Expense, type ExpenseCreate, type TripExpenseSummary } from '@/lib/expense-service';
+import { tripService } from '@/lib/trip-service';
+import { participantService, type Participant } from '@/lib/participant-service';
+import { logger } from '@/lib/logger';
+import { toast } from 'sonner';
+import Link from 'next/link';
+import { format } from 'date-fns';
+import {
+  ArrowLeft,
+  Plus,
+  DollarSign,
+  TrendingUp,
+  Users,
+  Filter,
+  Calendar,
+  MapPin,
+  FileText,
+  Edit,
+  Trash2,
+  CheckCircle2,
+  XCircle,
+  Loader2,
+  Receipt,
+  PieChart,
+} from 'lucide-react';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  accommodation: 'Accommodation',
+  transportation: 'Transportation',
+  food: 'Food & Dining',
+  activities: 'Activities',
+  shopping: 'Shopping',
+  entertainment: 'Entertainment',
+  other: 'Other',
+};
+
+const CATEGORY_COLORS: Record<string, string> = {
+  accommodation: 'bg-blue-500',
+  transportation: 'bg-green-500',
+  food: 'bg-amber-500',
+  activities: 'bg-purple-500',
+  shopping: 'bg-pink-500',
+  entertainment: 'bg-red-500',
+  other: 'bg-neutral-500',
+};
+
+export default function TripExpensesPage() {
+  const params = useParams();
+  const queryClient = useQueryClient();
+  const tripId = params?.id as string;
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string | undefined>(undefined);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+
+  useEffect(() => {
+    logger.componentMount('TripExpensesPage', { tripId });
+    return () => logger.componentUnmount('TripExpensesPage');
+  }, [tripId]);
+
+  const { data: trip } = useQuery({
+    queryKey: ['trip', tripId],
+    queryFn: () => tripService.getTrip(tripId),
+    enabled: !!tripId,
+  });
+
+  const { data: expenses = [], isLoading: expensesLoading } = useQuery({
+    queryKey: ['expenses', tripId, categoryFilter],
+    queryFn: () => expenseService.getTripExpenses(tripId, categoryFilter),
+    enabled: !!tripId,
+  });
+
+  const { data: summary } = useQuery({
+    queryKey: ['expense-summary', tripId],
+    queryFn: () => expenseService.getTripExpenseSummary(tripId),
+    enabled: !!tripId,
+  });
+
+  const { data: allParticipants = [] } = useQuery({
+    queryKey: ['participants', tripId],
+    queryFn: () => participantService.getTripParticipants(tripId),
+    enabled: !!tripId,
+  });
+
+  // Add current user to participants list for paid_by selection
+  const currentUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('user') || '{}');
+    } catch {
+      return null;
+    }
+  })();
+
+  const participants = [...allParticipants];
+  if (currentUser && !participants.find(p => p.email === currentUser.email)) {
+    participants.unshift({
+      id: currentUser.id || 'current-user',
+      name: currentUser.name || currentUser.email,
+      email: currentUser.email,
+      role: 'owner',
+      status: 'accepted',
+    } as Participant);
+  }
+
+  const deleteExpenseMutation = useMutation({
+    mutationFn: (expenseId: string) => expenseService.deleteExpense(expenseId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      toast.success('Expense deleted successfully');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to delete expense');
+    },
+  });
+
+  const markPaidMutation = useMutation({
+    mutationFn: ({ expenseId, participantId, paid }: { expenseId: string; participantId: string; paid: boolean }) =>
+      expenseService.markSplitPaid(expenseId, participantId, paid),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      toast.success('Payment status updated');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to update payment status');
+    },
+  });
+
+  const handleDeleteExpense = (expenseId: string) => {
+    if (confirm('Are you sure you want to delete this expense?')) {
+      deleteExpenseMutation.mutate(expenseId);
+    }
+  };
+
+  const handleTogglePaid = (expenseId: string, participantId: string, currentPaid: boolean) => {
+    markPaidMutation.mutate({ expenseId, participantId, paid: !currentPaid });
+  };
+
+  if (expensesLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-white" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <Link
+            href={`/trips/${tripId}`}
+            className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Trip
+          </Link>
+          <h1 className="text-2xl font-bold text-white">Expense Tracking</h1>
+          {trip && (
+            <p className="text-neutral-400 text-sm mt-1">{trip.destination}</p>
+          )}
+        </div>
+        <button
+          onClick={() => {
+            setEditingExpense(null);
+            setShowAddForm(true);
+          }}
+          className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          Add Expense
+        </button>
+      </div>
+
+      {/* Summary Cards */}
+      {summary && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-neutral-400 text-sm mb-1">Total Expenses</p>
+                <p className="text-3xl font-bold text-white">
+                  {summary.currency} {summary.total_expenses.toFixed(2)}
+                </p>
+                <p className="text-neutral-500 text-xs mt-1">{summary.total_count} transactions</p>
+              </div>
+              <DollarSign className="w-10 h-10 text-emerald-500" />
+            </div>
+          </div>
+
+          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-neutral-400 text-sm mb-1">Outstanding</p>
+                <p className="text-3xl font-bold text-amber-400">
+                  {summary.currency} {summary.outstanding_amount.toFixed(2)}
+                </p>
+                <p className="text-neutral-500 text-xs mt-1">Pending payment</p>
+              </div>
+              <TrendingUp className="w-10 h-10 text-amber-500" />
+            </div>
+          </div>
+
+          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-neutral-400 text-sm mb-1">Split Between</p>
+                <p className="text-3xl font-bold text-white">{participants.length}</p>
+                <p className="text-neutral-500 text-xs mt-1">
+                  {summary.currency} {(summary.total_expenses / Math.max(participants.length, 1)).toFixed(2)} per person
+                </p>
+              </div>
+              <Users className="w-10 h-10 text-blue-500" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Category Breakdown */}
+      {summary && summary.by_category.length > 0 && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <PieChart className="w-5 h-5 text-white" />
+            <h2 className="text-lg font-semibold text-white">By Category</h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {summary.by_category.map((cat) => (
+              <div key={cat.category} className="flex items-center gap-3">
+                <div className={`w-3 h-3 rounded-full ${CATEGORY_COLORS[cat.category] || 'bg-neutral-500'}`} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-white truncate">{CATEGORY_LABELS[cat.category] || cat.category}</p>
+                  <p className="text-xs text-neutral-400">
+                    {cat.currency} {cat.total.toFixed(2)} ({cat.count})
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="flex items-center gap-3">
+        <Filter className="w-4 h-4 text-neutral-400" />
+        <select
+          value={categoryFilter || ''}
+          onChange={(e) => setCategoryFilter(e.target.value || undefined)}
+          className="bg-neutral-800 text-white rounded-lg px-4 py-2 text-sm border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+        >
+          <option value="">All Categories</option>
+          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Expenses List */}
+      <div className="space-y-3">
+        {expenses.length === 0 ? (
+          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-12 text-center">
+            <Receipt className="w-12 h-12 text-neutral-600 mx-auto mb-3" />
+            <p className="text-neutral-400 mb-2">No expenses yet</p>
+            <p className="text-neutral-500 text-sm">Start tracking your trip expenses</p>
+          </div>
+        ) : (
+          expenses.map((expense) => (
+            <ExpenseCard
+              key={expense.id}
+              expense={expense}
+              participants={participants}
+              currentUserId={currentUser?.id}
+              onDelete={() => handleDeleteExpense(expense.id)}
+              onTogglePaid={handleTogglePaid}
+              onEdit={() => {
+                setEditingExpense(expense);
+                setShowAddForm(true);
+              }}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Add/Edit Expense Modal */}
+      {showAddForm && (
+        <ExpenseFormModal
+          tripId={tripId}
+          participants={participants}
+          currentUserId={currentUser?.id}
+          editingExpense={editingExpense}
+          onClose={() => {
+            setShowAddForm(false);
+            setEditingExpense(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// Expense Card Component
+function ExpenseCard({
+  expense,
+  participants,
+  currentUserId,
+  onDelete,
+  onTogglePaid,
+  onEdit,
+}: {
+  expense: Expense;
+  participants: Participant[];
+  currentUserId?: string;
+  onDelete: () => void;
+  onTogglePaid: (expenseId: string, participantId: string, currentPaid: boolean) => void;
+  onEdit: () => void;
+}) {
+  const [showDetails, setShowDetails] = useState(false);
+  const paidByParticipant = participants.find(p => p.id === expense.paid_by);
+
+  return (
+    <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 hover:border-neutral-700 transition-colors">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3 mb-2">
+            <div className={`w-2 h-2 rounded-full ${CATEGORY_COLORS[expense.category] || 'bg-neutral-500'}`} />
+            <h3 className="text-lg font-semibold text-white truncate">{expense.title}</h3>
+            <span className="text-xs text-neutral-500 px-2 py-1 bg-neutral-800 rounded">
+              {CATEGORY_LABELS[expense.category] || expense.category}
+            </span>
+          </div>
+          
+          <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-400 mb-3">
+            <div className="flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5" />
+              {format(new Date(expense.date), 'MMM d, yyyy')}
+            </div>
+            {expense.location && (
+              <div className="flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" />
+                {expense.location}
+              </div>
+            )}
+            <div className="flex items-center gap-1">
+              <Users className="w-3.5 h-3.5" />
+              Paid by {paidByParticipant?.name || 'Unknown'}
+            </div>
+          </div>
+
+          {expense.notes && (
+            <p className="text-sm text-neutral-500 mb-3">{expense.notes}</p>
+          )}
+
+          {/* Split Details */}
+          <button
+            onClick={() => setShowDetails(!showDetails)}
+            className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+          >
+            {showDetails ? 'Hide' : 'Show'} split details ({expense.split_between.length})
+          </button>
+
+          {showDetails && (
+            <div className="mt-3 pt-3 border-t border-neutral-800 space-y-2">
+              {expense.split_between.map((split) => {
+                const participant = participants.find(p => p.id === split.participant_id);
+                return (
+                  <div key={split.participant_id} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      {split.paid ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-neutral-600" />
+                      )}
+                      <span className="text-sm text-neutral-300">
+                        {participant?.name || 'Unknown'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm text-white font-medium">
+                        {expense.currency} {split.amount.toFixed(2)}
+                      </span>
+                      <button
+                        onClick={() => onTogglePaid(expense.id, split.participant_id, split.paid)}
+                        className={`text-xs px-2 py-1 rounded ${
+                          split.paid
+                            ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
+                            : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700'
+                        } transition-colors`}
+                      >
+                        {split.paid ? 'Paid' : 'Mark Paid'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-start gap-3">
+          <div className="text-right">
+            <p className="text-2xl font-bold text-white">
+              {expense.currency} {expense.amount.toFixed(2)}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onEdit}
+              className="p-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition-colors"
+              aria-label="Edit expense"
+            >
+              <Edit className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onDelete}
+              className="p-2 rounded-lg bg-neutral-800 hover:bg-red-900/50 text-neutral-400 hover:text-red-400 transition-colors"
+              aria-label="Delete expense"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Expense Form Modal Component
+function ExpenseFormModal({
+  tripId,
+  participants,
+  currentUserId,
+  editingExpense,
+  onClose,
+}: {
+  tripId: string;
+  participants: Participant[];
+  currentUserId?: string;
+  editingExpense: Expense | null;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [formData, setFormData] = useState<Partial<ExpenseCreate>>({
+    trip_id: tripId,
+    title: editingExpense?.title || '',
+    amount: editingExpense?.amount || 0,
+    currency: editingExpense?.currency || 'USD',
+    category: editingExpense?.category || 'other',
+    date: editingExpense?.date || format(new Date(), 'yyyy-MM-dd'),
+    paid_by: editingExpense?.paid_by || currentUserId || '',
+    split_between: editingExpense?.split_between.map(s => ({ participant_id: s.participant_id, amount: s.amount })) || [],
+    notes: editingExpense?.notes || '',
+    location: editingExpense?.location || '',
+  });
+
+  const [splitEqually, setSplitEqually] = useState(true);
+
+  useEffect(() => {
+    if (splitEqually && formData.amount && participants.length > 0) {
+      const perPerson = formData.amount / participants.length;
+      setFormData(prev => ({
+        ...prev,
+        split_between: participants.map(p => ({
+          participant_id: p.id,
+          amount: perPerson,
+        })),
+      }));
+    }
+  }, [splitEqually, formData.amount, participants]);
+
+  const createMutation = useMutation({
+    mutationFn: (data: ExpenseCreate) => expenseService.createExpense(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      toast.success('Expense added successfully');
+      onClose();
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to add expense');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (data: { id: string; update: any }) => expenseService.updateExpense(data.id, data.update),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      toast.success('Expense updated successfully');
+      onClose();
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to update expense');
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.title || !formData.amount || !formData.paid_by || !formData.split_between?.length) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    if (editingExpense) {
+      updateMutation.mutate({
+        id: editingExpense.id,
+        update: formData,
+      });
+    } else {
+      createMutation.mutate(formData as ExpenseCreate);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="sticky top-0 bg-neutral-900 border-b border-neutral-800 p-6">
+          <h2 className="text-xl font-bold text-white">
+            {editingExpense ? 'Edit Expense' : 'Add New Expense'}
+          </h2>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <div>
+            <label className="block text-sm font-medium text-neutral-300 mb-2">
+              Title *
+            </label>
+            <input
+              type="text"
+              value={formData.title}
+              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              placeholder="e.g., Hotel accommodation"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2">
+                Amount *
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={formData.amount}
+                onChange={(e) => setFormData(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
+                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                placeholder="0.00"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2">
+                Currency
+              </label>
+              <input
+                type="text"
+                value={formData.currency}
+                onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
+                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                placeholder="USD"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2">
+                Category *
+              </label>
+              <select
+                value={formData.category}
+                onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as any }))}
+                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                required
+              >
+                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-neutral-300 mb-2">
+                Date *
+              </label>
+              <input
+                type="date"
+                value={formData.date}
+                onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-neutral-300 mb-2">
+              Paid By *
+            </label>
+            <select
+              value={formData.paid_by}
+              onChange={(e) => setFormData(prev => ({ ...prev, paid_by: e.target.value }))}
+              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              required
+            >
+              <option value="">Select who paid</option>
+              {participants.map(p => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.email})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-neutral-300 mb-2">
+              Location
+            </label>
+            <input
+              type="text"
+              value={formData.location}
+              onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
+              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              placeholder="e.g., Paris, France"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-neutral-300 mb-2">
+              Notes
+            </label>
+            <textarea
+              value={formData.notes}
+              onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              rows={3}
+              placeholder="Additional notes..."
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="block text-sm font-medium text-neutral-300">
+                Split Between *
+              </label>
+              <label className="flex items-center gap-2 text-sm text-neutral-400">
+                <input
+                  type="checkbox"
+                  checked={splitEqually}
+                  onChange={(e) => setSplitEqually(e.target.checked)}
+                  className="rounded"
+                />
+                Split equally
+              </label>
+            </div>
+            {participants.length === 0 ? (
+              <p className="text-sm text-neutral-500">No participants added yet</p>
+            ) : (
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {participants.map(p => {
+                  const split = formData.split_between?.find(s => s.participant_id === p.id);
+                  return (
+                    <div key={p.id} className="flex items-center gap-3 bg-neutral-800 p-3 rounded-lg">
+                      <input
+                        type="checkbox"
+                        checked={!!split}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            const newAmount = splitEqually ? (formData.amount || 0) / participants.length : 0;
+                            setFormData(prev => ({
+                              ...prev,
+                              split_between: [...(prev.split_between || []), { participant_id: p.id, amount: newAmount }]
+                            }));
+                          } else {
+                            setFormData(prev => ({
+                              ...prev,
+                              split_between: prev.split_between?.filter(s => s.participant_id !== p.id) || []
+                            }))
+                          }
+                        }}
+                        className="rounded"
+                      />
+                      <span className="flex-1 text-sm text-white">{p.name}</span>
+                      {split && !splitEqually && (
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={split.amount}
+                          onChange={(e) => {
+                            const newAmount = parseFloat(e.target.value) || 0;
+                            setFormData(prev => ({
+                              ...prev,
+                              split_between: prev.split_between?.map(s =>
+                                s.participant_id === p.id ? { ...s, amount: newAmount } : s
+                              ) || []
+                            }));
+                          }}
+                          className="w-24 bg-neutral-700 text-white rounded px-2 py-1 text-sm"
+                        />
+                      )}
+                      {split && (
+                        <span className="text-sm text-neutral-400">
+                          {formData.currency} {split.amount.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 pt-4 border-t border-neutral-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 px-4 py-2 rounded-lg bg-neutral-800 text-white hover:bg-neutral-700 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={createMutation.isPending || updateMutation.isPending}
+              className="flex-1 px-4 py-2 rounded-lg bg-white text-black font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {(createMutation.isPending || updateMutation.isPending) ? (
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </span>
+              ) : (
+                editingExpense ? 'Update Expense' : 'Add Expense'
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

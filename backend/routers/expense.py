@@ -1,0 +1,297 @@
+"""
+Expense router - handles all expense-related endpoints (MongoDB/Beanie)
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Optional
+from bson import ObjectId
+from bson.errors import InvalidId
+from datetime import datetime
+from collections import defaultdict
+
+from models.expense import Expense, ExpenseCategory
+from models.trip import Trip
+from models.user import User
+from schemas.expense import (
+    CreateExpenseRequest,
+    UpdateExpenseRequest,
+    ExpenseResponse,
+    MarkSplitPaidRequest,
+    ExpenseSummary,
+    TripExpenseSummaryResponse
+)
+from dependencies.auth import get_current_user
+from utils.logging_config import logger
+
+router = APIRouter()
+
+
+@router.post("", response_model=ExpenseResponse, status_code=status.HTTP_201_CREATED)
+async def create_expense(
+    expense_data: CreateExpenseRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Create a new expense (requires authentication)"""
+    logger.info(f"[CREATE_EXPENSE] Creating expense for trip {expense_data.trip_id} by {current_user.email}")
+    
+    try:
+        # Verify trip exists and user has access
+        trip = await Trip.get(ObjectId(expense_data.trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Verify user is owner or participant
+    # (You can extend this to check participant table)
+    if trip.owner_id != str(current_user.id):
+        # Could add participant check here
+        pass
+    
+    # Create expense
+    expense = Expense(
+        trip_id=expense_data.trip_id,
+        title=expense_data.title,
+        amount=expense_data.amount,
+        currency=expense_data.currency,
+        category=expense_data.category,
+        date=expense_data.date,
+        paid_by=expense_data.paid_by,
+        split_between=[split.model_dump() for split in expense_data.split_between],
+        receipt_file_id=expense_data.receipt_file_id,
+        notes=expense_data.notes,
+        location=expense_data.location,
+        created_by=str(current_user.id)
+    )
+    
+    await expense.insert()
+    logger.info(f"[CREATE_EXPENSE] OK Expense created: {expense.id}")
+    return expense.to_dict()
+
+
+@router.get("/trip/{trip_id}", response_model=List[ExpenseResponse])
+async def get_trip_expenses(
+    trip_id: str,
+    category: Optional[ExpenseCategory] = None,
+    current_user: User = Depends(get_current_user)
+):
+    """Get all expenses for a trip (requires authentication)"""
+    logger.info(f"[GET_EXPENSES] Fetching expenses for trip {trip_id}")
+    
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Build query
+    query = {"trip_id": trip_id}
+    if category:
+        query["category"] = category
+    
+    expenses = await Expense.find(query).sort("-date").to_list()
+    
+    logger.info(f"[GET_EXPENSES] Found {len(expenses)} expenses")
+    return [expense.to_dict() for expense in expenses]
+
+
+@router.get("/trip/{trip_id}/summary", response_model=TripExpenseSummaryResponse)
+async def get_trip_expense_summary(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get expense summary for a trip (requires authentication)"""
+    logger.info(f"[GET_EXPENSE_SUMMARY] Fetching summary for trip {trip_id}")
+    
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    expenses = await Expense.find({"trip_id": trip_id}).to_list()
+    
+    # Calculate totals
+    total_amount = sum(e.amount for e in expenses)
+    currency = expenses[0].currency if expenses else "USD"
+    
+    # Group by category
+    category_summary = defaultdict(lambda: {"total": 0, "count": 0})
+    for expense in expenses:
+        category_summary[expense.category]["total"] += expense.amount
+        category_summary[expense.category]["count"] += 1
+    
+    # Calculate outstanding (unpaid splits)
+    outstanding = 0
+    for expense in expenses:
+        for split in expense.split_between:
+            if not split.get("paid", False):
+                outstanding += split.get("amount", 0)
+    
+    by_category = [
+        ExpenseSummary(
+            category=cat,
+            total=round(data["total"], 2),
+            count=data["count"],
+            currency=currency
+        )
+        for cat, data in category_summary.items()
+    ]
+    
+    logger.info(f"[GET_EXPENSE_SUMMARY] Total: {total_amount}, Outstanding: {outstanding}")
+    
+    return TripExpenseSummaryResponse(
+        total_expenses=round(total_amount, 2),
+        currency=currency,
+        by_category=by_category,
+        total_count=len(expenses),
+        outstanding_amount=round(outstanding, 2)
+    )
+
+
+@router.get("/{expense_id}", response_model=ExpenseResponse)
+async def get_expense(
+    expense_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get a specific expense (requires authentication)"""
+    try:
+        expense = await Expense.get(ObjectId(expense_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid expense ID format"
+        )
+    
+    if not expense:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Expense not found"
+        )
+    
+    return expense.to_dict()
+
+
+@router.patch("/{expense_id}", response_model=ExpenseResponse)
+async def update_expense(
+    expense_id: str,
+    expense_data: UpdateExpenseRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Update an expense (requires authentication)"""
+    try:
+        expense = await Expense.get(ObjectId(expense_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid expense ID format"
+        )
+    
+    if not expense:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Expense not found"
+        )
+    
+    # Update fields
+    update_data = expense_data.model_dump(exclude_unset=True)
+    if "split_between" in update_data:
+        update_data["split_between"] = [split.model_dump() for split in expense_data.split_between]
+    
+    for field, value in update_data.items():
+        setattr(expense, field, value)
+    
+    expense.updated_at = datetime.utcnow()
+    await expense.save()
+    
+    logger.info(f"[UPDATE_EXPENSE] OK Expense updated: {expense_id}")
+    return expense.to_dict()
+
+
+@router.patch("/{expense_id}/mark-paid", response_model=ExpenseResponse)
+async def mark_split_paid(
+    expense_id: str,
+    payment_data: MarkSplitPaidRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Mark a participant's split as paid/unpaid (requires authentication)"""
+    try:
+        expense = await Expense.get(ObjectId(expense_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid expense ID format"
+        )
+    
+    if not expense:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Expense not found"
+        )
+    
+    # Find and update the split
+    found = False
+    for split in expense.split_between:
+        if split.get("participant_id") == payment_data.participant_id:
+            split["paid"] = payment_data.paid
+            found = True
+            break
+    
+    if not found:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Participant not found in expense splits"
+        )
+    
+    expense.updated_at = datetime.utcnow()
+    await expense.save()
+    
+    logger.info(f"[MARK_PAID] OK Split updated for {payment_data.participant_id}")
+    return expense.to_dict()
+
+
+@router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_expense(
+    expense_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Delete an expense (requires authentication)"""
+    try:
+        expense = await Expense.get(ObjectId(expense_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid expense ID format"
+        )
+    
+    if not expense:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Expense not found"
+        )
+    
+    await expense.delete()
+    logger.info(f"[DELETE_EXPENSE] OK Expense deleted: {expense_id}")
