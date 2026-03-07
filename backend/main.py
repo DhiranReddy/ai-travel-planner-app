@@ -25,12 +25,7 @@ async def lifespan(app: FastAPI):
     """Application lifespan events"""
     # Startup: Connect to MongoDB
     logger.info("Starting Travel Planner API...")
-    try:
-        await connect_to_mongo()
-        logger.info("MongoDB connected successfully")
-    except Exception as e:
-        logger.error(f"Failed to connect to MongoDB: {str(e)}")
-        raise
+    await connect_to_mongo()
     yield
     # Shutdown: Close MongoDB connection
     await close_mongo_connection()

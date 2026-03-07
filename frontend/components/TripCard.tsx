@@ -1,10 +1,13 @@
+'use client';
+
 import Link from 'next/link';
-import { MapPin, Calendar } from 'lucide-react';
+import { MapPin, Calendar, Crown, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { Trip } from '@/lib/trip-service';
 
 interface TripCardProps {
   trip: Trip;
+  isOwner?: boolean;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -55,7 +58,7 @@ const countdownStyles: Record<string, string> = {
   neutral: 'bg-neutral-800 text-neutral-500 border-neutral-700',
 };
 
-export function TripCard({ trip }: TripCardProps) {
+export function TripCard({ trip, isOwner }: TripCardProps) {
   // Get the destination to display (support both old and new format)
   const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
   const countdown = getCountdown(trip.start_date, trip.end_date);
@@ -83,6 +86,16 @@ export function TripCard({ trip }: TripCardProps) {
             {countdown && (
               <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap border ${countdownStyles[countdown.style]}`}>
                 {countdown.label}
+              </span>
+            )}
+            {isOwner !== undefined && (
+              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap border ${
+                isOwner
+                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                  : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+              }`}>
+                {isOwner ? <Crown className="w-2.5 h-2.5" /> : <Users className="w-2.5 h-2.5" />}
+                {isOwner ? 'Owner' : 'Invited'}
               </span>
             )}
           </div>

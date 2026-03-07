@@ -2,6 +2,7 @@
 Database configuration and MongoDB connection
 """
 
+import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from beanie import init_beanie
 from utils.config import config
@@ -11,53 +12,94 @@ from typing import Optional
 # MongoDB client
 client: Optional[AsyncIOMotorClient] = None
 database: Optional[AsyncIOMotorDatabase] = None
+is_connected: bool = False
+_retry_task: Optional[asyncio.Task] = None
 
 
-async def connect_to_mongo():
-    """Connect to MongoDB"""
-    global client, database
+async def _init_beanie(db: AsyncIOMotorDatabase) -> None:
+    """Run beanie initialisation against an already-open database."""
+    from models.itinerary import Itinerary
+    from models.participant import Participant
+    from models.questionnaire import Questionnaire, QuestionnaireResponse
+    from models.trip import Trip
+    from models.user import User
+    from models.invitation import Invitation
+    from models.file import File
+
+    await init_beanie(
+        database=db,
+        document_models=[
+            User,
+            Trip,
+            Participant,
+            Questionnaire,
+            QuestionnaireResponse,
+            Itinerary,
+            Invitation,
+            File,
+        ],
+    )
+
+
+async def _try_connect() -> bool:
+    """Attempt one connection. Returns True on success."""
+    global client, database, is_connected
     try:
-        client = AsyncIOMotorClient(config.MONGODB_URL)
-        database = client[config.MONGODB_DB_NAME]
-        
-        # Import all models
-        from models.itinerary import Itinerary
-        from models.participant import Participant
-        from models.questionnaire import Questionnaire, QuestionnaireResponse
-        from models.trip import Trip
-        from models.user import User
-        from models.invitation import Invitation
-        from models.file import File
-        
-        # Initialize beanie with all models
-        await init_beanie(
-            database=database,
-            document_models=[
-                User,
-                Trip,
-                Participant,
-                Questionnaire,
-                QuestionnaireResponse,
-                Itinerary,
-                Invitation,
-                File
-            ]
+        c = AsyncIOMotorClient(
+            config.MONGODB_URL,
+            serverSelectionTimeoutMS=20_000,
         )
-        
+        db = c[config.MONGODB_DB_NAME]
+        await _init_beanie(db)
+        client = c
+        database = db
+        is_connected = True
         logger.info(f"Connected to MongoDB database: {config.MONGODB_DB_NAME}")
-    except Exception as e:
-        logger.error(f"Failed to connect to MongoDB: {str(e)}")
-        raise
+        return True
+    except Exception as exc:
+        logger.error(f"MongoDB connection attempt failed: {exc}")
+        return False
 
 
-async def close_mongo_connection():
-    """Close MongoDB connection"""
-    global client
+async def _retry_loop() -> None:
+    """Background task: keep retrying until connected."""
+    attempt = 0
+    while not is_connected:
+        attempt += 1
+        wait = min(30 * attempt, 120)   # 30s, 60s, 90s, then cap at 120s
+        logger.info(f"Retrying MongoDB connection in {wait}s (attempt {attempt})…")
+        await asyncio.sleep(wait)
+        if not is_connected:
+            await _try_connect()
+
+
+async def connect_to_mongo() -> None:
+    """
+    Start-up hook.  Tries once immediately; if it fails the server still
+    starts and a background task keeps retrying.
+    """
+    global _retry_task
+    success = await _try_connect()
+    if not success:
+        logger.warning(
+            "MongoDB unavailable at startup — server will keep running and "
+            "retry in the background.  API calls requiring the database will "
+            "return 503 until the connection is established."
+        )
+        _retry_task = asyncio.create_task(_retry_loop())
+
+
+async def close_mongo_connection() -> None:
+    """Shutdown hook."""
+    global client, _retry_task, is_connected
+    if _retry_task and not _retry_task.done():
+        _retry_task.cancel()
     if client:
         client.close()
+        is_connected = False
         logger.info("Closed MongoDB connection")
 
 
-def get_database():
-    """Get database instance"""
+def get_database() -> Optional[AsyncIOMotorDatabase]:
+    """Return the active database, or None if not yet connected."""
     return database
