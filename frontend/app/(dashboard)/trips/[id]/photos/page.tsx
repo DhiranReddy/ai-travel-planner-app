@@ -1,0 +1,588 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { fileService, type TripFile } from '@/lib/file-service';
+import { tripService } from '@/lib/trip-service';
+import { logger } from '@/lib/logger';
+import { toast } from 'sonner';
+import Link from 'next/link';
+import AuthenticatedImage from '@/components/AuthenticatedImage';
+import { 
+  ArrowLeft, Upload, X, ChevronLeft, ChevronRight, 
+  Image as ImageIcon, Edit2, Check, MapPin, Calendar,
+  ZoomIn, Download, Trash2
+} from 'lucide-react';
+import { format } from 'date-fns';
+
+export default function TripPhotosPage() {
+  const params = useParams();
+  const queryClient = useQueryClient();
+  const tripId = params?.id as string;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  
+  // Lightbox state
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
+  
+  // Caption editing state
+  const [editingCaption, setEditingCaption] = useState(false);
+  const [captionText, setCaptionText] = useState('');
+  const [locationText, setLocationText] = useState('');
+
+  useEffect(() => {
+    logger.componentMount('TripPhotosPage', { tripId });
+    return () => logger.componentUnmount('TripPhotosPage');
+  }, [tripId]);
+
+  const { data: trip } = useQuery({
+    queryKey: ['trip', tripId],
+    queryFn: () => tripService.getTrip(tripId),
+    enabled: !!tripId,
+  });
+
+  const { data: photos = [], isLoading } = useQuery({
+    queryKey: ['photos', tripId],
+    queryFn: () => fileService.getTripPhotos(tripId),
+    enabled: !!tripId,
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async (files: File[]) => {
+      const uploadPromises = files.map(file => 
+        fileService.uploadFile(tripId, file, undefined, 'image')
+      );
+      return Promise.all(uploadPromises);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['photos', tripId] });
+      toast.success(`${selectedFiles.length} photo(s) uploaded successfully`);
+      logger.success('Photos uploaded', { component: 'TripPhotosPage', count: selectedFiles.length });
+      setSelectedFiles([]);
+      setUploadModalOpen(false);
+    },
+    onError: (error: any) => {
+      const errorMessage = error.response?.data?.detail || error.message || 'Failed to upload photos';
+      toast.error(errorMessage);
+      logger.error('Photo upload failed', { component: 'TripPhotosPage' }, error);
+    },
+  });
+
+  const updateCaptionMutation = useMutation({
+    mutationFn: ({ fileId, caption, location }: { fileId: string; caption: string; location?: string }) =>
+      fileService.updatePhotoCaption(fileId, caption, location),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['photos', tripId] });
+      toast.success('Caption updated');
+      setEditingCaption(false);
+    },
+    onError: (error: any) => {
+      toast.error('Failed to update caption');
+      logger.error('Caption update failed', { component: 'TripPhotosPage' }, error);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (fileId: string) => fileService.deleteFile(fileId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['photos', tripId] });
+      toast.success('Photo deleted');
+      setLightboxOpen(false);
+    },
+    onError: (error: any) => {
+      toast.error('Failed to delete photo');
+      logger.error('Photo deletion failed', { component: 'TripPhotosPage' }, error);
+    },
+  });
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+      
+      // Limit: max 20 photos per batch
+      if (selectedFiles.length + newFiles.length > 20) {
+        toast.error('Maximum 20 photos per upload. Please select fewer files.');
+        return;
+      }
+      
+      // Limit: max 100 photos per trip
+      const currentPhotoCount = photos.length;
+      if (currentPhotoCount + selectedFiles.length + newFiles.length > 100) {
+        toast.error(`Photo limit reached. You can only add ${100 - currentPhotoCount - selectedFiles.length} more photo(s).`);
+        return;
+      }
+      
+      setSelectedFiles(prev => [...prev, ...newFiles]);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    
+    const droppedFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+    
+    // Limit: max 20 photos per batch
+    if (selectedFiles.length + droppedFiles.length > 20) {
+      toast.error('Maximum 20 photos per upload. Please select fewer files.');
+      return;
+    }
+    
+    // Limit: max 100 photos per trip
+    const currentPhotoCount = photos.length;
+    if (currentPhotoCount + selectedFiles.length + droppedFiles.length > 100) {
+      toast.error(`Photo limit reached. You can only add ${100 - currentPhotoCount - selectedFiles.length} more photo(s).`);
+      return;
+    }
+    
+    setSelectedFiles(prev => [...prev, ...droppedFiles]);
+  };
+
+  const removeSelectedFile = (index: number) => {
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleUpload = () => {
+    if (selectedFiles.length === 0) {
+      toast.error('Please select at least one photo');
+      return;
+    }
+    uploadMutation.mutate(selectedFiles);
+  };
+
+  const openLightbox = (index: number) => {
+    setCurrentPhotoIndex(index);
+    setLightboxOpen(true);
+    const photo = photos[index];
+    setCaptionText(photo.caption || '');
+    setLocationText(photo.location || '');
+    setEditingCaption(false);
+  };
+
+  const closeLightbox = () => {
+    setLightboxOpen(false);
+    setEditingCaption(false);
+  };
+
+  const nextPhoto = () => {
+    const newIndex = (currentPhotoIndex + 1) % photos.length;
+    setCurrentPhotoIndex(newIndex);
+    const photo = photos[newIndex];
+    setCaptionText(photo.caption || '');
+    setLocationText(photo.location || '');
+    setEditingCaption(false);
+  };
+
+  const prevPhoto = () => {
+    const newIndex = (currentPhotoIndex - 1 + photos.length) % photos.length;
+    setCurrentPhotoIndex(newIndex);
+    const photo = photos[newIndex];
+    setCaptionText(photo.caption || '');
+    setLocationText(photo.location || '');
+    setEditingCaption(false);
+  };
+
+  const saveCaption = () => {
+    const photo = photos[currentPhotoIndex];
+    updateCaptionMutation.mutate({
+      fileId: photo.id,
+      caption: captionText,
+      location: locationText || undefined,
+    });
+  };
+
+  const handleDownload = async (photo: TripFile) => {
+    try {
+      const blob = await fileService.downloadFile(photo.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = photo.filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success('Photo downloaded');
+    } catch (error) {
+      toast.error('Failed to download photo');
+    }
+  };
+
+  const handleDeletePhoto = (photoId: string) => {
+    if (confirm('Delete this photo? This cannot be undone.')) {
+      deleteMutation.mutate(photoId);
+    }
+  };
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!lightboxOpen) return;
+      
+      if (e.key === 'ArrowLeft') prevPhoto();
+      if (e.key === 'ArrowRight') nextPhoto();
+      if (e.key === 'Escape') closeLightbox();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxOpen, currentPhotoIndex]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  const currentPhoto = lightboxOpen ? photos[currentPhotoIndex] : null;
+
+  return (
+    <div className="min-h-screen bg-black text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+
+        {/* ── Header ──────────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link
+              href={`/trips/${tripId}`}
+              className="w-9 h-9 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center hover:bg-neutral-800 transition-colors flex-shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4 text-neutral-400" />
+            </Link>
+            <div>
+              <div className="flex items-center gap-2">
+                <ImageIcon className="w-5 h-5 text-neutral-400" />
+                <h1 className="text-xl font-semibold">Photo Gallery</h1>
+                <span className="text-sm text-neutral-600">
+                  {photos.length}/100
+                </span>
+              </div>
+              {trip && <p className="text-sm text-neutral-500">{trip.destination}</p>}
+            </div>
+          </div>
+
+          <button
+            onClick={() => setUploadModalOpen(true)}
+            disabled={photos.length >= 100}
+            className="px-4 py-2 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Upload className="w-4 h-4" />
+            {photos.length >= 100 ? 'Limit Reached' : 'Upload Photos'}
+          </button>
+        </div>
+
+        {/* ── Photo Grid ─────────────────────────────────────────────────── */}
+        {photos.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-16 h-16 rounded-full bg-neutral-900 flex items-center justify-center mb-4">
+              <ImageIcon className="w-8 h-8 text-neutral-600" />
+            </div>
+            <h3 className="text-lg font-medium text-neutral-400 mb-2">No photos yet</h3>
+            <p className="text-sm text-neutral-600 mb-6">Upload your first travel photo</p>
+            <button
+              onClick={() => setUploadModalOpen(true)}
+              className="px-4 py-2 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors font-medium"
+            >
+              Upload Photos
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {photos.map((photo, index) => (
+              <div
+                key={photo.id}
+                onClick={() => openLightbox(index)}
+                className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition-all"
+              >
+                <AuthenticatedImage
+                  fileId={photo.id}
+                  alt={photo.caption || photo.filename}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute bottom-0 left-0 right-0 p-3">
+                    {photo.caption && (
+                      <p className="text-sm font-medium line-clamp-2">{photo.caption}</p>
+                    )}
+                    {photo.location && (
+                      <div className="flex items-center gap-1 mt-1 text-xs text-neutral-400">
+                        <MapPin className="w-3 h-3" />
+                        <span>{photo.location}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+      </div>
+
+      {/* ── Upload Modal ────────────────────────────────────────────────── */}
+      {uploadModalOpen && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-neutral-800">
+              <h2 className="text-lg font-semibold">Upload Photos</h2>
+              <button
+                onClick={() => setUploadModalOpen(false)}
+                className="w-8 h-8 rounded-lg bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-4 overflow-y-auto flex-1">
+              
+              {/* Drag & Drop Zone */}
+              <div
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`border-2 border-dashed rounded-xl p-12 text-center transition-colors ${
+                  isDragging
+                    ? 'border-white bg-white/5'
+                    : 'border-neutral-700 hover:border-neutral-600'
+                }`}
+              >
+                <Upload className="w-12 h-12 text-neutral-500 mx-auto mb-4" />
+                <p className="text-neutral-400 mb-2">Drag and drop photos here</p>
+                <p className="text-sm text-neutral-600 mb-1">or</p>
+                <p className="text-xs text-neutral-600 mb-4">Max 20 photos per upload • {photos.length}/100 total</p>
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors font-medium"
+                >
+                  Browse Files
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+              </div>
+
+              {/* Selected Files Preview */}
+              {selectedFiles.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium text-neutral-400">
+                      {selectedFiles.length} photo(s) selected
+                    </p>
+                    <button
+                      onClick={() => setSelectedFiles([])}
+                      className="text-sm text-neutral-500 hover:text-white transition-colors"
+                    >
+                      Clear all
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-4 gap-3 max-h-60 overflow-y-auto">
+                    {selectedFiles.map((file, index) => (
+                      <div key={index} className="relative group aspect-square rounded-lg overflow-hidden bg-neutral-800">
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={file.name}
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          onClick={() => removeSelectedFile(index)}
+                          className="absolute top-1 right-1 w-6 h-6 bg-black/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-6 border-t border-neutral-800 flex justify-end gap-3">
+              <button
+                onClick={() => setUploadModalOpen(false)}
+                className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleUpload}
+                disabled={selectedFiles.length === 0 || uploadMutation.isPending}
+                className="px-4 py-2 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {uploadMutation.isPending ? 'Uploading...' : `Upload ${selectedFiles.length} photo(s)`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Lightbox Viewer ─────────────────────────────────────────────── */}
+      {lightboxOpen && currentPhoto && (
+        <div className="fixed inset-0 bg-black z-50 flex flex-col">
+          
+          {/* Lightbox Header */}
+          <div className="flex items-center justify-between p-4 border-b border-neutral-900">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={closeLightbox}
+                className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <span className="text-sm text-neutral-500">
+                {currentPhotoIndex + 1} of {photos.length}
+              </span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => handleDownload(currentPhoto)}
+                className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center transition-colors"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => handleDeletePhoto(currentPhoto.id)}
+                className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-red-900/50 flex items-center justify-center transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Lightbox Main Content */}
+          <div className="flex-1 flex items-center justify-center relative p-4">
+            
+            {/* Navigation Arrows */}
+            {photos.length > 1 && (
+              <>
+                <button
+                  onClick={prevPhoto}
+                  className="absolute left-4 w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm hover:bg-black/70 flex items-center justify-center transition-colors z-10"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button
+                  onClick={nextPhoto}
+                  className="absolute right-4 w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm hover:bg-black/70 flex items-center justify-center transition-colors z-10"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
+
+            {/* Photo */}
+            <AuthenticatedImage
+              fileId={currentPhoto.id}
+              alt={currentPhoto.caption || currentPhoto.filename}
+              className="max-w-full max-h-full object-contain"
+              loading="eager"
+            />
+          </div>
+
+          {/* Lightbox Footer - Caption & Info */}
+          <div className="border-t border-neutral-900 p-6 bg-neutral-950/50 backdrop-blur-sm">
+            {editingCaption ? (
+              <div className="space-y-3 max-w-2xl mx-auto">
+                <input
+                  type="text"
+                  value={captionText}
+                  onChange={(e) => setCaptionText(e.target.value)}
+                  placeholder="Add a caption..."
+                  className="w-full px-4 py-2 bg-neutral-900 border border-neutral-800 rounded-lg focus:border-white focus:outline-none transition-colors"
+                />
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-neutral-500" />
+                  <input
+                    type="text"
+                    value={locationText}
+                    onChange={(e) => setLocationText(e.target.value)}
+                    placeholder="Add location..."
+                    className="flex-1 px-4 py-2 bg-neutral-900 border border-neutral-800 rounded-lg focus:border-white focus:outline-none transition-colors"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => {
+                      setEditingCaption(false);
+                      setCaptionText(currentPhoto.caption || '');
+                      setLocationText(currentPhoto.location || '');
+                    }}
+                    className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={saveCaption}
+                    disabled={updateCaptionMutation.isPending}
+                    className="px-3 py-1.5 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors text-sm font-medium disabled:opacity-50"
+                  >
+                    {updateCaptionMutation.isPending ? 'Saving...' : 'Save'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="max-w-2xl mx-auto">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex-1 space-y-2">
+                    {currentPhoto.caption ? (
+                      <p className="text-lg">{currentPhoto.caption}</p>
+                    ) : (
+                      <p className="text-neutral-600 italic">No caption</p>
+                    )}
+                    
+                    <div className="flex items-center gap-4 text-sm text-neutral-500">
+                      {currentPhoto.location && (
+                        <div className="flex items-center gap-1">
+                          <MapPin className="w-3 h-3" />
+                          <span>{currentPhoto.location}</span>
+                        </div>
+                      )}
+                      {currentPhoto.created_at && (
+                        <div className="flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          <span>{format(new Date(currentPhoto.created_at), 'MMM d, yyyy')}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <button
+                    onClick={() => setEditingCaption(true)}
+                    className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center transition-colors flex-shrink-0"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

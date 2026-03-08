@@ -27,6 +27,11 @@ class File(Document):
     category: Optional[str] = None  # document, image, itinerary, booking, etc.
     is_public: bool = False
     
+    # Photo-specific metadata
+    caption: Optional[str] = None
+    location: Optional[str] = None
+    date_taken: Optional[datetime] = None
+    
     # Timestamps
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
@@ -44,6 +49,27 @@ class File(Document):
                 "file_size": 204800,
                 "mime_type": "application/pdf"
             }
+        }
+    
+    def to_dict(self):
+        """Convert File to dictionary with proper serialization"""
+        return {
+            "id": str(self.id),
+            "trip_id": self.trip_id,
+            "uploaded_by": self.uploaded_by,
+            "filename": self.filename,
+            "original_filename": self.original_filename,
+            "file_path": self.file_path,
+            "file_size": self.file_size,
+            "mime_type": self.mime_type,
+            "description": self.description,
+            "category": self.category,
+            "is_public": self.is_public,
+            "caption": self.caption,
+            "location": self.location,
+            "date_taken": self.date_taken.isoformat() if self.date_taken else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
     
     def __repr__(self):

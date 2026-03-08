@@ -7,11 +7,14 @@ from fastapi.responses import FileResponse
 from typing import List, Optional
 from bson import ObjectId
 from bson.errors import InvalidId
+from datetime import datetime
+from pymongo import DESCENDING
+import re
 
 from models.file import File
 from models.trip import Trip
 from models.user import User
-from schemas.file import FileUploadResponse, FileListResponse, FileUpdateRequest
+from schemas.file import FileUploadResponse, FileListResponse, FileUpdateRequest, FileCaptionUpdateRequest
 from services.file_storage_service import file_storage
 from dependencies.auth import get_current_user
 from utils.logging_config import logger
@@ -68,6 +71,18 @@ async def upload_file(
                 detail="You do not have permission to upload files to this trip"
             )
         
+        # Check photo limit for image uploads (max 100 photos per trip)
+        if category == 'image' or (file.content_type and file.content_type.startswith('image/')):
+            existing_photo_count = await File.find(
+                {"trip_id": trip_id, "mime_type": {"$regex": "^image/", "$options": "i"}}
+            ).count()
+            
+            if existing_photo_count >= 100:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Photo limit reached. Maximum 100 photos per trip."
+                )
+        
         # Save file to disk
         try:
             file_path, unique_filename, file_size, mime_type = await file_storage.save_file(
@@ -102,7 +117,7 @@ async def upload_file(
         
         await db_file.insert()
         
-        return db_file
+        return db_file.to_dict()
     except HTTPException:
         raise
     except Exception as e:
@@ -190,7 +205,7 @@ async def get_trip_files(
     else:
         files = await File.find(File.trip_id == trip_id).to_list()
     
-    return files
+    return [f.to_dict() for f in files]
 
 
 @router.get("/{file_id}", response_model=FileListResponse)
@@ -217,7 +232,7 @@ async def get_file_details(
             detail="File not found"
         )
     
-    return db_file
+    return db_file.to_dict()
 
 
 @router.put("/{file_id}", response_model=FileListResponse)
@@ -258,7 +273,7 @@ async def update_file_metadata(
     
     await db_file.save()
     
-    return db_file
+    return db_file.to_dict()
 
 
 @router.delete("/{file_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -332,3 +347,71 @@ async def get_shared_file(file_id: str):
         filename=db_file.original_filename,
         media_type=db_file.mime_type
     )
+
+
+@router.get("/trip/{trip_id}/photos", response_model=List[FileListResponse])
+async def get_trip_photos(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get all photos for a trip (filtered by image mime types).
+    """
+    logger.info(f"[GET_PHOTOS] Fetching photos for trip {trip_id}")
+    
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Query only image files
+    photos = await File.find(
+        {"trip_id": trip_id, "mime_type": {"$regex": "^image/", "$options": "i"}}
+    ).sort([("created_at", DESCENDING)]).to_list()
+    
+    logger.info(f"[GET_PHOTOS] Found {len(photos)} photos")
+    return [p.to_dict() for p in photos]
+
+
+@router.put("/{file_id}/caption", response_model=FileListResponse)
+async def update_photo_caption(
+    file_id: str,
+    caption_data: FileCaptionUpdateRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Update photo caption and location.
+    """
+    try:
+        db_file = await File.get(ObjectId(file_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid file ID format"
+        )
+    
+    if not db_file:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File not found"
+        )
+    
+    # Update photo metadata
+    db_file.caption = caption_data.caption
+    if caption_data.location:
+        db_file.location = caption_data.location
+    
+    db_file.updated_at = datetime.utcnow()
+    await db_file.save()
+    
+    return db_file.to_dict()
+

@@ -6,14 +6,18 @@ export interface TripFile {
   trip_id: string;
   uploaded_by: string;
   filename: string;
-  file_type: string;
-  file_size: number;
+  original_filename: string;
   file_path: string;
+  file_size: number;
+  mime_type: string;
   description?: string;
   category?: 'document' | 'image' | 'itinerary' | 'booking' | 'other';
-  is_shared: boolean;
-  shared_url?: string;
-  uploaded_at: string;
+  is_public: boolean;
+  caption?: string;
+  location?: string;
+  date_taken?: string;
+  created_at: string;
+  updated_at?: string;
 }
 
 export interface FileUploadResponse {
@@ -114,6 +118,26 @@ class FileService {
       return response.data;
     } catch (error) {
       logger.error('Failed to get shared file', { component: 'FileService' }, error);
+      throw error;
+    }
+  }
+
+  async getTripPhotos(tripId: string): Promise<TripFile[]> {
+    try {
+      const response = await apiClient.get<TripFile[]>(`/files/trip/${tripId}/photos`);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to get trip photos', { component: 'FileService' }, error);
+      throw error;
+    }
+  }
+
+  async updatePhotoCaption(fileId: string, caption: string, location?: string): Promise<TripFile> {
+    try {
+      const response = await apiClient.put<TripFile>(`/files/${fileId}/caption`, { caption, location });
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to update photo caption', { component: 'FileService' }, error);
       throw error;
     }
   }

@@ -41,6 +41,7 @@ import {
   Luggage,
   Crown,
   Activity,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 function getCountdownInfo(startDate: string, endDate: string) {
@@ -389,15 +390,16 @@ export default function TripDetailPage() {
       })()}
 
       {/* Quick Access Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {[
           { href: `/trips/${tripId}/itinerary`,       icon: Sparkles,     label: 'AI Itinerary',    sub: 'Day-by-day plans'    },
           { href: `/trips/${tripId}/expenses`,        icon: DollarSign,   label: 'Expenses',        sub: 'Track & view analytics' },
-          { href: `/trips/${tripId}/participants`,    icon: Users,        label: 'Participants',     sub: 'Manage members'      },
-          { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather & maps'      },
-          { href: `/trips/${tripId}/files`,           icon: FileText,     label: 'Files',           sub: 'Docs & bookings'     },
-          { href: `/trips/${tripId}/questionnaires`,  icon: ClipboardList,label: 'Questionnaires',  sub: 'Group preferences'   },
           { href: `/trips/${tripId}/packing-list`,    icon: Luggage,      label: 'Packing List',    sub: 'AI-powered packing'  },
+          { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather & maps'      },
+          { href: `/trips/${tripId}/participants`,    icon: Users,        label: 'Participants',     sub: 'Manage members'      },
+          { href: `/trips/${tripId}/questionnaires`,  icon: ClipboardList,label: 'Questionnaires',  sub: 'Group preferences'   },
+          { href: `/trips/${tripId}/photos`,          icon: ImageIcon,    label: 'Photos',          sub: 'Travel memories'     },
+          { href: `/trips/${tripId}/files`,           icon: FileText,     label: 'Files',           sub: 'Docs & bookings'     },
         ].map(({ href, icon: Icon, label, sub }) => (
           <Link
             key={href}

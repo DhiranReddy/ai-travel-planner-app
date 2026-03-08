@@ -4,13 +4,13 @@ File Pydantic schemas for validation
 
 from pydantic import BaseModel, Field
 from typing import Optional
-from uuid import UUID
+from datetime import datetime
 
 
 class FileUploadResponse(BaseModel):
     """Schema for file upload response"""
-    id: UUID
-    trip_id: UUID
+    id: str
+    trip_id: str
     filename: str
     original_filename: str
     file_size: int
@@ -18,6 +18,9 @@ class FileUploadResponse(BaseModel):
     description: Optional[str] = None
     category: Optional[str] = None
     is_public: bool
+    caption: Optional[str] = None
+    location: Optional[str] = None
+    date_taken: Optional[str] = None
     created_at: str
     
     class Config:
@@ -31,10 +34,16 @@ class FileUpdateRequest(BaseModel):
     is_public: Optional[bool] = None
 
 
+class FileCaptionUpdateRequest(BaseModel):
+    """Schema for updating photo caption and location"""
+    caption: str
+    location: Optional[str] = None
+
+
 class FileListResponse(BaseModel):
     """Schema for file list response"""
-    id: UUID
-    trip_id: UUID
+    id: str
+    trip_id: str
     filename: str
     original_filename: str
     file_size: int
@@ -42,7 +51,10 @@ class FileListResponse(BaseModel):
     description: Optional[str] = None
     category: Optional[str] = None
     is_public: bool
-    uploaded_by: UUID
+    uploaded_by: str
+    caption: Optional[str] = None
+    location: Optional[str] = None
+    date_taken: Optional[str] = None
     created_at: str
     
     class Config:

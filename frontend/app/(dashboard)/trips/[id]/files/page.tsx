@@ -258,7 +258,7 @@ export default function TripFilesPage() {
                 >
                   {/* Icon */}
                   <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center flex-shrink-0">
-                    {getFileIcon(file.file_type)}
+                    {getFileIcon(file.mime_type)}
                   </div>
 
                   {/* Info */}
@@ -272,7 +272,7 @@ export default function TripFilesPage() {
                       )}
                       <span className="text-xs text-neutral-600">{formatFileSize(file.file_size)}</span>
                       <span className="text-xs text-neutral-600">
-                        {format(new Date(file.uploaded_at), 'MMM d, yyyy')}
+                        {format(new Date(file.created_at), 'MMM d, yyyy')}
                       </span>
                     </div>
                     {file.description && (

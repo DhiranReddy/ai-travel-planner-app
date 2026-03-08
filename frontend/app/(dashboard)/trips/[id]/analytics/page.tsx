@@ -213,8 +213,84 @@ export default function AnalyticsPage() {
         </div>
       )}
 
+      {/* Budget vs Actual Comparison */}
+      {analytics.budget && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
+          <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+            <DollarSign className="w-4 h-4 text-violet-400" />
+            Budget vs Actual
+          </h3>
+
+          <div className="space-y-6">
+            {/* Budget Bar */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-neutral-400">Budget</span>
+                <span className="text-sm font-semibold text-emerald-400">
+                  {formatCurrency(analytics.budget, analytics.currency)}
+                </span>
+              </div>
+              <div className="h-10 bg-neutral-800 rounded-xl overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 flex items-center justify-end pr-3"
+                  style={{ width: '100%' }}
+                >
+                  <span className="text-xs font-bold text-white">100%</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Actual Spending Bar */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-neutral-400">Actual Spending</span>
+                <span className={`text-sm font-semibold ${isOverBudget ? 'text-red-400' : 'text-blue-400'}`}>
+                  {formatCurrency(analytics.total_spent, analytics.currency)}
+                </span>
+              </div>
+              <div className="h-10 bg-neutral-800 rounded-xl overflow-hidden">
+                <div
+                  className={`h-full flex items-center justify-end pr-3 ${
+                    isOverBudget
+                      ? 'bg-gradient-to-r from-red-500 to-red-600'
+                      : 'bg-gradient-to-r from-blue-500 to-blue-600'
+                  }`}
+                  style={{ width: `${Math.min(budgetProgress, 100)}%` }}
+                >
+                  <span className="text-xs font-bold text-white">{budgetProgress.toFixed(0)}%</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Difference */}
+            <div className="pt-4 border-t border-neutral-800">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-white">
+                  {isOverBudget ? 'Over Budget' : 'Remaining'}
+                </span>
+                <div className="flex items-center gap-2">
+                  {isOverBudget ? (
+                    <TrendingDown className="w-4 h-4 text-red-400" />
+                  ) : (
+                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  )}
+                  <span className={`text-lg font-bold ${isOverBudget ? 'text-red-400' : 'text-emerald-400'}`}>
+                    {formatCurrency(Math.abs(budgetRemaining), analytics.currency)}
+                  </span>
+                </div>
+              </div>
+              {isOverBudget && (
+                <p className="text-xs text-red-400/80 mt-2">
+                  You've exceeded your budget by {((analytics.total_spent / analytics.budget - 1) * 100).toFixed(1)}%
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Category Breakdown */}
+        {/* Category Breakdown - Pie Chart */}
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
             <PieChartIcon className="w-4 h-4 text-blue-400" />
@@ -227,13 +303,50 @@ export default function AnalyticsPage() {
               <p className="text-sm">No expenses yet</p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {analytics.by_category.map((cat) => (
-                <div key={cat.category} className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
+            <div className="flex flex-col lg:flex-row items-center gap-6">
+              {/* Donut Chart */}
+              <div className="relative w-48 h-48 flex-shrink-0">
+                <svg viewBox="0 0 200 200" className="transform -rotate-90">
+                  {(() => {
+                    let cumulativePercent = 0;
+                    return analytics.by_category.map((cat, index) => {
+                      const strokeDasharray = `${cat.percentage} ${100 - cat.percentage}`;
+                      const strokeDashoffset = -cumulativePercent;
+                      cumulativePercent += cat.percentage;
+                      return (
+                        <circle
+                          key={cat.category}
+                          cx="100"
+                          cy="100"
+                          r="80"
+                          fill="none"
+                          stroke={CATEGORY_COLORS[cat.category] || '#6b7280'}
+                          strokeWidth="35"
+                          strokeDasharray={strokeDasharray}
+                          strokeDashoffset={strokeDashoffset}
+                          pathLength="100"
+                          className="transition-all duration-500"
+                        />
+                      );
+                    });
+                  })()}
+                </svg>
+                {/* Center text */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <p className="text-xs text-neutral-400">Total</p>
+                  <p className="text-lg font-bold text-white">
+                    {formatCurrency(analytics.total_spent, analytics.currency)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Legend */}
+              <div className="flex-1 space-y-2">
+                {analytics.by_category.map((cat) => (
+                  <div key={cat.category} className="flex items-center justify-between text-sm py-2">
                     <div className="flex items-center gap-2">
                       <div
-                        className="w-3 h-3 rounded-full"
+                        className="w-3 h-3 rounded-full flex-shrink-0"
                         style={{ backgroundColor: CATEGORY_COLORS[cat.category] || '#6b7280' }}
                       />
                       <span className="text-white font-medium">
@@ -247,17 +360,8 @@ export default function AnalyticsPage() {
                       </span>
                     </div>
                   </div>
-                  <div className="h-2 bg-neutral-800 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${cat.percentage}%`,
-                        backgroundColor: CATEGORY_COLORS[cat.category] || '#6b7280',
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -311,7 +415,7 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Daily Spending Trend */}
+      {/* Daily Spending Trend - Line Chart */}
       <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
         <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
           <Activity className="w-4 h-4 text-emerald-400" />
@@ -325,34 +429,91 @@ export default function AnalyticsPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Chart */}
-            <div className="flex items-end gap-2 h-48">
-              {analytics.daily_spending.map((day) => {
-                const heightPercent = (day.amount / maxDailySpending) * 100;
-                return (
-                  <div key={day.date} className="flex-1 flex flex-col items-center gap-2 group">
-                    <div className="relative w-full h-full flex items-end">
-                      <div
-                        className="w-full bg-gradient-to-t from-blue-500 to-blue-400 rounded-t-lg transition-all duration-300 hover:from-blue-400 hover:to-blue-300 cursor-pointer relative group"
-                        style={{ height: `${heightPercent}%`, minHeight: '4px' }}
-                      >
-                        {/* Tooltip */}
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                          <div className="bg-black border border-neutral-700 rounded-lg px-3 py-2 whitespace-nowrap shadow-xl">
-                            <p className="text-xs font-semibold text-white">
-                              {formatCurrency(day.amount, analytics.currency)}
-                            </p>
-                            <p className="text-[10px] text-neutral-400">
-                              {format(new Date(day.date), 'MMM dd, yyyy')}
-                            </p>
-                          </div>
+            {/* Line Chart */}
+            <div className="relative h-48 pt-4">
+              <svg className="w-full h-full" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="lineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                
+                {/* Area fill */}
+                <path
+                  d={(() => {
+                    const width = 100;
+                    const height = 100;
+                    const points = analytics.daily_spending.map((day, i) => {
+                      const x = (i / (analytics.daily_spending.length - 1)) * width;
+                      const y = height - (day.amount / maxDailySpending) * height;
+                      return `${x},${y}`;
+                    });
+                    return `M 0,${height} L ${points.join(' L ')} L ${width},${height} Z`;
+                  })()}
+                  fill="url(#lineGradient)"
+                  vectorEffect="non-scaling-stroke"
+                />
+                
+                {/* Line */}
+                <polyline
+                  points={analytics.daily_spending.map((day, i) => {
+                    const x = (i / (analytics.daily_spending.length - 1)) * 100;
+                    const y = 100 - (day.amount / maxDailySpending) * 100;
+                    return `${x},${y}`;
+                  }).join(' ')}
+                  fill="none"
+                  stroke="#3b82f6"
+                  strokeWidth="0.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+              
+              {/* Data points */}
+              <div className="absolute inset-0 flex items-end">
+                {analytics.daily_spending.map((day, i) => {
+                  const heightPercent = (day.amount / maxDailySpending) * 100;
+                  const widthPercent = (i / (analytics.daily_spending.length - 1)) * 100;
+                  return (
+                    <div
+                      key={day.date}
+                      className="absolute group"
+                      style={{
+                        left: `${widthPercent}%`,
+                        bottom: `${heightPercent}%`,
+                        transform: 'translate(-50%, 50%)',
+                      }}
+                    >
+                      <div className="w-2 h-2 bg-blue-500 rounded-full border-2 border-neutral-900 cursor-pointer hover:scale-150 transition-transform" />
+                      
+                      {/* Tooltip */}
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                        <div className="bg-black border border-neutral-700 rounded-lg px-3 py-2 whitespace-nowrap shadow-xl">
+                          <p className="text-xs font-semibold text-white">
+                            {formatCurrency(day.amount, analytics.currency)}
+                          </p>
+                          <p className="text-[10px] text-neutral-400">
+                            {format(new Date(day.date), 'MMM dd, yyyy')}
+                          </p>
                         </div>
                       </div>
                     </div>
-                    <span className="text-[10px] text-neutral-500 font-medium">
-                      {format(new Date(day.date), 'MM/dd')}
-                    </span>
-                  </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* X-axis labels */}
+            <div className="flex justify-between px-1">
+              {analytics.daily_spending.map((day, i) => {
+                // Show every nth label to avoid crowding
+                const showLabel = analytics.daily_spending.length <= 7 || i % Math.ceil(analytics.daily_spending.length / 7) === 0 || i === analytics.daily_spending.length - 1;
+                return showLabel ? (
+                  <span key={day.date} className="text-[10px] text-neutral-500 font-medium">
+                    {format(new Date(day.date), 'M/d')}
+                  </span>
+                ) : (
+                  <span key={day.date} className="text-[10px]" />
                 );
               })}
             </div>
