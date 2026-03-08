@@ -1,13 +1,8 @@
 "use client"
 
-import React, { useState } from 'react'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
-import { Copy, Check, Share2, Lock, Eye, Download, QrCode } from 'lucide-react'
-import { useToast } from '@/hooks/use-toast'
+import React, { useState, useEffect } from 'react'
+import { Copy, Check, Share2, Lock, Eye, Download } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface ShareDialogProps {
   open: boolean
@@ -40,7 +35,6 @@ export default function ShareDialog({
   onUpdateSettings,
   onRevokeLink
 }: ShareDialogProps) {
-  const { toast } = useToast()
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(false)
   
@@ -50,23 +44,27 @@ export default function ShareDialog({
   const [requiresPassword, setRequiresPassword] = useState(shareData?.share_settings?.requires_password ?? false)
   const [password, setPassword] = useState(shareData?.share_settings?.password ?? '')
 
+  useEffect(() => {
+    if (shareData) {
+      setAllowViewing(shareData.share_settings?.allow_viewing ?? true)
+      setAllowDownloading(shareData.share_settings?.allow_downloading ?? false)
+      setRequiresPassword(shareData.share_settings?.requires_password ?? false)
+      setPassword(shareData.share_settings?.password ?? '')
+    }
+  }, [shareData])
+
+  if (!open) return null
+
   const handleCopyLink = async () => {
     if (!shareData?.share_url) return
     
     try {
       await navigator.clipboard.writeText(shareData.share_url)
       setCopied(true)
-      toast({
-        title: "Link copied!",
-        description: "Share link copied to clipboard",
-      })
+      toast.success('Link copied to clipboard')
       setTimeout(() => setCopied(false), 2000)
     } catch (error) {
-      toast({
-        title: "Copy failed",
-        description: "Please copy the link manually",
-        variant: "destructive",
-      })
+      toast.error('Failed to copy link')
     }
   }
 
@@ -74,16 +72,9 @@ export default function ShareDialog({
     setLoading(true)
     try {
       await onGenerateLink()
-      toast({
-        title: "Share link generated",
-        description: "Your trip is now shareable",
-      })
+      toast.success('Share link generated')
     } catch (error) {
-      toast({
-        title: "Failed to generate link",
-        description: "Please try again",
-        variant: "destructive",
-      })
+      toast.error('Failed to generate link')
     } finally {
       setLoading(false)
     }
@@ -98,187 +89,169 @@ export default function ShareDialog({
         requires_password: requiresPassword,
         password: requiresPassword ? password : undefined
       })
-      toast({
-        title: "Settings updated",
-        description: "Share settings have been saved",
-      })
     } catch (error) {
-      toast({
-        title: "Failed to update settings",
-        description: "Please try again",
-        variant: "destructive",
-      })
+      // Error handled by parent
     } finally {
       setLoading(false)
     }
   }
 
   const handleRevokeLink = async () => {
-    if (!confirm('Are you sure you want to revoke this share link? People with the link will no longer be able to access your trip.')) {
-      return
-    }
+    if (!confirm('Are you sure you want to revoke this share link?')) return
     
     setLoading(true)
     try {
       await onRevokeLink()
-      toast({
-        title: "Link revoked",
-        description: "Your trip is no longer publicly shared",
-      })
     } catch (error) {
-      toast({
-        title: "Failed to revoke link",
-        description: "Please try again",
-        variant: "destructive",
-      })
+      // Error handled by parent
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[550px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
+      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-lg w-full p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div>
+          <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-2">
             <Share2 className="h-5 w-5" />
             Share Trip: {tripName}
-          </DialogTitle>
-          <DialogDescription>
+          </h2>
+          <p className="text-sm text-neutral-400">
             Create a public link to share your trip with others
-          </DialogDescription>
-        </DialogHeader>
+          </p>
+        </div>
 
-        <div className="space-y-6 py-4">
-          {!shareData?.is_public ? (
-            <div className="text-center py-8">
-              <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
-                <Share2 className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-              </div>
-              <h3 className="text-lg font-semibold mb-2">Share Your Trip</h3>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-6">
-                Generate a public link that others can use to view your trip details
-              </p>
-              <Button onClick={handleGenerateLink} disabled={loading}>
-                Generate Share Link
-              </Button>
+        {!shareData?.is_public ? (
+          <div className="text-center py-8">
+            <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
+              <Share2 className="h-6 w-6 text-blue-400" />
             </div>
-          ) : (
-            <>
-              {/* Share Link Section */}
-              <div className="space-y-2">
-                <Label>Share Link</Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={shareData?.share_url || ''}
-                    readOnly
-                    className="font-mono text-sm"
-                  />
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={handleCopyLink}
-                    disabled={!shareData?.share_url}
-                  >
-                    {copied ? (
-                      <Check className="h-4 w-4 text-green-600" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
-                <p className="text-xs text-neutral-500">
-                  Anyone with this link can access your trip
-                </p>
+            <h3 className="text-lg font-semibold mb-2 text-white">Share Your Trip</h3>
+            <p className="text-sm text-neutral-400 mb-6">
+              Generate a public link that others can use to view your trip details
+            </p>
+            <button
+              onClick={handleGenerateLink}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+            >
+              Generate Share Link
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Share Link */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-white">Share Link</label>
+              <div className="flex gap-2">
+                <input
+                  value={shareData?.share_url || ''}
+                  readOnly
+                  className="flex-1 bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white font-mono"
+                />
+                <button
+                  onClick={handleCopyLink}
+                  className="px-4 py-2 border border-neutral-700 rounded-lg text-white hover:bg-neutral-800 transition-colors"
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-green-500" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </button>
               </div>
+              <p className="text-xs text-neutral-500">
+                Anyone with this link can access your trip
+              </p>
+            </div>
 
-              {/* Privacy Settings */}
-              <div className="space-y-4 border-t pt-4">
-                <h4 className="font-semibold text-sm">Privacy Settings</h4>
-                
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Eye className="h-4 w-4 text-neutral-500" />
-                    <Label htmlFor="allow-viewing" className="cursor-pointer">
-                      Allow viewing trip details
-                    </Label>
-                  </div>
-                  <Switch
-                    id="allow-viewing"
-                    checked={allowViewing}
-                    onCheckedChange={setAllowViewing}
+            {/* Privacy Settings */}
+            <div className="space-y-4 border-t border-neutral-800 pt-4">
+              <h4 className="font-semibold text-sm text-white">Privacy Settings</h4>
+              
+              <label className="flex items-center justify-between cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <Eye className="h-4 w-4 text-neutral-400" />
+                  <span className="text-sm text-white">Allow viewing trip details</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={allowViewing}
+                  onChange={(e) => setAllowViewing(e.target.checked)}
+                  className="w-10 h-5 appearance-none bg-neutral-700 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-neutral-900 before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
+                />
+              </label>
+
+              <label className="flex items-center justify-between cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <Download className="h-4 w-4 text-neutral-400" />
+                  <span className="text-sm text-white">Allow downloading photos</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={allowDownloading}
+                  onChange={(e) => setAllowDownloading(e.target.checked)}
+                  className="w-10 h-5 appearance-none bg-neutral-700 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-neutral-900 before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
+                />
+              </label>
+
+              <label className="flex items-center justify-between cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-neutral-400" />
+                  <span className="text-sm text-white">Require password</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={requiresPassword}
+                  onChange={(e) => setRequiresPassword(e.target.checked)}
+                  className="w-10 h-5 appearance-none bg-neutral-700 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-neutral-900 before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
+                />
+              </label>
+
+              {requiresPassword && (
+                <div className="ml-6 space-y-2">
+                  <label className="text-sm font-medium text-white">Password</label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter password"
+                    className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white"
                   />
                 </div>
+              )}
+            </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Download className="h-4 w-4 text-neutral-500" />
-                    <Label htmlFor="allow-downloading" className="cursor-pointer">
-                      Allow downloading photos
-                    </Label>
-                  </div>
-                  <Switch
-                    id="allow-downloading"
-                    checked={allowDownloading}
-                    onCheckedChange={setAllowDownloading}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-neutral-500" />
-                    <Label htmlFor="require-password" className="cursor-pointer">
-                      Require password
-                    </Label>
-                  </div>
-                  <Switch
-                    id="require-password"
-                    checked={requiresPassword}
-                    onCheckedChange={setRequiresPassword}
-                  />
-                </div>
-
-                {requiresPassword && (
-                  <div className="ml-6 space-y-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter password"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Save Settings Button */}
-              <Button 
-                onClick={handleUpdateSettings} 
+            {/* Action Buttons */}
+            <div className="flex gap-3">
+              <button
+                onClick={handleUpdateSettings}
                 disabled={loading}
-                className="w-full"
+                className="flex-1 px-4 py-2.5 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
               >
                 Save Settings
-              </Button>
+              </button>
+              <button
+                onClick={handleRevokeLink}
+                disabled={loading}
+                className="flex-1 px-4 py-2.5 border border-red-500/50 text-red-400 rounded-full text-sm font-medium hover:bg-red-500/10 transition-colors disabled:opacity-50"
+              >
+                Revoke Link
+              </button>
+            </div>
+          </>
+        )}
 
-              {/* Revoke Link */}
-              <div className="border-t pt-4">
-                <Button
-                  variant="destructive"
-                  onClick={handleRevokeLink}
-                  disabled={loading}
-                  className="w-full"
-                >
-                  Revoke Share Link
-                </Button>
-                <p className="text-xs text-neutral-500 mt-2 text-center">
-                  This will make your trip private again
-                </p>
-              </div>
-            </>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+        {/* Close Button */}
+        <button
+          onClick={() => onOpenChange(false)}
+          className="w-full px-4 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+        >
+          Close
+        </button>
+      </div>
+    </div>
   )
 }

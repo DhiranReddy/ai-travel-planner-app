@@ -13,6 +13,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { format, formatDistanceToNow } from 'date-fns';
+import ShareDialog from './components/ShareDialog';
 import {
   ArrowLeft,
   MapPin,
@@ -42,6 +43,7 @@ import {
   Crown,
   Activity,
   Image as ImageIcon,
+  Share2,
 } from 'lucide-react';
 
 function getCountdownInfo(startDate: string, endDate: string) {
@@ -68,6 +70,7 @@ export default function TripDetailPage() {
   const isNewTrip = searchParams?.get('new') === 'true';
   const [questionnaireCreating, setQuestionnaireCreating] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
 
   useEffect(() => {
     logger.componentMount('TripDetailPage', { tripId });
@@ -179,7 +182,7 @@ export default function TripDetailPage() {
         trip_id: tripId,
         title: 'Trip Preferences',
         description: 'Help us create the perfect itinerary by answering these questions',
-        questions: defaultQuestions,
+        questions: defaultQuestions as any,
       });
       
       toast.success('Questionnaire created! Share it with participants.');
@@ -209,6 +212,41 @@ export default function TripDetailPage() {
     if (confirm('Are you sure you want to delete this trip? This action cannot be undone.')) {
       logger.userAction('Delete trip', 'Trip detail delete button', { component: 'TripDetailPage', tripId });
       deleteMutation.mutate(tripId);
+    }
+  };
+
+  const handleGenerateShareLink = async () => {
+    try {
+      const shareData = await tripService.generateShareLink(tripId);
+      queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
+      toast.success('Share link generated!');
+      return shareData;
+    } catch (error: any) {
+      toast.error(error.response?.data?.detail || 'Failed to generate share link');
+      throw error;
+    }
+  };
+
+  const handleUpdateShareSettings = async (settings: any) => {
+    try {
+      await tripService.updateShareSettings(tripId, settings);
+      queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
+      toast.success('Share settings updated');
+    } catch (error: any) {
+      toast.error(error.response?.data?.detail || 'Failed to update settings');
+      throw error;
+    }
+  };
+
+  const handleRevokeShareLink = async () => {
+    try {
+      await tripService.revokeShareLink(tripId);
+      queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
+      toast.success('Share link revoked');
+      setShareDialogOpen(false);
+    } catch (error: any) {
+      toast.error(error.response?.data?.detail || 'Failed to revoke link');
+      throw error;
     }
   };
 
@@ -327,6 +365,13 @@ export default function TripDetailPage() {
         <div className="flex gap-3">
           {isOwner && (
             <>
+              <button
+                onClick={() => setShareDialogOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+              >
+                <Share2 className="w-4 h-4" />
+                Share
+              </button>
               <button
                 onClick={() => router.push(`/trips/${tripId}/edit`)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
@@ -875,6 +920,28 @@ export default function TripDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Share Dialog */}
+      <ShareDialog
+        open={shareDialogOpen}
+        onOpenChange={setShareDialogOpen}
+        tripId={tripId}
+        tripName={trip.name}
+        shareData={trip.is_public ? {
+          share_token: trip.share_token || '',
+          share_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/shared/${trip.share_token}`,
+          is_public: trip.is_public,
+          share_settings: {
+            allow_viewing: trip.share_settings?.allow_viewing ?? true,
+            allow_downloading: trip.share_settings?.allow_downloading ?? false,
+            requires_password: trip.share_settings?.requires_password ?? false,
+            password: trip.share_settings?.password
+          }
+        } : null}
+        onGenerateLink={handleGenerateShareLink}
+        onUpdateSettings={handleUpdateShareSettings}
+        onRevokeLink={handleRevokeShareLink}
+      />
     </div>
   );
 }

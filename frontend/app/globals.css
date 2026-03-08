@@ -32,6 +32,11 @@ body {
     @apply border-zinc-800;
   }
   
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px; /* Account for fixed header */
+  }
+  
   body {
     @apply text-neutral-200 antialiased;
   }

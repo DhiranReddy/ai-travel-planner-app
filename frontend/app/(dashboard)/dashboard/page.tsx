@@ -7,7 +7,7 @@ import { tripService, Trip } from '@/lib/trip-service';
 import { participantService } from '@/lib/participant-service';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight, Plane } from 'lucide-react';
+import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight, Plane, DollarSign, Share2, Clock, Image, PieChart, Bell } from 'lucide-react';
 import { format } from 'date-fns';
 import { DashboardSkeleton } from '@/components/LoadingSkeleton';
 import { TripCard } from '@/components/TripCard';
@@ -64,6 +64,10 @@ export default function DashboardPage() {
 
   // "Active" = not completed and not cancelled
   const activeTrips = trips.filter((trip) => trip.status !== 'completed' && trip.status !== 'cancelled');
+
+  // Calculate budget summary
+  const totalBudget = trips.reduce((sum, trip) => sum + (trip.budget || 0), 0);
+  const tripsWithBudget = trips.filter(trip => trip.budget && trip.budget > 0).length;
 
   // Next upcoming departure — soonest trip that hasn't started yet
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -178,14 +182,14 @@ export default function DashboardPage() {
             <p className="text-xs text-neutral-600">Soon</p>
           </div>
 
-          {/* Participants */}
+          {/* Total Budget */}
           <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up delay-300 group">
             <div className="flex items-center gap-2 mb-3">
-              <UsersIcon className="w-4 h-4 text-neutral-500" />
-              <span className="text-xs text-neutral-500 uppercase tracking-wider">Travelers</span>
+              <DollarSign className="w-4 h-4 text-neutral-500" />
+              <span className="text-xs text-neutral-500 uppercase tracking-wider">Total Budget</span>
             </div>
-            <p className="text-3xl font-semibold text-white mb-1">{totalTravelers}</p>
-            <p className="text-xs text-neutral-600">Total</p>
+            <p className="text-3xl font-semibold text-white mb-1">${totalBudget.toLocaleString()}</p>
+            <p className="text-xs text-neutral-600">{tripsWithBudget} trip{tripsWithBudget !== 1 ? 's' : ''} budgeted</p>
           </div>
         </div>
 
@@ -195,7 +199,7 @@ export default function DashboardPage() {
             <Sparkles className="w-5 h-5 text-neutral-500" />
             <h2 className="text-xl font-semibold text-white">Quick Actions</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link
               href="/trips/new"
               className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
@@ -204,22 +208,56 @@ export default function DashboardPage() {
               <h3 className="text-white font-medium mb-1">Create Trip</h3>
               <p className="text-neutral-600 text-sm">Start planning a new adventure</p>
             </Link>
-            <Link
-              href="/trips"
-              className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
-            >
-              <FileText className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-              <h3 className="text-white font-medium mb-1">View All Trips</h3>
-              <p className="text-neutral-600 text-sm">Browse your travel history</p>
-            </Link>
-            <Link
-              href="/settings"
-              className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
-            >
-              <Settings className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-              <h3 className="text-white font-medium mb-1">Settings</h3>
-              <p className="text-neutral-600 text-sm">Manage your preferences</p>
-            </Link>
+            {nextTrip && (
+              <Link
+                href={`/trips/${nextTrip.id}/timeline`}
+                className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
+              >
+                <Clock className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+                <h3 className="text-white font-medium mb-1">View Timeline</h3>
+                <p className="text-neutral-600 text-sm">See your trip day-by-day</p>
+              </Link>
+            )}
+            {nextTrip && (
+              <Link
+                href={`/trips/${nextTrip.id}/expenses`}
+                className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
+              >
+                <PieChart className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+                <h3 className="text-white font-medium mb-1">Budget Alerts</h3>
+                <p className="text-neutral-600 text-sm">Monitor spending & alerts</p>
+              </Link>
+            )}
+            {nextTrip && (
+              <Link
+                href={`/trips/${nextTrip.id}/photos`}
+                className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
+              >
+                <Image className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+                <h3 className="text-white font-medium mb-1">Photo Gallery</h3>
+                <p className="text-neutral-600 text-sm">Upload & organize photos</p>
+              </Link>
+            )}
+            {!nextTrip && (
+              <>
+                <Link
+                  href="/trips"
+                  className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
+                >
+                  <FileText className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+                  <h3 className="text-white font-medium mb-1">View All Trips</h3>
+                  <p className="text-neutral-600 text-sm">Browse your travel history</p>
+                </Link>
+                <Link
+                  href="/settings"
+                  className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
+                >
+                  <Settings className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
+                  <h3 className="text-white font-medium mb-1">Settings</h3>
+                  <p className="text-neutral-600 text-sm">Manage your preferences</p>
+                </Link>
+              </>
+            )}
           </div>
         </div>
 

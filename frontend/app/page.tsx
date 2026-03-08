@@ -16,19 +16,11 @@ export default function HomePage() {
   }, []);
 
   const handleGetStarted = () => {
-    logger.userAction('Navigate to login', {
-      component: 'HomePage',
-      action: 'BUTTON_CLICK',
-      details: 'Get Started button',
-    });
+    logger.userAction('Navigate to login', 'HomePage');
   };
 
   const handleSignUp = () => {
-    logger.userAction('Navigate to register', {
-      component: 'HomePage',
-      action: 'BUTTON_CLICK',
-      details: 'Sign Up button',
-    });
+    logger.userAction('Navigate to register', 'HomePage');
   };
 
   return (
@@ -123,8 +115,62 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* How It Works Section */}
+      <section id="how-it-works" className="py-32 border-t border-zinc-800">
+        <div className="section-padding">
+          <div className="text-sm uppercase tracking-wider text-zinc-500 mb-16 text-center">[ HOW IT WORKS ]</div>
+          <h2 className="text-4xl md:text-6xl font-bold text-center mb-20 leading-tight">
+            Your journey in<br />
+            <span className="text-zinc-500">three simple steps</span>
+          </h2>
+          
+          <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-12">
+            {/* Step 1 */}
+            <div className="relative">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center text-2xl font-bold mb-6">
+                  1
+                </div>
+                <h3 className="text-2xl font-bold mb-4">Create Your Trip</h3>
+                <p className="text-zinc-400 leading-relaxed">
+                  Tell us your destination, dates, budget, and preferences. Our AI analyzes your inputs to understand your travel style.
+                </p>
+              </div>
+              <div className="hidden md:block absolute top-8 left-full w-full h-px bg-gradient-to-r from-zinc-800 to-transparent -ml-6"></div>
+            </div>
+
+            {/* Step 2 */}
+            <div className="relative">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center text-2xl font-bold mb-6">
+                  2
+                </div>
+                <h3 className="text-2xl font-bold mb-4">AI Generates Plan</h3>
+                <p className="text-zinc-400 leading-relaxed">
+                  Within seconds, receive a personalized itinerary with daily activities, timelines, and budget breakdowns tailored to you.
+                </p>
+              </div>
+              <div className="hidden md:block absolute top-8 left-full w-full h-px bg-gradient-to-r from-zinc-800 to-transparent -ml-6"></div>
+            </div>
+
+            {/* Step 3 */}
+            <div className="relative">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center text-2xl font-bold mb-6">
+                  3
+                </div>
+                <h3 className="text-2xl font-bold mb-4">Collaborate & Go</h3>
+                <p className="text-zinc-400 leading-relaxed">
+                  Invite travel companions, share your plans, track expenses, and access your itinerary anywhere, anytime.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Philosophy Section */}
-      <section className="py-32 border-t border-zinc-800">
+      <section id="about" className="py-32 border-t border-zinc-800">
         <div className="section-padding">
           <div className="max-w-4xl">
             <div className="text-sm uppercase tracking-wider text-zinc-500 mb-8">[ OUR PHILOSOPHY ]</div>
@@ -143,7 +189,7 @@ export default function HomePage() {
       </section>
 
       {/* Features Grid */}
-      <section className="py-32 border-t border-zinc-800">
+      <section id="features" className="py-32 border-t border-zinc-800">
         <div className="section-padding">
           <div className="text-sm uppercase tracking-wider text-zinc-500 mb-16">[ FEATURES ]</div>
           
@@ -162,34 +208,34 @@ export default function HomePage() {
               <Users className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">Collaboration</h3>
               <p className="text-zinc-400 leading-relaxed">
-                Plan together with friends and family. Share ideas, vote on activities, and stay in sync.
+                Plan together with friends and family. Share trips with public links and privacy controls.
               </p>
             </div>
 
             {/* Feature 3 */}
             <div className="bg-black p-12 card-hover">
               <Calendar className="w-8 h-8 mb-6 text-zinc-400" />
-              <h3 className="text-2xl font-bold mb-4">Smart Planning</h3>
+              <h3 className="text-2xl font-bold mb-4">Visual Timelines</h3>
               <p className="text-zinc-400 leading-relaxed">
-                Day-by-day itinerary planning with activity scheduling and real-time updates.
+                Day-by-day calendar view and list view of all activities and expenses organized by date.
               </p>
             </div>
 
             {/* Feature 4 */}
             <div className="bg-black p-12 card-hover">
-              <Award className="w-8 h-8 mb-6 text-zinc-400" />
-              <h3 className="text-2xl font-bold mb-4">Premium Experience</h3>
+              <Globe2 className="w-8 h-8 mb-6 text-zinc-400" />
+              <h3 className="text-2xl font-bold mb-4">Budget Tracking</h3>
               <p className="text-zinc-400 leading-relaxed">
-                Curated recommendations from local experts and verified travelers worldwide.
+                Real-time expense monitoring with smart alerts when approaching budget limits.
               </p>
             </div>
 
             {/* Feature 5 */}
             <div className="bg-black p-12 card-hover">
               <Zap className="w-8 h-8 mb-6 text-zinc-400" />
-              <h3 className="text-2xl font-bold mb-4">Lightning Fast</h3>
+              <h3 className="text-2xl font-bold mb-4">Photo Gallery</h3>
               <p className="text-zinc-400 leading-relaxed">
-                Generate complete itineraries in seconds. No more hours of research and planning.
+                Upload and organize trip photos with captions. Relive your memories in a beautiful gallery.
               </p>
             </div>
 
@@ -198,8 +244,84 @@ export default function HomePage() {
               <Shield className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">Secure & Private</h3>
               <p className="text-zinc-400 leading-relaxed">
-                Your travel data is encrypted and protected. We never share your information.
+                Your travel data is encrypted and protected. Control who sees your trips with sharing settings.
               </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials Section */}
+      <section id="testimonials" className="py-32 border-t border-zinc-800">
+        <div className="section-padding">
+          <div className="text-sm uppercase tracking-wider text-zinc-500 mb-16 text-center">[ TESTIMONIALS ]</div>
+          <h2 className="text-4xl md:text-6xl font-bold text-center mb-20 leading-tight">
+            Loved by travelers<br />
+            <span className="text-zinc-500">around the world</span>
+          </h2>
+          
+          <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
+            {/* Testimonial 1 */}
+            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover">
+              <div className="flex gap-1 mb-6">
+                {[...Array(5)].map((_, i) => (
+                  <span key={i} className="text-yellow-500 text-xl">★</span>
+                ))}
+              </div>
+              <p className="text-zinc-300 leading-relaxed mb-6">
+                "Voyanta completely transformed how I plan trips. The AI itinerary was spot-on, and the budget tracking kept us on track throughout our Europe adventure."
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-sm font-bold">
+                  SK
+                </div>
+                <div>
+                  <div className="font-medium text-white">Sarah Kim</div>
+                  <div className="text-sm text-zinc-500">Traveled to Europe</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Testimonial 2 */}
+            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover">
+              <div className="flex gap-1 mb-6">
+                {[...Array(5)].map((_, i) => (
+                  <span key={i} className="text-yellow-500 text-xl">★</span>
+                ))}
+              </div>
+              <p className="text-zinc-300 leading-relaxed mb-6">
+                "The collaboration features are incredible! Planning our group trip to Japan was seamless. Everyone could contribute and we stayed organized the entire time."
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-sm font-bold">
+                  MP
+                </div>
+                <div>
+                  <div className="font-medium text-white">Marcus Powell</div>
+                  <div className="text-sm text-zinc-500">Traveled to Japan</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Testimonial 3 */}
+            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover">
+              <div className="flex gap-1 mb-6">
+                {[...Array(5)].map((_, i) => (
+                  <span key={i} className="text-yellow-500 text-xl">★</span>
+                ))}
+              </div>
+              <p className="text-zinc-300 leading-relaxed mb-6">
+                "I love the timeline view and photo gallery! Being able to see our whole trip laid out day-by-day made planning so much easier. Can't wait to use it for our next trip!"
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-sm font-bold">
+                  AL
+                </div>
+                <div>
+                  <div className="font-medium text-white">Alicia Lopez</div>
+                  <div className="text-sm text-zinc-500">Traveled to Costa Rica</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -242,23 +364,22 @@ export default function HomePage() {
             <div>
               <div className="text-sm font-bold mb-4 uppercase tracking-wider">Product</div>
               <div className="space-y-2">
-                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Features</Link></div>
-                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Pricing</Link></div>
-                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">FAQ</Link></div>
+                <div><a href="#features" className="text-zinc-500 hover:text-white transition-colors text-sm">Features</a></div>
+                <div><a href="#how-it-works" className="text-zinc-500 hover:text-white transition-colors text-sm">How It Works</a></div>
+                <div><Link href="/register" className="text-zinc-500 hover:text-white transition-colors text-sm">Get Started</Link></div>
               </div>
             </div>
             <div>
               <div className="text-sm font-bold mb-4 uppercase tracking-wider">Company</div>
               <div className="space-y-2">
-                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">About</Link></div>
-                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Contact</Link></div>
-                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Privacy</Link></div>
+                <div><a href="#about" className="text-zinc-500 hover:text-white transition-colors text-sm">About</a></div>
+                <div><a href="#testimonials" className="text-zinc-500 hover:text-white transition-colors text-sm">Testimonials</a></div>
+                <div><Link href="/login" className="text-zinc-500 hover:text-white transition-colors text-sm">Sign In</Link></div>
               </div>
             </div>
           </div>
           <div className="pt-8 border-t border-zinc-800 flex justify-between items-center">
             <div className="text-sm text-zinc-500">© 2026 Voyanta. All rights reserved.</div>
-            <div className="text-sm text-zinc-500">Made with AI</div>
           </div>
         </div>
       </footer>

@@ -16,6 +16,14 @@ export interface Trip {
   owner_email: string;
   created_at: string;
   updated_at: string;
+  is_public?: boolean;
+  share_token?: string;
+  share_settings?: {
+    allow_viewing?: boolean;
+    allow_downloading?: boolean;
+    requires_password?: boolean;
+    password?: string;
+  };
 }
 
 export interface CreateTripData {

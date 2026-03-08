@@ -2,9 +2,6 @@
 
 import React, { useEffect, useState } from 'react'
 import { AlertCircle, AlertTriangle, Info, TrendingUp, DollarSign } from 'lucide-react'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { tripService } from '@/lib/trip-service'
 
 interface BudgetAlert {
@@ -79,63 +76,56 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
-            Budget Alerts
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="animate-pulse space-y-3">
-            <div className="h-4 bg-neutral-200 dark:bg-neutral-800 rounded w-3/4"></div>
-            <div className="h-4 bg-neutral-200 dark:bg-neutral-800 rounded w-1/2"></div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <DollarSign className="h-5 w-5 text-neutral-500" />
+          <h3 className="text-lg font-semibold text-white">Budget Alerts</h3>
+        </div>
+        <div className="animate-pulse space-y-3">
+          <div className="h-4 bg-neutral-800 rounded w-3/4"></div>
+          <div className="h-4 bg-neutral-800 rounded w-1/2"></div>
+        </div>
+      </div>
     )
   }
 
   if (error) {
     return (
-      <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
-      </Alert>
+      <div className="bg-red-950/30 border border-red-800/50 rounded-2xl p-4">
+        <div className="flex items-start gap-3">
+          <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <div>
+            <h4 className="text-sm font-semibold text-red-400 mb-1">Error</h4>
+            <p className="text-sm text-red-300">{error}</p>
+          </div>
+        </div>
+      </div>
     )
   }
 
   if (!alertsData?.has_budget) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
-            Budget Alerts
-          </CardTitle>
-          <CardDescription>Track your spending against your budget</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            {alertsData?.message || "No budget set for this trip. Set a budget to track spending."}
-          </p>
-        </CardContent>
-      </Card>
+      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <DollarSign className="h-5 w-5 text-neutral-500" />
+          <h3 className="text-lg font-semibold text-white">Budget Alerts</h3>
+        </div>
+        <p className="text-sm text-neutral-400">
+          {alertsData?.message || "No budget set for this trip. Set a budget to track spending."}
+        </p>
+      </div>
     )
   }
 
   return (
     <div className="space-y-4">
       {/* Budget Summary Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
-            Budget Status
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <DollarSign className="h-5 w-5 text-neutral-500" />
+          <h3 className="text-lg font-semibold text-white">Budget Status</h3>
+        </div>
+        <div className="space-y-4">
           {/* Budget Progress */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
@@ -184,24 +174,49 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
             {/* Expense Count Badge */}
             <div className="pt-2">
-              <Badge variant="outline" className="text-xs">
-                <TrendingUp className="mr-1 h-3 w-3" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300 border border-neutral-700">
+                <TrendingUp className="h-3 w-3" />
                 {alertsData.expense_count} expense{alertsData.expense_count !== 1 ? 's' : ''} recorded
-              </Badge>
+              </span>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Alerts */}
       {alertsData.alerts && alertsData.alerts.length > 0 && (
         <div className="space-y-3">
           {alertsData.alerts.map((alert, index) => (
-            <Alert key={index} variant={getAlertVariant(alert.level)}>
-              {getAlertIcon(alert.level)}
-              <AlertTitle>{alert.title}</AlertTitle>
-              <AlertDescription>{alert.message}</AlertDescription>
-            </Alert>
+            <div
+              key={index}
+              className={`rounded-2xl border p-4 ${
+                alert.level === 'critical'
+                  ? 'bg-red-950/30 border-red-800/50'
+                  : alert.level === 'warning'
+                  ? 'bg-amber-950/30 border-amber-800/50'
+                  : 'bg-blue-950/30 border-blue-800/50'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                {getAlertIcon(alert.level)}
+                <div className="flex-1">
+                  <h4 className={`text-sm font-semibold mb-1 ${
+                    alert.level === 'critical'
+                      ? 'text-red-400'
+                      : alert.level === 'warning'
+                      ? 'text-amber-400'
+                      : 'text-blue-400'
+                  }`}>{alert.title}</h4>
+                  <p className={`text-sm ${
+                    alert.level === 'critical'
+                      ? 'text-red-300'
+                      : alert.level === 'warning'
+                      ? 'text-amber-300'
+                      : 'text-blue-300'
+                  }`}>{alert.message}</p>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       )}
