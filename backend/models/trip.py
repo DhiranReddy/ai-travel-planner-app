@@ -32,6 +32,17 @@ class Trip(Document):
     owner_id: str
     owner_email: str
     status: TripStatus = TripStatus.DRAFT
+    
+    # Sharing settings
+    is_public: bool = False
+    share_token: Optional[str] = None
+    share_settings: Optional[dict] = Field(default_factory=lambda: {
+        "allow_viewing": True,
+        "allow_downloading": False,
+        "requires_password": False,
+        "password": None
+    })
+    
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
     
@@ -65,6 +76,9 @@ class Trip(Document):
             "owner_id": self.owner_id,
             "owner_email": self.owner_email,
             "status": self.status,
+            "is_public": self.is_public,
+            "share_token": self.share_token,
+            "share_settings": self.share_settings,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

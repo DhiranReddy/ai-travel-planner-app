@@ -394,6 +394,7 @@ export default function TripDetailPage() {
         {[
           { href: `/trips/${tripId}/itinerary`,       icon: Sparkles,     label: 'AI Itinerary',    sub: 'Day-by-day plans'    },
           { href: `/trips/${tripId}/expenses`,        icon: DollarSign,   label: 'Expenses',        sub: 'Track & view analytics' },
+          { href: `/trips/${tripId}/timeline`,        icon: Calendar,     label: 'Timeline',        sub: 'Calendar overview'   },
           { href: `/trips/${tripId}/packing-list`,    icon: Luggage,      label: 'Packing List',    sub: 'AI-powered packing'  },
           { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather & maps'      },
           { href: `/trips/${tripId}/participants`,    icon: Users,        label: 'Participants',     sub: 'Manage members'      },

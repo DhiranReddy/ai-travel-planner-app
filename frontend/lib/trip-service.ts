@@ -103,6 +103,80 @@ class TripService {
       throw error;
     }
   }
+
+  async getTripTimeline(tripId: string): Promise<any> {
+    try {
+      const response = await apiClient.get(`/trips/${tripId}/timeline`);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to get trip timeline', { component: 'TripService' }, error);
+      throw error;
+    }
+  }
+
+  async generateShareLink(tripId: string, settings?: any): Promise<any> {
+    logger.info('Generating share link', { component: 'TripService', action: 'GENERATE_SHARE_LINK', tripId });
+    
+    try {
+      const response = await apiClient.post<any>(`/trips/${tripId}/share`, settings || {});
+      logger.success('Share link generated', { component: 'TripService', tripId });
+      return response.data;
+    } catch (error: any) {
+      logger.error('Failed to generate share link', { component: 'TripService', tripId }, error);
+      throw error;
+    }
+  }
+
+  async updateShareSettings(tripId: string, settings: any): Promise<any> {
+    logger.info('Updating share settings', { component: 'TripService', action: 'UPDATE_SHARE_SETTINGS', tripId });
+    
+    try {
+      const response = await apiClient.put<any>(`/trips/${tripId}/share/settings`, settings);
+      logger.success('Share settings updated', { component: 'TripService', tripId });
+      return response.data;
+    } catch (error: any) {
+      logger.error('Failed to update share settings', { component: 'TripService', tripId }, error);
+      throw error;
+    }
+  }
+
+  async revokeShareLink(tripId: string): Promise<void> {
+    logger.info('Revoking share link', { component: 'TripService', action: 'REVOKE_SHARE_LINK', tripId });
+    
+    try {
+      await apiClient.delete(`/trips/${tripId}/share`);
+      logger.success('Share link revoked', { component: 'TripService', tripId });
+    } catch (error: any) {
+      logger.error('Failed to revoke share link', { component: 'TripService', tripId }, error);
+      throw error;
+    }
+  }
+
+  async getSharedTrip(shareToken: string): Promise<any> {
+    logger.info('Fetching shared trip', { component: 'TripService', action: 'GET_SHARED_TRIP', shareToken });
+    
+    try {
+      const response = await apiClient.get<any>(`/trips/shared/${shareToken}`);
+      logger.success('Shared trip fetched', { component: 'TripService' });
+      return response.data;
+    } catch (error: any) {
+      logger.error('Failed to fetch shared trip', { component: 'TripService' }, error);
+      throw error;
+    }
+  }
+
+  async getBudgetAlerts(tripId: string): Promise<any> {
+    logger.info('Fetching budget alerts', { component: 'TripService', action: 'GET_BUDGET_ALERTS', tripId });
+    
+    try {
+      const response = await apiClient.get<any>(`/trips/${tripId}/budget-alerts`);
+      logger.success('Budget alerts fetched', { component: 'TripService', tripId });
+      return response.data;
+    } catch (error: any) {
+      logger.error('Failed to fetch budget alerts', { component: 'TripService', tripId }, error);
+      throw error;
+    }
+  }
 }
 
 export const tripService = new TripService();

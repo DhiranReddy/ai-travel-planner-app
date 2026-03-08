@@ -10,9 +10,14 @@ from bson.errors import InvalidId
 from models.trip import Trip, TripStatus
 from models.user import User
 from models.participant import Participant
+from models.itinerary import Itinerary
+from models.expense import Expense
 from schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
 from dependencies.auth import get_current_user
 from utils.logging_config import logger
+from collections import defaultdict
+from datetime import date
+import secrets
 
 router = APIRouter()
 
@@ -351,3 +356,335 @@ async def delete_trip(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete trip: {str(e)}"
         )
+
+
+@router.get("/{trip_id}/timeline")
+async def get_trip_timeline(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get trip timeline with activities and expenses organized by date.
+    Returns a calendar view of the entire trip.
+    """
+    logger.info(f"[GET_TIMELINE] Fetching timeline for trip {trip_id}")
+    
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Get latest itinerary
+    itineraries = await Itinerary.find(Itinerary.trip_id == trip_id).sort("-version").to_list()
+    latest_itinerary = itineraries[0] if itineraries else None
+    
+    # Get all expenses
+    expenses = await Expense.find(Expense.trip_id == trip_id).to_list()
+    
+    # Organize activities by date
+    timeline_data = defaultdict(lambda: {"activities": [], "expenses": [], "total_cost": 0})
+    
+    # Add itinerary activities
+    if latest_itinerary and latest_itinerary.daily_schedule:
+        for day_schedule in latest_itinerary.daily_schedule:
+            day_date = day_schedule.get("date")
+            if day_date:
+                activities = day_schedule.get("activities", [])
+                timeline_data[day_date]["activities"].extend(activities)
+                timeline_data[day_date]["day_number"] = day_schedule.get("day", 0)
+    
+    # Add expenses
+    for expense in expenses:
+        expense_date = expense.date.isoformat() if expense.date else None
+        if expense_date:
+            timeline_data[expense_date]["expenses"].append({
+                "id": str(expense.id),
+                "title": expense.title,
+                "amount": expense.amount,
+                "currency": expense.currency,
+                "category": expense.category,
+                "location": expense.location
+            })
+            timeline_data[expense_date]["total_cost"] += expense.amount
+    
+    # Convert to list and sort by date
+    timeline = []
+    for date_str, data in sorted(timeline_data.items()):
+        timeline.append({
+            "date": date_str,
+            "day_number": data.get("day_number"),
+            "activities": data["activities"],
+            "expenses": data["expenses"],
+            "total_cost": data["total_cost"]
+        })
+    
+    return {
+        "trip_id": trip_id,
+        "trip_name": trip.name,
+        "start_date": trip.start_date.isoformat() if trip.start_date else None,
+        "end_date": trip.end_date.isoformat() if trip.end_date else None,
+        "timeline": timeline
+    }
+
+
+@router.post("/{trip_id}/share")
+async def generate_share_link(
+    trip_id: str,
+    share_settings: dict = None,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Generate a shareable link for the trip.
+    """
+    logger.info(f"[GENERATE_SHARE] Generating share link for trip {trip_id}")
+    
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Verify ownership
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the trip owner can generate share links"
+        )
+    
+    # Generate unique share token if not exists
+    if not trip.share_token:
+        trip.share_token = secrets.token_urlsafe(32)
+    
+    # Update share settings
+    trip.is_public = True
+    if share_settings:
+        trip.share_settings.update(share_settings)
+    
+    await trip.save()
+    
+    return {
+        "share_token": trip.share_token,
+        "share_url": f"/shared/trips/{trip.share_token}",
+        "is_public": trip.is_public,
+        "share_settings": trip.share_settings
+    }
+
+
+@router.put("/{trip_id}/share/settings")
+async def update_share_settings(
+    trip_id: str,
+    share_settings: dict,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Update sharing settings for a trip.
+    """
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Verify ownership
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the trip owner can update share settings"
+        )
+    
+    trip.share_settings.update(share_settings)
+    await trip.save()
+    
+    return {"message": "Share settings updated", "share_settings": trip.share_settings}
+
+
+@router.delete("/{trip_id}/share")
+async def revoke_share_link(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Revoke the share link for a trip.
+    """
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Verify ownership
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the trip owner can revoke share links"
+        )
+    
+    trip.is_public = False
+    trip.share_token = None
+    await trip.save()
+    
+    return {"message": "Share link revoked"}
+
+
+@router.get("/shared/{share_token}")
+async def get_shared_trip(share_token: str):
+    """
+    Get a shared trip by token (public endpoint, no auth required).
+    """
+    trip = await Trip.find_one(Trip.share_token == share_token, Trip.is_public == True)
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Shared trip not found or link has expired"
+        )
+    
+    # Return limited trip information for public viewing
+    return {
+        "id": str(trip.id),
+        "name": trip.name,
+        "start_date": trip.start_date.isoformat() if trip.start_date else None,
+        "end_date": trip.end_date.isoformat() if trip.end_date else None,
+        "destinations": trip.destinations,
+        "description": trip.description,
+        "share_settings": trip.share_settings
+    }
+
+
+@router.get("/{trip_id}/budget-alerts")
+async def get_budget_alerts(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get budget alerts for a trip based on expense tracking.
+    Returns warnings when budget thresholds are exceeded.
+    """
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Verify access (owner or participant)
+    if trip.owner_id != str(current_user.id):
+        participant = await Participant.find_one(
+            Participant.trip_id == str(trip.id),
+            Participant.email == current_user.email
+        )
+        if not participant:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You don't have access to this trip"
+            )
+    
+    # Get all expenses for this trip
+    expenses = await Expense.find(Expense.trip_id == str(trip.id)).to_list()
+    
+    # Calculate total expenses
+    total_expenses = sum(expense.amount for expense in expenses)
+    
+    alerts = []
+    
+    # Check if trip has a budget set
+    if not trip.budget or trip.budget <= 0:
+        return {
+            "trip_id": str(trip.id),
+            "trip_name": trip.name,
+            "has_budget": False,
+            "alerts": [],
+            "message": "No budget set for this trip"
+        }
+    
+    budget = trip.budget
+    utilization_percent = (total_expenses / budget) * 100 if budget > 0 else 0
+    remaining = budget - total_expenses
+    
+    # Generate alerts based on thresholds
+    if utilization_percent >= 100:
+        alerts.append({
+            "level": "critical",
+            "title": "Budget Exceeded",
+            "message": f"You've exceeded your budget by ${abs(remaining):.2f}",
+            "utilization": round(utilization_percent, 2)
+        })
+    elif utilization_percent >= 90:
+        alerts.append({
+            "level": "warning",
+            "title": "Budget Almost Exceeded",
+            "message": f"You've used {utilization_percent:.1f}% of your budget. Only ${remaining:.2f} remaining.",
+            "utilization": round(utilization_percent, 2)
+        })
+    elif utilization_percent >= 75:
+        alerts.append({
+            "level": "info",
+            "title": "Budget Alert",
+            "message": f"You've used {utilization_percent:.1f}% of your budget. ${remaining:.2f} remaining.",
+            "utilization": round(utilization_percent, 2)
+        })
+    
+    # Check for high-value expenses (over 20% of budget in a single expense)
+    high_value_threshold = budget * 0.2
+    high_value_expenses = [e for e in expenses if e.amount >= high_value_threshold]
+    
+    if high_value_expenses:
+        alerts.append({
+            "level": "info",
+            "title": "Large Expenses Detected",
+            "message": f"{len(high_value_expenses)} expense(s) over ${high_value_threshold:.2f} detected",
+            "utilization": None
+        })
+    
+    return {
+        "trip_id": str(trip.id),
+        "trip_name": trip.name,
+        "has_budget": True,
+        "budget": budget,
+        "total_expenses": round(total_expenses, 2),
+        "remaining": round(remaining, 2),
+        "utilization_percent": round(utilization_percent, 2),
+        "alerts": alerts,
+        "expense_count": len(expenses)
+    }
+
