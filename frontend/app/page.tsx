@@ -1,17 +1,54 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { logger } from '@/lib/logger';
 import { ArrowRight, MapPin, Users, Calendar, Sparkles, Globe2, Award, Zap, Shield } from 'lucide-react';
 
 export default function HomePage() {
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
   useEffect(() => {
     logger.componentMount('HomePage', { action: 'PAGE_LOAD' });
     logger.info('Home page loaded', { component: 'HomePage', action: 'PAGE_LOAD' });
 
+    // Set up Intersection Observer for scroll animations
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('animate-in');
+            // Optional: Unobserve after animation to improve performance
+            observerRef.current?.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.1,
+        rootMargin: '0px 0px -100px 0px',
+      }
+    );
+
+    // Observe all elements with scroll-animate class
+    const elements = document.querySelectorAll('.scroll-animate');
+    elements.forEach((el) => observerRef.current?.observe(el));
+
+    // Add subtle parallax effect to hero section
+    const handleScroll = () => {
+      const scrolled = window.scrollY;
+      const hero = document.querySelector('.hero-parallax');
+      if (hero) {
+        (hero as HTMLElement).style.transform = `translateY(${scrolled * 0.3}px)`;
+        (hero as HTMLElement).style.opacity = `${1 - scrolled / 600}`;
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
     return () => {
       logger.componentUnmount('HomePage');
+      observerRef.current?.disconnect();
+      window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
@@ -58,7 +95,7 @@ export default function HomePage() {
       <section className="relative min-h-screen flex items-center grid-pattern pt-20">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/50 to-black pointer-events-none" />
         
-        <div className="section-padding py-20 md:py-32 relative z-10">
+        <div className="section-padding py-20 md:py-32 relative z-10 hero-parallax">
           <div className="max-w-5xl">
             {/* Label */}
             <div className="inline-flex items-center border border-neutral-800 px-4 py-2 rounded-lg mb-8 animate-fade-in">
@@ -97,16 +134,16 @@ export default function HomePage() {
             </div>
 
             {/* Stats */}
-            <div className="mt-20 grid grid-cols-3 gap-8 pt-12 border-t border-neutral-800">
-              <div>
+            <div className="mt-20 grid grid-cols-3 gap-8 pt-12 border-t border-neutral-800 animate-slide-up" style={{ animationDelay: '0.6s' }}>
+              <div className="text-center">
                 <div className="text-4xl md:text-5xl font-bold mb-2">10K+</div>
                 <div className="text-sm uppercase tracking-wider text-neutral-600">Active Users</div>
               </div>
-              <div>
+              <div className="text-center">
                 <div className="text-4xl md:text-5xl font-bold mb-2">50K+</div>
                 <div className="text-sm uppercase tracking-wider text-neutral-600">Trips Planned</div>
               </div>
-              <div>
+              <div className="text-center">
                 <div className="text-4xl md:text-5xl font-bold mb-2">98%</div>
                 <div className="text-sm uppercase tracking-wider text-neutral-600">Satisfaction</div>
               </div>
@@ -118,15 +155,15 @@ export default function HomePage() {
       {/* How It Works Section */}
       <section id="how-it-works" className="py-32 border-t border-zinc-800">
         <div className="section-padding">
-          <div className="text-sm uppercase tracking-wider text-zinc-500 mb-16 text-center">[ HOW IT WORKS ]</div>
-          <h2 className="text-4xl md:text-6xl font-bold text-center mb-20 leading-tight">
+          <div className="scroll-animate text-sm uppercase tracking-wider text-zinc-500 mb-16 text-center">[ HOW IT WORKS ]</div>
+          <h2 className="scroll-animate text-4xl md:text-6xl font-bold text-center mb-20 leading-tight">
             Your journey in<br />
             <span className="text-zinc-500">three simple steps</span>
           </h2>
           
           <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-12">
             {/* Step 1 */}
-            <div className="relative">
+            <div className="relative scroll-animate" style={{ animationDelay: '0.1s' }}>
               <div className="flex flex-col items-center text-center">
                 <div className="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center text-2xl font-bold mb-6">
                   1
@@ -140,7 +177,7 @@ export default function HomePage() {
             </div>
 
             {/* Step 2 */}
-            <div className="relative">
+            <div className="relative scroll-animate" style={{ animationDelay: '0.2s' }}>
               <div className="flex flex-col items-center text-center">
                 <div className="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center text-2xl font-bold mb-6">
                   2
@@ -154,7 +191,7 @@ export default function HomePage() {
             </div>
 
             {/* Step 3 */}
-            <div className="relative">
+            <div className="relative scroll-animate" style={{ animationDelay: '0.3s' }}>
               <div className="flex flex-col items-center text-center">
                 <div className="w-16 h-16 rounded-full bg-white text-black flex items-center justify-center text-2xl font-bold mb-6">
                   3
@@ -172,7 +209,7 @@ export default function HomePage() {
       {/* Philosophy Section */}
       <section id="about" className="py-32 border-t border-zinc-800">
         <div className="section-padding">
-          <div className="max-w-4xl">
+          <div className="max-w-4xl scroll-animate">
             <div className="text-sm uppercase tracking-wider text-zinc-500 mb-8">[ OUR PHILOSOPHY ]</div>
             <h2 className="text-4xl md:text-6xl font-bold leading-tight mb-8">
               Travel planning<br />
@@ -191,11 +228,11 @@ export default function HomePage() {
       {/* Features Grid */}
       <section id="features" className="py-32 border-t border-zinc-800">
         <div className="section-padding">
-          <div className="text-sm uppercase tracking-wider text-zinc-500 mb-16">[ FEATURES ]</div>
+          <div className="scroll-animate text-sm uppercase tracking-wider text-zinc-500 mb-16">[ FEATURES ]</div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-zinc-800">
             {/* Feature 1 */}
-            <div className="bg-black p-12 card-hover">
+            <div className="bg-black p-12 card-hover scroll-animate" style={{ animationDelay: '0.1s' }}>
               <MapPin className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">AI Itineraries</h3>
               <p className="text-zinc-400 leading-relaxed">
@@ -204,7 +241,7 @@ export default function HomePage() {
             </div>
 
             {/* Feature 2 */}
-            <div className="bg-black p-12 card-hover">
+            <div className="bg-black p-12 card-hover scroll-animate" style={{ animationDelay: '0.15s' }}>
               <Users className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">Collaboration</h3>
               <p className="text-zinc-400 leading-relaxed">
@@ -213,7 +250,7 @@ export default function HomePage() {
             </div>
 
             {/* Feature 3 */}
-            <div className="bg-black p-12 card-hover">
+            <div className="bg-black p-12 card-hover scroll-animate" style={{ animationDelay: '0.2s' }}>
               <Calendar className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">Visual Timelines</h3>
               <p className="text-zinc-400 leading-relaxed">
@@ -222,7 +259,7 @@ export default function HomePage() {
             </div>
 
             {/* Feature 4 */}
-            <div className="bg-black p-12 card-hover">
+            <div className="bg-black p-12 card-hover scroll-animate" style={{ animationDelay: '0.25s' }}>
               <Globe2 className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">Budget Tracking</h3>
               <p className="text-zinc-400 leading-relaxed">
@@ -231,7 +268,7 @@ export default function HomePage() {
             </div>
 
             {/* Feature 5 */}
-            <div className="bg-black p-12 card-hover">
+            <div className="bg-black p-12 card-hover scroll-animate" style={{ animationDelay: '0.3s' }}>
               <Zap className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">Photo Gallery</h3>
               <p className="text-zinc-400 leading-relaxed">
@@ -240,7 +277,7 @@ export default function HomePage() {
             </div>
 
             {/* Feature 6 */}
-            <div className="bg-black p-12 card-hover">
+            <div className="bg-black p-12 card-hover scroll-animate" style={{ animationDelay: '0.35s' }}>
               <Shield className="w-8 h-8 mb-6 text-zinc-400" />
               <h3 className="text-2xl font-bold mb-4">Secure & Private</h3>
               <p className="text-zinc-400 leading-relaxed">
@@ -254,15 +291,15 @@ export default function HomePage() {
       {/* Testimonials Section */}
       <section id="testimonials" className="py-32 border-t border-zinc-800">
         <div className="section-padding">
-          <div className="text-sm uppercase tracking-wider text-zinc-500 mb-16 text-center">[ TESTIMONIALS ]</div>
-          <h2 className="text-4xl md:text-6xl font-bold text-center mb-20 leading-tight">
+          <div className="scroll-animate text-sm uppercase tracking-wider text-zinc-500 mb-16 text-center">[ TESTIMONIALS ]</div>
+          <h2 className="scroll-animate text-4xl md:text-6xl font-bold text-center mb-20 leading-tight">
             Loved by travelers<br />
             <span className="text-zinc-500">around the world</span>
           </h2>
           
           <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
             {/* Testimonial 1 */}
-            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover">
+            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover scroll-animate" style={{ animationDelay: '0.1s' }}>
               <div className="flex gap-1 mb-6">
                 {[...Array(5)].map((_, i) => (
                   <span key={i} className="text-yellow-500 text-xl">★</span>
@@ -283,7 +320,7 @@ export default function HomePage() {
             </div>
 
             {/* Testimonial 2 */}
-            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover">
+            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover scroll-animate" style={{ animationDelay: '0.2s' }}>
               <div className="flex gap-1 mb-6">
                 {[...Array(5)].map((_, i) => (
                   <span key={i} className="text-yellow-500 text-xl">★</span>
@@ -304,7 +341,7 @@ export default function HomePage() {
             </div>
 
             {/* Testimonial 3 */}
-            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover">
+            <div className="bg-black border border-zinc-800 p-8 rounded-2xl card-hover scroll-animate" style={{ animationDelay: '0.3s' }}>
               <div className="flex gap-1 mb-6">
                 {[...Array(5)].map((_, i) => (
                   <span key={i} className="text-yellow-500 text-xl">★</span>
@@ -330,7 +367,7 @@ export default function HomePage() {
       {/* CTA Section */}
       <section className="py-32 border-t border-zinc-800">
         <div className="section-padding">
-          <div className="max-w-4xl mx-auto text-center">
+          <div className="max-w-4xl mx-auto text-center scroll-animate">
             <h2 className="text-5xl md:text-7xl font-bold leading-tight mb-8">
               Ready to start<br />
               your next<br />
