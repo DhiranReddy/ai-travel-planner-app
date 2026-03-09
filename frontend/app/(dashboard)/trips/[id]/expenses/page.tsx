@@ -30,6 +30,7 @@ import {
   PieChart,
 } from 'lucide-react';
 import BudgetOverview from '@/components/BudgetOverview';
+import ExpenseSettlement from '../components/ExpenseSettlement';
 import { CURRENCIES, formatCurrency } from '@/lib/currency';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -236,6 +237,9 @@ export default function TripExpensesPage() {
 
       {/* Budget Overview */}
       {summary && <BudgetOverview summary={summary} />}
+
+      {/* Expense Settlement */}
+      <ExpenseSettlement tripId={tripId} />
 
       {/* Category Breakdown */}
       {summary && summary.by_category.length > 0 && (

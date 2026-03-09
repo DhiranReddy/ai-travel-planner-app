@@ -187,6 +187,113 @@ async def get_trip_expense_summary(
     )
 
 
+@router.get("/trip/{trip_id}/settlement")
+async def get_trip_settlement(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Calculate expense settlement - who owes whom
+    Returns a list of settlements showing optimal payment transfers
+    """
+    logger.info(f"[GET_SETTLEMENT] Calculating settlement for trip {trip_id}")
+    
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+    
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+    
+    # Get all expenses for the trip
+    expenses = await Expense.find({"trip_id": trip_id}).to_list()
+    
+    if not expenses:
+        return {
+            "trip_id": trip_id,
+            "trip_name": trip.name,
+            "currency": "USD",
+            "settlements": [],
+            "balances": {},
+            "total_expenses": 0,
+            "is_settled": True
+        }
+    
+    # Calculate net balance for each participant
+    # balance = amount paid - amount owed
+    balances = defaultdict(float)
+    currency = expenses[0].currency
+    
+    for expense in expenses:
+        # Person who paid gets credited
+        balances[expense.paid_by] += expense.amount
+        
+        # People who owe get debited
+        for split in expense.split_between:
+            balances[split.participant_id] -= split.amount
+    
+    # Separate creditors (positive balance) and debtors (negative balance)
+    creditors = {k: v for k, v in balances.items() if v > 0.01}  # Small threshold for float precision
+    debtors = {k: abs(v) for k, v in balances.items() if v < -0.01}
+    
+    # Calculate optimal settlements (minimize number of transactions)
+    settlements = []
+    
+    # Convert to lists for easier manipulation
+    creditor_list = [[person, amount] for person, amount in creditors.items()]
+    debtor_list = [[person, amount] for person, amount in debtors.items()]
+    
+    # Greedy algorithm for settlement
+    while creditor_list and debtor_list:
+        creditor_id, creditor_amount = creditor_list[0]
+        debtor_id, debtor_amount = debtor_list[0]
+        
+        # Transfer amount is minimum of what's owed and what's credited
+        transfer_amount = min(creditor_amount, debtor_amount)
+        
+        settlements.append({
+            "from_participant": debtor_id,
+            "to_participant": creditor_id,
+            "amount": round(transfer_amount, 2),
+            "currency": currency
+        })
+        
+        # Update balances
+        creditor_list[0][1] -= transfer_amount
+        debtor_list[0][1] -= transfer_amount
+        
+        # Remove if balance is settled
+        if creditor_list[0][1] < 0.01:
+            creditor_list.pop(0)
+        if debtor_list[0][1] < 0.01:
+            debtor_list.pop(0)
+    
+    total_expenses = sum(e.amount for e in expenses)
+    is_settled = len(settlements) == 0
+    
+    # Round balances for display
+    display_balances = {k: round(v, 2) for k, v in balances.items()}
+    
+    logger.info(f"[GET_SETTLEMENT] OK {len(settlements)} settlements calculated")
+    
+    return {
+        "trip_id": trip_id,
+        "trip_name": trip.name,
+        "currency": currency,
+        "settlements": settlements,
+        "balances": display_balances,
+        "total_expenses": round(total_expenses, 2),
+        "is_settled": is_settled
+    }
+
+
 @router.get("/{expense_id}", response_model=ExpenseResponse)
 async def get_expense(
     expense_id: str,

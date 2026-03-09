@@ -101,6 +101,23 @@ export interface ExpenseAnalytics {
   days_tracked: number;
 }
 
+export interface Settlement {
+  from_participant: string;
+  to_participant: string;
+  amount: number;
+  currency: string;
+}
+
+export interface TripSettlement {
+  trip_id: string;
+  trip_name: string;
+  currency: string;
+  settlements: Settlement[];
+  balances: Record<string, number>;
+  total_expenses: number;
+  is_settled: boolean;
+}
+
 class ExpenseService {
   async createExpense(data: ExpenseCreate): Promise<Expense> {
     try {
@@ -139,6 +156,16 @@ class ExpenseService {
       return response.data;
     } catch (error) {
       logger.error('Failed to get trip expense analytics', { component: 'ExpenseService' }, error);
+      throw error;
+    }
+  }
+
+  async getTripSettlement(tripId: string): Promise<TripSettlement> {
+    try {
+      const response = await apiClient.get<TripSettlement>(`/expenses/trip/${tripId}/settlement`);
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to get trip settlement', { component: 'ExpenseService' }, error);
       throw error;
     }
   }

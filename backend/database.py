@@ -26,6 +26,8 @@ async def _init_beanie(db: AsyncIOMotorDatabase) -> None:
     from models.invitation import Invitation
     from models.file import File
     from models.expense import Expense
+    from models.packing_list import PackingItem
+    from models.weather import DailyForecast
 
     await init_beanie(
         database=db,
@@ -39,6 +41,8 @@ async def _init_beanie(db: AsyncIOMotorDatabase) -> None:
             Invitation,
             File,
             Expense,
+            PackingItem,
+            DailyForecast,
         ],
     )
 

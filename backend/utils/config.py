@@ -29,6 +29,7 @@ class Config:
     # API Keys
     GOOGLE_MAPS_API_KEY: Optional[str] = os.getenv("GOOGLE_MAPS_API_KEY")
     WEATHER_API_KEY: Optional[str] = os.getenv("WEATHER_API_KEY")
+    OPENWEATHER_API_KEY: Optional[str] = os.getenv("OPENWEATHER_API_KEY") or os.getenv("WEATHER_API_KEY")
     
     # AI Model
     AI_MODEL_URL: str = os.getenv("AI_MODEL_URL", "http://localhost:8000")

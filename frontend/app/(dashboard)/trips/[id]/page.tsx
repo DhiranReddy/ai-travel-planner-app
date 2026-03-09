@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import { format, formatDistanceToNow } from 'date-fns';
 import ShareDialog from './components/ShareDialog';
+import WeatherWidget from '@/components/WeatherWidget';
 import {
   ArrowLeft,
   MapPin,
@@ -768,6 +769,9 @@ export default function TripDetailPage() {
               </div>
             </div>
           )}
+
+          {/* Weather Forecast */}
+          <WeatherWidget tripId={tripId} />
 
           {/* Questionnaire Status */}
           {(() => {
