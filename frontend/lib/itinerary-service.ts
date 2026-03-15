@@ -51,6 +51,12 @@ export interface Itinerary {
   updated_at: string;
 }
 
+export interface UpdateItineraryScheduleResponse {
+  message: string;
+  overlap_warnings: string[];
+  itinerary: Itinerary;
+}
+
 export interface PackingItem {
   item: string;
   essential: boolean;
@@ -124,6 +130,22 @@ class ItineraryService {
       logger.success('Itinerary deleted', { component: 'ItineraryService', itineraryId });
     } catch (error) {
       logger.error('Failed to delete itinerary', { component: 'ItineraryService', itineraryId }, error);
+      throw error;
+    }
+  }
+
+  async updateItinerarySchedule(
+    itineraryId: string,
+    dailySchedule: ItineraryDay[]
+  ): Promise<UpdateItineraryScheduleResponse> {
+    try {
+      const response = await apiClient.patch<UpdateItineraryScheduleResponse>(
+        `/itineraries/${itineraryId}/schedule`,
+        { daily_schedule: dailySchedule }
+      );
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to update itinerary schedule', { component: 'ItineraryService' }, error);
       throw error;
     }
   }

@@ -10,13 +10,15 @@ export interface CalendarViewProps {
   tripStartDate: string;
   tripEndDate: string;
   onDayClick?: (date: Date, dayData?: ItineraryDay) => void;
+  onDayDrop?: (date: Date, dayData?: ItineraryDay) => void;
 }
 
 export default function CalendarView({
   dailySchedule,
   tripStartDate,
   tripEndDate,
-  onDayClick
+  onDayClick,
+  onDayDrop
 }: CalendarViewProps) {
   const [currentMonth, setCurrentMonth] = useState(() => {
     try {
@@ -148,6 +150,14 @@ export default function CalendarView({
             <button
               key={date.toISOString()}
               onClick={() => onDayClick?.(date, dayData)}
+              onDragOver={(event) => {
+                if (!isTrip || !onDayDrop) return;
+                event.preventDefault();
+              }}
+              onDrop={() => {
+                if (!isTrip || !onDayDrop) return;
+                onDayDrop(date, dayData);
+              }}
               disabled={!isTrip}
               className={`
                 aspect-square p-1.5 rounded-lg border transition-all relative

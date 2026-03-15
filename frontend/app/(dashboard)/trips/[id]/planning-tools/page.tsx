@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { 
   MapPin, 
@@ -21,18 +21,29 @@ import {
   ExternalLink,
   MessageCircle,
   Send,
-  Sparkles
+  Sparkles,
+  RotateCcw,
+  HandCoins,
+  CheckCircle2,
+  Luggage,
+  CheckSquare,
+  Square,
+  Plus,
+  X
 } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { externalApiService } from '@/lib/external-api-service';
 import { mapsService } from '@/lib/maps-service';
-import { chatbotService, ChatbotMessage } from '@/lib/chatbot-service';
+import { chatbotService, ChatbotMessage, ChatDecisionSummary } from '@/lib/chatbot-service';
+import { expenseService } from '@/lib/expense-service';
+import { packingListService, type PackingItem } from '@/lib/packing-list-service';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
 
 export default function PlanningToolsPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const tripId = params.id as string;
 
   // Fetch trip data
@@ -88,11 +99,32 @@ export default function PlanningToolsPage() {
   const [mapData, setMapData] = useState<any>(null);
   const [mapLoading, setMapLoading] = useState(false);
 
+  // Settlement tool state
+  const [settlementData, setSettlementData] = useState<any>(null);
+  const [settlementLoading, setSettlementLoading] = useState(false);
+
+  // Packing tool state
+  const [packingItems, setPackingItems] = useState<PackingItem[]>([]);
+  const [packingSummary, setPackingSummary] = useState<any>(null);
+  const [packingLoading, setPackingLoading] = useState(false);
+  const [packingGenerating, setPackingGenerating] = useState(false);
+  const [packingFilterCategory, setPackingFilterCategory] = useState<string>('all');
+  const [showPackingAddForm, setShowPackingAddForm] = useState(false);
+  const [packingCreatingItem, setPackingCreatingItem] = useState(false);
+  const [packingNewItem, setPackingNewItem] = useState({
+    item_name: '',
+    category: 'clothing',
+    quantity: 1,
+    notes: '',
+  });
+
   // Chatbot tool state
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [chatBootstrapping, setChatBootstrapping] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatbotMessage[]>([]);
   const [chatSuggestions, setChatSuggestions] = useState<string[]>([]);
+  const [decisionSummary, setDecisionSummary] = useState<ChatDecisionSummary | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   // ── Pre-fill all fields from trip data as soon as it loads ────────────────
@@ -117,37 +149,101 @@ export default function PlanningToolsPage() {
     if (endStr)   setCarDropoffDate(endStr);
   }, [trip]);
 
-  // ── Open a tool and auto-run its primary query on first open ──────────────
-  const handleToolSelect = (id: string) => {
-    const opening = activeTool !== id;
-    setActiveTool(opening ? id : null);
-    if (!opening || autoRan.current.has(id)) return;
+  const runToolAutoload = (id: string) => {
+    if (autoRan.current.has(id)) return;
     autoRan.current.add(id);
-
-    // Run immediately after state flush
     setTimeout(() => {
       if (id === 'weather') handleWeatherAutoSearch();
       if (id === 'maps') handleMapsAutoLoad();
       if (id === 'pricing') { handleFlightAutoEstimate(); handleHotelAutoEstimate(); handleCarAutoEstimate(); }
-      if (id === 'chatbot' && chatMessages.length === 0) {
-        setChatMessages([
-          {
-            role: 'assistant',
-            content: `Hey! I can help you plan ${trip?.name || 'this trip'}. Ask me about daily plans, budget ideas, routes, food spots, or what to pack.`
-          }
-        ]);
-      }
+      if (id === 'settlement') handleSettlementLoad();
+      if (id === 'packing') handlePackingLoad();
     }, 50);
   };
+
+  // ── Open a tool and auto-run its primary query on first open ──────────────
+  const handleToolSelect = (id: string) => {
+    const opening = activeTool !== id;
+    setActiveTool(opening ? id : null);
+    if (!opening) return;
+    runToolAutoload(id);
+  };
+
+  useEffect(() => {
+    const requestedTool = searchParams.get('tool');
+    if (!requestedTool) return;
+
+    const allowed = new Set(['maps', 'weather', 'distance', 'places', 'pricing', 'packing', 'settlement', 'chatbot']);
+    if (!allowed.has(requestedTool)) return;
+    if (activeTool === requestedTool) return;
+
+    setActiveTool(requestedTool);
+    runToolAutoload(requestedTool);
+  }, [searchParams, activeTool]);
+
+  useEffect(() => {
+    if (activeTool !== 'chatbot') return;
+
+    let isCancelled = false;
+    setChatBootstrapping(true);
+
+    chatbotService.getHistory(tripId)
+      .then((history) => {
+        if (isCancelled) return;
+        if (history.messages?.length) {
+          setChatMessages(history.messages);
+        } else {
+          setChatMessages([
+            {
+              role: 'assistant',
+              content: `Hey! I can help you plan ${trip?.name || 'this trip'}. Ask me about daily plans, budget ideas, routes, food spots, or what to pack.`
+            }
+          ]);
+        }
+        setDecisionSummary(history.decision_summary || null);
+      })
+      .catch((error) => {
+        if (isCancelled) return;
+        logger.error('Failed to load trip chatbot history', { component: 'PlanningTools', action: 'CHATBOT_LOAD_HISTORY' }, error);
+      })
+      .finally(() => {
+        if (!isCancelled) setChatBootstrapping(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeTool, tripId, trip?.name]);
 
   useEffect(() => {
     if (!chatEndRef.current) return;
     chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages, chatLoading]);
 
+  const handleChatClear = async () => {
+    if (chatLoading || chatBootstrapping) return;
+
+    setChatLoading(true);
+    try {
+      await chatbotService.clearHistory(tripId);
+      setChatMessages([
+        {
+          role: 'assistant',
+          content: `Hey! I can help you plan ${trip?.name || 'this trip'}. Ask me about daily plans, budget ideas, routes, food spots, or what to pack.`
+        }
+      ]);
+      setChatSuggestions([]);
+      setDecisionSummary(null);
+    } catch (error) {
+      logger.error('Failed to clear trip chatbot history', { component: 'PlanningTools', action: 'CHATBOT_CLEAR_HISTORY' }, error);
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
   const handleChatSend = async (presetMessage?: string) => {
     const messageToSend = (presetMessage ?? chatInput).trim();
-    if (!messageToSend || chatLoading) return;
+    if (!messageToSend || chatLoading || chatBootstrapping) return;
 
     const currentHistory = [...chatMessages];
     const userMessage: ChatbotMessage = { role: 'user', content: messageToSend };
@@ -171,6 +267,7 @@ export default function PlanningToolsPage() {
         },
       ]);
       setChatSuggestions(response.suggestions || []);
+      setDecisionSummary(response.decision_summary || null);
       logger.info('Chatbot response received', { component: 'PlanningTools', action: 'CHATBOT_RESPONSE' });
     } catch (error) {
       logger.error('Failed to fetch chatbot response', { component: 'PlanningTools', action: 'CHATBOT_ERROR' }, error);
@@ -198,6 +295,99 @@ export default function PlanningToolsPage() {
       setMapLoading(false);
     }
   };
+
+  const handleSettlementLoad = async () => {
+    setSettlementLoading(true);
+    try {
+      const result = await expenseService.getTripSettlement(tripId);
+      setSettlementData(result);
+      logger.info('Trip settlement fetched', { component: 'PlanningTools', action: 'SETTLEMENT_FETCH' });
+    } catch (error) {
+      logger.error('Failed to fetch settlement data', { component: 'PlanningTools' }, error);
+    } finally {
+      setSettlementLoading(false);
+    }
+  };
+
+  const handleSettlementComplete = async (fromParticipant: string, toParticipant: string, amount: number) => {
+    try {
+      await expenseService.completeSettlementTransfer(tripId, {
+        from_participant: fromParticipant,
+        to_participant: toParticipant,
+        amount,
+      });
+      await handleSettlementLoad();
+    } catch (error) {
+      logger.error('Failed to complete settlement transfer', { component: 'PlanningTools' }, error);
+    }
+  };
+
+  const handlePackingLoad = async () => {
+    setPackingLoading(true);
+    try {
+      const [items, summary] = await Promise.all([
+        packingListService.getTripPackingList(tripId),
+        packingListService.getPackingListSummary(tripId),
+      ]);
+      setPackingItems(items);
+      setPackingSummary(summary);
+      logger.info('Trip packing list fetched', { component: 'PlanningTools', action: 'PACKING_FETCH' });
+    } catch (error) {
+      logger.error('Failed to fetch packing list', { component: 'PlanningTools' }, error);
+    } finally {
+      setPackingLoading(false);
+    }
+  };
+
+  const handlePackingGenerate = async () => {
+    setPackingGenerating(true);
+    try {
+      await packingListService.generatePackingList({ trip_id: tripId });
+      await handlePackingLoad();
+      logger.info('Trip packing list generated', { component: 'PlanningTools', action: 'PACKING_GENERATE' });
+    } catch (error) {
+      logger.error('Failed to generate packing list', { component: 'PlanningTools' }, error);
+    } finally {
+      setPackingGenerating(false);
+    }
+  };
+
+  const handlePackingToggle = async (item: PackingItem) => {
+    try {
+      await packingListService.updatePackingItem(item.id, { is_packed: !item.is_packed });
+      await handlePackingLoad();
+    } catch (error) {
+      logger.error('Failed to update packing item', { component: 'PlanningTools' }, error);
+    }
+  };
+
+  const handlePackingCreateItem = async () => {
+    const itemName = packingNewItem.item_name.trim();
+    if (!itemName || packingCreatingItem) return;
+
+    setPackingCreatingItem(true);
+    try {
+      await packingListService.createPackingItem({
+        trip_id: tripId,
+        category: packingNewItem.category,
+        item_name: itemName,
+        quantity: Math.max(1, Number(packingNewItem.quantity || 1)),
+        notes: packingNewItem.notes.trim() || undefined,
+        is_ai_suggested: false,
+      });
+      setPackingNewItem({ item_name: '', category: 'clothing', quantity: 1, notes: '' });
+      setShowPackingAddForm(false);
+      await handlePackingLoad();
+    } catch (error) {
+      logger.error('Failed to create packing item', { component: 'PlanningTools' }, error);
+    } finally {
+      setPackingCreatingItem(false);
+    }
+  };
+
+  const visiblePackingItems = packingFilterCategory === 'all'
+    ? packingItems
+    : packingItems.filter((item) => item.category === packingFilterCategory);
 
   // Weather handlers
   const handleWeatherSearch = async () => {
@@ -349,6 +539,8 @@ export default function PlanningToolsPage() {
     { id: 'distance', label: 'Distance', sub: 'Calculate distances between locations',  icon: Route,      dot: 'bg-emerald-500/15 text-emerald-400' },
     { id: 'places',   label: 'Places',   sub: 'Find restaurants, attractions & more',   icon: Search,     dot: 'bg-violet-500/15 text-violet-400'  },
     { id: 'pricing',  label: 'Pricing',  sub: 'Estimate travel costs',                  icon: DollarSign, dot: 'bg-amber-500/15 text-amber-400'    },
+    { id: 'packing',  label: 'Packing',  sub: 'Build and track your packing checklist', icon: Luggage,    dot: 'bg-indigo-500/15 text-indigo-400'   },
+    { id: 'settlement', label: 'Settlement', sub: 'See who owes whom and next actions', icon: HandCoins, dot: 'bg-emerald-500/15 text-emerald-400' },
     { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-fuchsia-500/15 text-fuchsia-400' },
   ];
 
@@ -370,7 +562,7 @@ export default function PlanningToolsPage() {
       </div>
 
       {/* Tool selector */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-8 gap-3">
         {tools.map(({ id, label, sub, icon: Icon, dot }) => (
           <button
             key={id}
@@ -738,8 +930,17 @@ export default function PlanningToolsPage() {
               </h2>
               <p className="text-xs text-neutral-500 mt-1">Ask for itinerary ideas, budget tuning, local food picks, and packing suggestions.</p>
             </div>
-            <div className="text-[11px] px-2.5 py-1 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 self-start sm:self-auto">
-              Trip-aware
+            <div className="flex items-center gap-3 self-start sm:self-auto">
+              <div className="text-[11px] px-2.5 py-1 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200">
+                Trip-aware
+              </div>
+              <button
+                onClick={handleChatClear}
+                disabled={chatLoading || chatBootstrapping}
+                className="inline-flex items-center gap-1.5 text-[11px] text-neutral-400 hover:text-white transition-colors disabled:opacity-40"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Clear memory
+              </button>
             </div>
           </div>
 
@@ -757,7 +958,8 @@ export default function PlanningToolsPage() {
                 <button
                   key={suggestion}
                   onClick={() => handleChatSend(suggestion)}
-                  className="px-3 py-1.5 rounded-full text-xs font-medium border border-neutral-700 text-neutral-300 hover:border-neutral-500 hover:text-white transition-colors"
+                  disabled={chatLoading || chatBootstrapping}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium border border-neutral-700 text-neutral-300 hover:border-neutral-500 hover:text-white transition-colors disabled:opacity-40"
                 >
                   <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3 h-3" /> {suggestion}</span>
                 </button>
@@ -765,7 +967,35 @@ export default function PlanningToolsPage() {
             </div>
           )}
 
+          {decisionSummary && (
+            <div className="flex flex-wrap gap-2">
+              {decisionSummary.budget_notes && (
+                <span className="text-[11px] px-2 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-200">
+                  Budget noted
+                </span>
+              )}
+              {(decisionSummary.must_visit || []).slice(0, 3).map((item) => (
+                <span key={`must-${item}`} className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-200">
+                  Must visit: {item}
+                </span>
+              ))}
+              {(decisionSummary.avoid || []).slice(0, 2).map((item) => (
+                <span key={`avoid-${item}`} className="text-[11px] px-2 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-200">
+                  Avoid: {item}
+                </span>
+              ))}
+            </div>
+          )}
+
           <div className="bg-neutral-950/60 border border-neutral-800 rounded-2xl h-[420px] overflow-y-auto p-4 space-y-3">
+            {chatBootstrapping && (
+              <div className="flex justify-start">
+                <div className="bg-neutral-800 border border-neutral-700 rounded-2xl px-4 py-3 text-sm text-neutral-300 inline-flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Loading memory...
+                </div>
+              </div>
+            )}
+
             {chatMessages.length === 0 ? (
               <div className="h-full flex items-center justify-center text-center px-4">
                 <div>
@@ -810,12 +1040,260 @@ export default function PlanningToolsPage() {
               onKeyDown={(e) => e.key === 'Enter' && handleChatSend()}
               placeholder="Ask anything about this trip..."
               className={inp}
-              disabled={chatLoading}
+              disabled={chatLoading || chatBootstrapping}
             />
-            <button onClick={() => handleChatSend()} disabled={chatLoading || !chatInput.trim()} className={btn}>
+            <button onClick={() => handleChatSend()} disabled={chatLoading || chatBootstrapping || !chatInput.trim()} className={btn}>
               {chatLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* ── Packing List ─────────────────────────────────────────────────── */}
+      {activeTool === 'packing' && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                <Luggage className="w-4 h-4 text-indigo-400" /> Packing Checklist
+              </h2>
+              <p className="text-xs text-neutral-500 mt-1.5">Generate an AI starter list, then check off items as you pack.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={handlePackingGenerate} disabled={packingGenerating} className={btn}>
+                {packingGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                {packingItems.length > 0 ? 'Regenerate' : 'Generate'}
+              </button>
+              <button onClick={handlePackingLoad} disabled={packingLoading} className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors disabled:opacity-40">
+                {packingLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Refresh'}
+              </button>
+            </div>
+          </div>
+
+          {(packingSummary?.total_items ?? 0) > 0 && (
+            <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm text-neutral-300">Packed {packingSummary.packed_items} / {packingSummary.total_items}</p>
+                <p className="text-sm font-semibold text-white">{Math.round(packingSummary.completion_percent ?? 0)}%</p>
+              </div>
+              <div className="h-2 bg-neutral-700 rounded-full overflow-hidden">
+                <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.round(packingSummary.completion_percent ?? 0)}%` }} />
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-neutral-500">Category</label>
+              <select
+                value={packingFilterCategory}
+                onChange={(e) => setPackingFilterCategory(e.target.value)}
+                className="bg-neutral-800 border border-neutral-700 text-white text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-neutral-500"
+              >
+                <option value="all">All</option>
+                <option value="clothing">Clothing</option>
+                <option value="toiletries">Toiletries</option>
+                <option value="electronics">Electronics</option>
+                <option value="documents">Documents</option>
+                <option value="accessories">Accessories</option>
+                <option value="medications">Medications</option>
+              </select>
+            </div>
+            <button
+              onClick={() => setShowPackingAddForm((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              {showPackingAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              {showPackingAddForm ? 'Close' : 'Add item'}
+            </button>
+          </div>
+
+          {showPackingAddForm && (
+            <div className="bg-neutral-800/70 border border-neutral-700 rounded-xl p-4 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={packingNewItem.item_name}
+                  onChange={(e) => setPackingNewItem((prev) => ({ ...prev, item_name: e.target.value }))}
+                  placeholder="Item name"
+                  className={inp}
+                />
+                <select
+                  value={packingNewItem.category}
+                  onChange={(e) => setPackingNewItem((prev) => ({ ...prev, category: e.target.value }))}
+                  className={inp}
+                >
+                  <option value="clothing">Clothing</option>
+                  <option value="toiletries">Toiletries</option>
+                  <option value="electronics">Electronics</option>
+                  <option value="documents">Documents</option>
+                  <option value="accessories">Accessories</option>
+                  <option value="medications">Medications</option>
+                </select>
+                <input
+                  type="number"
+                  min="1"
+                  value={packingNewItem.quantity}
+                  onChange={(e) => setPackingNewItem((prev) => ({ ...prev, quantity: Number(e.target.value) || 1 }))}
+                  placeholder="Quantity"
+                  className={inp}
+                />
+                <input
+                  type="text"
+                  value={packingNewItem.notes}
+                  onChange={(e) => setPackingNewItem((prev) => ({ ...prev, notes: e.target.value }))}
+                  placeholder="Notes (optional)"
+                  className={inp}
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  onClick={handlePackingCreateItem}
+                  disabled={packingCreatingItem || !packingNewItem.item_name.trim()}
+                  className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-40"
+                >
+                  {packingCreatingItem ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                  Add to list
+                </button>
+              </div>
+            </div>
+          )}
+
+          {packingLoading ? (
+            <div className="flex items-center gap-2 text-sm text-neutral-400 bg-neutral-800/70 border border-neutral-700 rounded-xl px-4 py-3">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading packing list...
+            </div>
+          ) : visiblePackingItems.length > 0 ? (
+            <div className="space-y-2">
+              {visiblePackingItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => handlePackingToggle(item)}
+                  className="w-full text-left bg-neutral-800 border border-neutral-700 rounded-xl p-3 flex items-start gap-3 hover:bg-neutral-800/70 transition-colors"
+                >
+                  <div className="pt-0.5">
+                    {item.is_packed ? (
+                      <CheckSquare className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <Square className="w-4 h-4 text-neutral-500" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-medium ${item.is_packed ? 'text-neutral-500 line-through' : 'text-white'}`}>
+                      {item.item_name}
+                      {item.quantity > 1 ? ` x${item.quantity}` : ''}
+                    </p>
+                    <p className="text-xs text-neutral-500 mt-0.5 capitalize">{item.category}</p>
+                    {item.notes && <p className="text-xs text-neutral-500 mt-0.5">{item.notes}</p>}
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
+              <p className="text-sm font-semibold text-white">No packing items found</p>
+              <p className="text-xs text-neutral-500">
+                {packingItems.length > 0
+                  ? 'Try a different category filter or add a custom item.'
+                  : 'Generate an AI packing list to start your checklist.'}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Settlement Assistant ─────────────────────────────────────────── */}
+      {activeTool === 'settlement' && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                <HandCoins className="w-4 h-4 text-emerald-400" /> Settlement Assistant
+              </h2>
+              <p className="text-xs text-neutral-500 mt-1.5">Review balances and settle shared costs with the fewest payments.</p>
+            </div>
+            <button onClick={handleSettlementLoad} className={btn}>
+              {settlementLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Refresh'}
+            </button>
+          </div>
+
+          {settlementLoading && (
+            <div className="flex items-center gap-2 text-sm text-neutral-400 bg-neutral-800/70 border border-neutral-700 rounded-xl px-4 py-3">
+              <Loader2 className="w-4 h-4 animate-spin" /> Calculating settlement...
+            </div>
+          )}
+
+          {!settlementLoading && settlementData && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+                  <p className="text-xs text-neutral-500 mb-1">Total Expenses</p>
+                  <p className="text-lg font-semibold text-white">{settlementData.total_expenses?.toFixed(2)} {settlementData.currency}</p>
+                </div>
+                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+                  <p className="text-xs text-neutral-500 mb-1">Required Payments</p>
+                  <p className="text-lg font-semibold text-white">{settlementData.settlements?.length ?? 0}</p>
+                </div>
+                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+                  <p className="text-xs text-neutral-500 mb-1">Status</p>
+                  <p className="text-sm font-semibold text-white inline-flex items-center gap-1.5">
+                    {settlementData.is_settled ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <HandCoins className="w-4 h-4 text-amber-400" />}
+                    {settlementData.is_settled ? 'Settled' : 'Pending transfers'}
+                  </p>
+                </div>
+              </div>
+
+              {settlementData.summary_text && (
+                <div className="bg-neutral-800/60 border border-neutral-700 rounded-xl p-4">
+                  <p className="text-xs text-neutral-300">{settlementData.summary_text}</p>
+                </div>
+              )}
+
+              {(settlementData.recommendations ?? []).length > 0 && (
+                <div className="bg-emerald-950/20 border border-emerald-800/40 rounded-xl p-4 space-y-1.5">
+                  <p className="text-xs font-semibold text-emerald-200 uppercase tracking-wider">Recommended actions</p>
+                  {(settlementData.recommendations ?? []).map((rec: string, idx: number) => (
+                    <p key={`${rec}-${idx}`} className="text-xs text-emerald-100/90">• {rec}</p>
+                  ))}
+                </div>
+              )}
+
+              {(settlementData.settlements ?? []).length > 0 ? (
+                <div className="space-y-2">
+                  {(settlementData.settlements ?? []).map((entry: any, index: number) => (
+                    <div key={`${entry.from_participant}-${entry.to_participant}-${index}`} className="bg-neutral-800 border border-neutral-700 rounded-xl p-4 flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm text-white font-medium">{entry.from_name || entry.from_participant}{' -> '}{entry.to_name || entry.to_participant}</p>
+                        {entry.note && <p className="text-xs text-neutral-500 mt-1">{entry.note}</p>}
+                      </div>
+                      <div className="text-right space-y-2">
+                        <p className="text-sm font-semibold text-white">{entry.amount?.toFixed(2)} {entry.currency}</p>
+                        <button
+                          onClick={() => handleSettlementComplete(entry.from_participant, entry.to_participant, entry.amount)}
+                          className="text-[11px] border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-700/60 px-2.5 py-1 rounded-md transition-colors"
+                        >
+                          Mark settled
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
+                  <p className="text-sm font-semibold text-white">No pending settlement transfers</p>
+                  <p className="text-xs text-neutral-500">Everyone is currently balanced.</p>
+                </div>
+              )}
+            </>
+          )}
+
+          {!settlementLoading && !settlementData && (
+            <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-3">
+              <p className="text-sm font-semibold text-white">Settlement data is not loaded</p>
+              <p className="text-xs text-neutral-500">Press refresh to calculate who owes whom for this trip.</p>
+              <button onClick={handleSettlementLoad} className={btn}>Load Settlement</button>
+            </div>
+          )}
         </div>
       )}
 

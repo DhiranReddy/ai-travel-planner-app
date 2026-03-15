@@ -1,17 +1,21 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { expenseService, type TripSettlement } from '@/lib/expense-service';
 import { participantService } from '@/lib/participant-service';
-import { ArrowRight, Users, CheckCircle, DollarSign, AlertCircle } from 'lucide-react';
+import { ArrowRight, Users, CheckCircle, DollarSign, AlertCircle, Lightbulb } from 'lucide-react';
 import { logger } from '@/lib/logger';
+import { toast } from 'sonner';
+import { format } from 'date-fns';
 
 interface ExpenseSettlementProps {
   tripId: string;
 }
 
 export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
+  const queryClient = useQueryClient();
+
   useEffect(() => {
     logger.componentMount('ExpenseSettlement', { tripId });
     return () => logger.componentUnmount('ExpenseSettlement');
@@ -29,7 +33,63 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
     enabled: !!tripId,
   });
 
+  const { data: historyData } = useQuery({
+    queryKey: ['trip-settlement-history', tripId],
+    queryFn: () => expenseService.getSettlementHistory(tripId),
+    enabled: !!tripId,
+  });
+
+  const completeSettlementMutation = useMutation({
+    mutationFn: ({ fromParticipant, toParticipant, amount }: { fromParticipant: string; toParticipant: string; amount: number }) =>
+      expenseService.completeSettlementTransfer(tripId, {
+        from_participant: fromParticipant,
+        to_participant: toParticipant,
+        amount,
+      }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      toast.success(`Marked ${result.marked_amount.toFixed(2)} as settled`);
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to mark settlement transfer');
+    },
+  });
+
+  const undoSettlementMutation = useMutation({
+    mutationFn: (transferId: string) => expenseService.undoSettlementTransfer(tripId, transferId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      toast.success('Settlement transfer undone');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to undo settlement transfer');
+    },
+  });
+
+  const settleAllMutation = useMutation({
+    mutationFn: () => expenseService.settleAll(tripId),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      toast.success(result.completed > 0 ? `Completed ${result.completed} transfers` : 'Trip is already settled');
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.detail || 'Failed to settle all transfers');
+    },
+  });
+
   const getParticipantName = (participantId: string) => {
+    if (settlement?.participant_names?.[participantId]) {
+      return settlement.participant_names[participantId];
+    }
     const participant = participants.find(p => p.id === participantId || p.user_id === participantId);
     return participant?.name || participant?.email || 'Unknown';
   };
@@ -112,6 +172,12 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
         </div>
       </div>
 
+      {settlement.summary_text && (
+        <div className="mb-6 rounded-xl border border-neutral-800 bg-neutral-800/30 px-4 py-3">
+          <p className="text-xs text-neutral-400">{settlement.summary_text}</p>
+        </div>
+      )}
+
       {/* Individual Balances */}
       {Object.keys(balances).length > 0 && (
         <div className="mb-6">
@@ -149,7 +215,16 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
       {/* Settlements */}
       {settlements.length > 0 ? (
         <div>
-          <h4 className="text-sm font-medium text-neutral-400 mb-3">Required Payments</h4>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h4 className="text-sm font-medium text-neutral-400">Required Payments</h4>
+            <button
+              onClick={() => settleAllMutation.mutate()}
+              disabled={settleAllMutation.isPending}
+              className="text-xs border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-700/60 px-3 py-1.5 rounded-md transition-colors disabled:opacity-40"
+            >
+              Settle all
+            </button>
+          </div>
           <div className="space-y-3">
             {settlements.map((settlement, index) => (
               <div
@@ -159,22 +234,33 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-sm font-medium text-white">
-                      {getParticipantName(settlement.from_participant)}
+                      {settlement.from_name || getParticipantName(settlement.from_participant)}
                     </span>
                     <ArrowRight className="w-4 h-4 text-neutral-600" />
                     <span className="text-sm font-medium text-white">
-                      {getParticipantName(settlement.to_participant)}
+                      {settlement.to_name || getParticipantName(settlement.to_participant)}
                     </span>
                   </div>
                   <p className="text-xs text-neutral-500">
-                    {getParticipantName(settlement.from_participant)} owes {getParticipantName(settlement.to_participant)}
+                    {settlement.note || `${getParticipantName(settlement.from_participant)} owes ${getParticipantName(settlement.to_participant)}`}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="text-right space-y-2">
                   <div className="text-lg font-bold text-white">
                     {settlement.amount.toFixed(2)}
                   </div>
                   <div className="text-xs text-neutral-500">{settlement.currency}</div>
+                  <button
+                    onClick={() => completeSettlementMutation.mutate({
+                      fromParticipant: settlement.from_participant,
+                      toParticipant: settlement.to_participant,
+                      amount: settlement.amount,
+                    })}
+                    disabled={completeSettlementMutation.isPending}
+                    className="text-[11px] border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-700/60 px-2.5 py-1 rounded-md transition-colors disabled:opacity-40"
+                  >
+                    Mark settled
+                  </button>
                 </div>
               </div>
             ))}
@@ -189,6 +275,50 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
           <p className="text-sm text-neutral-500">
             All expenses have been balanced. No payments are required.
           </p>
+        </div>
+      )}
+
+      {(settlement.recommendations ?? []).length > 0 && (
+        <div className="mt-6 rounded-xl border border-blue-900/50 bg-blue-950/20 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Lightbulb className="w-4 h-4 text-blue-400" />
+            <p className="text-sm font-medium text-blue-200">Settlement Assistant</p>
+          </div>
+          <div className="space-y-1.5">
+            {(settlement.recommendations ?? []).map((item, idx) => (
+              <p key={idx} className="text-xs text-blue-200/90">• {item}</p>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(historyData?.history?.length ?? 0) > 0 && (
+        <div className="mt-6 rounded-xl border border-neutral-800 bg-neutral-800/30 p-4">
+          <p className="text-sm font-medium text-white mb-3">Settlement History</p>
+          <div className="space-y-2">
+            {historyData!.history.slice(0, 6).map((item) => (
+              <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-2.5">
+                <div>
+                  <p className="text-xs text-neutral-200">
+                    {getParticipantName(item.from_participant)} {'->'} {getParticipantName(item.to_participant)} · {item.amount_marked.toFixed(2)} {item.currency}
+                  </p>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">
+                    {format(new Date(item.created_at), 'MMM d, yyyy h:mm a')}
+                    {item.undone_at ? ' · Undone' : ''}
+                  </p>
+                </div>
+                {!item.undone_at && (
+                  <button
+                    onClick={() => undoSettlementMutation.mutate(item.id)}
+                    disabled={undoSettlementMutation.isPending}
+                    className="text-[11px] border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-700/60 px-2.5 py-1 rounded-md transition-colors disabled:opacity-40"
+                  >
+                    Undo
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

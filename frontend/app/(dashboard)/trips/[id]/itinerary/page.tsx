@@ -21,7 +21,7 @@ import {
   ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2,
   Landmark, Star, ChevronDown, ChevronUp, Lightbulb, ExternalLink,
   DollarSign, Utensils, UtensilsCrossed, Coffee,
-  CheckCircle2, AlertTriangle, Users, ClipboardList, Download, List,
+  CheckCircle2, AlertTriangle, Users, ClipboardList, Download, List, GripVertical, Save,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { exportItineraryPDF } from '@/lib/export-pdf';
@@ -29,9 +29,39 @@ import CalendarView from '@/components/CalendarView';
 
 // ── Timeline helpers ───────────────────────────────────────────────────────────
 type TLItem =
-  | { kind: 'activity';   time: string; data: ItineraryActivity }
-  | { kind: 'restaurant'; time: string; data: ItineraryRestaurant }
-  | { kind: 'attraction'; time: string; data: ItineraryAttraction };
+  | {
+      uid: string;
+      kind: 'activity';
+      section: 'activities';
+      time: string;
+      startMinutes: number;
+      durationMinutes: number;
+      itemIndex: number;
+      dayNumber: number;
+      data: ItineraryActivity;
+    }
+  | {
+      uid: string;
+      kind: 'restaurant';
+      section: 'restaurants';
+      time: string;
+      startMinutes: number;
+      durationMinutes: number;
+      itemIndex: number;
+      dayNumber: number;
+      data: ItineraryRestaurant;
+    }
+  | {
+      uid: string;
+      kind: 'attraction';
+      section: 'attractions';
+      time: string;
+      startMinutes: number;
+      durationMinutes: number;
+      itemIndex: number;
+      dayNumber: number;
+      data: ItineraryAttraction;
+    };
 
 const MEAL_TIMES: Record<string, string> = {
   Breakfast: '08:00',
@@ -44,12 +74,102 @@ const BEST_TIME_MAP: Record<string, string> = {
   Evening:   '18:00',
 };
 
+function timeToMinutes(timeText: string): number {
+  const [h, m] = timeText.split(':').map((v) => Number(v));
+  if (Number.isNaN(h) || Number.isNaN(m)) return 600;
+  return Math.max(0, Math.min(23, h)) * 60 + Math.max(0, Math.min(59, m));
+}
+
+function minutesToTime(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(1439, totalMinutes));
+  const hours = Math.floor(clamped / 60);
+  const minutes = clamped % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+function parseDurationMinutes(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const lower = raw.toLowerCase();
+  const hour = lower.match(/(\d+(?:\.\d+)?)\s*(h|hr|hour)/);
+  const minute = lower.match(/(\d+)\s*(m|min|minute)/);
+  const hoursPart = hour ? Math.round(Number(hour[1]) * 60) : 0;
+  const minutesPart = minute ? Number(minute[1]) : 0;
+  return hoursPart + minutesPart > 0 ? hoursPart + minutesPart : fallback;
+}
+
+function itemDisplayLabel(item: TLItem): string {
+  if (item.kind === 'activity') return item.data.activity;
+  return item.data.name;
+}
+
+function autoResolveScheduleOverlaps(schedule: ItineraryDay[]): ItineraryDay[] {
+  const cloned = structuredClone(schedule) as ItineraryDay[];
+
+  for (const day of cloned) {
+    const timeline = buildTimeline(day).sort((a, b) => a.startMinutes - b.startMinutes);
+    let runningEnd = -1;
+
+    for (const item of timeline) {
+      const currentEnd = item.startMinutes + item.durationMinutes;
+      if (item.startMinutes < runningEnd && item.section === 'activities') {
+        const nextStart = Math.min(runningEnd, 23 * 60 + 45);
+        if (day.activities?.[item.itemIndex]) {
+          day.activities[item.itemIndex].time = minutesToTime(nextStart);
+          item.startMinutes = nextStart;
+        }
+      }
+      runningEnd = Math.max(runningEnd, item.startMinutes + item.durationMinutes, currentEnd);
+    }
+  }
+
+  return cloned;
+}
+
 function buildTimeline(day: ItineraryDay): TLItem[] {
   const items: TLItem[] = [];
-  (day.activities  ?? []).forEach((a) => items.push({ kind: 'activity',   time: a.time || '10:00',                                     data: a }));
-  (day.restaurants ?? []).forEach((r) => items.push({ kind: 'restaurant', time: MEAL_TIMES[r.meal]          ?? '12:00', data: r }));
-  (day.attractions ?? []).forEach((a) => items.push({ kind: 'attraction', time: BEST_TIME_MAP[a.best_time ?? ''] ?? '10:00', data: a }));
-  return items.sort((a, b) => a.time.localeCompare(b.time));
+  (day.activities ?? []).forEach((a, idx) => {
+    const time = a.time || '10:00';
+    items.push({
+      uid: `d${day.day}-activities-${idx}`,
+      kind: 'activity',
+      section: 'activities',
+      time,
+      startMinutes: timeToMinutes(time),
+      durationMinutes: parseDurationMinutes((a as any).duration, 90),
+      itemIndex: idx,
+      dayNumber: day.day,
+      data: a,
+    });
+  });
+  (day.restaurants ?? []).forEach((r, idx) => {
+    const time = MEAL_TIMES[r.meal] ?? '12:00';
+    items.push({
+      uid: `d${day.day}-restaurants-${idx}`,
+      kind: 'restaurant',
+      section: 'restaurants',
+      time,
+      startMinutes: timeToMinutes(time),
+      durationMinutes: parseDurationMinutes((r as any).duration, 75),
+      itemIndex: idx,
+      dayNumber: day.day,
+      data: r,
+    });
+  });
+  (day.attractions ?? []).forEach((a, idx) => {
+    const time = BEST_TIME_MAP[a.best_time ?? ''] ?? '10:00';
+    items.push({
+      uid: `d${day.day}-attractions-${idx}`,
+      kind: 'attraction',
+      section: 'attractions',
+      time,
+      startMinutes: timeToMinutes(time),
+      durationMinutes: parseDurationMinutes(a.duration, 120),
+      itemIndex: idx,
+      dayNumber: day.day,
+      data: a,
+    });
+  });
+  return items.sort((a, b) => a.startMinutes - b.startMinutes);
 }
 
 function mapsUrl(q: string) {
@@ -96,6 +216,10 @@ export default function TripItineraryPage() {
   const [feedbackText, setFeedbackText]   = useState('');
   const [optType, setOptType]             = useState('general');
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [editableSchedule, setEditableSchedule] = useState<ItineraryDay[]>([]);
+  const [initialScheduleJson, setInitialScheduleJson] = useState('[]');
+  const [draggingItem, setDraggingItem] = useState<TLItem | null>(null);
+  const [persistedWarnings, setPersistedWarnings] = useState<string[]>([]);
 
   useEffect(() => {
     if (tripId) setIsSolo(!!localStorage.getItem(`solo_${tripId}`));
@@ -160,7 +284,70 @@ export default function TripItineraryPage() {
   });
 
   const activeItinerary = sorted.find((it) => it.id === selectedId) ?? sorted[0] ?? null;
+  useEffect(() => {
+    const schedule = activeItinerary?.daily_schedule ?? [];
+    setEditableSchedule(schedule);
+    setInitialScheduleJson(JSON.stringify(schedule));
+    setPersistedWarnings([]);
+  }, [activeItinerary?.id]);
+
   const toggleDay = (n: number) => setExpandedDays((prev) => ({ ...prev, [n]: !prev[n] }));
+  const scheduleDirty = useMemo(
+    () => JSON.stringify(editableSchedule) !== initialScheduleJson,
+    [editableSchedule, initialScheduleJson]
+  );
+
+  const liveOverlapWarnings = useMemo(() => {
+    const warnings: string[] = [];
+    for (const day of editableSchedule) {
+      const timeline = buildTimeline(day);
+      for (let i = 1; i < timeline.length; i += 1) {
+        const prev = timeline[i - 1];
+        const curr = timeline[i];
+        if (curr.startMinutes < prev.startMinutes + prev.durationMinutes) {
+          warnings.push(`Day ${day.day}: ${itemDisplayLabel(curr)} overlaps with ${itemDisplayLabel(prev)}`);
+        }
+      }
+    }
+    return warnings;
+  }, [editableSchedule]);
+
+  const moveItemToDay = (item: TLItem, targetDayNumber: number) => {
+    if (item.dayNumber === targetDayNumber) return;
+
+    setEditableSchedule((previous) => {
+      const cloned = structuredClone(previous) as ItineraryDay[];
+      const sourceIdx = cloned.findIndex((d) => d.day === item.dayNumber);
+      const targetIdx = cloned.findIndex((d) => d.day === targetDayNumber);
+      if (sourceIdx < 0 || targetIdx < 0) return previous;
+
+      const sourceDay: any = cloned[sourceIdx];
+      const targetDay: any = cloned[targetIdx];
+      const sourceList: any[] = Array.isArray(sourceDay[item.section]) ? sourceDay[item.section] : [];
+      if (item.itemIndex >= sourceList.length) return previous;
+
+      const [moved] = sourceList.splice(item.itemIndex, 1);
+      sourceDay[item.section] = sourceList;
+
+      if (item.section === 'activities') {
+        moved.time = minutesToTime(item.startMinutes);
+      }
+
+      const targetList: any[] = Array.isArray(targetDay[item.section]) ? targetDay[item.section] : [];
+      targetList.push(moved);
+      targetDay[item.section] = targetList;
+
+      return cloned;
+    });
+  };
+
+  const calendarDraggableItems = useMemo(() => {
+    const allItems = editableSchedule.flatMap((day) => buildTimeline(day));
+    return allItems.sort((a, b) => {
+      if (a.dayNumber !== b.dayNumber) return a.dayNumber - b.dayNumber;
+      return a.startMinutes - b.startMinutes;
+    });
+  }, [editableSchedule]);
 
   // Handle calendar day click - expand that day and scroll to it
   const handleCalendarDayClick = (date: Date, dayData?: ItineraryDay) => {
@@ -209,6 +396,30 @@ export default function TripItineraryPage() {
     onError: (error: any) => toast.error(error.response?.data?.detail || 'Failed to delete itinerary'),
   });
 
+  const saveScheduleMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeItinerary) throw new Error('No active itinerary');
+      return itineraryService.updateItinerarySchedule(activeItinerary.id, editableSchedule);
+    },
+    onSuccess: (result) => {
+      const savedSchedule = result.itinerary.daily_schedule ?? [];
+      setEditableSchedule(savedSchedule);
+      setInitialScheduleJson(JSON.stringify(savedSchedule));
+      setPersistedWarnings(result.overlap_warnings ?? []);
+      queryClient.setQueryData<Itinerary[]>(['itineraries', tripId], (previous) => {
+        if (!previous) return previous;
+        return previous.map((it) => (it.id === result.itinerary.id ? result.itinerary : it));
+      });
+
+      if ((result.overlap_warnings ?? []).length > 0) {
+        toast.warning('Saved with overlap warnings. Review the timeline banner.');
+      } else {
+        toast.success('Timeline saved');
+      }
+    },
+    onError: (error: any) => toast.error(error.response?.data?.detail || error.message || 'Failed to save timeline'),
+  });
+
   // ── Timeline item renderer ─────────────────────────────────────────────────
   const renderItem = (item: TLItem, idx: number, total: number) => {
     const isLast   = idx === total - 1;
@@ -217,7 +428,13 @@ export default function TripItineraryPage() {
       item.kind === 'attraction' ? 'bg-blue-500'  : 'bg-neutral-600';
 
     return (
-      <div key={idx} className="flex gap-3">
+      <div
+        key={item.uid}
+        className="flex gap-3"
+        draggable
+        onDragStart={() => setDraggingItem(item)}
+        onDragEnd={() => setDraggingItem(null)}
+      >
         {/* Spine */}
         <div className="flex flex-col items-center flex-shrink-0 w-5 pt-1">
           <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dotColor}`} />
@@ -226,6 +443,10 @@ export default function TripItineraryPage() {
 
         {/* Card */}
         <div className={`flex-1 min-w-0 ${isLast ? 'pb-2' : 'pb-5'}`}>
+          <div className="flex items-center gap-1 text-[10px] text-neutral-600 mb-1">
+            <GripVertical className="w-3 h-3" />
+            Drag to another day
+          </div>
 
           {/* ── Activity ── */}
           {item.kind === 'activity' && (
@@ -345,7 +566,7 @@ export default function TripItineraryPage() {
 
   // ── Itinerary renderer ─────────────────────────────────────────────────────
   const renderItinerary = (itinerary: Itinerary) => {
-    const days = itinerary.daily_schedule ?? [];
+    const days = editableSchedule ?? itinerary.daily_schedule ?? [];
     const cost = itinerary.estimated_cost;
     const tips = itinerary.travelTips ?? [];
 
@@ -358,7 +579,52 @@ export default function TripItineraryPage() {
             tripStartDate={trip.start_date}
             tripEndDate={trip.end_date}
             onDayClick={handleCalendarDayClick}
+            onDayDrop={(date, dayData) => {
+              if (!draggingItem) return;
+
+              const targetDayNumber = dayData?.day ?? days.find((day) => {
+                if (!day.date) return false;
+                return format(new Date(day.date), 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd');
+              })?.day;
+
+              if (!targetDayNumber) {
+                toast.warning('No itinerary day matches this calendar date.');
+                return;
+              }
+
+              moveItemToDay(draggingItem, targetDayNumber);
+              setDraggingItem(null);
+              toast.success(`Moved to Day ${targetDayNumber}`);
+            }}
           />
+
+          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <p className="text-sm font-semibold text-white">Drag to Calendar</p>
+              <p className="text-[11px] text-neutral-500">Drag any item and drop on a trip date above</p>
+            </div>
+            {calendarDraggableItems.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {calendarDraggableItems.map((item) => (
+                  <div
+                    key={`calendar-drag-${item.uid}`}
+                    draggable
+                    onDragStart={() => setDraggingItem(item)}
+                    onDragEnd={() => setDraggingItem(null)}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-800/40 px-3 py-2 cursor-grab active:cursor-grabbing"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs text-neutral-400">Day {item.dayNumber} · {item.time}</p>
+                      <p className="text-sm text-white truncate">{itemDisplayLabel(item)}</p>
+                    </div>
+                    <GripVertical className="w-4 h-4 text-neutral-600 flex-shrink-0" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-neutral-600">No scheduled items available to move yet.</p>
+            )}
+          </div>
           
           {/* Budget summary below calendar */}
           {cost && Object.keys(cost).length > 0 && (
@@ -402,6 +668,31 @@ export default function TripItineraryPage() {
     // List view (default)
     return (
       <div className="space-y-4">
+
+        {(liveOverlapWarnings.length > 0 || persistedWarnings.length > 0) && (
+          <div className="bg-amber-950/25 border border-amber-800/40 rounded-2xl p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-400" />
+                <p className="text-sm font-semibold text-amber-300">Timeline overlap warnings</p>
+              </div>
+              {liveOverlapWarnings.length > 0 && (
+                <button
+                  onClick={() => {
+                    setEditableSchedule((prev) => autoResolveScheduleOverlaps(prev));
+                    toast.success('Adjusted activity times to reduce overlaps');
+                  }}
+                  className="text-xs border border-amber-700/60 text-amber-200 hover:bg-amber-900/30 px-2.5 py-1 rounded-lg transition-colors"
+                >
+                  Auto resolve
+                </button>
+              )}
+            </div>
+            {(liveOverlapWarnings.length > 0 ? liveOverlapWarnings : persistedWarnings).map((warning, index) => (
+              <p key={`${warning}-${index}`} className="text-xs text-amber-200/90">• {warning}</p>
+            ))}
+          </div>
+        )}
 
         {/* Budget summary */}
         {cost && Object.keys(cost).length > 0 && (
@@ -459,7 +750,19 @@ export default function TripItineraryPage() {
 
               {/* Timeline body */}
               {isOpen && (
-                <div className="px-5 pt-4 border-t border-neutral-800">
+                <div
+                  className={`px-5 pt-4 border-t border-neutral-800 ${draggingItem ? 'bg-neutral-800/20' : ''}`}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (draggingItem) {
+                      moveItemToDay(draggingItem, day.day);
+                    }
+                    setDraggingItem(null);
+                  }}
+                >
+                  {draggingItem && draggingItem.dayNumber !== day.day && (
+                    <p className="text-[11px] text-neutral-500 mb-3">Drop here to move this item to Day {day.day}</p>
+                  )}
                   {timeline.length > 0
                     ? timeline.map((item, idx) => renderItem(item, idx, timeline.length))
                     : <p className="text-xs text-neutral-600 pb-4">No details for this day yet.</p>
@@ -520,6 +823,26 @@ export default function TripItineraryPage() {
         <div className="flex items-center gap-2">
           {activeItinerary && trip && (
             <>
+              {viewMode === 'list' && (
+                <button
+                  onClick={() => saveScheduleMutation.mutate()}
+                  disabled={!scheduleDirty || saveScheduleMutation.isPending}
+                  className="inline-flex items-center gap-2 border border-emerald-700 text-emerald-300 hover:text-emerald-200 hover:bg-emerald-950/30 px-4 py-2.5 rounded-full text-sm font-medium transition-colors disabled:opacity-40"
+                  title="Save timeline changes"
+                >
+                  {saveScheduleMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Saving
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      Save Timeline
+                    </>
+                  )}
+                </button>
+              )}
               <button
                 onClick={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
                 className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors"
