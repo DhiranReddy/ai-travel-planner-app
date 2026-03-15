@@ -10,13 +10,13 @@ from utils.logging_config import logger
 from typing import Optional
 
 # MongoDB client
-client: Optional[AsyncIOMotorClient] = None
-database: Optional[AsyncIOMotorDatabase] = None
-is_connected: bool = False
-_retry_task: Optional[asyncio.Task] = None
+client = None
+database = None
+is_connected = False
+_retry_task = None
 
 
-async def _init_beanie(db: AsyncIOMotorDatabase) -> None:
+async def _init_beanie(db) -> None:
     """Run beanie initialisation against an already-open database."""
     from models.itinerary import Itinerary
     from models.participant import Participant
@@ -106,6 +106,6 @@ async def close_mongo_connection() -> None:
         logger.info("Closed MongoDB connection")
 
 
-def get_database() -> Optional[AsyncIOMotorDatabase]:
+def get_database():
     """Return the active database, or None if not yet connected."""
     return database

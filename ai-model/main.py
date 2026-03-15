@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import uvicorn
 from dotenv import load_dotenv
@@ -9,6 +9,7 @@ import os
 from services.itinerary_generator import ItineraryGenerator
 from services.data_preprocessor import DataPreprocessor
 from services.recommendation_engine import RecommendationEngine
+from services.hf_client import get_hf_client
 
 # Load environment variables
 load_dotenv()
@@ -32,6 +33,7 @@ app.add_middleware(
 itinerary_generator = ItineraryGenerator()
 data_preprocessor = DataPreprocessor()
 recommendation_engine = RecommendationEngine()
+hf_client = get_hf_client()
 
 
 # Request/Response Models
@@ -66,6 +68,39 @@ class RecommendationRequest(BaseModel):
     preferences: Dict[str, Any]
     location: str
     category: str  # 'activities', 'restaurants', 'attractions'
+
+
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    message: str
+    tripContext: Optional[Dict[str, Any]] = None
+    conversationHistory: List[ChatMessage] = Field(default_factory=list)
+
+
+def _format_trip_context(trip_context: Optional[Dict[str, Any]]) -> str:
+    if not trip_context:
+        return "No trip context was provided."
+
+    destinations = trip_context.get("destinations") or []
+    destination_text = ", ".join(destinations) if isinstance(destinations, list) else str(destinations)
+
+    lines = [
+        f"Trip name: {trip_context.get('name', 'Unknown')}",
+        f"Origin: {trip_context.get('origin', 'Unknown')}",
+        f"Destinations: {destination_text or 'Unknown'}",
+        f"Dates: {trip_context.get('startDate', 'Unknown')} to {trip_context.get('endDate', 'Unknown')}",
+    ]
+
+    if trip_context.get("budget") is not None:
+        lines.append(f"Budget: {trip_context.get('budget')}")
+    if trip_context.get("constraints"):
+        lines.append(f"Constraints: {trip_context.get('constraints')}")
+
+    return "\n".join(lines)
 
 
 @app.get("/")
@@ -141,6 +176,71 @@ async def optimize_itinerary(request: Dict[str, Any]):
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error optimizing itinerary: {str(e)}")
+
+
+@app.post("/api/chat")
+async def chat_with_assistant(request: ChatRequest):
+    """
+    Chat endpoint for travel planning assistant responses.
+    """
+    try:
+        if not request.message or not request.message.strip():
+            raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+        history_lines: List[str] = []
+        for item in request.conversationHistory[-8:]:
+            role = (item.role or "").strip().lower()
+            content = (item.content or "").strip()
+            if role not in {"user", "assistant"} or not content:
+                continue
+            role_label = "User" if role == "user" else "Assistant"
+            history_lines.append(f"{role_label}: {content}")
+
+        history_text = "\n".join(history_lines) if history_lines else "No prior conversation."
+        trip_context_text = _format_trip_context(request.tripContext)
+
+        system_message = (
+            "You are a practical AI travel planning assistant. "
+            "Give accurate, actionable suggestions, and be explicit when assumptions are made. "
+            "If trip context is provided, tailor recommendations to that trip."
+        )
+
+        prompt = f"""Trip context:
+{trip_context_text}
+
+Conversation history:
+{history_text}
+
+Current user message:
+{request.message.strip()}
+
+Respond clearly with concise actionable guidance. If relevant, include short bullet lists."""
+
+        result = await hf_client.generate_text(
+            prompt=prompt,
+            max_new_tokens=700,
+            temperature=0.5,
+            top_p=0.9,
+            repetition_penalty=1.08,
+            system_message=system_message,
+        )
+
+        if not result or not result.strip():
+            raise ValueError("No response generated")
+
+        return {
+            "reply": result.strip(),
+            "model": hf_client.model,
+            "suggestions": [
+                "Ask for a day-by-day plan for one destination",
+                "Ask for budget-friendly food and transport tips",
+                "Ask for weather-ready packing advice",
+            ],
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating chat response: {str(e)}")
 
 
 @app.post("/api/packing-list")

@@ -37,12 +37,25 @@ class WeatherService {
    */
   async getTripWeather(tripId: string): Promise<TripWeatherSummary> {
     try {
-      logger.info('WeatherService', 'Fetching trip weather', { tripId });
+      logger.info('Fetching trip weather', {
+        component: 'WeatherService',
+        action: 'FETCH_TRIP_WEATHER',
+        tripId,
+      });
       const response = await apiClient.get<TripWeatherSummary>(`/weather/trip/${tripId}`);
-      logger.info('WeatherService', 'Trip weather fetched successfully', { tripId, forecastCount: response.data.forecasts.length });
+      logger.info('Trip weather fetched successfully', {
+        component: 'WeatherService',
+        action: 'FETCH_TRIP_WEATHER_SUCCESS',
+        tripId,
+        forecastCount: response.data.forecasts.length,
+      });
       return response.data;
     } catch (error) {
-      logger.error('WeatherService', 'Failed to fetch trip weather', { error, tripId });
+      logger.error('Failed to fetch trip weather', {
+        component: 'WeatherService',
+        action: 'FETCH_TRIP_WEATHER_ERROR',
+        tripId,
+      }, error);
       throw error;
     }
   }
@@ -52,14 +65,28 @@ class WeatherService {
    */
   async getDestinationWeather(destination: string, days: number = 7): Promise<WeatherForecast[]> {
     try {
-      logger.info('WeatherService', 'Fetching destination weather', { destination, days });
+      logger.info('Fetching destination weather', {
+        component: 'WeatherService',
+        action: 'FETCH_DESTINATION_WEATHER',
+        destination,
+        days,
+      });
       const response = await apiClient.get<WeatherForecast[]>(`/weather/destination/${encodeURIComponent(destination)}`, {
         params: { days }
       });
-      logger.info('WeatherService', 'Destination weather fetched successfully', { destination, forecastCount: response.data.length });
+      logger.info('Destination weather fetched successfully', {
+        component: 'WeatherService',
+        action: 'FETCH_DESTINATION_WEATHER_SUCCESS',
+        destination,
+        forecastCount: response.data.length,
+      });
       return response.data;
     } catch (error) {
-      logger.error('WeatherService', 'Failed to fetch destination weather', { error, destination });
+      logger.error('Failed to fetch destination weather', {
+        component: 'WeatherService',
+        action: 'FETCH_DESTINATION_WEATHER_ERROR',
+        destination,
+      }, error);
       throw error;
     }
   }
@@ -69,11 +96,23 @@ class WeatherService {
    */
   async clearWeatherCache(tripId: string): Promise<void> {
     try {
-      logger.info('WeatherService', 'Clearing weather cache', { tripId });
+      logger.info('Clearing weather cache', {
+        component: 'WeatherService',
+        action: 'CLEAR_WEATHER_CACHE',
+        tripId,
+      });
       await apiClient.delete(`/weather/cache/${tripId}`);
-      logger.info('WeatherService', 'Weather cache cleared', { tripId });
+      logger.info('Weather cache cleared', {
+        component: 'WeatherService',
+        action: 'CLEAR_WEATHER_CACHE_SUCCESS',
+        tripId,
+      });
     } catch (error) {
-      logger.error('WeatherService', 'Failed to clear weather cache', { error, tripId });
+      logger.error('Failed to clear weather cache', {
+        component: 'WeatherService',
+        action: 'CLEAR_WEATHER_CACHE_ERROR',
+        tripId,
+      }, error);
       throw error;
     }
   }
