@@ -6,6 +6,7 @@ import { useQuery, useQueries } from '@tanstack/react-query';
 import { tripService, Trip } from '@/lib/trip-service';
 import { participantService } from '@/lib/participant-service';
 import { authService } from '@/lib/auth-service';
+import WeatherWidget from '@/components/WeatherWidget';
 import { logger } from '@/lib/logger';
 import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight, Plane, DollarSign, Share2, Clock, Image, PieChart, Bell } from 'lucide-react';
 import { format } from 'date-fns';
@@ -85,6 +86,56 @@ export default function DashboardPage() {
 
   const totalTravelers = participantQueries.reduce((sum, q) => sum + (q.data?.length ?? 0), 0);
 
+  const quickActions = [
+    {
+      href: '/trips/new',
+      icon: Plus,
+      title: 'Create Trip',
+      subtitle: 'Start planning a new adventure',
+      accent: 'group-hover:text-white',
+    },
+    ...(nextTrip
+      ? [
+          {
+            href: `/trips/${nextTrip.id}/timeline`,
+            icon: Clock,
+            title: 'View Timeline',
+            subtitle: 'See your trip day-by-day',
+            accent: 'group-hover:text-blue-300',
+          },
+          {
+            href: `/trips/${nextTrip.id}/expenses`,
+            icon: PieChart,
+            title: 'Budget Alerts',
+            subtitle: 'Monitor spending & alerts',
+            accent: 'group-hover:text-amber-300',
+          },
+          {
+            href: `/trips/${nextTrip.id}/photos`,
+            icon: Image,
+            title: 'Photo Gallery',
+            subtitle: 'Upload & organize photos',
+            accent: 'group-hover:text-emerald-300',
+          },
+        ]
+      : [
+          {
+            href: '/trips',
+            icon: FileText,
+            title: 'View All Trips',
+            subtitle: 'Browse your travel history',
+            accent: 'group-hover:text-white',
+          },
+        ]),
+    {
+      href: '/settings',
+      icon: Settings,
+      title: 'Settings',
+      subtitle: 'Manage your preferences',
+      accent: 'group-hover:text-white',
+    },
+  ];
+
   if (isLoading) {
     return <DashboardSkeleton />;
   }
@@ -150,8 +201,24 @@ export default function DashboardPage() {
           );
         })()}
 
+        {/* Weather Updates */}
+        {nextTrip && (
+          <div className="animate-slide-up delay-50">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xl font-semibold text-white">Weather Updates</h2>
+              <Link
+                href={`/trips/${nextTrip.id}`}
+                className="text-sm text-neutral-500 hover:text-white transition-colors"
+              >
+                For {nextTrip.name}
+              </Link>
+            </div>
+            <WeatherWidget tripId={nextTrip.id} compact />
+          </div>
+        )}
+
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Trips */}
           <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up group">
             <div className="flex items-center gap-2 mb-3">
@@ -199,65 +266,21 @@ export default function DashboardPage() {
             <Sparkles className="w-5 h-5 text-neutral-500" />
             <h2 className="text-xl font-semibold text-white">Quick Actions</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link
-              href="/trips/new"
-              className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
-            >
-              <Plus className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-              <h3 className="text-white font-medium mb-1">Create Trip</h3>
-              <p className="text-neutral-600 text-sm">Start planning a new adventure</p>
-            </Link>
-            {nextTrip && (
-              <Link
-                href={`/trips/${nextTrip.id}/timeline`}
-                className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
-              >
-                <Clock className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-                <h3 className="text-white font-medium mb-1">View Timeline</h3>
-                <p className="text-neutral-600 text-sm">See your trip day-by-day</p>
-              </Link>
-            )}
-            {nextTrip && (
-              <Link
-                href={`/trips/${nextTrip.id}/expenses`}
-                className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
-              >
-                <PieChart className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-                <h3 className="text-white font-medium mb-1">Budget Alerts</h3>
-                <p className="text-neutral-600 text-sm">Monitor spending & alerts</p>
-              </Link>
-            )}
-            {nextTrip && (
-              <Link
-                href={`/trips/${nextTrip.id}/photos`}
-                className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
-              >
-                <Image className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-                <h3 className="text-white font-medium mb-1">Photo Gallery</h3>
-                <p className="text-neutral-600 text-sm">Upload & organize photos</p>
-              </Link>
-            )}
-            {!nextTrip && (
-              <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            {quickActions.map((action) => {
+              const Icon = action.icon;
+              return (
                 <Link
-                  href="/trips"
-                  className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
+                  key={`${action.href}-${action.title}`}
+                  href={action.href}
+                  className="border border-neutral-800 bg-black rounded-xl p-5 min-h-[148px] hover:border-neutral-700 transition-all group flex flex-col"
                 >
-                  <FileText className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-                  <h3 className="text-white font-medium mb-1">View All Trips</h3>
-                  <p className="text-neutral-600 text-sm">Browse your travel history</p>
+                  <Icon className={`w-6 h-6 text-neutral-500 mb-3 transition-colors ${action.accent}`} />
+                  <h3 className="text-white font-medium mb-1">{action.title}</h3>
+                  <p className="text-neutral-600 text-sm leading-relaxed">{action.subtitle}</p>
                 </Link>
-                <Link
-                  href="/settings"
-                  className="border border-neutral-800 bg-black rounded-xl p-6 hover:border-neutral-700 transition-all group"
-                >
-                  <Settings className="w-6 h-6 text-neutral-500 mb-3 group-hover:text-white transition-colors" />
-                  <h3 className="text-white font-medium mb-1">Settings</h3>
-                  <p className="text-neutral-600 text-sm">Manage your preferences</p>
-                </Link>
-              </>
-            )}
+              );
+            })}
           </div>
         </div>
 

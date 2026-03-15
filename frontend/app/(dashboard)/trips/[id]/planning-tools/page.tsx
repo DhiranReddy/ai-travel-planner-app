@@ -17,10 +17,16 @@ import {
   Calendar,
   Users,
   ArrowLeft,
-  Loader2
+  Loader2,
+  ExternalLink,
+  MessageCircle,
+  Send,
+  Sparkles
 } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { externalApiService } from '@/lib/external-api-service';
+import { mapsService } from '@/lib/maps-service';
+import { chatbotService, ChatbotMessage } from '@/lib/chatbot-service';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
 
@@ -78,6 +84,17 @@ export default function PlanningToolsPage() {
   const [carEstimate, setCarEstimate] = useState<any>(null);
   const [carLoading, setCarLoading] = useState(false);
 
+  // Maps tool state
+  const [mapData, setMapData] = useState<any>(null);
+  const [mapLoading, setMapLoading] = useState(false);
+
+  // Chatbot tool state
+  const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatbotMessage[]>([]);
+  const [chatSuggestions, setChatSuggestions] = useState<string[]>([]);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
   // ── Pre-fill all fields from trip data as soon as it loads ────────────────
   useEffect(() => {
     if (!trip) return;
@@ -110,8 +127,76 @@ export default function PlanningToolsPage() {
     // Run immediately after state flush
     setTimeout(() => {
       if (id === 'weather') handleWeatherAutoSearch();
+      if (id === 'maps') handleMapsAutoLoad();
       if (id === 'pricing') { handleFlightAutoEstimate(); handleHotelAutoEstimate(); handleCarAutoEstimate(); }
+      if (id === 'chatbot' && chatMessages.length === 0) {
+        setChatMessages([
+          {
+            role: 'assistant',
+            content: `Hey! I can help you plan ${trip?.name || 'this trip'}. Ask me about daily plans, budget ideas, routes, food spots, or what to pack.`
+          }
+        ]);
+      }
     }, 50);
+  };
+
+  useEffect(() => {
+    if (!chatEndRef.current) return;
+    chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+  }, [chatMessages, chatLoading]);
+
+  const handleChatSend = async (presetMessage?: string) => {
+    const messageToSend = (presetMessage ?? chatInput).trim();
+    if (!messageToSend || chatLoading) return;
+
+    const currentHistory = [...chatMessages];
+    const userMessage: ChatbotMessage = { role: 'user', content: messageToSend };
+
+    setChatInput('');
+    setChatMessages((prev) => [...prev, userMessage]);
+    setChatLoading(true);
+
+    try {
+      const response = await chatbotService.sendMessage({
+        message: messageToSend,
+        trip_id: tripId,
+        conversation_history: currentHistory.slice(-12),
+      });
+
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: response.reply || 'I could not generate a response right now.',
+        },
+      ]);
+      setChatSuggestions(response.suggestions || []);
+      logger.info('Chatbot response received', { component: 'PlanningTools', action: 'CHATBOT_RESPONSE' });
+    } catch (error) {
+      logger.error('Failed to fetch chatbot response', { component: 'PlanningTools', action: 'CHATBOT_ERROR' }, error);
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: 'I ran into an issue while generating a response. Please try again in a moment.',
+        },
+      ]);
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
+  const handleMapsLoad = async () => {
+    setMapLoading(true);
+    try {
+      const result = await mapsService.getTripLocations(tripId);
+      setMapData(result);
+      logger.info('Trip map locations fetched', { component: 'PlanningTools', action: 'MAP_LOCATIONS' });
+    } catch (error) {
+      logger.error('Failed to fetch map locations', { component: 'PlanningTools' }, error);
+    } finally {
+      setMapLoading(false);
+    }
   };
 
   // Weather handlers
@@ -240,6 +325,7 @@ export default function PlanningToolsPage() {
 
   // ── Auto-search helpers (called on first tool open) ─────────────────────
   const handleWeatherAutoSearch  = () => { if (weatherLocation)                                        handleWeatherSearch(); };
+  const handleMapsAutoLoad = () => { handleMapsLoad(); };
   const handleFlightAutoEstimate = () => { if (flightOrigin && flightDestination && flightDate)         handleFlightEstimate(); };
   const handleHotelAutoEstimate  = () => { if (hotelLocation && hotelCheckIn && hotelCheckOut)          handleHotelEstimate(); };
   const handleCarAutoEstimate    = () => { if (carLocation && carPickupDate && carDropoffDate)           handleCarEstimate(); };
@@ -258,10 +344,12 @@ export default function PlanningToolsPage() {
   }
 
   const tools = [
+    { id: 'maps',     label: 'Map View', sub: 'See trip locations and routes',          icon: Navigation, dot: 'bg-cyan-500/15 text-cyan-400'      },
     { id: 'weather',  label: 'Weather',  sub: 'Check current weather and forecast',    icon: Cloud,      dot: 'bg-sky-500/15 text-sky-400'      },
     { id: 'distance', label: 'Distance', sub: 'Calculate distances between locations',  icon: Route,      dot: 'bg-emerald-500/15 text-emerald-400' },
     { id: 'places',   label: 'Places',   sub: 'Find restaurants, attractions & more',   icon: Search,     dot: 'bg-violet-500/15 text-violet-400'  },
     { id: 'pricing',  label: 'Pricing',  sub: 'Estimate travel costs',                  icon: DollarSign, dot: 'bg-amber-500/15 text-amber-400'    },
+    { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-fuchsia-500/15 text-fuchsia-400' },
   ];
 
   return (
@@ -282,7 +370,7 @@ export default function PlanningToolsPage() {
       </div>
 
       {/* Tool selector */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {tools.map(({ id, label, sub, icon: Icon, dot }) => (
           <button
             key={id}
@@ -301,6 +389,107 @@ export default function PlanningToolsPage() {
           </button>
         ))}
       </div>
+
+      {/* ── Maps ─────────────────────────────────────────────────────────── */}
+      {activeTool === 'maps' && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 md:p-7 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                <Navigation className="w-4 h-4 text-cyan-400" /> Trip Map View
+              </h2>
+              <p className="text-xs text-neutral-500 mt-1.5">Browse saved destinations and jump directly into map navigation.</p>
+            </div>
+            <button onClick={handleMapsLoad} className={btn}>
+              {mapLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Refresh'}
+            </button>
+          </div>
+
+          {mapLoading && (
+            <div className="flex items-center gap-2 text-sm text-neutral-400 bg-neutral-800/70 border border-neutral-700 rounded-xl px-4 py-3">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading map locations...
+            </div>
+          )}
+
+          {!mapLoading && mapData && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="bg-gradient-to-b from-cyan-500/10 to-neutral-800 border border-cyan-400/20 rounded-xl p-4">
+                  <p className="text-xs text-cyan-200/80 mb-1">Locations</p>
+                  <p className="text-2xl font-semibold text-white">{mapData.locations?.length ?? 0}</p>
+                </div>
+                <div className="bg-gradient-to-b from-emerald-500/10 to-neutral-800 border border-emerald-400/20 rounded-xl p-4">
+                  <p className="text-xs text-emerald-200/80 mb-1">Coordinates</p>
+                  <p className="text-2xl font-semibold text-white">{mapData.has_coordinates ? 'Available' : 'Limited'}</p>
+                </div>
+                <div className="bg-gradient-to-b from-violet-500/10 to-neutral-800 border border-violet-400/20 rounded-xl p-4">
+                  <p className="text-xs text-violet-200/80 mb-1">Trip</p>
+                  <p className="text-sm font-semibold text-white truncate">{mapData.trip_name || 'Current trip'}</p>
+                </div>
+              </div>
+
+              {(mapData.locations || []).length > 0 ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  {(mapData.locations || []).map((loc: any, idx: number) => {
+                    const hasCoordinates = typeof loc.latitude === 'number' && typeof loc.longitude === 'number';
+
+                    return (
+                      <div
+                        key={`${loc.name}-${idx}`}
+                        className="bg-neutral-800/80 border border-neutral-700 rounded-xl p-4 flex flex-col gap-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-white truncate">{loc.name}</p>
+                            <p className="text-xs text-neutral-500 mt-1">
+                              {loc.kind}
+                              {loc.day ? ` • Day ${loc.day}` : ''}
+                            </p>
+                          </div>
+                          <span className={`shrink-0 text-[11px] px-2.5 py-1 rounded-full border ${hasCoordinates ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/10' : 'text-amber-300 border-amber-400/30 bg-amber-500/10'}`}>
+                            {hasCoordinates ? 'Coordinates ready' : 'Approximate location'}
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-neutral-400 flex items-center gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                          <span className="truncate">
+                            {hasCoordinates
+                              ? `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`
+                              : 'Coordinates unavailable'}
+                          </span>
+                        </div>
+
+                        <a
+                          href={loc.map_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center justify-center gap-2 bg-white text-black px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors self-start"
+                        >
+                          Open in Maps <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
+                  <p className="text-sm font-semibold text-white">No map locations found yet</p>
+                  <p className="text-xs text-neutral-500">Add destinations or itinerary activities to populate this view.</p>
+                </div>
+              )}
+            </>
+          )}
+
+          {!mapLoading && !mapData && (
+            <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-3">
+              <p className="text-sm font-semibold text-white">Map data is not loaded</p>
+              <p className="text-xs text-neutral-500">Press refresh to fetch location details for this trip.</p>
+              <button onClick={handleMapsLoad} className={btn}>Load Map Data</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Weather ─────────────────────────────────────────────────────── */}
       {activeTool === 'weather' && (
@@ -535,6 +724,97 @@ export default function PlanningToolsPage() {
                 <p className="text-xs text-neutral-500 mt-1">Estimated car rental cost per day</p>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── AI Chatbot ───────────────────────────────────────────────────── */}
+      {activeTool === 'chatbot' && (
+        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-fuchsia-400" /> AI Travel Assistant
+              </h2>
+              <p className="text-xs text-neutral-500 mt-1">Ask for itinerary ideas, budget tuning, local food picks, and packing suggestions.</p>
+            </div>
+            <div className="text-[11px] px-2.5 py-1 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200 self-start sm:self-auto">
+              Trip-aware
+            </div>
+          </div>
+
+          {(chatSuggestions.length > 0 || chatMessages.length <= 1) && (
+            <div className="flex flex-wrap gap-2">
+              {(chatSuggestions.length > 0
+                ? chatSuggestions
+                : [
+                    'Build a 3-day plan for our first destination',
+                    'How can we reduce costs by 15 percent?',
+                    'What are the best local foods to try?',
+                    'Create a weather-ready packing checklist',
+                  ]
+              ).map((suggestion) => (
+                <button
+                  key={suggestion}
+                  onClick={() => handleChatSend(suggestion)}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium border border-neutral-700 text-neutral-300 hover:border-neutral-500 hover:text-white transition-colors"
+                >
+                  <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3 h-3" /> {suggestion}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="bg-neutral-950/60 border border-neutral-800 rounded-2xl h-[420px] overflow-y-auto p-4 space-y-3">
+            {chatMessages.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-center px-4">
+                <div>
+                  <p className="text-sm font-medium text-white mb-1">No messages yet</p>
+                  <p className="text-xs text-neutral-500">Start a conversation with your travel assistant.</p>
+                </div>
+              </div>
+            ) : (
+              chatMessages.map((msg, index) => (
+                <div
+                  key={`${msg.role}-${index}`}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                      msg.role === 'user'
+                        ? 'bg-white text-black'
+                        : 'bg-neutral-800 border border-neutral-700 text-neutral-100'
+                    }`}
+                  >
+                    {msg.content}
+                  </div>
+                </div>
+              ))
+            )}
+
+            {chatLoading && (
+              <div className="flex justify-start">
+                <div className="bg-neutral-800 border border-neutral-700 rounded-2xl px-4 py-3 text-sm text-neutral-300 inline-flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Thinking...
+                </div>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          <div className="flex gap-3">
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleChatSend()}
+              placeholder="Ask anything about this trip..."
+              className={inp}
+              disabled={chatLoading}
+            />
+            <button onClick={() => handleChatSend()} disabled={chatLoading || !chatInput.trim()} className={btn}>
+              {chatLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            </button>
           </div>
         </div>
       )}

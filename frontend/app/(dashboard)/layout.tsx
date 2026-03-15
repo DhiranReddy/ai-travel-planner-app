@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { authService, User } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
+import GlobalChatbot from '@/components/GlobalChatbot';
 import { Home, Map, Users, FileText, Settings, LogOut, Menu, X } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -212,6 +213,8 @@ export default function DashboardLayout({
           </div>
         </div>
       </main>
+
+      <GlobalChatbot />
     </div>
   );
 }

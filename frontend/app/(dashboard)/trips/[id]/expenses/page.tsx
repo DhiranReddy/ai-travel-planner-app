@@ -32,6 +32,7 @@ import {
 import BudgetOverview from '@/components/BudgetOverview';
 import ExpenseSettlement from '../components/ExpenseSettlement';
 import { CURRENCIES, formatCurrency } from '@/lib/currency';
+import { currencyConverterService } from '@/lib/currency-converter-service';
 
 const CATEGORY_LABELS: Record<string, string> = {
   accommodation: 'Accommodation',
@@ -238,6 +239,14 @@ export default function TripExpensesPage() {
       {/* Budget Overview */}
       {summary && <BudgetOverview summary={summary} />}
 
+      {/* Currency Converter */}
+      {summary && (
+        <CurrencyConverterPanel
+          tripId={tripId}
+          summary={summary}
+        />
+      )}
+
       {/* Expense Settlement */}
       <ExpenseSettlement tripId={tripId} />
 
@@ -319,6 +328,107 @@ export default function TripExpensesPage() {
             setEditingExpense(null);
           }}
         />
+      )}
+    </div>
+  );
+}
+
+function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: TripExpenseSummary }) {
+  const [targetCurrency, setTargetCurrency] = useState('USD');
+  const [customAmount, setCustomAmount] = useState<number>(100);
+
+  const { data: convertedSummary, isLoading: summaryLoading } = useQuery({
+    queryKey: ['converted-expense-summary', tripId, summary.currency, targetCurrency],
+    queryFn: () => currencyConverterService.getConvertedTripSummary(tripId, targetCurrency),
+    enabled: !!tripId && !!summary.currency && summary.currency !== targetCurrency,
+  });
+
+  const { data: customConversion, isLoading: conversionLoading } = useQuery({
+    queryKey: ['currency-convert', customAmount, summary.currency, targetCurrency],
+    queryFn: () => currencyConverterService.convert(customAmount, summary.currency, targetCurrency),
+    enabled: customAmount > 0 && summary.currency !== targetCurrency,
+  });
+
+  const usingBaseCurrency = summary.currency === targetCurrency;
+
+  return (
+    <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-white">Currency Converter</h2>
+          <p className="text-xs text-neutral-500 mt-1">Convert trip totals and quick amounts in real time</p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-neutral-400">
+          <span className="px-2 py-1 rounded bg-neutral-800">Base: {summary.currency}</span>
+          <ArrowLeft className="w-3 h-3 rotate-180 text-neutral-600" />
+          <select
+            value={targetCurrency}
+            onChange={(e) => setTargetCurrency(e.target.value)}
+            className="bg-neutral-800 text-white rounded-lg px-3 py-1.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+          >
+            {CURRENCIES.map((curr) => (
+              <option key={curr.code} value={curr.code}>
+                {curr.code}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {usingBaseCurrency ? (
+        <div className="text-sm text-neutral-400 bg-neutral-800/40 border border-neutral-800 rounded-lg p-3">
+          Select a different currency to see converted values.
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-neutral-800/40 border border-neutral-800 rounded-lg p-4">
+              <p className="text-xs text-neutral-500 mb-1">Converted Total Expenses</p>
+              <p className="text-xl font-bold text-white">
+                {summaryLoading || !convertedSummary
+                  ? 'Loading...'
+                  : formatCurrency(convertedSummary.total_expenses, targetCurrency)}
+              </p>
+              <p className="text-xs text-neutral-500 mt-1">
+                {formatCurrency(summary.total_expenses, summary.currency)} at rate {convertedSummary?.rate.toFixed(4) ?? '-'}
+              </p>
+            </div>
+
+            <div className="bg-neutral-800/40 border border-neutral-800 rounded-lg p-4">
+              <p className="text-xs text-neutral-500 mb-1">Converted Outstanding</p>
+              <p className="text-xl font-bold text-amber-400">
+                {summaryLoading || !convertedSummary
+                  ? 'Loading...'
+                  : formatCurrency(convertedSummary.outstanding_amount, targetCurrency)}
+              </p>
+              <p className="text-xs text-neutral-500 mt-1">
+                Original {formatCurrency(summary.outstanding_amount, summary.currency)}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-neutral-800/40 border border-neutral-800 rounded-lg p-4 space-y-3">
+            <p className="text-sm text-neutral-300 font-medium">Quick Conversion</p>
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={customAmount}
+                onChange={(e) => setCustomAmount(parseFloat(e.target.value) || 0)}
+                className="w-full sm:w-44 bg-neutral-800 text-white rounded-lg px-3 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              />
+              <span className="text-sm text-neutral-400">
+                {summary.currency} =
+              </span>
+              <span className="text-sm font-semibold text-white">
+                {conversionLoading || !customConversion
+                  ? 'Loading...'
+                  : formatCurrency(customConversion.converted_amount, targetCurrency)}
+              </span>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
