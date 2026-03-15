@@ -1,17 +1,17 @@
-# Travel Planner Frontend
+﻿# Surfr Frontend
 
-Modern Next.js 15 frontend application for the Travel Planner platform with comprehensive logging and state management.
+Modern Next.js 15 frontend application for the Surfr platform with comprehensive logging and state management.
 
 ## Features
 
-- ✅ **Next.js 15** with App Router
-- ✅ **TypeScript** for type safety
-- ✅ **Tailwind CSS** for styling
-- ✅ **React Query** for server state management
-- ✅ **Axios** with interceptors for API calls
-- ✅ **Comprehensive Logging** - All user actions, API calls, and errors logged
-- ✅ **Toast Notifications** with Sonner
-- ✅ **Form Handling** with React Hook Form & Zod validation
+- âœ… **Next.js 15** with App Router
+- âœ… **TypeScript** for type safety
+- âœ… **Tailwind CSS** for styling
+- âœ… **React Query** for server state management
+- âœ… **Axios** with interceptors for API calls
+- âœ… **Comprehensive Logging** - All user actions, API calls, and errors logged
+- âœ… **Toast Notifications** with Sonner
+- âœ… **Form Handling** with React Hook Form & Zod validation
 
 ## Getting Started
 
@@ -64,26 +64,26 @@ npm start
 
 The frontend includes a comprehensive logging system that logs:
 
-### ✅ **User Actions**
+### âœ… **User Actions**
 - Button clicks
 - Navigation
 - Form submissions
 - Authentication events
 
-### ✅ **API Interactions**
+### âœ… **API Interactions**
 - Request details (method, URL, params)
 - Response status and timing
 - Error handling
 - Request/response data (in development)
 
-### ✅ **Application Events**
+### âœ… **Application Events**
 - Component mount/unmount
 - State changes
 - Page visibility
 - Online/offline status
 - Unhandled errors
 
-### ✅ **Performance Metrics**
+### âœ… **Performance Metrics**
 - Page load times
 - API response times
 - Component render times
@@ -117,29 +117,29 @@ logger.error('Failed to save trip', {
 
 ```
 frontend/
-├── app/                      # Next.js App Router
-│   ├── layout.tsx           # Root layout
-│   ├── page.tsx             # Home page
-│   ├── providers.tsx        # React Query & global providers
-│   └── globals.css          # Global styles
-├── lib/                     # Utilities
-│   ├── logger.ts            # Comprehensive logging system
-│   └── api-client.ts        # Axios instance with interceptors
-├── components/              # Reusable components (to be added)
-├── hooks/                   # Custom React hooks (to be added)
-├── types/                   # TypeScript types (to be added)
-└── public/                  # Static assets
+â”œâ”€â”€ app/                      # Next.js App Router
+â”‚   â”œâ”€â”€ layout.tsx           # Root layout
+â”‚   â”œâ”€â”€ page.tsx             # Home page
+â”‚   â”œâ”€â”€ providers.tsx        # React Query & global providers
+â”‚   â””â”€â”€ globals.css          # Global styles
+â”œâ”€â”€ lib/                     # Utilities
+â”‚   â”œâ”€â”€ logger.ts            # Comprehensive logging system
+â”‚   â””â”€â”€ api-client.ts        # Axios instance with interceptors
+â”œâ”€â”€ components/              # Reusable components (to be added)
+â”œâ”€â”€ hooks/                   # Custom React hooks (to be added)
+â”œâ”€â”€ types/                   # TypeScript types (to be added)
+â””â”€â”€ public/                  # Static assets
 ```
 
 ## Console Logging
 
 Open browser DevTools console to see:
 
-🔍 **Debug** - Development only, detailed debugging info
-ℹ️ **Info** - General information
-⚠️ **Warning** - Warning messages
-❌ **Error** - Error messages (sent to remote logging in production)
-✅ **Success** - Success messages
+ðŸ” **Debug** - Development only, detailed debugging info
+â„¹ï¸ **Info** - General information
+âš ï¸ **Warning** - Warning messages
+âŒ **Error** - Error messages (sent to remote logging in production)
+âœ… **Success** - Success messages
 
 Each log includes:
 - Timestamp
@@ -187,3 +187,4 @@ const handleClick = () => {
 ## Contributing
 
 Follow the logging patterns established in this project for consistency.
+

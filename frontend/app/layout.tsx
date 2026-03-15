@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -6,13 +6,13 @@ import { Providers } from "./providers";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Voyanta – Travel, Engineered.",
-  description: "Voyanta – AI-powered travel planning platform. Generate collaborative itineraries, manage trips, and explore the world smarter.",
+  title: "Surfr - Plan fast. Travel smart. Powered by AI.",
+  description: "Surfr - AI-powered travel planning platform. Generate collaborative itineraries, manage trips, and explore the world smarter.",
   icons: {
     icon: [
-      { url: '/voyanta-icon.svg', type: 'image/svg+xml' },
+      { url: '/Surfr-icon.svg', type: 'image/svg+xml' },
     ],
-    apple: '/voyanta-icon.svg',
+    apple: '/Surfr-icon.svg',
   },
 };
 
@@ -31,3 +31,4 @@ export default function RootLayout({
     </html>
   );
 }
+

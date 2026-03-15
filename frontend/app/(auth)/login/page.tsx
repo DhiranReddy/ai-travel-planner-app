@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -59,7 +59,7 @@ export default function LoginPage() {
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 mb-20 group">
-            <img src="/voyanta-dark.svg" alt="Voyanta" className="h-10 w-auto" />
+            <img src="/Surfr-dark.svg" alt="Surfr" className="h-10 w-auto" />
           </Link>
           
           <div className="mt-32">
@@ -146,7 +146,7 @@ export default function LoginPage() {
                   {...register('password')}
                   type="password"
                   id="password"
-                  placeholder="••••••••"
+                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                   className="corporate-input bg-black text-white"
                   disabled={isLoading}
                 />
@@ -190,3 +190,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

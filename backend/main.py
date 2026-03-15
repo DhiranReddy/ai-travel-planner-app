@@ -1,5 +1,5 @@
-"""
-FastAPI Travel Planner Backend
+﻿"""
+FastAPI Surfr Backend
 Main application entry point
 """
 
@@ -24,17 +24,17 @@ from utils.responses import error_response
 async def lifespan(app: FastAPI):
     """Application lifespan events"""
     # Startup: Connect to MongoDB
-    logger.info("Starting Travel Planner API...")
+    logger.info("Starting Surfr API...")
     await connect_to_mongo()
     yield
     # Shutdown: Close MongoDB connection
     await close_mongo_connection()
-    logger.info("Shutting down Travel Planner API...")
+    logger.info("Shutting down Surfr API...")
 
 
 # Create FastAPI application
 app = FastAPI(
-    title="Travel Planner API",
+    title="Surfr API",
     description="AI-powered collaborative travel planning platform",
     version="1.0.0",
     docs_url="/docs",
@@ -136,7 +136,7 @@ app.include_router(chatbot.router, prefix="/chatbot", tags=["Chatbot"])
 async def root():
     """Root endpoint"""
     return {
-        "message": "Travel Planner API",
+        "message": "Surfr API",
         "version": "1.0.0",
         "docs": "/api/docs"
     }
@@ -157,3 +157,4 @@ if __name__ == "__main__":
         reload=True,
         log_level="info"
     )
+

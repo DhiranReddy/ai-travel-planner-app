@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -94,7 +94,7 @@ export default function DashboardLayout({
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <Link href="/dashboard" className="flex items-center flex-shrink-0">
-              <img src="/voyanta-dark.svg" alt="Voyanta" className="h-14 w-auto" />
+              <img src="/Surfr-dark.svg" alt="Surfr" className="h-14 w-auto" />
             </Link>
 
             {/* Desktop Nav Links */}
@@ -218,3 +218,4 @@ export default function DashboardLayout({
     </div>
   );
 }
+

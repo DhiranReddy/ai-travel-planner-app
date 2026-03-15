@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -43,8 +43,8 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
-          <h1 className="text-2xl font-bold text-white tracking-tight">Voyanta</h1>
-          <p className="text-neutral-500 text-sm mt-1">Travel, Engineered.</p>
+          <h1 className="text-2xl font-bold text-white tracking-tight">Surfr</h1>
+          <p className="text-neutral-500 text-sm mt-1">Plan fast. Travel smart. Powered by AI.</p>
         </div>
 
         {sent ? (
@@ -95,7 +95,7 @@ export default function ForgotPasswordPage() {
                 className="w-full flex items-center justify-center gap-2 bg-white text-black py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all disabled:opacity-50 mt-2"
               >
                 {isLoading ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Sending…</>
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Sendingâ€¦</>
                 ) : (
                   'Send reset link'
                 )}
@@ -113,3 +113,4 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+

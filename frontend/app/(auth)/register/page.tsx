@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -80,7 +80,7 @@ export default function RegisterPage() {
         
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 mb-20 group">
-            <img src="/voyanta-dark.svg" alt="Voyanta" className="h-10 w-auto" />
+            <img src="/Surfr-dark.svg" alt="Surfr" className="h-10 w-auto" />
           </Link>
           
           <div className="mt-32">
@@ -132,9 +132,9 @@ export default function RegisterPage() {
         
         <div className="relative z-10">
           <p className="text-sm text-indigo-100">
-            "Voyanta transformed how we plan our family vacations. The AI recommendations were spot-on!"
+            "Surfr transformed how we plan our family vacations. The AI recommendations were spot-on!"
           </p>
-          <p className="text-white font-semibold mt-2">— Sarah Johnson, Travel Enthusiast</p>
+          <p className="text-white font-semibold mt-2">â€” Sarah Johnson, Travel Enthusiast</p>
         </div>
       </div>
       
@@ -205,7 +205,7 @@ export default function RegisterPage() {
                   {...register('password')}
                   type="password"
                   id="password"
-                  placeholder="••••••••"
+                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                   className="corporate-input bg-black text-white"
                   disabled={isLoading}
                 />
@@ -222,7 +222,7 @@ export default function RegisterPage() {
                   {...register('confirmPassword')}
                   type="password"
                   id="confirmPassword"
-                  placeholder="••••••••"
+                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                   className="corporate-input bg-black text-white"
                   disabled={isLoading}
                 />
@@ -255,3 +255,4 @@ export default function RegisterPage() {
     </div>
   );
 }
+

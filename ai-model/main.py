@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+﻿from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
@@ -15,7 +15,7 @@ from services.hf_client import get_hf_client
 load_dotenv()
 
 app = FastAPI(
-    title="Travel Planner AI Service",
+    title="Surfr AI Service",
     description="AI-powered itinerary generation and recommendation service",
     version="1.0.0"
 )
@@ -106,7 +106,7 @@ def _format_trip_context(trip_context: Optional[Dict[str, Any]]) -> str:
 @app.get("/")
 async def root():
     return {
-        "service": "Travel Planner AI Service",
+        "service": "Surfr AI Service",
         "status": "running",
         "version": "1.0.0"
     }

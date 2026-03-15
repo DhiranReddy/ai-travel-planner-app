@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Surfr icon">
+  <g transform="translate(8,24)" stroke="#17191E" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M0 34 C20 42 40 34 58 24 C74 14 88 8 102 14" stroke-width="9"/>
+    <path d="M8 50 C26 56 44 50 62 40 C76 32 90 30 102 36" stroke-width="8"/>
+    <path d="M36 58 C46 56 56 50 66 44 C78 36 90 36 100 42" stroke-width="7"/>
+    <path d="M96 42 C88 44 84 50 86 56 C88 62 94 66 102 64" stroke-width="7"/>
+  </g>
+</svg>

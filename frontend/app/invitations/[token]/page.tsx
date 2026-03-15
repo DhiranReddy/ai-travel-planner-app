@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -24,7 +24,7 @@ export default function InvitationPage() {
     queryKey: ['invitation', token],
     queryFn: () => invitationService.getInvitation(token),
     enabled: !!token,
-    staleTime: 0,        // always fetch fresh — invitation state changes
+    staleTime: 0,        // always fetch fresh â€” invitation state changes
     gcTime: 0,           // don't cache after unmount
   });
 
@@ -79,7 +79,7 @@ export default function InvitationPage() {
       <div className="min-h-screen flex items-center justify-center bg-black">
         <div className="text-center">
           <Loader2 className="w-10 h-10 text-neutral-500 animate-spin mx-auto mb-4" />
-          <p className="text-neutral-500 text-sm">Loading invitation…</p>
+          <p className="text-neutral-500 text-sm">Loading invitationâ€¦</p>
         </div>
       </div>
     );
@@ -156,7 +156,7 @@ export default function InvitationPage() {
         {/* Logo / brand */}
         <div className="flex items-center justify-center gap-2 mb-8">
           <Plane className="w-5 h-5 text-white" />
-          <span className="text-white font-semibold tracking-wide text-lg">Voyanta</span>
+          <span className="text-white font-semibold tracking-wide text-lg">Surfr</span>
         </div>
 
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
@@ -167,7 +167,7 @@ export default function InvitationPage() {
             </div>
             <h1 className="text-2xl font-semibold text-white mb-1">You're Invited</h1>
             <p className="text-neutral-500 text-sm">
-              You've been invited to join a trip on Voyanta.
+              You've been invited to join a trip on Surfr.
             </p>
           </div>
 
@@ -196,7 +196,7 @@ export default function InvitationPage() {
                     <p className="text-xs text-neutral-500">Dates</p>
                   </div>
                   <p className="text-sm text-white font-medium">
-                    {format(new Date(trip.start_date), 'MMM d')} – {format(new Date(trip.end_date), 'MMM d, yyyy')}
+                    {format(new Date(trip.start_date), 'MMM d')} â€“ {format(new Date(trip.end_date), 'MMM d, yyyy')}
                   </p>
                 </div>
               )}
@@ -218,7 +218,7 @@ export default function InvitationPage() {
               className="w-full inline-flex items-center justify-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all disabled:opacity-40"
             >
               {acceptMutation.isPending ? (
-                <><Loader2 className="w-4 h-4 animate-spin" /> Accepting…</>
+                <><Loader2 className="w-4 h-4 animate-spin" /> Acceptingâ€¦</>
               ) : (
                 <><CheckCircle className="w-4 h-4" /> Accept Invitation</>
               )}
@@ -229,7 +229,7 @@ export default function InvitationPage() {
               className="w-full inline-flex items-center justify-center gap-2 bg-transparent text-neutral-400 border border-neutral-700 px-6 py-3 rounded-full text-sm font-medium hover:border-neutral-500 hover:text-white transition-all disabled:opacity-40"
             >
               {declineMutation.isPending ? (
-                <><Loader2 className="w-4 h-4 animate-spin" /> Declining…</>
+                <><Loader2 className="w-4 h-4 animate-spin" /> Decliningâ€¦</>
               ) : (
                 <><XCircle className="w-4 h-4" /> Decline</>
               )}
@@ -244,4 +244,5 @@ export default function InvitationPage() {
     </div>
   );
 }
+
 

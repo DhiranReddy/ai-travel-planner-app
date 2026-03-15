@@ -1,4 +1,4 @@
-# Travel Planner Backend - FastAPI
+﻿# Surfr Backend - FastAPI
 
 Python FastAPI backend for the AI-powered collaborative travel planning platform.
 
@@ -20,46 +20,46 @@ Python FastAPI backend for the AI-powered collaborative travel planning platform
 
 ```
 backend/
-├── main.py                    # Application entry point
-├── database.py                # Database configuration
-├── requirements.txt           # Python dependencies
-├── .env.example              # Environment variables template
-├── dependencies/             # Auth middleware
-│   └── auth.py
-├── models/                   # SQLAlchemy database models
-│   ├── __init__.py
-│   ├── user.py
-│   ├── trip.py
-│   ├── participant.py
-│   ├── questionnaire.py
-│   ├── itinerary.py
-│   ├── invitation.py
-│   └── file.py
-├── schemas/                  # Pydantic schemas for validation
-│   ├── __init__.py
-│   ├── user.py
-│   ├── trip.py
-│   ├── participant.py
-│   ├── questionnaire.py
-│   ├── itinerary.py
-│   ├── invitation.py
-│   └── file.py
-├── routers/                  # API route handlers
-│   ├── __init__.py
-│   ├── auth.py              # Authentication endpoints
-│   ├── trip.py              # Trip management
-│   ├── participant.py       # Participant management
-│   ├── questionnaire.py     # Questionnaires
-│   ├── itinerary.py         # AI-powered itineraries
-│   ├── invitation.py        # Email invitations
-│   ├── external.py          # External APIs (Maps, Weather)
-│   └── files.py             # File upload/download
-└── services/                 # Business logic services
-    ├── auth_service.py       # JWT & password hashing
-    ├── email_service.py      # Email sending
-    ├── ai_client.py          # AI model integration
-    ├── external_api_service.py  # Google Maps, Weather
-    └── file_storage_service.py  # File handling
+â”œâ”€â”€ main.py                    # Application entry point
+â”œâ”€â”€ database.py                # Database configuration
+â”œâ”€â”€ requirements.txt           # Python dependencies
+â”œâ”€â”€ .env.example              # Environment variables template
+â”œâ”€â”€ dependencies/             # Auth middleware
+â”‚   â””â”€â”€ auth.py
+â”œâ”€â”€ models/                   # SQLAlchemy database models
+â”‚   â”œâ”€â”€ __init__.py
+â”‚   â”œâ”€â”€ user.py
+â”‚   â”œâ”€â”€ trip.py
+â”‚   â”œâ”€â”€ participant.py
+â”‚   â”œâ”€â”€ questionnaire.py
+â”‚   â”œâ”€â”€ itinerary.py
+â”‚   â”œâ”€â”€ invitation.py
+â”‚   â””â”€â”€ file.py
+â”œâ”€â”€ schemas/                  # Pydantic schemas for validation
+â”‚   â”œâ”€â”€ __init__.py
+â”‚   â”œâ”€â”€ user.py
+â”‚   â”œâ”€â”€ trip.py
+â”‚   â”œâ”€â”€ participant.py
+â”‚   â”œâ”€â”€ questionnaire.py
+â”‚   â”œâ”€â”€ itinerary.py
+â”‚   â”œâ”€â”€ invitation.py
+â”‚   â””â”€â”€ file.py
+â”œâ”€â”€ routers/                  # API route handlers
+â”‚   â”œâ”€â”€ __init__.py
+â”‚   â”œâ”€â”€ auth.py              # Authentication endpoints
+â”‚   â”œâ”€â”€ trip.py              # Trip management
+â”‚   â”œâ”€â”€ participant.py       # Participant management
+â”‚   â”œâ”€â”€ questionnaire.py     # Questionnaires
+â”‚   â”œâ”€â”€ itinerary.py         # AI-powered itineraries
+â”‚   â”œâ”€â”€ invitation.py        # Email invitations
+â”‚   â”œâ”€â”€ external.py          # External APIs (Maps, Weather)
+â”‚   â””â”€â”€ files.py             # File upload/download
+â””â”€â”€ services/                 # Business logic services
+    â”œâ”€â”€ auth_service.py       # JWT & password hashing
+    â”œâ”€â”€ email_service.py      # Email sending
+    â”œâ”€â”€ ai_client.py          # AI model integration
+    â”œâ”€â”€ external_api_service.py  # Google Maps, Weather
+    â””â”€â”€ file_storage_service.py  # File handling
 ```
 
 ## Installation
@@ -306,29 +306,29 @@ MIT
 
 ```
 backend/
-├── main.py                 # Application entry point
-├── database.py            # Database configuration
-├── requirements.txt       # Python dependencies
-├── .env.example          # Environment variables template
-├── models/               # SQLAlchemy database models
-│   ├── __init__.py
-│   ├── trip.py
-│   ├── participant.py
-│   ├── questionnaire.py
-│   └── itinerary.py
-├── schemas/              # Pydantic schemas for validation
-│   ├── __init__.py
-│   ├── trip.py
-│   ├── participant.py
-│   ├── questionnaire.py
-│   └── itinerary.py
-└── routers/              # API route handlers
-    ├── __init__.py
-    ├── auth.py
-    ├── trip.py
-    ├── participant.py
-    ├── questionnaire.py
-    └── itinerary.py
+â”œâ”€â”€ main.py                 # Application entry point
+â”œâ”€â”€ database.py            # Database configuration
+â”œâ”€â”€ requirements.txt       # Python dependencies
+â”œâ”€â”€ .env.example          # Environment variables template
+â”œâ”€â”€ models/               # SQLAlchemy database models
+â”‚   â”œâ”€â”€ __init__.py
+â”‚   â”œâ”€â”€ trip.py
+â”‚   â”œâ”€â”€ participant.py
+â”‚   â”œâ”€â”€ questionnaire.py
+â”‚   â””â”€â”€ itinerary.py
+â”œâ”€â”€ schemas/              # Pydantic schemas for validation
+â”‚   â”œâ”€â”€ __init__.py
+â”‚   â”œâ”€â”€ trip.py
+â”‚   â”œâ”€â”€ participant.py
+â”‚   â”œâ”€â”€ questionnaire.py
+â”‚   â””â”€â”€ itinerary.py
+â””â”€â”€ routers/              # API route handlers
+    â”œâ”€â”€ __init__.py
+    â”œâ”€â”€ auth.py
+    â”œâ”€â”€ trip.py
+    â”œâ”€â”€ participant.py
+    â”œâ”€â”€ questionnaire.py
+    â””â”€â”€ itinerary.py
 ```
 
 ## Installation
@@ -457,11 +457,11 @@ pytest
 
 This FastAPI backend replaces the previous NestJS implementation with equivalent functionality:
 
-- **Controllers → Routers**: API endpoints moved to `routers/`
-- **Services → Direct DB access**: Business logic in route handlers
-- **Entities → Models**: TypeORM entities converted to SQLAlchemy models
-- **DTOs → Schemas**: Class-validator DTOs converted to Pydantic schemas
-- **Modules → Routers**: Module structure flattened to router-based organization
+- **Controllers â†’ Routers**: API endpoints moved to `routers/`
+- **Services â†’ Direct DB access**: Business logic in route handlers
+- **Entities â†’ Models**: TypeORM entities converted to SQLAlchemy models
+- **DTOs â†’ Schemas**: Class-validator DTOs converted to Pydantic schemas
+- **Modules â†’ Routers**: Module structure flattened to router-based organization
 
 ## Next Steps
 
@@ -478,3 +478,4 @@ This FastAPI backend replaces the previous NestJS implementation with equivalent
 - Authentication is currently a stub and needs to be implemented
 - External API services have mock data for development
 - Email service for invitations needs to be implemented
+

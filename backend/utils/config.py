@@ -1,4 +1,4 @@
-"""
+﻿"""
 Configuration management with validation
 """
 
@@ -41,7 +41,7 @@ class Config:
     SMTP_USERNAME: Optional[str] = os.getenv("SMTP_USERNAME") or os.getenv("SMTP_USER")
     SMTP_PASSWORD: Optional[str] = os.getenv("SMTP_PASSWORD")
     SMTP_FROM_EMAIL: str = os.getenv("SMTP_FROM_EMAIL", "noreply@travelplanner.com")
-    SMTP_FROM_NAME: str = os.getenv("SMTP_FROM_NAME", "Travel Planner")
+    SMTP_FROM_NAME: str = os.getenv("SMTP_FROM_NAME", "Surfr")
     
     # File Upload
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "uploads")
@@ -74,3 +74,4 @@ class Config:
 
 # Validate configuration on import
 config = Config()
+

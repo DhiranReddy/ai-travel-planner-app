@@ -1,4 +1,4 @@
-"""
+﻿"""
 Email Service for sending emails (invitations, notifications, etc.)
 """
 
@@ -17,7 +17,7 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USERNAME = os.getenv("SMTP_USERNAME") or os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL") or os.getenv("SMTP_FROM") or SMTP_USERNAME
-SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "Voyanta")
+SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "Surfr")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3001")
 
 
@@ -127,8 +127,8 @@ class EmailService:
         <body>
             <div class="container">
                 <div class="header">
-                    <div class="brand">Voy<span>anta</span></div>
-                    <p style="color: #64748b; margin: 6px 0 0; font-size: 13px; letter-spacing: 1px;">Travel, Engineered.</p>
+                    <div class="brand">Surfr</div>
+                    <p style="color: #64748b; margin: 6px 0 0; font-size: 13px; letter-spacing: 1px;">Plan fast. Travel smart. Powered by AI.</p>
                 </div>
                 <div class="content">
                     <h2>Hi {to_name},</h2>
@@ -141,7 +141,7 @@ class EmailService:
                     <div class="link-box">{invitation_url}</div>
                 </div>
                 <div class="footer">
-                    <p>This invitation was sent by Voyanta &mdash; Travel, Engineered.</p>
+                    <p>This invitation was sent by Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
                     <p>If you didn't expect this invitation, you can safely ignore this email.</p>
                 </div>
             </div>
@@ -157,7 +157,7 @@ class EmailService:
         Click the link below to view the trip details and accept the invitation:
         {invitation_url}
         
-        This invitation was sent by Voyanta – Travel, Engineered.
+        This invitation was sent by Surfr - Plan fast. Travel smart. Powered by AI.
         If you didn't expect this invitation, you can safely ignore this email.
         """
         
@@ -212,7 +212,7 @@ class EmailService:
                     </p>
                 </div>
                 <div class="footer">
-                    <p>Voyanta &mdash; Travel, Engineered.</p>
+                    <p>Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
                 </div>
             </div>
         </body>
@@ -228,7 +228,7 @@ class EmailService:
         
         Complete the questionnaire here: {questionnaire_url}
         
-        Travel Planner
+        Surfr
         """
         
         return self._send_email(to_email, subject, html_content, text_content)
@@ -252,7 +252,7 @@ class EmailService:
         """
         reset_url = f"{self.frontend_url}/reset-password?token={reset_token}"
         
-        subject = "Reset Your Password - Voyanta"
+        subject = "Reset Your Password - Surfr"
         
         html_content = f"""
         <!DOCTYPE html>
@@ -276,7 +276,7 @@ class EmailService:
                 </div>
                 <div class="content">
                     <h2>Hi {to_name},</h2>
-                    <p>We received a request to reset your password for your Travel Planner account.</p>
+                    <p>We received a request to reset your password for your Surfr account.</p>
                     <p>Click the button below to reset your password:</p>
                     <p style="text-align: center;">
                         <a href="{reset_url}" class="button">Reset Password</a>
@@ -285,7 +285,7 @@ class EmailService:
                     <p>If you didn't request a password reset, please ignore this email or contact support if you have concerns.</p>
                 </div>
                 <div class="footer">
-                    <p>Voyanta &mdash; Travel, Engineered.</p>
+                    <p>Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
                 </div>
             </div>
         </body>
@@ -295,7 +295,7 @@ class EmailService:
         text_content = f"""
         Hi {to_name},
         
-        We received a request to reset your password for your Voyanta account.
+        We received a request to reset your password for your Surfr account.
         
         Click the link below to reset your password:
         {reset_url}
@@ -304,7 +304,7 @@ class EmailService:
         
         If you didn't request a password reset, please ignore this email or contact support if you have concerns.
         
-        Travel Planner
+        Surfr
         """
         
         return self._send_email(to_email, subject, html_content, text_content)
@@ -312,3 +312,4 @@ class EmailService:
 
 # Create singleton instance
 email_service = EmailService()
+

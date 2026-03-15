@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -67,7 +67,7 @@ export default function HomePage() {
         <nav className="section-padding">
           <div className="flex items-center justify-between h-20">
             <div className="flex items-center gap-3">
-              <img src="/voyanta-dark.svg" alt="Voyanta" className="h-9 w-auto" />
+              <img src="/Surfr-dark.svg" alt="Surfr" className="h-9 w-auto" />
             </div>
             
             <div className="hidden md:flex items-center gap-8">
@@ -306,7 +306,7 @@ export default function HomePage() {
                 ))}
               </div>
               <p className="text-zinc-300 leading-relaxed mb-6">
-                "Voyanta completely transformed how I plan trips. The AI itinerary was spot-on, and the budget tracking kept us on track throughout our Europe adventure."
+                "Surfr completely transformed how I plan trips. The AI itinerary was spot-on, and the budget tracking kept us on track throughout our Europe adventure."
               </p>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-sm font-bold">
@@ -374,7 +374,7 @@ export default function HomePage() {
               <span className="text-outline">ADVENTURE</span>?
             </h2>
             <p className="text-xl text-zinc-400 mb-12 max-w-2xl mx-auto">
-              Join thousands of travelers engineering their perfect trips with Voyanta
+              Join thousands of travelers engineering their perfect trips with Surfr
             </p>
             <Link
               href="/register"
@@ -393,9 +393,9 @@ export default function HomePage() {
         <div className="section-padding">
           <div className="grid md:grid-cols-4 gap-12 mb-12">
             <div className="col-span-2">
-              <img src="/voyanta-dark.svg" alt="Voyanta" className="h-8 w-auto mb-4" />
+              <img src="/Surfr-dark.svg" alt="Surfr" className="h-8 w-auto mb-4" />
               <p className="text-zinc-500 max-w-sm">
-                Voyanta – Travel, Engineered. AI-powered planning for modern explorers.
+                Surfr - Plan fast. Travel smart. Powered by AI. AI-powered planning for modern explorers.
               </p>
             </div>
             <div>
@@ -416,10 +416,11 @@ export default function HomePage() {
             </div>
           </div>
           <div className="pt-8 border-t border-zinc-800 flex justify-between items-center">
-            <div className="text-sm text-zinc-500">© 2026 Voyanta. All rights reserved.</div>
+            <div className="text-sm text-zinc-500">© 2026 Surfr. All rights reserved.</div>
           </div>
         </div>
       </footer>
     </div>
   );
 }
+

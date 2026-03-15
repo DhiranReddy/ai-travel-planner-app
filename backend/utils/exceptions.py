@@ -1,4 +1,4 @@
-"""
+﻿"""
 Custom exception classes for domain-specific errors
 """
 
@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 
 
 class TravelPlannerException(HTTPException):
-    """Base exception for all travel planner errors"""
+    """Base exception for all Surfr errors"""
     def __init__(self, detail: str, status_code: int = status.HTTP_400_BAD_REQUEST):
         super().__init__(status_code=status_code, detail=detail)
 
@@ -60,3 +60,4 @@ class DatabaseError(TravelPlannerException):
     """Raised when database operation fails"""
     def __init__(self, detail: str = "Database operation failed"):
         super().__init__(detail=detail, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
