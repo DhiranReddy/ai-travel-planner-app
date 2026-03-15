@@ -9,6 +9,8 @@ from .questionnaire import Questionnaire, QuestionnaireResponse
 from .itinerary import Itinerary
 from .invitation import Invitation, InvitationStatus
 from .file import File
+from .chat_memory import ChatMemory
+from .settlement_transfer import SettlementTransfer
 
 __all__ = [
     "User",
@@ -20,5 +22,7 @@ __all__ = [
     "Itinerary",
     "Invitation",
     "InvitationStatus",
-    "File"
+    "File",
+    "ChatMemory",
+    "SettlementTransfer",
 ]

@@ -6,7 +6,7 @@ from .trip import CreateTripRequest, UpdateTripRequest, TripResponse, TripConstr
 from .participant import CreateParticipantRequest, ParticipantResponse
 from .questionnaire import CreateQuestionnaireRequest, QuestionnaireResponse, SubmitQuestionnaireResponseRequest
 from .itinerary import ItineraryResponse
-from .chatbot import ChatRequest, ChatResponse, ChatMessage
+from .chatbot import ChatRequest, ChatResponse, ChatMessage, ChatHistoryResponse, ChatClearResponse
 
 __all__ = [
     "CreateTripRequest",
@@ -22,4 +22,6 @@ __all__ = [
     "ChatRequest",
     "ChatResponse",
     "ChatMessage",
+    "ChatHistoryResponse",
+    "ChatClearResponse",
 ]

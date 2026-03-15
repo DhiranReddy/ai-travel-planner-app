@@ -8,9 +8,12 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from datetime import datetime
 from collections import defaultdict
+from pydantic import BaseModel, Field
 
 from models.expense import Expense, ExpenseCategory
 from models.trip import Trip
+from models.participant import Participant
+from models.settlement_transfer import SettlementTransfer, SettlementSplitRef
 from models.user import User
 from schemas.expense import (
     CreateExpenseRequest,
@@ -24,6 +27,81 @@ from dependencies.auth import get_current_user
 from utils.logging_config import logger
 
 router = APIRouter()
+
+
+class CompleteSettlementTransferRequest(BaseModel):
+    """Request schema to mark a settlement transfer as completed."""
+    from_participant: str
+    to_participant: str
+    amount: Optional[float] = Field(default=None, gt=0)
+
+
+async def _mark_transfer_splits_paid(
+    trip_id: str,
+    from_participant: str,
+    to_participant: str,
+    amount: Optional[float],
+):
+    """Find matching unpaid splits and mark them paid until target amount is reached."""
+    expenses = await Expense.find({"trip_id": trip_id}).sort("+date").to_list()
+
+    matching = []
+    for expense in expenses:
+        if expense.paid_by != to_participant:
+            continue
+        for split in expense.split_between:
+            if split.participant_id == from_participant and not split.paid:
+                matching.append((expense, split))
+
+    if not matching:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No unpaid matching splits found for this transfer"
+        )
+
+    available_amount = sum(split.amount for _, split in matching)
+    target_amount = amount if amount is not None else available_amount
+
+    if target_amount > available_amount + 0.01:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Requested amount {round(target_amount, 2)} exceeds unpaid amount {round(available_amount, 2)}"
+        )
+
+    marked_amount = 0.0
+    marked_splits = 0
+    modified_expenses = {}
+    refs = []
+
+    for expense, split in matching:
+        remaining = target_amount - marked_amount
+        if remaining <= 0.01:
+            break
+
+        if split.amount <= remaining + 0.01 or marked_splits == 0:
+            split.paid = True
+            marked_amount += split.amount
+            marked_splits += 1
+            modified_expenses[str(expense.id)] = expense
+            refs.append(
+                SettlementSplitRef(
+                    expense_id=str(expense.id),
+                    participant_id=split.participant_id,
+                    amount=split.amount,
+                )
+            )
+
+    for expense in modified_expenses.values():
+        expense.updated_at = datetime.utcnow()
+        await expense.save()
+
+    return {
+        "requested_amount": round(target_amount, 2),
+        "marked_amount": round(marked_amount, 2),
+        "marked_splits": marked_splits,
+        "split_refs": refs,
+        "currency": expenses[0].currency if expenses else "USD",
+    }
 
 
 @router.post("", response_model=ExpenseResponse, status_code=status.HTTP_201_CREATED)
@@ -212,8 +290,20 @@ async def get_trip_settlement(
             detail="Trip not found"
         )
     
-    # Get all expenses for the trip
+    # Get all expenses and participant context for the trip
     expenses = await Expense.find({"trip_id": trip_id}).to_list()
+    participants = await Participant.find(Participant.trip_id == trip_id).to_list()
+
+    participant_names = {}
+    for participant in participants:
+        display_name = participant.name or participant.email
+        participant_names[str(participant.id)] = display_name
+        if participant.user_id:
+            participant_names[participant.user_id] = display_name
+
+    # Add owner fallback if owner is not in participant table
+    if trip.owner_id and trip.owner_id not in participant_names:
+        participant_names[trip.owner_id] = trip.owner_email
     
     if not expenses:
         return {
@@ -222,21 +312,25 @@ async def get_trip_settlement(
             "currency": "USD",
             "settlements": [],
             "balances": {},
+            "participant_names": participant_names,
+            "recommendations": [
+                "No expenses recorded yet. Add shared expenses first to generate settlements."
+            ],
+            "summary_text": "No expense data yet.",
             "total_expenses": 0,
             "is_settled": True
         }
     
-    # Calculate net balance for each participant
-    # balance = amount paid - amount owed
+    # Calculate outstanding balances from unpaid splits only.
+    # Positive balance: should receive money. Negative: owes money.
     balances = defaultdict(float)
     currency = expenses[0].currency
     
     for expense in expenses:
-        # Person who paid gets credited
-        balances[expense.paid_by] += expense.amount
-        
-        # People who owe get debited
         for split in expense.split_between:
+            if split.paid:
+                continue
+            balances[expense.paid_by] += split.amount
             balances[split.participant_id] -= split.amount
     
     # Separate creditors (positive balance) and debtors (negative balance)
@@ -261,8 +355,11 @@ async def get_trip_settlement(
         settlements.append({
             "from_participant": debtor_id,
             "to_participant": creditor_id,
+            "from_name": participant_names.get(debtor_id, "Unknown"),
+            "to_name": participant_names.get(creditor_id, "Unknown"),
             "amount": round(transfer_amount, 2),
-            "currency": currency
+            "currency": currency,
+            "note": f"{participant_names.get(debtor_id, 'Unknown')} pays {participant_names.get(creditor_id, 'Unknown')} {round(transfer_amount, 2)} {currency}"
         })
         
         # Update balances
@@ -280,6 +377,27 @@ async def get_trip_settlement(
     
     # Round balances for display
     display_balances = {k: round(v, 2) for k, v in balances.items()}
+
+    recommendations = []
+    if settlements:
+        top_transfer = max(settlements, key=lambda x: x["amount"])
+        recommendations.append(
+            f"Start with the largest transfer: {top_transfer['from_name']} -> {top_transfer['to_name']} ({top_transfer['amount']} {currency})."
+        )
+        if len(settlements) > 1:
+            recommendations.append(
+                f"Complete {len(settlements)} payments to fully settle this trip."
+            )
+    else:
+        recommendations.append("Everyone is balanced. No payments are required.")
+
+    debtors_count = len([v for v in display_balances.values() if v < -0.01])
+    creditors_count = len([v for v in display_balances.values() if v > 0.01])
+    summary_text = (
+        f"{debtors_count} participant(s) owe money and {creditors_count} should receive money."
+        if not is_settled
+        else "All balances are settled."
+    )
     
     logger.info(f"[GET_SETTLEMENT] OK {len(settlements)} settlements calculated")
     
@@ -289,8 +407,206 @@ async def get_trip_settlement(
         "currency": currency,
         "settlements": settlements,
         "balances": display_balances,
+        "participant_names": participant_names,
+        "recommendations": recommendations,
+        "summary_text": summary_text,
         "total_expenses": round(total_expenses, 2),
         "is_settled": is_settled
+    }
+
+
+@router.post("/trip/{trip_id}/settlement/complete")
+async def complete_settlement_transfer(
+    trip_id: str,
+    request: CompleteSettlementTransferRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Mark matching unpaid splits as paid for a settlement transfer."""
+    logger.info(
+        f"[COMPLETE_SETTLEMENT] trip={trip_id} from={request.from_participant} to={request.to_participant} amount={request.amount}"
+    )
+
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    result = await _mark_transfer_splits_paid(
+        trip_id=trip_id,
+        from_participant=request.from_participant,
+        to_participant=request.to_participant,
+        amount=request.amount,
+    )
+
+    transfer = SettlementTransfer(
+        trip_id=trip_id,
+        from_participant=request.from_participant,
+        to_participant=request.to_participant,
+        amount_requested=result["requested_amount"],
+        amount_marked=result["marked_amount"],
+        currency=result["currency"],
+        split_refs=result["split_refs"],
+        created_by=str(current_user.id),
+    )
+    await transfer.insert()
+
+    return {
+        "message": "Settlement transfer marked as completed",
+        "transfer_id": str(transfer.id),
+        "from_participant": request.from_participant,
+        "to_participant": request.to_participant,
+        "requested_amount": result["requested_amount"],
+        "marked_amount": result["marked_amount"],
+        "marked_splits": result["marked_splits"],
+    }
+
+
+@router.get("/trip/{trip_id}/settlement/history")
+async def get_settlement_history(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Return settlement transfer audit history for a trip."""
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    transfers = await SettlementTransfer.find(SettlementTransfer.trip_id == trip_id).sort("-created_at").to_list()
+    return {
+        "trip_id": trip_id,
+        "history": [item.to_dict() for item in transfers],
+    }
+
+
+@router.post("/trip/{trip_id}/settlement/undo/{transfer_id}")
+async def undo_settlement_transfer(
+    trip_id: str,
+    transfer_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Undo a previously completed settlement transfer."""
+    try:
+        _ = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+
+    try:
+        transfer = await SettlementTransfer.get(ObjectId(transfer_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid transfer ID format"
+        )
+
+    if not transfer or transfer.trip_id != trip_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Settlement transfer not found"
+        )
+
+    if transfer.undone_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Settlement transfer already undone"
+        )
+
+    restored_count = 0
+    for ref in transfer.split_refs:
+        try:
+            expense = await Expense.get(ObjectId(ref.expense_id))
+        except Exception:
+            expense = None
+
+        if not expense:
+            continue
+
+        changed = False
+        for split in expense.split_between:
+            if split.participant_id == ref.participant_id and split.paid:
+                split.paid = False
+                restored_count += 1
+                changed = True
+                break
+
+        if changed:
+            expense.updated_at = datetime.utcnow()
+            await expense.save()
+
+    transfer.undone_by = str(current_user.id)
+    transfer.undone_at = datetime.utcnow()
+    await transfer.save()
+
+    return {
+        "message": "Settlement transfer undone",
+        "transfer_id": str(transfer.id),
+        "restored_splits": restored_count,
+    }
+
+
+@router.post("/trip/{trip_id}/settlement/settle-all")
+async def settle_all_transfers(
+    trip_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Complete all currently suggested settlement transfers."""
+    # Reuse current settlement output to drive deterministic transfer completion.
+    settlement = await get_trip_settlement(trip_id=trip_id, current_user=current_user)
+    if settlement.get("is_settled"):
+        return {
+            "message": "Trip is already settled",
+            "completed": 0,
+            "transfer_ids": [],
+        }
+
+    transfer_ids = []
+    completed = 0
+    for row in settlement.get("settlements", []):
+        result = await _mark_transfer_splits_paid(
+            trip_id=trip_id,
+            from_participant=row["from_participant"],
+            to_participant=row["to_participant"],
+            amount=row.get("amount"),
+        )
+        transfer = SettlementTransfer(
+            trip_id=trip_id,
+            from_participant=row["from_participant"],
+            to_participant=row["to_participant"],
+            amount_requested=result["requested_amount"],
+            amount_marked=result["marked_amount"],
+            currency=row.get("currency", "USD"),
+            split_refs=result["split_refs"],
+            created_by=str(current_user.id),
+        )
+        await transfer.insert()
+        transfer_ids.append(str(transfer.id))
+        completed += 1
+
+    return {
+        "message": "Settle all completed",
+        "completed": completed,
+        "transfer_ids": transfer_ids,
     }
 
 

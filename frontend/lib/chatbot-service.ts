@@ -6,6 +6,14 @@ export interface ChatbotMessage {
   content: string;
 }
 
+export interface ChatDecisionSummary {
+  budget_notes?: string | null;
+  must_visit: string[];
+  avoid: string[];
+  preferences: string[];
+  last_user_intent?: string | null;
+}
+
 export interface SendChatMessageRequest {
   message: string;
   trip_id?: string;
@@ -17,6 +25,19 @@ export interface SendChatMessageResponse {
   model?: string;
   trip_id?: string;
   suggestions: string[];
+  decision_summary?: ChatDecisionSummary;
+}
+
+export interface ChatHistoryResponse {
+  trip_id?: string;
+  messages: ChatbotMessage[];
+  decision_summary?: ChatDecisionSummary;
+  updated_at?: string;
+}
+
+export interface ClearChatHistoryResponse {
+  success: boolean;
+  message: string;
 }
 
 class ChatbotService {
@@ -26,6 +47,30 @@ class ChatbotService {
       return response.data;
     } catch (error) {
       logger.error('Failed to send chatbot message', { component: 'ChatbotService' }, error);
+      throw error;
+    }
+  }
+
+  async getHistory(tripId?: string): Promise<ChatHistoryResponse> {
+    try {
+      const response = await apiClient.get('/chatbot/history', {
+        params: tripId ? { trip_id: tripId } : undefined,
+      });
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to fetch chatbot history', { component: 'ChatbotService' }, error);
+      throw error;
+    }
+  }
+
+  async clearHistory(tripId?: string): Promise<ClearChatHistoryResponse> {
+    try {
+      const response = await apiClient.delete('/chatbot/history', {
+        params: tripId ? { trip_id: tripId } : undefined,
+      });
+      return response.data;
+    } catch (error) {
+      logger.error('Failed to clear chatbot history', { component: 'ChatbotService' }, error);
       throw error;
     }
   }

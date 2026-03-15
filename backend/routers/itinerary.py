@@ -3,10 +3,12 @@ Itinerary router - handles all itinerary-related endpoints (MongoDB/Beanie)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status, Body
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from bson import ObjectId
 from bson.errors import InvalidId
 from pydantic import BaseModel
+from datetime import datetime
+import re
 
 from models.itinerary import Itinerary
 from models.trip import Trip
@@ -35,6 +37,129 @@ class OptimizeItineraryRequest(BaseModel):
 class PackingListRequest(BaseModel):
     """Request schema for generating a packing list"""
     itinerary_id: Optional[str] = None  # optional: include itinerary context
+
+
+class UpdateScheduleRequest(BaseModel):
+    """Request schema for updating an itinerary daily schedule"""
+    daily_schedule: List[Dict[str, Any]]
+
+
+class UpdateScheduleResponse(BaseModel):
+    """Response schema for itinerary schedule updates"""
+    message: str
+    overlap_warnings: List[str]
+    itinerary: ItineraryResponse
+
+
+def _time_to_minutes(time_text: str) -> Optional[int]:
+    """Parse HH:MM into minutes from midnight."""
+    if not time_text or not isinstance(time_text, str):
+        return None
+    try:
+        hours, minutes = time_text.strip().split(":", 1)
+        h = int(hours)
+        m = int(minutes)
+        if h < 0 or h > 23 or m < 0 or m > 59:
+            return None
+        return h * 60 + m
+    except Exception:
+        return None
+
+
+def _duration_to_minutes(duration_text: Optional[str], default_minutes: int) -> int:
+    """Best-effort parsing for durations such as '2h', '90 min', '1.5 hours'."""
+    if not duration_text or not isinstance(duration_text, str):
+        return default_minutes
+
+    text = duration_text.lower()
+    hour_match = re.search(r"(\d+(?:\.\d+)?)\s*(h|hr|hour)", text)
+    minute_match = re.search(r"(\d+)\s*(m|min|minute)", text)
+
+    total = 0
+    if hour_match:
+        total += int(float(hour_match.group(1)) * 60)
+    if minute_match:
+        total += int(minute_match.group(1))
+
+    return total if total > 0 else default_minutes
+
+
+def _event_start_minutes(day: Dict[str, Any], section: str, item: Dict[str, Any]) -> Optional[int]:
+    """Resolve start minute for day events by source section."""
+    if section == "activities":
+        return _time_to_minutes(item.get("time", ""))
+
+    if section == "restaurants":
+        meal = item.get("meal", "")
+        meal_map = {
+            "breakfast": 8 * 60,
+            "lunch": 12 * 60 + 30,
+            "dinner": 19 * 60,
+        }
+        return meal_map.get(str(meal).lower(), 12 * 60)
+
+    if section == "attractions":
+        best_time = str(item.get("best_time", "")).lower()
+        best_time_map = {
+            "morning": 9 * 60 + 30,
+            "afternoon": 14 * 60,
+            "evening": 18 * 60,
+        }
+        return best_time_map.get(best_time, 10 * 60)
+
+    return None
+
+
+def _event_duration_minutes(section: str, item: Dict[str, Any]) -> int:
+    """Resolve duration with section defaults."""
+    if section == "restaurants":
+        return _duration_to_minutes(item.get("duration"), 75)
+    if section == "attractions":
+        return _duration_to_minutes(item.get("duration"), 120)
+    return _duration_to_minutes(item.get("duration"), 90)
+
+
+def _item_label(section: str, item: Dict[str, Any]) -> str:
+    """Create a compact display label for warnings."""
+    if section == "activities":
+        return item.get("activity") or "Activity"
+    return item.get("name") or section[:-1].capitalize()
+
+
+def _collect_overlap_warnings(daily_schedule: List[Dict[str, Any]]) -> List[str]:
+    """Find same-day overlaps in schedule entries."""
+    warnings: List[str] = []
+
+    for day in daily_schedule:
+        day_number = day.get("day", "?")
+        events: List[Dict[str, Any]] = []
+        for section in ["activities", "restaurants", "attractions"]:
+            for item in day.get(section, []) or []:
+                if not isinstance(item, dict):
+                    continue
+
+                start = _event_start_minutes(day, section, item)
+                if start is None:
+                    continue
+                duration = _event_duration_minutes(section, item)
+                events.append(
+                    {
+                        "start": start,
+                        "end": start + duration,
+                        "label": _item_label(section, item),
+                    }
+                )
+
+        events.sort(key=lambda x: x["start"])
+        for idx in range(1, len(events)):
+            previous = events[idx - 1]
+            current = events[idx]
+            if current["start"] < previous["end"]:
+                warnings.append(
+                    f"Day {day_number}: '{current['label']}' overlaps with '{previous['label']}'"
+                )
+
+    return warnings
 
 
 @router.get("/trip/{trip_id}", response_model=List[ItineraryResponse])
@@ -302,6 +427,41 @@ async def delete_itinerary(
     
     await itinerary.delete()
     return None
+
+
+@router.patch("/{itinerary_id}/schedule", response_model=UpdateScheduleResponse)
+async def update_itinerary_schedule(
+    itinerary_id: str,
+    request: UpdateScheduleRequest,
+    current_user: User = Depends(get_current_user)
+):
+    """Update itinerary schedule and return overlap warnings."""
+    try:
+        itinerary_oid = ObjectId(itinerary_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid itinerary ID format"
+        )
+
+    itinerary = await Itinerary.get(itinerary_oid)
+    if not itinerary:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Itinerary with ID {itinerary_id} not found"
+        )
+
+    overlap_warnings = _collect_overlap_warnings(request.daily_schedule)
+
+    itinerary.daily_schedule = request.daily_schedule
+    itinerary.updated_at = datetime.utcnow()
+    await itinerary.save()
+
+    return UpdateScheduleResponse(
+        message="Itinerary schedule updated",
+        overlap_warnings=overlap_warnings,
+        itinerary=ItineraryResponse(**itinerary.to_dict()),
+    )
 
 
 @router.post("/packing-list/{trip_id}")

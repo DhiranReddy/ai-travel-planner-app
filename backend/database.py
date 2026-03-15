@@ -28,6 +28,8 @@ async def _init_beanie(db) -> None:
     from models.expense import Expense
     from models.packing_list import PackingItem
     from models.weather import DailyForecast
+    from models.chat_memory import ChatMemory
+    from models.settlement_transfer import SettlementTransfer
 
     await init_beanie(
         database=db,
@@ -43,6 +45,8 @@ async def _init_beanie(db) -> None:
             Expense,
             PackingItem,
             DailyForecast,
+            ChatMemory,
+            SettlementTransfer,
         ],
     )
 
