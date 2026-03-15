@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
-import { logger } from "@/lib/logger";
 
 const inter = Inter({ subsets: ["latin"] });
 

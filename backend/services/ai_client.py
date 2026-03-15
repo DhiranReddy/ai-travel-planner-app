@@ -168,6 +168,47 @@ class AIModelClient:
         except Exception as e:
             raise ValueError(f"Failed to generate packing list: {str(e)}")
 
+    async def chat(
+        self,
+        message: str,
+        trip_context: Optional[Dict[str, Any]] = None,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Send a chatbot message to the AI model service.
+
+        Args:
+            message: User message to the assistant
+            trip_context: Optional trip details for contextual responses
+            conversation_history: Optional prior user/assistant messages
+
+        Returns:
+            Chat response payload from AI service
+        """
+        if not message or not message.strip():
+            raise ValueError("Message cannot be empty")
+
+        payload = {
+            "message": message.strip(),
+            "tripContext": trip_context,
+            "conversationHistory": conversation_history or [],
+        }
+
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.post(
+                    f"{self.base_url}/api/chat",
+                    json=payload,
+                )
+                response.raise_for_status()
+                return response.json()
+        except httpx.TimeoutException:
+            raise ValueError("AI service timeout - chat response took too long")
+        except httpx.HTTPError as e:
+            raise ValueError(f"AI service error: {str(e)}")
+        except Exception as e:
+            raise ValueError(f"Failed to process chat message: {str(e)}")
+
 
 # Create a singleton instance
 ai_client = AIModelClient()

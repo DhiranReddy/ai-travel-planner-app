@@ -2,10 +2,11 @@
 Weather Service - Integration with OpenWeatherMap API
 """
 import httpx
-from datetime import datetime, timedelta
-from typing import List, Optional, Dict
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from typing import Dict, List, Optional, Union
 from models.weather import DailyForecast
-from utils.config import settings
+from utils.config import config
 
 
 class WeatherService:
@@ -14,10 +15,28 @@ class WeatherService:
     BASE_URL = "https://api.openweathermap.org/data/2.5"
     
     def __init__(self):
-        self.api_key = settings.OPENWEATHER_API_KEY
+        self.api_key = config.OPENWEATHER_API_KEY
+
+    @staticmethod
+    def _normalize_date(value: Union[str, datetime, date]) -> date:
+        """Accept multiple date formats from Trip model and normalize to date."""
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+        # Handles values like "2026-03-15" and ISO datetime strings.
+        try:
+            return datetime.fromisoformat(value).date()
+        except ValueError:
+            return datetime.strptime(value, "%Y-%m-%d").date()
     
-    async def get_trip_weather(self, trip_id: str, destinations: List[str], 
-                              start_date: str, end_date: str) -> List[DailyForecast]:
+    async def get_trip_weather(
+        self,
+        trip_id: str,
+        destinations: List[str],
+        start_date: Union[str, datetime, date],
+        end_date: Union[str, datetime, date],
+    ) -> List[DailyForecast]:
         """
         Get weather forecasts for all destinations across trip dates
         Uses cache if available and not expired (24 hours)
@@ -32,6 +51,9 @@ class WeatherService:
         
         if cached_forecasts:
             return cached_forecasts
+
+        if not self.api_key:
+            return []
         
         # Fetch fresh data from API
         for destination in destinations:
@@ -42,8 +64,13 @@ class WeatherService:
         
         return forecasts
     
-    async def _fetch_destination_weather(self, trip_id: str, destination: str,
-                                        start_date: str, end_date: str) -> List[DailyForecast]:
+    async def _fetch_destination_weather(
+        self,
+        trip_id: str,
+        destination: str,
+        start_date: Union[str, datetime, date],
+        end_date: Union[str, datetime, date],
+    ) -> List[DailyForecast]:
         """Fetch weather for a single destination"""
         
         # First, geocode the destination to get coordinates
@@ -52,17 +79,18 @@ class WeatherService:
             return []
         
         lat, lon = coords
+        start = self._normalize_date(start_date)
+        end = self._normalize_date(end_date)
         
         # Fetch forecast data
         async with httpx.AsyncClient() as client:
             try:
-                # Use One Call API 3.0 for daily forecasts
+                # Use 5-day / 3-hour forecast endpoint (free tier compatible).
                 response = await client.get(
-                    f"{self.BASE_URL}/onecall",
+                    f"{self.BASE_URL}/forecast",
                     params={
                         "lat": lat,
                         "lon": lon,
-                        "exclude": "current,minutely,hourly,alerts",
                         "appid": self.api_key,
                         "units": "metric"
                     },
@@ -71,33 +99,46 @@ class WeatherService:
                 response.raise_for_status()
                 data = response.json()
                 
-                # Parse daily forecasts
+                # Aggregate 3-hour buckets into day-level summaries.
+                buckets: Dict[str, List[dict]] = defaultdict(list)
+                for slot in data.get("list", []):
+                    slot_dt = datetime.fromtimestamp(slot["dt"])
+                    slot_day = slot_dt.date()
+                    if start <= slot_day <= end:
+                        buckets[slot_day.isoformat()].append(slot)
+
                 forecasts = []
-                start = datetime.strptime(start_date, "%Y-%m-%d")
-                end = datetime.strptime(end_date, "%Y-%m-%d")
-                
-                for day_data in data.get("daily", [])[:8]:  # API returns 8 days
-                    forecast_date = datetime.fromtimestamp(day_data["dt"])
-                    
-                    # Only include dates within trip range
-                    if start <= forecast_date <= end:
-                        forecast = DailyForecast(
-                            trip_id=trip_id,
-                            destination=destination,
-                            date=forecast_date.strftime("%Y-%m-%d"),
-                            temp_min=day_data["temp"]["min"],
-                            temp_max=day_data["temp"]["max"],
-                            temp_avg=(day_data["temp"]["day"] + day_data["temp"]["night"]) / 2,
-                            condition=day_data["weather"][0]["main"],
-                            description=day_data["weather"][0]["description"],
-                            icon=day_data["weather"][0]["icon"],
-                            humidity=day_data.get("humidity"),
-                            wind_speed=day_data.get("wind_speed"),
-                            precipitation=day_data.get("pop", 0) * 100,  # Convert to percentage
-                            uv_index=round(day_data.get("uvi", 0))
-                        )
-                        await forecast.save()
-                        forecasts.append(forecast)
+                for day, entries in buckets.items():
+                    if not entries:
+                        continue
+
+                    temps = [entry.get("main", {}).get("temp", 0.0) for entry in entries]
+                    temps_min = [entry.get("main", {}).get("temp_min", 0.0) for entry in entries]
+                    temps_max = [entry.get("main", {}).get("temp_max", 0.0) for entry in entries]
+                    humidity_vals = [entry.get("main", {}).get("humidity") for entry in entries if entry.get("main", {}).get("humidity") is not None]
+                    wind_vals = [entry.get("wind", {}).get("speed") for entry in entries if entry.get("wind", {}).get("speed") is not None]
+                    pop_vals = [entry.get("pop", 0.0) for entry in entries]
+
+                    sample = entries[len(entries) // 2]
+                    weather_meta = (sample.get("weather") or [{}])[0]
+
+                    forecast = DailyForecast(
+                        trip_id=trip_id,
+                        destination=destination,
+                        date=day,
+                        temp_min=min(temps_min) if temps_min else min(temps) if temps else 0.0,
+                        temp_max=max(temps_max) if temps_max else max(temps) if temps else 0.0,
+                        temp_avg=(sum(temps) / len(temps)) if temps else 0.0,
+                        condition=weather_meta.get("main", "Unknown"),
+                        description=weather_meta.get("description", "No data"),
+                        icon=weather_meta.get("icon", "01d"),
+                        humidity=int(sum(humidity_vals) / len(humidity_vals)) if humidity_vals else None,
+                        wind_speed=round(sum(wind_vals) / len(wind_vals), 1) if wind_vals else None,
+                        precipitation=round((sum(pop_vals) / len(pop_vals)) * 100, 1) if pop_vals else 0,
+                        uv_index=None,
+                    )
+                    await forecast.save()
+                    forecasts.append(forecast)
                 
                 return forecasts
                 
