@@ -300,7 +300,11 @@ export default function TripItineraryPage() {
   const liveOverlapWarnings = useMemo(() => {
     const warnings: string[] = [];
     for (const day of editableSchedule) {
-      const timeline = buildTimeline(day);
+      // Only check activity→activity conflicts.
+      // Restaurants and attractions don't carry explicit scheduled times —
+      // they use fixed meal slots or "Morning/Afternoon/Evening" hints, so
+      // mixing them in produces mostly false positive warnings.
+      const timeline = buildTimeline(day).filter((item) => item.kind === 'activity');
       for (let i = 1; i < timeline.length; i += 1) {
         const prev = timeline[i - 1];
         const curr = timeline[i];

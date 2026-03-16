@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
 import { 
   MapPin, 
@@ -34,11 +35,21 @@ import {
 import { tripService } from '@/lib/trip-service';
 import { externalApiService } from '@/lib/external-api-service';
 import { mapsService } from '@/lib/maps-service';
+import type { TripMapLocation } from '@/lib/maps-service';
 import { chatbotService, ChatbotMessage, ChatDecisionSummary } from '@/lib/chatbot-service';
 import { expenseService } from '@/lib/expense-service';
 import { packingListService, type PackingItem } from '@/lib/packing-list-service';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
+
+const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[420px] rounded-2xl border border-neutral-700 bg-neutral-900 flex items-center justify-center text-neutral-400 text-sm">
+      Loading map...
+    </div>
+  ),
+});
 
 export default function PlanningToolsPage() {
   const params = useParams();
@@ -98,6 +109,8 @@ export default function PlanningToolsPage() {
   // Maps tool state
   const [mapData, setMapData] = useState<any>(null);
   const [mapLoading, setMapLoading] = useState(false);
+  const [selectedMapDay, setSelectedMapDay] = useState<number | null>(null);
+  const [mapError, setMapError] = useState<string | null>(null);
 
   // Settlement tool state
   const [settlementData, setSettlementData] = useState<any>(null);
@@ -126,6 +139,8 @@ export default function PlanningToolsPage() {
   const [chatSuggestions, setChatSuggestions] = useState<string[]>([]);
   const [decisionSummary, setDecisionSummary] = useState<ChatDecisionSummary | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const safeWeatherForecast = Array.isArray(weatherData?.forecast) ? weatherData.forecast : [];
 
   // ── Pre-fill all fields from trip data as soon as it loads ────────────────
   useEffect(() => {
@@ -285,15 +300,127 @@ export default function PlanningToolsPage() {
 
   const handleMapsLoad = async () => {
     setMapLoading(true);
+    setMapError(null);
     try {
       const result = await mapsService.getTripLocations(tripId);
       setMapData(result);
+      setSelectedMapDay(null);
       logger.info('Trip map locations fetched', { component: 'PlanningTools', action: 'MAP_LOCATIONS' });
     } catch (error) {
       logger.error('Failed to fetch map locations', { component: 'PlanningTools' }, error);
+      const fallback = await buildClientFallbackMapData();
+      if (fallback) {
+        setMapData(fallback);
+        setSelectedMapDay(null);
+        setMapError('Backend map service is unavailable. Showing client-side fallback locations.');
+      } else {
+        setMapData(null);
+        setMapError(extractErrorMessage(error));
+      }
     } finally {
       setMapLoading(false);
     }
+  };
+
+  const extractErrorMessage = (error: unknown): string => {
+    const e = error as any;
+    const detail = e?.response?.data?.detail;
+    if (typeof detail === 'string' && detail.trim()) return detail;
+    if (typeof e?.message === 'string' && e.message.trim()) return e.message;
+    return 'Unable to load map data right now.';
+  };
+
+  const geocodeLocationClientSide = async (query: string): Promise<{ latitude: number; longitude: number } | null> => {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+          },
+        }
+      );
+
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      if (!Array.isArray(data) || !data[0]) return null;
+
+      const lat = Number(data[0].lat);
+      const lon = Number(data[0].lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
+      return { latitude: lat, longitude: lon };
+    } catch {
+      return null;
+    }
+  };
+
+  const extractTripLocationCandidates = (): TripMapLocation[] => {
+    if (!trip) return [];
+
+    const candidates: TripMapLocation[] = [];
+    const seen = new Set<string>();
+    const destinationHint = trip.destination || trip.destinations?.[0] || '';
+
+    const addCandidate = (name: string, kind: string, day?: number | null) => {
+      const normalized = (name || '').trim();
+      if (!normalized) return;
+
+      const key = `${normalized.toLowerCase()}::${day ?? 'na'}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      const query = destinationHint && !normalized.toLowerCase().includes(destinationHint.toLowerCase())
+        ? `${normalized}, ${destinationHint}`
+        : normalized;
+
+      candidates.push({
+        name: normalized,
+        kind,
+        day,
+        map_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`,
+      });
+    };
+
+    (trip.destinations || []).forEach((d: string) => addCandidate(d, 'destination', null));
+
+    if (Array.isArray((trip as any).itinerary_data)) {
+      ((trip as any).itinerary_data as any[]).forEach((dayBlock: any, index: number) => {
+        const day = Number(dayBlock?.day || index + 1);
+        const activities = Array.isArray(dayBlock?.activities) ? dayBlock.activities : [];
+        activities.forEach((activity: any) => {
+          addCandidate(activity?.location || activity?.name || '', 'activity', Number.isFinite(day) ? day : index + 1);
+        });
+      });
+    }
+
+    return candidates.slice(0, 12);
+  };
+
+  const buildClientFallbackMapData = async () => {
+    const candidates = extractTripLocationCandidates();
+    if (!candidates.length) return null;
+
+    const resolved = await Promise.all(
+      candidates.map(async (candidate) => {
+        const geo = await geocodeLocationClientSide(candidate.name);
+        if (!geo) return candidate;
+        return {
+          ...candidate,
+          latitude: geo.latitude,
+          longitude: geo.longitude,
+        };
+      })
+    );
+
+    return {
+      trip_id: tripId,
+      trip_name: trip?.name || 'Current trip',
+      has_coordinates: resolved.some((loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number'),
+      locations: resolved,
+    };
   };
 
   const handleSettlementLoad = async () => {
@@ -399,7 +526,42 @@ export default function PlanningToolsPage() {
         externalApiService.getCurrentWeather({ location: weatherLocation }),
         externalApiService.getWeatherForecast({ location: weatherLocation })
       ]);
-      setWeatherData({ current, forecast });
+
+      const normalizedCurrent = {
+        temperature: current?.temperature ?? (typeof current?.main?.temp === 'number' ? Math.round(current.main.temp) : undefined),
+        conditions: current?.conditions ?? current?.weather?.[0]?.description,
+        humidity: current?.humidity ?? current?.main?.humidity,
+        wind_speed: current?.wind_speed ?? current?.wind?.speed,
+      };
+
+      const rawForecastList = Array.isArray(forecast)
+        ? forecast
+        : Array.isArray(forecast?.forecast)
+          ? forecast.forecast
+          : Array.isArray(forecast?.list)
+            ? forecast.list
+            : [];
+
+      const normalizedForecast = rawForecastList
+        .map((item: any) => {
+          if (item?.dt_txt || item?.main || item?.weather) {
+            return {
+              date: item?.dt_txt ? String(item.dt_txt).split(' ')[0] : item?.date,
+              temperature: item?.temperature ?? (typeof item?.main?.temp === 'number' ? Math.round(item.main.temp) : undefined),
+              conditions: item?.conditions ?? item?.weather?.[0]?.description,
+            };
+          }
+
+          return {
+            date: item?.date,
+            temperature: item?.temperature,
+            conditions: item?.conditions,
+          };
+        })
+        .filter((item: any) => item?.date)
+        .slice(0, 5);
+
+      setWeatherData({ current: normalizedCurrent, forecast: normalizedForecast });
       logger.info('Weather data fetched', { component: 'PlanningTools' });
     } catch (error) {
       logger.error('Failed to fetch weather', { component: 'PlanningTools' }, error);
@@ -605,6 +767,126 @@ export default function PlanningToolsPage() {
 
           {!mapLoading && mapData && (
             <>
+              {mapError && (
+                <div className="bg-amber-500/10 border border-amber-400/30 rounded-xl px-4 py-3 text-xs text-amber-200">
+                  {mapError}
+                </div>
+              )}
+
+              {(() => {
+                const allLocations: TripMapLocation[] = mapData.locations || [];
+                const uniqueDays = Array.from(
+                  new Set(
+                    allLocations
+                      .map((loc) => loc.day)
+                      .filter((day): day is number => typeof day === 'number')
+                  )
+                ).sort((a, b) => a - b);
+
+                const filteredLocations =
+                  selectedMapDay === null
+                    ? allLocations
+                    : allLocations.filter((loc) => loc.day === selectedMapDay);
+
+                const mappableLocations = filteredLocations.filter(
+                  (loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
+                );
+
+                return (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setSelectedMapDay(null)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                          selectedMapDay === null
+                            ? 'bg-white text-black border-white'
+                            : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
+                        }`}
+                      >
+                        All Days
+                      </button>
+                      {uniqueDays.map((day) => (
+                        <button
+                          key={`map-day-${day}`}
+                          onClick={() => setSelectedMapDay(day)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                            selectedMapDay === day
+                              ? 'bg-white text-black border-white'
+                              : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
+                          }`}
+                        >
+                          Day {day}
+                        </button>
+                      ))}
+                    </div>
+
+                    {mappableLocations.length > 0 ? (
+                      <TripLocationsMap locations={mappableLocations} />
+                    ) : (
+                      <div className="w-full h-[220px] rounded-2xl border border-dashed border-neutral-700 bg-neutral-800/60 flex items-center justify-center text-center px-6">
+                        <p className="text-xs text-neutral-500">No geocoded coordinates available for the selected day. Try another day or refresh map data.</p>
+                      </div>
+                    )}
+
+                    <p className="text-xs text-neutral-500">
+                      Showing {filteredLocations.length} location{filteredLocations.length !== 1 ? 's' : ''}
+                      {selectedMapDay !== null ? ` for Day ${selectedMapDay}` : ' across all days'}.
+                    </p>
+
+                    {(filteredLocations || []).length > 0 ? (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        {filteredLocations.map((loc: any, idx: number) => {
+                          const hasCoordinates = typeof loc.latitude === 'number' && typeof loc.longitude === 'number';
+
+                          return (
+                            <div
+                              key={`${loc.name}-${idx}`}
+                              className="bg-neutral-800/80 border border-neutral-700 rounded-xl p-4 flex flex-col gap-3"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold text-white truncate">{loc.name}</p>
+                                  <p className="text-xs text-neutral-500 mt-1">
+                                    {loc.kind}
+                                    {loc.day ? ` • Day ${loc.day}` : ''}
+                                  </p>
+                                </div>
+                                <span className={`shrink-0 text-[11px] px-2.5 py-1 rounded-full border ${hasCoordinates ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/10' : 'text-amber-300 border-amber-400/30 bg-amber-500/10'}`}>
+                                  {hasCoordinates ? 'Coordinates ready' : 'Approximate location'}
+                                </span>
+                              </div>
+
+                              <div className="text-xs text-neutral-400 flex items-center gap-2">
+                                <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                                <span className="truncate">
+                                  {hasCoordinates
+                                    ? `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`
+                                    : 'Coordinates unavailable'}
+                                </span>
+                              </div>
+
+                              <a
+                                href={loc.map_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center justify-center gap-2 bg-white text-black px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors self-start"
+                              >
+                                Open in Maps <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
+                        <p className="text-sm font-semibold text-white">No map locations found for this selection</p>
+                        <p className="text-xs text-neutral-500">Try another day filter or refresh map data.</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div className="bg-gradient-to-b from-cyan-500/10 to-neutral-800 border border-cyan-400/20 rounded-xl p-4">
                   <p className="text-xs text-cyan-200/80 mb-1">Locations</p>
@@ -619,64 +901,15 @@ export default function PlanningToolsPage() {
                   <p className="text-sm font-semibold text-white truncate">{mapData.trip_name || 'Current trip'}</p>
                 </div>
               </div>
-
-              {(mapData.locations || []).length > 0 ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                  {(mapData.locations || []).map((loc: any, idx: number) => {
-                    const hasCoordinates = typeof loc.latitude === 'number' && typeof loc.longitude === 'number';
-
-                    return (
-                      <div
-                        key={`${loc.name}-${idx}`}
-                        className="bg-neutral-800/80 border border-neutral-700 rounded-xl p-4 flex flex-col gap-3"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-white truncate">{loc.name}</p>
-                            <p className="text-xs text-neutral-500 mt-1">
-                              {loc.kind}
-                              {loc.day ? ` • Day ${loc.day}` : ''}
-                            </p>
-                          </div>
-                          <span className={`shrink-0 text-[11px] px-2.5 py-1 rounded-full border ${hasCoordinates ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/10' : 'text-amber-300 border-amber-400/30 bg-amber-500/10'}`}>
-                            {hasCoordinates ? 'Coordinates ready' : 'Approximate location'}
-                          </span>
-                        </div>
-
-                        <div className="text-xs text-neutral-400 flex items-center gap-2">
-                          <MapPin className="w-3.5 h-3.5 text-cyan-400" />
-                          <span className="truncate">
-                            {hasCoordinates
-                              ? `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`
-                              : 'Coordinates unavailable'}
-                          </span>
-                        </div>
-
-                        <a
-                          href={loc.map_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center justify-center gap-2 bg-white text-black px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors self-start"
-                        >
-                          Open in Maps <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
-                  <p className="text-sm font-semibold text-white">No map locations found yet</p>
-                  <p className="text-xs text-neutral-500">Add destinations or itinerary activities to populate this view.</p>
-                </div>
-              )}
             </>
           )}
 
           {!mapLoading && !mapData && (
             <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-white">Map data is not loaded</p>
-              <p className="text-xs text-neutral-500">Press refresh to fetch location details for this trip.</p>
+              <p className="text-xs text-neutral-500">
+                {mapError ? `Reason: ${mapError}` : 'Press refresh to fetch location details for this trip.'}
+              </p>
               <button onClick={handleMapsLoad} className={btn}>Load Map Data</button>
             </div>
           )}
@@ -715,11 +948,11 @@ export default function PlanningToolsPage() {
                 ))}
               </div>
 
-              {weatherData.forecast && (
+              {safeWeatherForecast.length > 0 && (
                 <>
                   <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">5-Day Forecast</p>
                   <div className="grid grid-cols-5 gap-2">
-                    {weatherData.forecast.map((day: any, i: number) => (
+                    {safeWeatherForecast.map((day: any, i: number) => (
                       <div key={i} className="bg-neutral-800 rounded-xl p-3 text-center">
                         <p className="text-xs text-neutral-500 mb-2">{day.date}</p>
                         <p className="text-xl font-bold text-white mb-1">{day.temperature}°</p>

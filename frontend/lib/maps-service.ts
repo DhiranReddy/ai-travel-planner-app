@@ -18,7 +18,9 @@ export interface TripMapResponse {
 
 class MapsService {
   async getTripLocations(tripId: string): Promise<TripMapResponse> {
-    const response = await apiClient.get(`/maps/trip/${tripId}/locations`);
+    const response = await apiClient.get(`/maps/trip/${tripId}/locations`, {
+      timeout: 90000,
+    });
     return response.data;
   }
 }

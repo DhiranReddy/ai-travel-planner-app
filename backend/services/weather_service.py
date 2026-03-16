@@ -81,6 +81,50 @@ class WeatherService:
         lat, lon = coords
         start = self._normalize_date(start_date)
         end = self._normalize_date(end_date)
+
+        def _group_slots_by_day(slots: List[dict]) -> Dict[str, List[dict]]:
+            grouped: Dict[str, List[dict]] = defaultdict(list)
+            for slot in slots:
+                try:
+                    slot_dt = datetime.fromtimestamp(slot["dt"])
+                    grouped[slot_dt.date().isoformat()].append(slot)
+                except (KeyError, TypeError, ValueError, OSError):
+                    continue
+            return grouped
+
+        def _build_daily_forecasts(day_buckets: Dict[str, List[dict]]) -> List[DailyForecast]:
+            built: List[DailyForecast] = []
+            for day, entries in day_buckets.items():
+                if not entries:
+                    continue
+
+                temps = [entry.get("main", {}).get("temp", 0.0) for entry in entries]
+                temps_min = [entry.get("main", {}).get("temp_min", 0.0) for entry in entries]
+                temps_max = [entry.get("main", {}).get("temp_max", 0.0) for entry in entries]
+                humidity_vals = [entry.get("main", {}).get("humidity") for entry in entries if entry.get("main", {}).get("humidity") is not None]
+                wind_vals = [entry.get("wind", {}).get("speed") for entry in entries if entry.get("wind", {}).get("speed") is not None]
+                pop_vals = [entry.get("pop", 0.0) for entry in entries]
+
+                sample = entries[len(entries) // 2]
+                weather_meta = (sample.get("weather") or [{}])[0]
+
+                forecast = DailyForecast(
+                    trip_id=trip_id,
+                    destination=destination,
+                    date=day,
+                    temp_min=min(temps_min) if temps_min else min(temps) if temps else 0.0,
+                    temp_max=max(temps_max) if temps_max else max(temps) if temps else 0.0,
+                    temp_avg=(sum(temps) / len(temps)) if temps else 0.0,
+                    condition=weather_meta.get("main", "Unknown"),
+                    description=weather_meta.get("description", "No data"),
+                    icon=weather_meta.get("icon", "01d"),
+                    humidity=int(sum(humidity_vals) / len(humidity_vals)) if humidity_vals else None,
+                    wind_speed=round(sum(wind_vals) / len(wind_vals), 1) if wind_vals else None,
+                    precipitation=round((sum(pop_vals) / len(pop_vals)) * 100, 1) if pop_vals else 0,
+                    uv_index=None,
+                )
+                built.append(forecast)
+            return built
         
         # Fetch forecast data
         async with httpx.AsyncClient() as client:
@@ -98,47 +142,32 @@ class WeatherService:
                 )
                 response.raise_for_status()
                 data = response.json()
+
+                slots = data.get("list", [])
+                if not slots:
+                    return []
                 
                 # Aggregate 3-hour buckets into day-level summaries.
                 buckets: Dict[str, List[dict]] = defaultdict(list)
-                for slot in data.get("list", []):
-                    slot_dt = datetime.fromtimestamp(slot["dt"])
+                for slot in slots:
+                    try:
+                        slot_dt = datetime.fromtimestamp(slot["dt"])
+                    except (KeyError, TypeError, ValueError, OSError):
+                        continue
                     slot_day = slot_dt.date()
                     if start <= slot_day <= end:
                         buckets[slot_day.isoformat()].append(slot)
 
-                forecasts = []
-                for day, entries in buckets.items():
-                    if not entries:
-                        continue
+                if not buckets:
+                    # Free OpenWeather forecast endpoint covers only ~5 days.
+                    # Fall back to nearest available days so users still see guidance.
+                    all_buckets = _group_slots_by_day(slots)
+                    fallback_days = sorted(all_buckets.keys())[:5]
+                    buckets = {day: all_buckets[day] for day in fallback_days}
 
-                    temps = [entry.get("main", {}).get("temp", 0.0) for entry in entries]
-                    temps_min = [entry.get("main", {}).get("temp_min", 0.0) for entry in entries]
-                    temps_max = [entry.get("main", {}).get("temp_max", 0.0) for entry in entries]
-                    humidity_vals = [entry.get("main", {}).get("humidity") for entry in entries if entry.get("main", {}).get("humidity") is not None]
-                    wind_vals = [entry.get("wind", {}).get("speed") for entry in entries if entry.get("wind", {}).get("speed") is not None]
-                    pop_vals = [entry.get("pop", 0.0) for entry in entries]
-
-                    sample = entries[len(entries) // 2]
-                    weather_meta = (sample.get("weather") or [{}])[0]
-
-                    forecast = DailyForecast(
-                        trip_id=trip_id,
-                        destination=destination,
-                        date=day,
-                        temp_min=min(temps_min) if temps_min else min(temps) if temps else 0.0,
-                        temp_max=max(temps_max) if temps_max else max(temps) if temps else 0.0,
-                        temp_avg=(sum(temps) / len(temps)) if temps else 0.0,
-                        condition=weather_meta.get("main", "Unknown"),
-                        description=weather_meta.get("description", "No data"),
-                        icon=weather_meta.get("icon", "01d"),
-                        humidity=int(sum(humidity_vals) / len(humidity_vals)) if humidity_vals else None,
-                        wind_speed=round(sum(wind_vals) / len(wind_vals), 1) if wind_vals else None,
-                        precipitation=round((sum(pop_vals) / len(pop_vals)) * 100, 1) if pop_vals else 0,
-                        uv_index=None,
-                    )
+                forecasts = _build_daily_forecasts(buckets)
+                for forecast in forecasts:
                     await forecast.save()
-                    forecasts.append(forecast)
                 
                 return forecasts
                 

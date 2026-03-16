@@ -90,6 +90,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
 
   const sortedDates = Object.keys(forecastsByDate).sort();
   const displayDates = compact ? sortedDates.slice(0, 4) : sortedDates;
+  const hasForecasts = displayDates.length > 0;
 
   return (
     <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
@@ -138,53 +139,61 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
       )}
 
       {/* Daily Forecasts */}
-      <div className={`grid ${compact ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'} gap-3`}>
-        {displayDates.map((date) => {
-          const dayForecasts = forecastsByDate[date];
-          const mainForecast = dayForecasts[0]; // Use first destination's forecast
-          const Icon = getConditionIcon(mainForecast.condition);
-          const color = weatherService.getConditionColor(mainForecast.condition);
+      {hasForecasts ? (
+        <div className={`grid ${compact ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'} gap-3`}>
+          {displayDates.map((date) => {
+            const dayForecasts = forecastsByDate[date];
+            const mainForecast = dayForecasts[0]; // Use first destination's forecast
+            const Icon = getConditionIcon(mainForecast.condition);
+            const color = weatherService.getConditionColor(mainForecast.condition);
 
-          return (
-            <div
-              key={date}
-              className="bg-neutral-800/50 rounded-xl p-3 hover:bg-neutral-800 transition-colors"
-            >
-              <p className="text-xs text-neutral-400 mb-2">
-                {format(parseISO(date), 'EEE, MMM d')}
-              </p>
-              <Icon className={`w-8 h-8 ${color} mb-2 mx-auto`} />
-              <div className="text-center">
-                <p className="text-sm font-semibold text-white">
-                  {weatherService.formatTemperature(mainForecast.temp_max, tempUnit)}
+            return (
+              <div
+                key={date}
+                className="bg-neutral-800/50 rounded-xl p-3 hover:bg-neutral-800 transition-colors"
+              >
+                <p className="text-xs text-neutral-400 mb-2">
+                  {format(parseISO(date), 'EEE, MMM d')}
                 </p>
-                <p className="text-xs text-neutral-500">
-                  {weatherService.formatTemperature(mainForecast.temp_min, tempUnit)}
-                </p>
-              </div>
-              {!compact && (
-                <>
-                  <p className="text-xs text-neutral-400 text-center mt-2">
-                    {mainForecast.description}
+                <Icon className={`w-8 h-8 ${color} mb-2 mx-auto`} />
+                <div className="text-center">
+                  <p className="text-sm font-semibold text-white">
+                    {weatherService.formatTemperature(mainForecast.temp_max, tempUnit)}
                   </p>
-                  {mainForecast.precipitation && mainForecast.precipitation > 20 && (
-                    <div className="flex items-center justify-center gap-1 mt-2 text-xs text-blue-400">
-                      <Droplets className="w-3 h-3" />
-                      <span>{Math.round(mainForecast.precipitation)}%</span>
-                    </div>
-                  )}
-                  {mainForecast.wind_speed && mainForecast.wind_speed > 10 && (
-                    <div className="flex items-center justify-center gap-1 mt-1 text-xs text-neutral-500">
-                      <Wind className="w-3 h-3" />
-                      <span>{Math.round(mainForecast.wind_speed)} m/s</span>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                  <p className="text-xs text-neutral-500">
+                    {weatherService.formatTemperature(mainForecast.temp_min, tempUnit)}
+                  </p>
+                </div>
+                {!compact && (
+                  <>
+                    <p className="text-xs text-neutral-400 text-center mt-2">
+                      {mainForecast.description}
+                    </p>
+                    {mainForecast.precipitation && mainForecast.precipitation > 20 && (
+                      <div className="flex items-center justify-center gap-1 mt-2 text-xs text-blue-400">
+                        <Droplets className="w-3 h-3" />
+                        <span>{Math.round(mainForecast.precipitation)}%</span>
+                      </div>
+                    )}
+                    {mainForecast.wind_speed && mainForecast.wind_speed > 10 && (
+                      <div className="flex items-center justify-center gap-1 mt-1 text-xs text-neutral-500">
+                        <Wind className="w-3 h-3" />
+                        <span>{Math.round(mainForecast.wind_speed)} m/s</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-neutral-800 bg-neutral-800/30 p-4 text-center">
+          <AlertTriangle className="w-5 h-5 mx-auto mb-2 text-amber-400" />
+          <p className="text-sm text-neutral-300">No forecast available for this trip window.</p>
+          <p className="text-xs text-neutral-500 mt-1">OpenWeather provides short-range forecasts only. Try refreshing closer to your travel dates.</p>
+        </div>
+      )}
 
       {/* Destinations */}
       {weather.destinations.length > 1 && !compact && (
