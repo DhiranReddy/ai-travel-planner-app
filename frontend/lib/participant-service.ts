@@ -4,11 +4,11 @@ import { logger } from './logger';
 export interface Participant {
   id: string;
   trip_id: string;
-  user_id: string;
+  user_id?: string;
   name: string;
   email: string;
   role: 'owner' | 'admin' | 'member';
-  status: 'invited' | 'accepted' | 'declined';
+  status: 'pending' | 'invited' | 'accepted' | 'declined';
   joined_at?: string;
   created_at: string;
 }

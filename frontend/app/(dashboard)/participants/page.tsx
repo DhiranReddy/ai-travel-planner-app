@@ -16,8 +16,14 @@ const roleBadge: Record<string, string> = {
 
 const statusBadge: Record<string, string> = {
   accepted: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+  pending: 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20',
   invited: 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20',
   declined: 'bg-red-500/10 text-red-400 border border-red-500/20',
+};
+
+const statusLabel = (status: string): string => {
+  if (status === 'invited') return 'pending';
+  return status;
 };
 
 const roleIcon: Record<string, React.ReactNode> = {
@@ -187,7 +193,7 @@ export default function ParticipantsPage() {
                           {roleIcon[p.role]} {p.role}
                         </span>
                         <span className={`text-xs px-2.5 py-1 rounded-full ${statusBadge[p.status] ?? statusBadge.invited}`}>
-                          {p.status}
+                          {statusLabel(p.status)}
                         </span>
                       </div>
                     </div>

@@ -16,6 +16,10 @@ interface LogContext {
 class Logger {
   private isDevelopment = process.env.NODE_ENV === 'development';
   private enabledLevels: Set<LogLevel> = new Set(['info', 'warn', 'error', 'success']);
+  private readonly maxStringLength = 1000;
+  private readonly maxArrayPreview = 5;
+  private readonly maxObjectKeys = 12;
+  private readonly maxDepth = 2;
 
   constructor() {
     // In development, enable all log levels
@@ -66,6 +70,59 @@ class Logger {
     return styles[level];
   }
 
+  private summarizeData(data: any, depth = 0, seen = new WeakSet<object>()): any {
+    if (data == null) return data;
+    const dataType = typeof data;
+    if (dataType === 'number' || dataType === 'boolean') return data;
+
+    if (dataType === 'string') {
+      if (data.length <= this.maxStringLength) return data;
+      return `${data.slice(0, this.maxStringLength)}... [truncated ${data.length - this.maxStringLength} chars]`;
+    }
+
+    if (dataType === 'function') return '[Function]';
+
+    if (typeof ArrayBuffer !== 'undefined' && data instanceof ArrayBuffer) {
+      return `[ArrayBuffer byteLength=${data.byteLength}]`;
+    }
+
+    if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView(data)) {
+      const ctor = data?.constructor?.name || 'TypedArray';
+      const length = (data as ArrayLike<unknown>).length ?? 'unknown';
+      return `[${ctor} length=${length}]`;
+    }
+
+    if (Array.isArray(data)) {
+      if (depth >= this.maxDepth) return `[Array(${data.length})]`;
+      return {
+        __type: 'array',
+        length: data.length,
+        preview: data.slice(0, this.maxArrayPreview).map((item) => this.summarizeData(item, depth + 1, seen)),
+        truncated: data.length > this.maxArrayPreview,
+      };
+    }
+
+    if (dataType === 'object') {
+      if (seen.has(data)) return '[Circular]';
+      seen.add(data);
+
+      if (depth >= this.maxDepth) {
+        const ctor = data?.constructor?.name;
+        return `[${ctor || 'Object'}]`;
+      }
+
+      const entries = Object.entries(data);
+      const trimmedEntries = entries.slice(0, this.maxObjectKeys).map(([k, v]) => [k, this.summarizeData(v, depth + 1, seen)]);
+      const out = Object.fromEntries(trimmedEntries);
+      if (entries.length > this.maxObjectKeys) {
+        (out as any).__truncatedKeys = entries.length - this.maxObjectKeys;
+      }
+      return out;
+    }
+
+    return String(data);
+  }
+
   private log(level: LogLevel, message: string, context?: LogContext, data?: any) {
     if (!this.enabledLevels.has(level)) {
       return;
@@ -73,10 +130,11 @@ class Logger {
 
     const formatted = this.formatMessage(level, message, context);
     const style = this.getStyle(level);
+    const safeData = data !== undefined ? this.summarizeData(data) : undefined;
 
     // Console output with styling
-    if (data !== undefined) {
-      console.log(`%c${formatted}`, style, data);
+    if (safeData !== undefined) {
+      console.log(`%c${formatted}`, style, safeData);
     } else {
       console.log(`%c${formatted}`, style);
     }

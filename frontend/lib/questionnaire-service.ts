@@ -93,13 +93,15 @@ class QuestionnaireService {
 
   async getResponses(questionnaireId: string): Promise<QuestionnaireResponse[]> {
     try {
-      console.log('🔍 [API] Fetching responses for questionnaire:', questionnaireId);
       const response = await apiClient.get<QuestionnaireResponse[]>(`/questionnaires/${questionnaireId}/responses`);
-      console.log('🔍 [API] Received responses:', response.data);
-      console.log('🔍 [API] Response count:', response.data.length);
+      logger.debug('Fetched questionnaire responses', {
+        component: 'QuestionnaireService',
+        action: 'GET_RESPONSES',
+        questionnaireId,
+        count: response.data.length,
+      });
       return response.data;
     } catch (error) {
-      console.error('❌ [API] Failed to get responses:', error);
       logger.error('Failed to get questionnaire responses', { component: 'QuestionnaireService' }, error);
       throw error;
     }

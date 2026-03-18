@@ -11,6 +11,7 @@ from bson.errors import InvalidId
 from models.participant import Participant
 from models.trip import Trip
 from models.user import User
+from models.invitation import Invitation, InvitationStatus
 from schemas.participant import CreateParticipantRequest, ParticipantResponse
 from dependencies.auth import get_current_user
 from utils.logging_config import logger
@@ -122,10 +123,10 @@ async def get_trip_participants(
     logger.info(f"[GET_PARTICIPANTS] OK Found {len(participants)} participants for trip {trip_id}")
 
     result = [p.to_dict() for p in participants]
+    displayed_emails = {p.email.lower() for p in participants}
 
     # Prepend the trip owner as a synthetic participant if they don't already have a record
-    participant_emails = {p.email.lower() for p in participants}
-    if trip.owner_email.lower() not in participant_emails:
+    if trip.owner_email.lower() not in displayed_emails:
         try:
             owner_user = await User.get(ObjectId(trip.owner_id))
             owner_name = owner_user.name if owner_user else trip.owner_email
@@ -144,6 +145,40 @@ async def get_trip_participants(
             "created_at": now_iso,
             "updated_at": now_iso,
         })
+        displayed_emails.add(trip.owner_email.lower())
+
+    # Include invitation records so invitees are visible before they join.
+    invitations = await Invitation.find(
+        {
+            "trip_id": trip_id,
+            "status": {
+                "$in": [InvitationStatus.PENDING.value, InvitationStatus.ACCEPTED.value],
+            },
+        }
+    ).to_list()
+
+    for invitation in invitations:
+        invite_email = invitation.email.lower()
+        if invite_email in displayed_emails:
+            continue
+
+        invitation_status = "pending" if invitation.status == InvitationStatus.PENDING else "accepted"
+        created_iso = invitation.created_at.isoformat() if invitation.created_at else datetime.utcnow().isoformat()
+        updated_iso = (invitation.accepted_at or invitation.created_at or datetime.utcnow()).isoformat()
+
+        result.append({
+            "id": f"invitation-{str(invitation.id)}",
+            "name": invitation.name,
+            "email": invitation.email,
+            "trip_id": trip_id,
+            "user_id": None,
+            "role": "member",
+            "status": invitation_status,
+            "joined_at": invitation.accepted_at.isoformat() if invitation.accepted_at else None,
+            "created_at": created_iso,
+            "updated_at": updated_iso,
+        })
+        displayed_emails.add(invite_email)
 
     return result
 

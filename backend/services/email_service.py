@@ -12,13 +12,31 @@ from utils.logging_config import logger
 
 load_dotenv()
 
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USERNAME = os.getenv("SMTP_USERNAME") or os.getenv("SMTP_USER", "")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
-SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL") or os.getenv("SMTP_FROM") or SMTP_USERNAME
-SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "Surfr")
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3001")
+def _env_clean(name: str, default: str = "") -> str:
+    """Read env var and trim surrounding quotes/whitespace."""
+    value = os.getenv(name, default)
+    if value is None:
+        return default
+    return value.strip().strip('"').strip("'")
+
+
+def _normalize_smtp_password(raw_password: str) -> str:
+    """
+    Normalize common Gmail App Password copy formats.
+
+    Gmail shows app passwords grouped with spaces; remove internal spaces so
+    either "abcd efgh ijkl mnop" or "abcdefghijklmnop" works.
+    """
+    return raw_password.replace(" ", "")
+
+
+SMTP_HOST = _env_clean("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(_env_clean("SMTP_PORT", "587"))
+SMTP_USERNAME = _env_clean("SMTP_USERNAME") or _env_clean("SMTP_USER")
+SMTP_PASSWORD = _normalize_smtp_password(_env_clean("SMTP_PASSWORD"))
+SMTP_FROM_EMAIL = _env_clean("SMTP_FROM_EMAIL") or _env_clean("SMTP_FROM") or SMTP_USERNAME
+SMTP_FROM_NAME = _env_clean("SMTP_FROM_NAME", "Surfr")
+FRONTEND_URL = _env_clean("FRONTEND_URL", "http://localhost:3001")
 
 
 class EmailService:
@@ -76,6 +94,13 @@ class EmailService:
             
             return True
         
+        except smtplib.SMTPAuthenticationError as e:
+            logger.error(
+                "SMTP authentication failed. If using Gmail, set SMTP_USERNAME to your full Gmail address and "
+                "SMTP_PASSWORD to a 16-character Google App Password (not your normal Gmail password)."
+            )
+            logger.error(f"Error sending email: {str(e)}")
+            return False
         except Exception as e:
             logger.error(f"Error sending email: {str(e)}")
             return False

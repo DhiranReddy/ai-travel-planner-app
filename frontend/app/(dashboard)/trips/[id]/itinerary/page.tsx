@@ -241,30 +241,30 @@ export default function TripItineraryPage() {
     refetchOnWindowFocus: true,
   });
   
-  console.log('🔍 [DEBUG] All Questionnaires:', {
+  logger.debug('Loaded questionnaires', {
+    component: 'TripItineraryPage',
+    action: 'QUESTIONNAIRES_LOADED',
+    tripId,
     count: questionnaires.length,
-    questionnaires: questionnaires.map(q => ({
-      id: q.id,
-      title: q.title,
-      responseCount: q.responses?.length || 0
-    }))
   });
   
   const firstQ = questionnaires[0] ?? null;
   
-  console.log('🔍 [DEBUG] Selected Questionnaire:', {
-    id: firstQ?.id,
-    title: firstQ?.title,
-    embeddedResponses: firstQ?.responses?.length || 0
+  logger.debug('Selected questionnaire', {
+    component: 'TripItineraryPage',
+    action: 'QUESTIONNAIRE_SELECTED',
+    questionnaireId: firstQ?.id,
+    embeddedResponses: firstQ?.responses?.length || 0,
   });
   
   // Use embedded responses from the questionnaire instead of a separate query
   const qResponses = firstQ?.responses || [];
   
-  console.log('🔍 [DEBUG] Using Embedded Responses:', {
+  logger.debug('Using embedded responses', {
+    component: 'TripItineraryPage',
+    action: 'EMBEDDED_RESPONSES',
     questionnaireId: firstQ?.id,
     responseCount: qResponses.length,
-    responses: qResponses
   });
   const { data: participants = [] } = useQuery({
     queryKey: ['participants', tripId],
