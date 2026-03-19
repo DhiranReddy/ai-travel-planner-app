@@ -7,6 +7,13 @@ from .participant import CreateParticipantRequest, ParticipantResponse
 from .questionnaire import CreateQuestionnaireRequest, QuestionnaireResponse, SubmitQuestionnaireResponseRequest
 from .itinerary import ItineraryResponse
 from .chatbot import ChatRequest, ChatResponse, ChatMessage, ChatHistoryResponse, ChatClearResponse
+from .group_vote import (
+    CreateGroupVoteRequest,
+    CastGroupVoteRequest,
+    GroupVoteResponse,
+    AutoPickWinnerResponse,
+    AutoPickTripWinnersResponse,
+)
 
 __all__ = [
     "CreateTripRequest",
@@ -24,4 +31,9 @@ __all__ = [
     "ChatMessage",
     "ChatHistoryResponse",
     "ChatClearResponse",
+    "CreateGroupVoteRequest",
+    "CastGroupVoteRequest",
+    "GroupVoteResponse",
+    "AutoPickWinnerResponse",
+    "AutoPickTripWinnersResponse",
 ]

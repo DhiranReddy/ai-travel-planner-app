@@ -11,6 +11,7 @@ from .invitation import Invitation, InvitationStatus
 from .file import File
 from .chat_memory import ChatMemory
 from .settlement_transfer import SettlementTransfer
+from .group_vote import GroupVote, VoteCategory
 
 __all__ = [
     "User",
@@ -25,4 +26,6 @@ __all__ = [
     "File",
     "ChatMemory",
     "SettlementTransfer",
+    "GroupVote",
+    "VoteCategory",
 ]

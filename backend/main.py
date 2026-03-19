@@ -14,7 +14,7 @@ import time
 import os
 
 from database import connect_to_mongo, close_mongo_connection
-from routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot
+from routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot, group_voting
 from utils.config import config
 from utils.logging_config import logger
 from utils.responses import error_response
@@ -130,6 +130,7 @@ app.include_router(weather.router, prefix="/weather", tags=["Weather"])
 app.include_router(currency.router, prefix="/currency", tags=["Currency"])
 app.include_router(maps.router, prefix="/maps", tags=["Maps"])
 app.include_router(chatbot.router, prefix="/chatbot", tags=["Chatbot"])
+app.include_router(group_voting.router, prefix="/group-voting", tags=["Group Voting"])
 
 
 @app.get("/")

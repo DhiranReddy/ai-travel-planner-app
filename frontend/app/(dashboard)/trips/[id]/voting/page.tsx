@@ -1,0 +1,388 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { formatDistanceToNow } from 'date-fns';
+import {
+  ArrowLeft,
+  Trophy,
+  Vote,
+  Plus,
+  Loader2,
+  Sparkles,
+  Crown,
+  Calendar,
+  MapPin,
+  Activity,
+  type LucideIcon,
+} from 'lucide-react';
+import { tripService } from '@/lib/trip-service';
+import { groupVotingService, type GroupVotePoll, type VoteCategory } from '@/lib/group-voting-service';
+
+const CATEGORY_META: Record<VoteCategory, { label: string; icon: LucideIcon; hint: string }> = {
+  destination: {
+    label: 'Destination',
+    icon: MapPin,
+    hint: 'Vote on where the group should go.',
+  },
+  activity: {
+    label: 'Activity',
+    icon: Activity,
+    hint: 'Vote on what the group should do.',
+  },
+  date: {
+    label: 'Date',
+    icon: Calendar,
+    hint: 'Vote on preferred dates or schedule windows.',
+  },
+};
+
+const CATEGORY_ORDER: VoteCategory[] = ['destination', 'activity', 'date'];
+
+const TEMPLATE_OPTIONS: Record<VoteCategory, string[]> = {
+  destination: ['Bali', 'Tokyo', 'Lisbon'],
+  activity: ['Scuba Diving', 'Food Tour', 'Hiking'],
+  date: ['2026-06-10', '2026-06-17', '2026-06-24'],
+};
+
+const parseOptionsInput = (input: string): string[] => {
+  return input
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+};
+
+const getMaxVotes = (poll: GroupVotePoll): number => {
+  if (!poll.options.length) return 0;
+  return Math.max(...poll.options.map((option) => option.vote_count));
+};
+
+export default function TripVotingPage() {
+  const params = useParams();
+  const tripId = params.id as string;
+  const queryClient = useQueryClient();
+
+  const [category, setCategory] = useState<VoteCategory>('destination');
+  const [title, setTitle] = useState('');
+  const [optionsInput, setOptionsInput] = useState(TEMPLATE_OPTIONS.destination.join('\n'));
+
+  const { data: trip, isLoading: tripLoading } = useQuery({
+    queryKey: ['trip', tripId],
+    queryFn: () => tripService.getTrip(tripId),
+    enabled: !!tripId,
+  });
+
+  const { data: polls = [], isLoading: pollsLoading } = useQuery({
+    queryKey: ['group-votes', tripId],
+    queryFn: () => groupVotingService.getTripPolls(tripId),
+    enabled: !!tripId,
+  });
+
+  const isOwner = useMemo(() => {
+    if (!trip) return false;
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      return (user.email || '').toLowerCase() === (trip.owner_email || '').toLowerCase();
+    } catch {
+      return false;
+    }
+  }, [trip]);
+
+  const latestWinners = useMemo(() => {
+    const winners: Partial<Record<VoteCategory, GroupVotePoll>> = {};
+
+    for (const poll of polls) {
+      if (poll.is_closed && poll.winner_label && !winners[poll.category]) {
+        winners[poll.category] = poll;
+      }
+    }
+
+    return winners;
+  }, [polls]);
+
+  const createPollMutation = useMutation({
+    mutationFn: () =>
+      groupVotingService.createPoll(tripId, {
+        category,
+        title: title.trim() || undefined,
+        options: parseOptionsInput(optionsInput),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+      toast.success('Poll created');
+      setTitle('');
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.detail || 'Failed to create poll');
+    },
+  });
+
+  const castVoteMutation = useMutation({
+    mutationFn: ({ pollId, optionId }: { pollId: string; optionId: string }) =>
+      groupVotingService.castVote(pollId, optionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+      toast.success('Vote recorded');
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.detail || 'Failed to cast vote');
+    },
+  });
+
+  const autoPickPollMutation = useMutation({
+    mutationFn: (pollId: string) => groupVotingService.autoPickWinner(pollId),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+      toast.success(`Winner: ${result.winner_label}`);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.detail || 'Failed to auto-pick winner');
+    },
+  });
+
+  const autoPickTripMutation = useMutation({
+    mutationFn: () => groupVotingService.autoPickTripWinners(tripId),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+      toast.success(`Auto-picked ${result.processed_polls} poll winner(s)`);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.detail || 'Failed to auto-pick winners');
+    },
+  });
+
+  const handleUseTemplate = (nextCategory: VoteCategory) => {
+    setCategory(nextCategory);
+    setOptionsInput(TEMPLATE_OPTIONS[nextCategory].join('\n'));
+  };
+
+  const handleCreatePoll = () => {
+    const options = parseOptionsInput(optionsInput);
+    if (options.length < 2) {
+      toast.error('Add at least 2 options');
+      return;
+    }
+    createPollMutation.mutate();
+  };
+
+  if (tripLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-neutral-400" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <Link
+            href={`/trips/${tripId}`}
+            className="inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to trip
+          </Link>
+          <h1 className="mt-3 text-3xl font-semibold text-white">Group Voting</h1>
+          <p className="mt-2 text-sm text-neutral-400">
+            Let participants vote on destinations, activities, and dates, then auto-pick winners.
+          </p>
+        </div>
+
+        {isOwner && (
+          <button
+            onClick={() => autoPickTripMutation.mutate()}
+            disabled={autoPickTripMutation.isPending}
+            className="inline-flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-sm text-white hover:bg-neutral-800 transition-colors disabled:opacity-60"
+          >
+            {autoPickTripMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            Auto-pick all winners
+          </button>
+        )}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {CATEGORY_ORDER.map((voteCategory) => {
+          const winner = latestWinners[voteCategory];
+          const Icon = CATEGORY_META[voteCategory].icon;
+          return (
+            <div key={voteCategory} className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
+              <div className="flex items-center gap-2 text-sm font-medium text-white">
+                <Icon className="h-4 w-4 text-neutral-400" />
+                {CATEGORY_META[voteCategory].label}
+              </div>
+              <p className="mt-2 text-xs text-neutral-500">{CATEGORY_META[voteCategory].hint}</p>
+              {winner ? (
+                <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                  <div className="flex items-center gap-2 text-xs font-medium text-emerald-300">
+                    <Trophy className="h-3.5 w-3.5" />
+                    Winner
+                  </div>
+                  <p className="mt-1 text-sm text-white">{winner.winner_label}</p>
+                </div>
+              ) : (
+                <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-950/40 p-3 text-xs text-neutral-500">
+                  No winner picked yet.
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6">
+        <h2 className="text-lg font-semibold text-white">Create Poll</h2>
+        <p className="mt-1 text-sm text-neutral-500">Create a poll for destination, activity, or date decisions.</p>
+
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          {CATEGORY_ORDER.map((voteCategory) => {
+            const Icon = CATEGORY_META[voteCategory].icon;
+            const active = category === voteCategory;
+            return (
+              <button
+                key={voteCategory}
+                onClick={() => handleUseTemplate(voteCategory)}
+                className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+                  active ? 'border-white bg-neutral-800 text-white' : 'border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Icon className="h-4 w-4" />
+                  {CATEGORY_META[voteCategory].label}
+                </div>
+                <p className="mt-1 text-xs text-neutral-500">Use template</p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Poll title (optional)"
+            className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+          />
+          <textarea
+            value={optionsInput}
+            onChange={(event) => setOptionsInput(event.target.value)}
+            rows={5}
+            placeholder="One option per line"
+            className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+          />
+        </div>
+
+        <button
+          onClick={handleCreatePoll}
+          disabled={createPollMutation.isPending}
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black hover:bg-neutral-200 transition-colors disabled:opacity-60"
+        >
+          {createPollMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          Create poll
+        </button>
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-white">Active and Past Polls</h2>
+
+        {pollsLoading ? (
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-neutral-400">
+            Loading polls...
+          </div>
+        ) : polls.length === 0 ? (
+          <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-sm text-neutral-500">
+            No polls yet. Create one above to start collecting votes.
+          </div>
+        ) : (
+          polls.map((poll) => {
+            const maxVotes = getMaxVotes(poll);
+            const CategoryIcon = CATEGORY_META[poll.category].icon;
+
+            return (
+              <div key={poll.id} className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-neutral-500">
+                      <CategoryIcon className="h-3.5 w-3.5" />
+                      {CATEGORY_META[poll.category].label}
+                      {poll.is_closed ? (
+                        <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">Closed</span>
+                      ) : (
+                        <span className="rounded-full border border-blue-400/30 bg-blue-500/10 px-2 py-0.5 text-blue-300">Open</span>
+                      )}
+                    </div>
+                    <h3 className="mt-2 text-lg font-medium text-white">{poll.title}</h3>
+                    <p className="mt-1 text-xs text-neutral-500">
+                      {poll.total_votes} vote(s) · Created {formatDistanceToNow(new Date(poll.created_at), { addSuffix: true })}
+                    </p>
+                  </div>
+
+                  {isOwner && !poll.is_closed && (
+                    <button
+                      onClick={() => autoPickPollMutation.mutate(poll.id)}
+                      disabled={autoPickPollMutation.isPending}
+                      className="inline-flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-xs text-white hover:bg-neutral-800 transition-colors disabled:opacity-60"
+                    >
+                      {autoPickPollMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crown className="h-3.5 w-3.5" />}
+                      Auto-pick winner
+                    </button>
+                  )}
+                </div>
+
+                {poll.winner_label && (
+                  <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <Trophy className="h-4 w-4" />
+                      Winner: {poll.winner_label}
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-5 space-y-3">
+                  {poll.options.map((option) => {
+                    const percent = maxVotes > 0 ? (option.vote_count / maxVotes) * 100 : 0;
+                    const isUserVote = poll.user_vote_option_id === option.option_id;
+
+                    return (
+                      <div key={option.option_id} className="rounded-xl border border-neutral-800 bg-neutral-950/50 p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm text-white">{option.label}</p>
+                            <p className="mt-0.5 text-xs text-neutral-500">{option.vote_count} vote(s)</p>
+                          </div>
+
+                          {!poll.is_closed && (
+                            <button
+                              onClick={() => castVoteMutation.mutate({ pollId: poll.id, optionId: option.option_id })}
+                              disabled={castVoteMutation.isPending}
+                              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors ${
+                                isUserVote
+                                  ? 'border-white bg-white text-black'
+                                  : 'border-neutral-700 text-neutral-200 hover:bg-neutral-800'
+                              }`}
+                            >
+                              <Vote className="h-3 w-3" />
+                              {isUserVote ? 'Voted' : 'Vote'}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
+                          <div className="h-full rounded-full bg-white/80" style={{ width: `${percent}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
