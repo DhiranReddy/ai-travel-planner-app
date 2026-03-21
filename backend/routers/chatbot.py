@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from dependencies.auth import get_current_user
 from models.chat_memory import ChatMemory, ChatMemoryMessage
+from models.participant import Participant
 from models.trip import Trip
 from models.user import User
 from schemas.chatbot import (
@@ -39,7 +40,7 @@ def _build_trip_context(trip: Trip) -> Dict[str, Any]:
     }
 
 
-async def _get_trip_context(trip_id: Optional[str]) -> Optional[Dict[str, Any]]:
+async def _get_trip_context(trip_id: Optional[str], current_user: User) -> Optional[Dict[str, Any]]:
     """Validate trip ID and return chat context payload when trip-scoped."""
     if not trip_id:
         return None
@@ -58,6 +59,21 @@ async def _get_trip_context(trip_id: Optional[str]) -> Optional[Dict[str, Any]]:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Trip not found",
         )
+
+    user_id = str(current_user.id)
+    if trip.owner_id != user_id:
+        participant = await Participant.find_one(
+            {
+                "trip_id": str(trip.id),
+                "$or": [{"user_id": user_id}, {"email": current_user.email}],
+                "status": "accepted",
+            }
+        )
+        if not participant:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to access this trip",
+            )
 
     return _build_trip_context(trip)
 
@@ -128,7 +144,7 @@ async def get_chat_history(
     current_user: User = Depends(get_current_user),
 ):
     """Load persisted chatbot history for current user and optional trip."""
-    await _get_trip_context(trip_id)
+    await _get_trip_context(trip_id, current_user)
 
     memory = await _find_memory(str(current_user.id), trip_id)
     if not memory:
@@ -148,7 +164,7 @@ async def clear_chat_history(
     current_user: User = Depends(get_current_user),
 ):
     """Clear persisted chatbot history for current user and optional trip."""
-    await _get_trip_context(trip_id)
+    await _get_trip_context(trip_id, current_user)
 
     memory = await _find_memory(str(current_user.id), trip_id)
     if memory:
@@ -165,7 +181,7 @@ async def send_chat_message(
     """Get an AI chatbot response for travel planning support."""
     logger.info(f"[CHATBOT] Message request from {current_user.email}")
 
-    trip_context = await _get_trip_context(payload.trip_id)
+    trip_context = await _get_trip_context(payload.trip_id, current_user)
     memory = await _find_memory(str(current_user.id), payload.trip_id)
 
     # Prefer persisted history; if no memory exists yet, use optional payload history.

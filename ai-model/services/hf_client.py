@@ -78,6 +78,7 @@ class HFClient:
         start_date: str,
         origin: str,
         preferences: str,
+      group_voting_context: Optional[str] = None,
         optimization_criteria: Optional[str] = None,
         additional_instructions: Optional[str] = None
     ) -> str:
@@ -133,7 +134,10 @@ Trip: {trip_name}
 From: {origin} → {destination_str}
 Start date: {start_date} | Total days: {duration}
 Traveller preferences:
-{preferences}{extra}
+{preferences}
+
+Group voting signals (highest priority when present):
+{group_voting_context or 'No group voting data provided.'}{extra}
 
 RULES (strictly enforced):
 1. Use REAL, specific place names only — names a tourist can search on Google Maps.
@@ -143,6 +147,10 @@ RULES (strictly enforced):
 2. Each day: 3 activities (with times), 3 restaurants (Breakfast/Lunch/Dinner), 2 attractions.
 3. Include realistic costs in local currency or USD.
 4. YOU MUST OUTPUT ALL {duration} DAYS — the slots below define exactly which days are needed.
+5. If group voting winners are present, treat them as constraints:
+  - destination winner: prioritize that destination in the plan.
+  - activity winner: ensure it appears clearly in at least one day theme/activity.
+  - date winner: align major plan highlights around that preferred date when feasible.
 
 The "dailyPlan" array MUST have one entry for EACH of these {duration} day-slots — fill ALL of them:
 {day_slots_json}

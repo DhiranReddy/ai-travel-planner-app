@@ -81,6 +81,8 @@ class WeatherService:
         lat, lon = coords
         start = self._normalize_date(start_date)
         end = self._normalize_date(end_date)
+        if end < start:
+            start, end = end, start
 
         def _group_slots_by_day(slots: List[dict]) -> Dict[str, List[dict]]:
             grouped: Dict[str, List[dict]] = defaultdict(list)
@@ -180,7 +182,7 @@ class WeatherService:
         async with httpx.AsyncClient() as client:
             try:
                 response = await client.get(
-                    "http://api.openweathermap.org/geo/1.0/direct",
+                    "https://api.openweathermap.org/geo/1.0/direct",
                     params={
                         "q": destination,
                         "limit": 1,

@@ -11,6 +11,7 @@ from collections import defaultdict
 
 from models.packing_list import PackingItem
 from models.trip import Trip
+from models.participant import Participant
 from models.user import User
 from schemas.packing_list import (
     PackingItemCreate,
@@ -25,6 +26,42 @@ from utils.logging_config import logger
 router = APIRouter()
 
 
+async def _get_trip_with_access(trip_id: str, current_user: User) -> Trip:
+    """Fetch trip and validate owner/accepted participant access."""
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    user_id = str(current_user.id)
+    if trip.owner_id == user_id:
+        return trip
+
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "status": "accepted",
+        }
+    )
+    if not participant:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this trip"
+        )
+
+    return trip
+
+
 @router.post("/generate", status_code=status.HTTP_201_CREATED)
 async def generate_packing_list(
     request: GeneratePackingListRequest,
@@ -35,19 +72,7 @@ async def generate_packing_list(
     """
     logger.info(f"[GENERATE_PACKING_LIST] Generating for trip {request.trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(request.trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    trip = await _get_trip_with_access(request.trip_id, current_user)
     
     # Calculate trip duration
     duration_days = (trip.end_date - trip.start_date).days + 1
@@ -223,19 +248,7 @@ async def create_packing_item(
     """Create a packing list item"""
     logger.info(f"[CREATE_PACKING_ITEM] Creating item for trip {item_data.trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(item_data.trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    await _get_trip_with_access(item_data.trip_id, current_user)
     
     item = PackingItem(
         trip_id=item_data.trip_id,
@@ -262,19 +275,7 @@ async def get_trip_packing_list(
     """Get packing list for a trip"""
     logger.info(f"[GET_PACKING_LIST] Fetching for trip {trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    await _get_trip_with_access(trip_id, current_user)
     
     # Build query
     query = {"trip_id": trip_id}
@@ -294,6 +295,8 @@ async def get_packing_list_summary(
 ):
     """Get packing list summary with completion stats"""
     logger.info(f"[PACKING_SUMMARY] Fetching for trip {trip_id}")
+
+    await _get_trip_with_access(trip_id, current_user)
     
     items = await PackingItem.find({"trip_id": trip_id}).to_list()
     
@@ -340,6 +343,8 @@ async def update_packing_item(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Packing item not found"
         )
+
+    await _get_trip_with_access(item.trip_id, current_user)
     
     # Update fields
     update_data = item_data.model_dump(exclude_unset=True)
@@ -372,6 +377,8 @@ async def delete_packing_item(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Packing item not found"
         )
+
+    await _get_trip_with_access(item.trip_id, current_user)
     
     await item.delete()
     logger.info(f"[DELETE_PACKING_ITEM] OK Deleted item: {item_id}")

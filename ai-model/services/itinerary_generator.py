@@ -45,6 +45,7 @@ class ItineraryGenerator:
         
         # Extract preferences from responses
         preferences = self._extract_preferences(responses)
+        group_voting_context = self._format_group_voting_context(trip.get("groupVoting"))
         
         # Build dynamic prompt using HF client
         prompt = self.hf_client.build_itinerary_prompt(
@@ -54,6 +55,7 @@ class ItineraryGenerator:
             start_date=start_date.strftime('%Y-%m-%d'),
             origin=origin,
             preferences=preferences,
+            group_voting_context=group_voting_context,
             optimization_criteria=optimization_criteria,
             additional_instructions=additional_instructions
         )
@@ -317,6 +319,47 @@ class ItineraryGenerator:
                             preferences.append(f"- {question}: {value}")
         
         return "\n".join(preferences) if preferences else "No specific preferences provided"
+
+    def _format_group_voting_context(self, voting_payload: Optional[Dict[str, Any]]) -> str:
+        """Convert poll winners and poll options into a compact prompt section."""
+        if not voting_payload or not isinstance(voting_payload, dict):
+            return "No group voting data provided."
+
+        winners = voting_payload.get("winnersByCategory") or {}
+        polls = voting_payload.get("polls") or []
+        if not winners and not polls:
+            return "No group voting data provided."
+
+        lines: List[str] = []
+
+        if winners:
+            lines.append("Confirmed winners by category:")
+            for category in ["destination", "activity", "date"]:
+                winner = winners.get(category)
+                if winner and winner.get("winnerLabel"):
+                    lines.append(f"- {category}: {winner['winnerLabel']}")
+
+        if polls:
+            lines.append("Poll details:")
+            for poll in polls[:12]:
+                if not isinstance(poll, dict):
+                    continue
+                category = poll.get("category", "unknown")
+                title = poll.get("title", "Untitled poll")
+                winner_label = poll.get("winnerLabel")
+                total_votes = poll.get("totalVotes", 0)
+                options = poll.get("options") or []
+                option_summary = ", ".join(
+                    f"{opt.get('label', 'option')} ({opt.get('voteCount', 0)} votes)"
+                    for opt in options[:6]
+                    if isinstance(opt, dict)
+                )
+                lines.append(
+                    f"- [{category}] {title} | winner: {winner_label or 'not selected'} | "
+                    f"total votes: {total_votes} | options: {option_summary or 'none'}"
+                )
+
+        return "\n".join(lines) if lines else "No group voting data provided."
 
     def _deduplicate_days(self, days: list) -> list:
         """

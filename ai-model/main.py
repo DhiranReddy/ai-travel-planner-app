@@ -45,6 +45,7 @@ class TripData(BaseModel):
     origin: str
     destinations: List[str]
     constraints: Optional[Dict[str, Any]] = None
+    groupVoting: Optional[Dict[str, Any]] = None
 
 
 class QuestionnaireResponse(BaseModel):

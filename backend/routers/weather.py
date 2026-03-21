@@ -8,11 +8,28 @@ from bson.errors import InvalidId
 
 from models.trip import Trip
 from models.weather import DailyForecast
+from models.participant import Participant
 from schemas.weather import WeatherForecastResponse, TripWeatherSummary
 from services.weather_service import weather_service
 from dependencies.auth import get_current_user
 
 router = APIRouter()
+
+
+async def _can_access_trip(trip: Trip, current_user: dict) -> bool:
+    """Trip owner and accepted participants can access weather data."""
+    user_id = str(current_user.id)
+    if trip.owner_id == user_id:
+        return True
+
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "status": "accepted",
+        }
+    )
+    return participant is not None
 
 
 @router.get("/trip/{trip_id}", response_model=TripWeatherSummary)
@@ -39,6 +56,12 @@ async def get_trip_weather(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Trip not found"
+        )
+
+    if not await _can_access_trip(trip, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view weather for this trip"
         )
     
     # Get destinations from trip
@@ -148,6 +171,27 @@ async def clear_weather_cache(
     Clear cached weather data for a trip
     Forces fresh fetch on next request
     """
+    try:
+        trip_obj_id = ObjectId(trip_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+
+    trip = await Trip.get(trip_obj_id)
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only trip owner can clear weather cache"
+        )
+
     result = await DailyForecast.find(DailyForecast.trip_id == trip_id).delete()
     return {
         "message": "Weather cache cleared",
