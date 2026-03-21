@@ -334,6 +334,76 @@ class EmailService:
         
         return self._send_email(to_email, subject, html_content, text_content)
 
+    def send_verification_email(
+        self,
+        to_email: str,
+        to_name: str,
+        verification_token: str
+    ) -> bool:
+        """
+        Send account email verification message.
+
+        Args:
+            to_email: User email
+            to_name: User name
+            verification_token: Email verification token
+
+        Returns:
+            True if sent successfully
+        """
+        verify_url = f"{self.frontend_url}/verify-email?token={verification_token}"
+
+        subject = "Verify Your Email - Surfr"
+
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+                .header {{ background-color: #22c55e; color: white; padding: 20px; text-align: center; }}
+                .content {{ padding: 20px; background-color: #f9f9f9; }}
+                .button {{ display: inline-block; padding: 12px 24px; background-color: #22c55e;
+                          color: white; text-decoration: none; border-radius: 4px; margin: 20px 0; }}
+                .footer {{ padding: 20px; text-align: center; font-size: 12px; color: #777; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>Verify Your Email</h1>
+                </div>
+                <div class="content">
+                    <h2>Hi {to_name},</h2>
+                    <p>Please verify your email address to secure your Surfr account and unlock all features.</p>
+                    <p style="text-align: center;">
+                        <a href="{verify_url}" class="button">Verify Email</a>
+                    </p>
+                    <p>This verification link expires in 24 hours.</p>
+                </div>
+                <div class="footer">
+                    <p>Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+
+        text_content = f"""
+        Hi {to_name},
+
+        Please verify your email address for your Surfr account.
+
+        Verify here: {verify_url}
+
+        This link expires in 24 hours.
+
+        Surfr
+        """
+
+        return self._send_email(to_email, subject, html_content, text_content)
+
 
 # Create singleton instance
 email_service = EmailService()

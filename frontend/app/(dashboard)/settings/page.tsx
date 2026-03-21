@@ -8,7 +8,7 @@ import { CURRENCIES } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { User, Phone, Link as LinkIcon, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign } from 'lucide-react';
+import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck } from 'lucide-react';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -19,6 +19,7 @@ export default function SettingsPage() {
   const [phone, setPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [currencyPreference, setCurrencyPreference] = useState('USD');
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   // Password form state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -81,6 +82,17 @@ export default function SettingsPage() {
     },
   });
 
+  const verifyEmailMutation = useMutation({
+    mutationFn: () => authService.sendVerificationEmail(),
+    onSuccess: () => {
+      toast.success('Verification email sent. Please check your inbox.');
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.detail || 'Failed to send verification email';
+      toast.error(msg);
+    },
+  });
+
   const handleProfileSave = (e: React.FormEvent) => {
     e.preventDefault();
     profileMutation.mutate({
@@ -102,6 +114,38 @@ export default function SettingsPage() {
       return;
     }
     passwordMutation.mutate({ current_password: currentPassword, new_password: newPassword });
+  };
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image must be 2MB or smaller');
+      return;
+    }
+
+    try {
+      setIsUploadingAvatar(true);
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error('Failed to read image file'));
+        reader.readAsDataURL(file);
+      });
+      setAvatarUrl(dataUrl);
+      toast.success('Profile photo selected. Click Save Changes to apply.');
+    } catch {
+      toast.error('Failed to load selected image');
+    } finally {
+      setIsUploadingAvatar(false);
+      e.target.value = '';
+    }
   };
 
   const handleLogout = async () => {
@@ -144,16 +188,28 @@ export default function SettingsPage() {
         <form onSubmit={handleProfileSave} className="p-6 space-y-5">
           {/* Avatar preview */}
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-neutral-800 border border-neutral-700 flex items-center justify-center flex-shrink-0 overflow-hidden">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-lg font-semibold text-white">{initials}</span>
-              )}
+            <div className="relative w-14 h-14">
+              <div className="w-14 h-14 rounded-2xl bg-neutral-800 border border-neutral-700 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-lg font-semibold text-white">{initials}</span>
+                )}
+              </div>
+              <label className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white text-black flex items-center justify-center cursor-pointer hover:bg-neutral-200 transition-colors border border-neutral-300">
+                <Pencil className="w-3.5 h-3.5" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarFileChange}
+                  className="hidden"
+                />
+              </label>
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-white">{user.name}</p>
               <p className="text-xs text-neutral-500">{user.email}</p>
+              <p className="text-[11px] text-neutral-600 mt-1">Click the edit icon to choose a local profile photo.</p>
             </div>
           </div>
 
@@ -191,18 +247,6 @@ export default function SettingsPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-neutral-400 mb-1.5 flex items-center gap-1.5">
-                <LinkIcon className="w-3.5 h-3.5" /> Avatar URL
-              </label>
-              <input
-                type="url"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                placeholder="https://example.com/avatar.jpg"
-                className="corporate-input w-full"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-neutral-400 mb-1.5 flex items-center gap-1.5">
                 <DollarSign className="w-3.5 h-3.5" /> Currency Preference
               </label>
               <select
@@ -222,11 +266,11 @@ export default function SettingsPage() {
           <div className="flex justify-end pt-1">
             <button
               type="submit"
-              disabled={profileMutation.isPending}
+              disabled={profileMutation.isPending || isUploadingAvatar}
               className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              {profileMutation.isPending ? 'Saving...' : 'Save Changes'}
+              {isUploadingAvatar ? 'Processing image...' : profileMutation.isPending ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </form>
@@ -254,6 +298,17 @@ export default function SettingsPage() {
               }`}>
                 {user.is_verified ? 'Verified' : 'Unverified'}
               </span>
+              {!user.is_verified && (
+                <button
+                  type="button"
+                  onClick={() => verifyEmailMutation.mutate()}
+                  disabled={verifyEmailMutation.isPending}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-50 transition-colors"
+                >
+                  <MailCheck className="w-3.5 h-3.5" />
+                  {verifyEmailMutation.isPending ? 'Sending...' : 'Verify'}
+                </button>
+              )}
             </div>
           </div>
           <div className="flex items-center justify-between py-3 border-b border-neutral-800">

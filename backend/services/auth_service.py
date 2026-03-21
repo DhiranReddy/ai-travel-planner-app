@@ -139,3 +139,37 @@ def verify_reset_token(token: str) -> Optional[str]:
         return payload.get("email")
     except JWTError:
         return None
+
+
+def create_email_verification_token(email: str) -> str:
+    """
+    Create an email verification token.
+
+    Args:
+        email: User email address
+
+    Returns:
+        Encoded verification token (valid for 24 hours)
+    """
+    expire = datetime.utcnow() + timedelta(hours=24)
+    data = {"email": email, "exp": expire, "type": "email_verification"}
+    return jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def verify_email_verification_token(token: str) -> Optional[str]:
+    """
+    Verify an email verification token.
+
+    Args:
+        token: Verification token to verify
+
+    Returns:
+        Email address if token is valid, None otherwise
+    """
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("type") != "email_verification":
+            return None
+        return payload.get("email")
+    except JWTError:
+        return None

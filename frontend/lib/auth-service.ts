@@ -119,6 +119,26 @@ class AuthService {
     }
   }
 
+  async sendVerificationEmail(): Promise<void> {
+    try {
+      await apiClient.post('/auth/send-verification-email');
+    } catch (error: any) {
+      logger.error('Failed to send verification email', { component: 'AuthService' }, error);
+      throw error;
+    }
+  }
+
+  async verifyEmail(token: string): Promise<void> {
+    try {
+      await apiClient.post('/auth/verify-email', null, {
+        params: { token },
+      });
+    } catch (error: any) {
+      logger.error('Failed to verify email', { component: 'AuthService' }, error);
+      throw error;
+    }
+  }
+
   async forgotPassword(email: string): Promise<void> {
     try {
       await apiClient.post('/auth/forgot-password', { email });

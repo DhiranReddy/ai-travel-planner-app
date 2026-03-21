@@ -13,7 +13,8 @@ from schemas.user import (
 )
 from services.auth_service import (
     verify_password, get_password_hash, create_access_token,
-    create_reset_token, verify_reset_token
+    create_reset_token, verify_reset_token,
+    create_email_verification_token, verify_email_verification_token
 )
 from services.email_service import email_service
 from dependencies.auth import get_current_user, get_current_active_user
@@ -338,6 +339,64 @@ async def forgot_password(request: PasswordResetRequest):
         # Don't fail the request if email fails
     
     return {"message": "If the email exists, a reset link has been sent"}
+
+
+@router.post("/send-verification-email")
+async def send_verification_email(current_user: User = Depends(get_current_active_user)):
+    """
+    Send account verification email to current user.
+    """
+    if current_user.is_verified:
+        return {"message": "Account is already verified"}
+
+    verification_token = create_email_verification_token(current_user.email)
+
+    try:
+        sent = email_service.send_verification_email(
+            to_email=current_user.email,
+            to_name=current_user.name,
+            verification_token=verification_token,
+        )
+        if not sent:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to send verification email",
+            )
+    except Exception as e:
+        logger.error(f"[SEND_VERIFY_EMAIL] [ERROR] Failed for {current_user.email}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to send verification email",
+        )
+
+    return {"message": "Verification email sent"}
+
+
+@router.post("/verify-email")
+async def verify_email(token: str):
+    """
+    Verify account email using verification token.
+    """
+    email = verify_email_verification_token(token)
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired verification token"
+        )
+
+    user = await User.find_one(User.email == email)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+    if not user.is_verified:
+        user.is_verified = True
+        user.updated_at = datetime.utcnow()
+        await user.save()
+
+    return {"message": "Email verified successfully"}
 
 
 @router.post("/reset-password")
