@@ -11,7 +11,7 @@ import secrets
 
 from models.invitation import Invitation, InvitationStatus
 from models.trip import Trip
-from models.participant import Participant
+from models.participant import Participant, ParticipantRole
 from models.user import User
 from schemas.invitation import (
     SendInvitationRequest,
@@ -24,6 +24,22 @@ from dependencies.auth import get_current_user, get_optional_user
 from utils.logging_config import logger
 
 router = APIRouter()
+
+
+async def _can_manage_invitations(trip: Trip, current_user: User) -> bool:
+    """Owner or accepted admin can manage trip invitations."""
+    if trip.owner_id == str(current_user.id):
+        return True
+
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": str(current_user.id)}, {"email": current_user.email}],
+            "status": "accepted",
+            "role": {"$in": [ParticipantRole.ADMIN.value, ParticipantRole.OWNER.value]},
+        }
+    )
+    return participant is not None
 
 
 @router.post("", response_model=InvitationResponse, status_code=status.HTTP_201_CREATED)
@@ -56,6 +72,12 @@ async def send_invitation(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Trip not found"
+            )
+
+        if not await _can_manage_invitations(trip, current_user):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to send invitations for this trip"
             )
         
         # Check if already invited
@@ -238,6 +260,24 @@ async def accept_invitation(
             detail="Invitation has expired"
         )
     
+    # Avoid duplicate participant creation when the user has already joined.
+    existing_participant = await Participant.find_one(
+        Participant.trip_id == invitation.trip_id,
+        Participant.email == invitation.email,
+    )
+
+    if existing_participant:
+        invitation.status = InvitationStatus.ACCEPTED
+        invitation.accepted_at = datetime.utcnow()
+        invitation.participant_id = str(existing_participant.id)
+        await invitation.save()
+
+        return {
+            "message": "Invitation accepted successfully",
+            "participant_id": str(existing_participant.id),
+            "trip_id": invitation.trip_id
+        }
+
     # Create participant
     participant = Participant(
         trip_id=invitation.trip_id,
@@ -338,6 +378,12 @@ async def resend_invitation(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Trip not found"
         )
+
+    if not await _can_manage_invitations(trip, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to resend invitations for this trip"
+        )
     
     # Resend email
     try:
@@ -380,6 +426,12 @@ async def get_trip_invitations(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Trip not found"
+        )
+
+    if not await _can_manage_invitations(trip, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view invitations for this trip"
         )
     
     invitations = await Invitation.find(Invitation.trip_id == trip_id).to_list()

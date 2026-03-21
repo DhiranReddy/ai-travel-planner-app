@@ -527,6 +527,9 @@ export default function TripDetailPage() {
                 </div>
                 <p className="text-sm font-medium text-white mb-1">No itinerary yet</p>
                 <p className="text-xs text-neutral-500 mb-4">Create a day-by-day plan for your trip</p>
+                <p className="text-[11px] text-neutral-600 mb-4">
+                  AI uses questionnaire responses and group voting winners when generating your plan.
+                </p>
                 <Link
                   href={`/trips/${tripId}/itinerary`}
                   className="inline-flex items-center gap-2 px-4 py-2 bg-white text-black rounded-full text-xs font-medium hover:bg-neutral-200 transition-colors"
@@ -608,6 +611,10 @@ export default function TripDetailPage() {
                     +{latestItinerary.daily_schedule.length - 4} more days
                   </p>
                 )}
+
+                <p className="text-[11px] text-neutral-600 text-center">
+                  Future AI regenerations prioritize group voting winners.
+                </p>
 
                 <Link
                   href={`/trips/${tripId}/itinerary`}

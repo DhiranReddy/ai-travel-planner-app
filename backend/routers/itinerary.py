@@ -12,6 +12,7 @@ import re
 
 from models.itinerary import Itinerary
 from models.trip import Trip
+from models.group_vote import GroupVote
 from models.questionnaire import QuestionnaireResponse, Questionnaire
 from schemas.itinerary import ItineraryResponse
 from services.ai_client import ai_client
@@ -20,6 +21,49 @@ from models.user import User
 from utils.logging_config import logger
 
 router = APIRouter()
+
+
+async def _build_group_voting_context(trip_id: str) -> Dict[str, Any]:
+    """Collect poll winners and poll breakdown to guide AI itinerary generation."""
+    polls = await GroupVote.find(GroupVote.trip_id == trip_id).sort("-created_at").to_list()
+
+    winners_by_category: Dict[str, Dict[str, Any]] = {}
+    poll_summaries: List[Dict[str, Any]] = []
+
+    for poll in polls:
+        options = [
+            {
+                "optionId": option.option_id,
+                "label": option.label,
+                "voteCount": len(option.voter_ids),
+            }
+            for option in poll.options
+        ]
+
+        poll_summaries.append(
+            {
+                "pollId": str(poll.id),
+                "title": poll.title,
+                "category": poll.category.value if hasattr(poll.category, "value") else str(poll.category),
+                "isClosed": poll.is_closed,
+                "winnerOptionId": poll.winner_option_id,
+                "winnerLabel": poll.winner_label,
+                "totalVotes": poll.total_votes(),
+                "options": options,
+            }
+        )
+
+        category_key = poll.category.value if hasattr(poll.category, "value") else str(poll.category)
+        if poll.is_closed and poll.winner_label and category_key not in winners_by_category:
+            winners_by_category[category_key] = {
+                "winnerOptionId": poll.winner_option_id,
+                "winnerLabel": poll.winner_label,
+            }
+
+    return {
+        "winnersByCategory": winners_by_category,
+        "polls": poll_summaries,
+    }
 
 
 class GenerateItineraryRequest(BaseModel):
@@ -265,7 +309,8 @@ async def generate_itinerary(
         "endDate": str(trip.end_date),
         "origin": trip.origin,
         "destinations": trip.destinations,
-        "constraints": trip.constraints
+        "constraints": trip.constraints,
+        "groupVoting": await _build_group_voting_context(trip_id),
     }
     
     # Prepare responses data

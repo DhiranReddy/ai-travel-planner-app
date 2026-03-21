@@ -39,7 +39,7 @@ export default function HomePage() {
       const hero = document.querySelector('.hero-parallax');
       if (hero) {
         (hero as HTMLElement).style.transform = `translateY(${scrolled * 0.3}px)`;
-        (hero as HTMLElement).style.opacity = `${1 - scrolled / 600}`;
+        (hero as HTMLElement).style.opacity = `${Math.max(0, 1 - scrolled / 600)}`;
       }
     };
 

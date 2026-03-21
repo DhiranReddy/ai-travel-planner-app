@@ -36,6 +36,42 @@ class CompleteSettlementTransferRequest(BaseModel):
     amount: Optional[float] = Field(default=None, gt=0)
 
 
+async def _get_trip_with_access(trip_id: str, current_user: User) -> Trip:
+    """Fetch trip and validate owner/accepted participant access."""
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format"
+        )
+
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found"
+        )
+
+    user_id = str(current_user.id)
+    if trip.owner_id == user_id:
+        return trip
+
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "status": "accepted",
+        }
+    )
+    if not participant:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this trip"
+        )
+
+    return trip
+
+
 async def _mark_transfer_splits_paid(
     trip_id: str,
     from_participant: str,
@@ -112,26 +148,7 @@ async def create_expense(
     """Create a new expense (requires authentication)"""
     logger.info(f"[CREATE_EXPENSE] Creating expense for trip {expense_data.trip_id} by {current_user.email}")
     
-    try:
-        # Verify trip exists and user has access
-        trip = await Trip.get(ObjectId(expense_data.trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
-    
-    # Verify user is owner or participant
-    # (You can extend this to check participant table)
-    if trip.owner_id != str(current_user.id):
-        # Could add participant check here
-        pass
+    await _get_trip_with_access(expense_data.trip_id, current_user)
     
     # Create expense
     expense = Expense(
@@ -163,19 +180,7 @@ async def get_trip_expenses(
     """Get all expenses for a trip (requires authentication)"""
     logger.info(f"[GET_EXPENSES] Fetching expenses for trip {trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    await _get_trip_with_access(trip_id, current_user)
     
     # Build query
     query = {"trip_id": trip_id}
@@ -196,19 +201,7 @@ async def get_trip_expense_summary(
     """Get expense summary for a trip (requires authentication)"""
     logger.info(f"[GET_EXPENSE_SUMMARY] Fetching summary for trip {trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    trip = await _get_trip_with_access(trip_id, current_user)
     
     expenses = await Expense.find({"trip_id": trip_id}).to_list()
     
@@ -276,19 +269,7 @@ async def get_trip_settlement(
     """
     logger.info(f"[GET_SETTLEMENT] Calculating settlement for trip {trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    trip = await _get_trip_with_access(trip_id, current_user)
     
     # Get all expenses and participant context for the trip
     expenses = await Expense.find({"trip_id": trip_id}).to_list()
@@ -426,19 +407,7 @@ async def complete_settlement_transfer(
         f"[COMPLETE_SETTLEMENT] trip={trip_id} from={request.from_participant} to={request.to_participant} amount={request.amount}"
     )
 
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    await _get_trip_with_access(trip_id, current_user)
 
     result = await _mark_transfer_splits_paid(
         trip_id=trip_id,
@@ -476,19 +445,7 @@ async def get_settlement_history(
     current_user: User = Depends(get_current_user)
 ):
     """Return settlement transfer audit history for a trip."""
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    await _get_trip_with_access(trip_id, current_user)
 
     transfers = await SettlementTransfer.find(SettlementTransfer.trip_id == trip_id).sort("-created_at").to_list()
     return {
@@ -504,13 +461,7 @@ async def undo_settlement_transfer(
     current_user: User = Depends(get_current_user)
 ):
     """Undo a previously completed settlement transfer."""
-    try:
-        _ = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
+    await _get_trip_with_access(trip_id, current_user)
 
     try:
         transfer = await SettlementTransfer.get(ObjectId(transfer_id))
@@ -629,6 +580,8 @@ async def get_expense(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Expense not found"
         )
+
+    await _get_trip_with_access(expense.trip_id, current_user)
     
     return expense.to_dict()
 
@@ -653,6 +606,8 @@ async def update_expense(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Expense not found"
         )
+
+    await _get_trip_with_access(expense.trip_id, current_user)
     
     # Update fields
     update_data = expense_data.model_dump(exclude_unset=True)
@@ -689,6 +644,8 @@ async def mark_split_paid(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Expense not found"
         )
+
+    await _get_trip_with_access(expense.trip_id, current_user)
     
     # Find and update the split
     found = False
@@ -719,19 +676,7 @@ async def get_trip_expense_analytics(
     """Get detailed expense analytics for charts and visualizations"""
     logger.info(f"[EXPENSE_ANALYTICS] Fetching analytics for trip {trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    trip = await _get_trip_with_access(trip_id, current_user)
     
     expenses = await Expense.find({"trip_id": trip_id}).sort("+date").to_list()
     
@@ -826,6 +771,8 @@ async def delete_expense(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Expense not found"
         )
+
+    await _get_trip_with_access(expense.trip_id, current_user)
     
     await expense.delete()
     logger.info(f"[DELETE_EXPENSE] OK Expense deleted: {expense_id}")

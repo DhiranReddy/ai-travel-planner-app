@@ -7,6 +7,7 @@ from bson.errors import InvalidId
 
 from dependencies.auth import get_current_user
 from models.expense import Expense
+from models.participant import Participant
 from models.trip import Trip
 from schemas.currency import (
     ConvertCurrencyRequest,
@@ -19,6 +20,42 @@ from services.currency_service import currency_service
 from utils.logging_config import logger
 
 router = APIRouter()
+
+
+async def _get_trip_with_access(trip_id: str, current_user) -> Trip:
+    """Fetch trip and validate owner/accepted participant access."""
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format",
+        )
+
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found",
+        )
+
+    user_id = str(current_user.id)
+    if trip.owner_id == user_id:
+        return trip
+
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "status": "accepted",
+        }
+    )
+    if not participant:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this trip",
+        )
+
+    return trip
 
 
 @router.get("/rates", response_model=ExchangeRatesResponse)
@@ -83,19 +120,7 @@ async def get_converted_trip_summary(
     current_user=Depends(get_current_user),
 ):
     """Convert trip expense totals and category totals to target currency."""
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format",
-        )
-
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found",
-        )
+    await _get_trip_with_access(trip_id, current_user)
 
     expenses = await Expense.find({"trip_id": trip_id}).to_list()
     if not expenses:

@@ -11,12 +11,50 @@ import asyncio
 
 from dependencies.auth import get_current_user
 from models.itinerary import Itinerary
+from models.participant import Participant
 from models.trip import Trip
 from schemas.maps import TripMapLocation, TripMapResponse
 from services.external_api_service import google_maps
 from utils.logging_config import logger
 
 router = APIRouter()
+
+
+async def _get_trip_with_access(trip_id: str, current_user) -> Trip:
+    """Fetch trip and validate owner/accepted participant access."""
+    try:
+        trip_obj_id = ObjectId(trip_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid trip ID format",
+        )
+
+    trip = await Trip.get(trip_obj_id)
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Trip not found",
+        )
+
+    user_id = str(current_user.id)
+    if trip.owner_id == user_id:
+        return trip
+
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "status": "accepted",
+        }
+    )
+    if not participant:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to access this trip",
+        )
+
+    return trip
 
 
 def _to_day_number(value: object) -> int | None:
@@ -252,20 +290,7 @@ async def get_trip_map_locations(
     current_user=Depends(get_current_user),
 ):
     """Return map-ready locations extracted from trip and latest itinerary."""
-    try:
-        trip_obj_id = ObjectId(trip_id)
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format",
-        )
-
-    trip = await Trip.get(trip_obj_id)
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found",
-        )
+    trip = await _get_trip_with_access(trip_id, current_user)
 
     itinerary = await Itinerary.find({"trip_id": trip_id}).sort("-version").first_or_none()
     raw_locations = _collect_trip_locations(trip, itinerary)
