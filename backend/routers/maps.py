@@ -131,8 +131,8 @@ async def _geocode_with_fallback(name: str) -> tuple[float | None, float | None]
             longitude = coords.get("lng")
             if latitude is not None and longitude is not None:
                 return latitude, longitude
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning(f"[MAPS_GEOCODE] Primary geocode failed for '{name}': {exc}")
 
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
@@ -147,8 +147,8 @@ async def _geocode_with_fallback(name: str) -> tuple[float | None, float | None]
             if first:
                 latitude = float(first.get("lat")) if first.get("lat") is not None else None
                 longitude = float(first.get("lon")) if first.get("lon") is not None else None
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning(f"[MAPS_GEOCODE] Fallback geocode failed for '{name}': {exc}")
 
     return latitude, longitude
 

@@ -473,7 +473,7 @@ class ItineraryGenerator:
                 return parsed
         except Exception as e:
             print(f"⚠ JSON parse failed: {e}")
-            pass
+            print("↩ Falling back to text-based itinerary parsing")
         
         # If JSON parsing fails, create structured response from text
         lines = ai_response.strip().split("\n")
@@ -512,7 +512,7 @@ class ItineraryGenerator:
                     current_day = day_num
                     current_activities = []
                 except:
-                    pass
+                    print(f"⚠ Could not parse day number from line: {line}")
             
             elif line and current_day and not line.startswith("#") and len(line) > 3:
                 # Add as activity

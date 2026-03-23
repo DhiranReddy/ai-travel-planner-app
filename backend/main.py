@@ -139,7 +139,7 @@ async def root():
     return {
         "message": "Surfr API",
         "version": "1.0.0",
-        "docs": "/api/docs"
+        "docs": "/docs"
     }
 
 

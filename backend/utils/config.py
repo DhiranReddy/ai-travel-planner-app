@@ -17,7 +17,7 @@ class Config:
     MONGODB_DB_NAME: str = os.getenv("MONGODB_DB_NAME", "travel_planner")
     
     # JWT
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "travel-planner-secret-key-change-in-production")
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "")
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
     
@@ -64,8 +64,12 @@ class Config:
     def validate(cls) -> None:
         """Validate required configuration"""
         if cls.is_production():
-            if cls.JWT_SECRET_KEY == "travel-planner-secret-key-change-in-production":
+            if not cls.JWT_SECRET_KEY:
+                raise ValueError("JWT_SECRET_KEY is required in production!")
+            if cls.JWT_SECRET_KEY in {"travel-planner-secret-key-change-in-production", "your-secret-key-here-change-in-production"}:
                 raise ValueError("JWT_SECRET_KEY must be changed in production!")
+            if len(cls.JWT_SECRET_KEY) < 32:
+                raise ValueError("JWT_SECRET_KEY must be at least 32 characters in production!")
             if not cls.MONGODB_URL:
                 raise ValueError("MONGODB_URL is required in production!")
             if not cls.SMTP_USERNAME or not cls.SMTP_PASSWORD:
@@ -74,4 +78,5 @@ class Config:
 
 # Validate configuration on import
 config = Config()
+Config.validate()
 

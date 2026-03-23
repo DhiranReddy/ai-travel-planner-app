@@ -110,10 +110,16 @@ async def get_all_trips(
     ).to_list()
 
     owned_trip_ids = {str(t.id) for t in owned_trips}
-    participant_trip_ids = {
-        ObjectId(p.trip_id) for p in participant_records
-        if p.trip_id not in owned_trip_ids
-    }
+    participant_trip_ids = set()
+    for participant in participant_records:
+        if participant.trip_id in owned_trip_ids:
+            continue
+        try:
+            participant_trip_ids.add(ObjectId(participant.trip_id))
+        except (InvalidId, TypeError):
+            logger.warning(
+                f"[GET_TRIPS] Skipping invalid participant trip_id '{participant.trip_id}' for user {current_user.email}"
+            )
 
     joined_trips = []
     for tid in participant_trip_ids:
@@ -121,8 +127,8 @@ async def get_all_trips(
             t = await Trip.get(tid)
             if t:
                 joined_trips.append(t)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning(f"[GET_TRIPS] Failed to load joined trip {tid}: {exc}")
 
     all_trips = owned_trips + joined_trips
     logger.info(f"[GET_TRIPS] OK Found {len(owned_trips)} owned + {len(joined_trips)} joined trips for user: {current_user.email}")
