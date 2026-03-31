@@ -291,7 +291,7 @@ export default function TripTimelinePage() {
                       {hasExpenses && (
                         <div className="flex items-center gap-1">
                           <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                          <p className="text-xs text-neutral-600">${dayData.total_cost.toFixed(0)}</p>
+                          <p className="text-xs text-neutral-600">{formatCurrency(dayData.total_cost, timeline.currency || 'USD')}</p>
                         </div>
                       )}
                     </div>

@@ -358,23 +358,27 @@ function QuestionnaireCard({
                         <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
                       </div>
                     ) : question.question_type === 'number' ? (
-                      <input
-                        type="number"
-                        min={question.min_value}
-                        max={question.max_value}
-                        value={answers[qKey] || ''}
-                        onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
-                        placeholder={`${question.min_value !== undefined ? `Min: ${question.min_value}` : ''}${question.max_value !== undefined ? `, Max: ${question.max_value}` : ''}`}
-                        className="ml-8 w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
-                      />
+                      <div className="ml-8">
+                        <input
+                          type="number"
+                          min={question.min_value}
+                          max={question.max_value}
+                          value={answers[qKey] || ''}
+                          onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
+                          placeholder={`${question.min_value !== undefined ? `Min: ${question.min_value}` : ''}${question.max_value !== undefined ? `, Max: ${question.max_value}` : ''}`}
+                          className="w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                        />
+                      </div>
                     ) : (
-                      <textarea
-                        rows={2}
-                        placeholder="Your answer..."
-                        value={answers[qKey] || ''}
-                        onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
-                        className="ml-8 w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20 resize-none text-sm"
-                      />
+                      <div className="ml-8">
+                        <textarea
+                          rows={2}
+                          placeholder="Your answer..."
+                          value={answers[qKey] || ''}
+                          onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
+                          className="w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20 resize-none text-sm"
+                        />
+                      </div>
                     )}
                   </div>
                 );

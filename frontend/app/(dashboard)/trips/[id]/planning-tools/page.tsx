@@ -39,6 +39,7 @@ import type { TripMapLocation } from '@/lib/maps-service';
 import { chatbotService, ChatbotMessage, ChatDecisionSummary } from '@/lib/chatbot-service';
 import { expenseService } from '@/lib/expense-service';
 import { packingListService, type PackingItem } from '@/lib/packing-list-service';
+import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
 
@@ -1461,7 +1462,7 @@ export default function PlanningToolsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
                   <p className="text-xs text-neutral-500 mb-1">Total Expenses</p>
-                  <p className="text-lg font-semibold text-white">{settlementData.total_expenses?.toFixed(2)} {settlementData.currency}</p>
+                  <p className="text-lg font-semibold text-white">{formatCurrency(settlementData.total_expenses || 0, settlementData.currency || 'USD')}</p>
                 </div>
                 <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
                   <p className="text-xs text-neutral-500 mb-1">Required Payments</p>
@@ -1500,7 +1501,7 @@ export default function PlanningToolsPage() {
                         {entry.note && <p className="text-xs text-neutral-500 mt-1">{entry.note}</p>}
                       </div>
                       <div className="text-right space-y-2">
-                        <p className="text-sm font-semibold text-white">{entry.amount?.toFixed(2)} {entry.currency}</p>
+                        <p className="text-sm font-semibold text-white">{formatCurrency(entry.amount || 0, entry.currency || settlementData.currency || 'USD')}</p>
                         <button
                           onClick={() => handleSettlementComplete(entry.from_participant, entry.to_participant, entry.amount)}
                           className="text-[11px] border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-700/60 px-2.5 py-1 rounded-md transition-colors"

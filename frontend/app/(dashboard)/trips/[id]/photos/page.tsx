@@ -272,7 +272,7 @@ export default function TripPhotosPage() {
                 <ImageIcon className="w-5 h-5 text-neutral-400" />
                 <h1 className="text-xl font-semibold">Photo Gallery</h1>
                 <span className="text-sm text-neutral-600">
-                  {photos.length}/100
+                  {photos.length}/{MAX_PHOTOS_PER_TRIP}
                 </span>
               </div>
               {trip && <p className="text-sm text-neutral-500">{trip.destination}</p>}
@@ -281,11 +281,11 @@ export default function TripPhotosPage() {
 
           <button
             onClick={() => setUploadModalOpen(true)}
-            disabled={photos.length >= 100}
+            disabled={photos.length >= MAX_PHOTOS_PER_TRIP}
             className="px-4 py-2 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Upload className="w-4 h-4" />
-            {photos.length >= 100 ? 'Limit Reached' : 'Upload Photos'}
+            {photos.length >= MAX_PHOTOS_PER_TRIP ? 'Limit Reached' : 'Upload Photos'}
           </button>
         </div>
 
@@ -371,7 +371,7 @@ export default function TripPhotosPage() {
                 <Upload className="w-12 h-12 text-neutral-500 mx-auto mb-4" />
                 <p className="text-neutral-400 mb-2">Drag and drop photos here</p>
                 <p className="text-sm text-neutral-600 mb-1">or</p>
-                <p className="text-xs text-neutral-600 mb-4">Max 20 photos per upload • {photos.length}/100 total</p>
+                <p className="text-xs text-neutral-600 mb-4">Max {MAX_PHOTOS_PER_TRIP} photos per trip • {photos.length}/{MAX_PHOTOS_PER_TRIP} total</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors font-medium"

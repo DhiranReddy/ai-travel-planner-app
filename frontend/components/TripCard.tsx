@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { MapPin, Calendar, Crown, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { Trip } from '@/lib/trip-service';
+import { formatCurrency } from '@/lib/currency';
+import { authService } from '@/lib/auth-service';
 
 interface TripCardProps {
   trip: Trip;
@@ -59,6 +61,7 @@ const countdownStyles: Record<string, string> = {
 };
 
 export function TripCard({ trip, isOwner }: TripCardProps) {
+  const userCurrency = authService.getStoredUser()?.currency_preference || 'USD';
   // Get the destination to display (support both old and new format)
   const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
   const countdown = getCountdown(trip.start_date, trip.end_date);
@@ -115,7 +118,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
         {trip.budget && (
           <div className="pt-3 border-t border-neutral-800">
             <span className="text-xs text-neutral-600">
-              Budget: <span className="text-neutral-400 font-medium">${trip.budget.toLocaleString()}</span>
+              Budget: <span className="text-neutral-400 font-medium">{formatCurrency(trip.budget, userCurrency)}</span>
             </span>
           </div>
         )}
