@@ -21,6 +21,9 @@ from utils.logging_config import logger
 
 router = APIRouter()
 
+MAX_PHOTOS_PER_TRIP = 5
+MAX_PHOTOS_PER_USER = 50
+
 
 @router.post("/upload/{trip_id}", response_model=FileUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_file(
@@ -71,16 +74,26 @@ async def upload_file(
                 detail="You do not have permission to upload files to this trip"
             )
         
-        # Check photo limit for image uploads (max 100 photos per trip)
+        # Enforce gallery limits for image uploads.
         if category == 'image' or (file.content_type and file.content_type.startswith('image/')):
             existing_photo_count = await File.find(
                 {"trip_id": trip_id, "mime_type": {"$regex": "^image/", "$options": "i"}}
             ).count()
+
+            existing_user_photo_count = await File.find(
+                {"uploaded_by": str(current_user.id), "mime_type": {"$regex": "^image/", "$options": "i"}}
+            ).count()
             
-            if existing_photo_count >= 100:
+            if existing_photo_count >= MAX_PHOTOS_PER_TRIP:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Photo limit reached. Maximum 100 photos per trip."
+                    detail=f"Photo limit reached. Maximum {MAX_PHOTOS_PER_TRIP} photos per trip."
+                )
+
+            if existing_user_photo_count >= MAX_PHOTOS_PER_USER:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Photo limit reached. Maximum {MAX_PHOTOS_PER_USER} photos across all your trips."
                 )
         
         # Save file to disk

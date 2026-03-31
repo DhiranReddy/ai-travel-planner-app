@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List
 from bson import ObjectId
 from bson.errors import InvalidId
+from datetime import date, datetime, timedelta
 
 from models.trip import Trip
 from models.weather import DailyForecast
@@ -14,6 +15,15 @@ from services.weather_service import weather_service
 from dependencies.auth import get_current_user
 
 router = APIRouter()
+
+
+def _to_date(value) -> date:
+    """Normalize trip date values (date, datetime, or ISO string) to date."""
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return datetime.fromisoformat(str(value)).date()
 
 
 async def _can_access_trip(trip: Trip, current_user: dict) -> bool:
@@ -104,6 +114,15 @@ async def get_trip_weather(
         )
         for f in forecasts
     ]
+
+    if not forecast_responses:
+        try:
+            trip_start = _to_date(trip.start_date)
+            if trip_start > (date.today() + timedelta(days=5)):
+                analysis["warning"] = "OpenWeather provides short-range forecasts only. Try refreshing closer to your travel dates."
+        except (TypeError, ValueError):
+            # Keep analyzer output if trip dates cannot be parsed.
+            pass
     
     return TripWeatherSummary(
         trip_id=trip_id,

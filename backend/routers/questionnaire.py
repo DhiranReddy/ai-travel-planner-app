@@ -14,6 +14,7 @@ from models.user import User
 from schemas.questionnaire import (
     CreateQuestionnaireRequest,
     QuestionnaireResponse,
+    QuestionnaireParticipantResponse,
     SubmitQuestionnaireResponseRequest,
     UpdateQuestionnaireResponseRequest
 )
@@ -160,7 +161,7 @@ async def get_questionnaire(
     return questionnaire.to_dict()
 
 
-@router.post("/responses", status_code=status.HTTP_201_CREATED)
+@router.post("/responses", response_model=QuestionnaireParticipantResponse, status_code=status.HTTP_201_CREATED)
 async def submit_questionnaire_response(
     response_data: SubmitQuestionnaireResponseRequest
 ):
@@ -191,10 +192,16 @@ async def submit_questionnaire_response(
     logger.info(f"[SUBMIT_RESPONSE] ✅ Response saved: {response.id} for questionnaire {response_data.questionnaire_id}")
     logger.info(f"[SUBMIT_RESPONSE] Stored questionnaire_id (string): '{str(response_data.questionnaire_id)}'")
     logger.debug(f"[SUBMIT_RESPONSE] Response data: participant_id={response_data.participant_id}, answers_count={len(response_data.answers)}")
-    return {"message": "Response submitted successfully", "id": str(response.id)}
+    return {
+        "id": str(response.id),
+        "participant_id": response.participant_id,
+        "answers": response.answers,
+        "completed_at": response.created_at.isoformat() if response.created_at else None,
+        "updated_at": response.updated_at.isoformat() if response.updated_at else None,
+    }
 
 
-@router.put("/responses/{response_id}", status_code=status.HTTP_200_OK)
+@router.put("/responses/{response_id}", response_model=QuestionnaireParticipantResponse, status_code=status.HTTP_200_OK)
 async def update_questionnaire_response(
     response_id: str,
     update_data: UpdateQuestionnaireResponseRequest
@@ -225,10 +232,16 @@ async def update_questionnaire_response(
     
     logger.info(f"[UPDATE_RESPONSE] ✅ Response updated: {response.id}")
     logger.debug(f"[UPDATE_RESPONSE] Updated answers_count={len(update_data.answers)}")
-    return {"message": "Response updated successfully", "id": str(response.id), "updated_at": response.updated_at.isoformat()}
+    return {
+        "id": str(response.id),
+        "participant_id": response.participant_id,
+        "answers": response.answers,
+        "completed_at": response.created_at.isoformat() if response.created_at else None,
+        "updated_at": response.updated_at.isoformat() if response.updated_at else None,
+    }
 
 
-@router.get("/{questionnaire_id}/responses")
+@router.get("/{questionnaire_id}/responses", response_model=List[QuestionnaireParticipantResponse])
 async def get_questionnaire_responses(
     questionnaire_id: str,
     current_user: User = Depends(get_current_user)

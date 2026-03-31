@@ -77,9 +77,9 @@ class QuestionnaireService {
     }
   }
 
-  async submitResponse(data: ResponseCreate): Promise<{ message: string }> {
+  async submitResponse(data: ResponseCreate): Promise<QuestionnaireResponse> {
     try {
-      const response = await apiClient.post<{ message: string }>('/questionnaires/responses', {
+      const response = await apiClient.post<QuestionnaireResponse>('/questionnaires/responses', {
         questionnaire_id: data.questionnaire_id,
         answers: data.answers,
         participant_id: data.participant_id,
@@ -117,9 +117,9 @@ class QuestionnaireService {
     }
   }
 
-  async updateResponse(responseId: string, answers: Record<string, any>): Promise<{ message: string; id: string; updated_at: string }> {
+  async updateResponse(responseId: string, answers: Record<string, any>): Promise<QuestionnaireResponse> {
     try {
-      const response = await apiClient.put<{ message: string; id: string; updated_at: string }>(
+      const response = await apiClient.put<QuestionnaireResponse>(
         `/questionnaires/responses/${responseId}`,
         { answers }
       );

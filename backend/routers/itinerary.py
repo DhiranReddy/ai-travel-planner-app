@@ -22,6 +22,24 @@ from utils.logging_config import logger
 
 router = APIRouter()
 
+MAX_ITINERARY_VERSIONS_PER_DAY = 2
+
+
+async def _enforce_daily_itinerary_version_limit(trip_id: str) -> None:
+    """Limit new itinerary versions per trip to a fixed number each UTC day."""
+    now_utc = datetime.utcnow()
+    day_start = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+    count_today = await Itinerary.find(
+        Itinerary.trip_id == trip_id,
+        Itinerary.created_at >= day_start,
+    ).count()
+
+    if count_today >= MAX_ITINERARY_VERSIONS_PER_DAY:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Daily itinerary version limit reached. You can create up to {MAX_ITINERARY_VERSIONS_PER_DAY} versions per day.",
+        )
+
 
 async def _build_group_voting_context(trip_id: str) -> Dict[str, Any]:
     """Collect poll winners and poll breakdown to guide AI itinerary generation."""
@@ -295,6 +313,9 @@ async def generate_itinerary(
     # Get all questionnaires for this trip
     questionnaires = await Questionnaire.find(Questionnaire.trip_id == trip_id).to_list()
     questionnaire_ids = [str(q.id) for q in questionnaires]
+
+    # Enforce max new versions per day for this trip.
+    await _enforce_daily_itinerary_version_limit(trip_id)
     
     # Get all responses for these questionnaires
     responses = await QuestionnaireResponse.find(
@@ -413,6 +434,9 @@ async def optimize_itinerary(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Itinerary with ID {itinerary_id} not found"
         )
+
+    # Enforce max new versions per day for this trip.
+    await _enforce_daily_itinerary_version_limit(itinerary.trip_id)
     
     try:
         # Call AI service to optimize

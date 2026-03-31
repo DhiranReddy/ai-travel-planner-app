@@ -118,7 +118,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
       </div>
 
       {/* Warning Banner */}
-      {weather.warning && (
+      {weather.warning && hasForecasts && (
         <div className="flex items-start gap-2 mb-4 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
           <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-amber-300">{weather.warning}</p>
@@ -191,7 +191,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
         <div className="rounded-xl border border-neutral-800 bg-neutral-800/30 p-4 text-center">
           <AlertTriangle className="w-5 h-5 mx-auto mb-2 text-amber-400" />
           <p className="text-sm text-neutral-300">No forecast available for this trip window.</p>
-          <p className="text-xs text-neutral-500 mt-1">OpenWeather provides short-range forecasts only. Try refreshing closer to your travel dates.</p>
+          <p className="text-xs text-neutral-500 mt-1">{weather.warning || 'OpenWeather provides short-range forecasts only. Try refreshing closer to your travel dates.'}</p>
         </div>
       )}
 

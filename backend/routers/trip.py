@@ -16,7 +16,7 @@ from schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
 from dependencies.auth import get_current_user
 from utils.logging_config import logger
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timedelta
 import secrets
 
 router = APIRouter()
@@ -30,6 +30,18 @@ async def create_trip(
     """Create a new trip (requires authentication)"""
     logger.info(f"[CREATE_TRIP] Trip creation request from user: {current_user.email}")
     try:
+        # Limit users to one new trip every 3 days.
+        cooldown_start = datetime.utcnow() - timedelta(days=3)
+        recent_trip = await Trip.find(
+            Trip.owner_id == str(current_user.id),
+            Trip.created_at >= cooldown_start,
+        ).sort("-created_at").first_or_none()
+        if recent_trip:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Trip creation limit reached. You can create one trip every 3 days.",
+            )
+
         # Additional validation
         logger.debug(f"[CREATE_TRIP] Validating trip dates: {trip_data.start_date} to {trip_data.end_date}")
         if trip_data.end_date <= trip_data.start_date:

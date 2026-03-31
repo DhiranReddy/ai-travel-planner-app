@@ -58,3 +58,12 @@ class UpdateQuestionnaireResponseRequest(BaseModel):
         "1": "Updated budget: $3000-4000",
         "2": "Airbnb"
     })
+
+
+class QuestionnaireParticipantResponse(BaseModel):
+    """Unified participant response payload used by submit/get/update endpoints."""
+    id: str
+    participant_id: Optional[str] = None
+    answers: Dict[str, Any]
+    completed_at: Optional[str] = None
+    updated_at: Optional[str] = None

@@ -162,10 +162,8 @@ class WeatherService:
 
                 if not buckets:
                     # Free OpenWeather forecast endpoint covers only ~5 days.
-                    # Fall back to nearest available days so users still see guidance.
-                    all_buckets = _group_slots_by_day(slots)
-                    fallback_days = sorted(all_buckets.keys())[:5]
-                    buckets = {day: all_buckets[day] for day in fallback_days}
+                    # If the trip window is outside that range, return no rows so UI can show guidance.
+                    return []
 
                 forecasts = _build_daily_forecasts(buckets)
                 for forecast in forecasts:

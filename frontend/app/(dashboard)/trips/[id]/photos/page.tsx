@@ -17,6 +17,9 @@ import {
 import { format } from 'date-fns';
 
 export default function TripPhotosPage() {
+  const MAX_PHOTOS_PER_TRIP = 5;
+  const MAX_PHOTOS_TOTAL = 50;
+
   const params = useParams();
   const queryClient = useQueryClient();
   const tripId = params?.id as string;
@@ -102,17 +105,17 @@ export default function TripPhotosPage() {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
-      
-      // Limit: max 20 photos per batch
-      if (selectedFiles.length + newFiles.length > 20) {
-        toast.error('Maximum 20 photos per upload. Please select fewer files.');
+
+      // Limit: max 5 photos per trip
+      const currentPhotoCount = photos.length;
+      if (currentPhotoCount + selectedFiles.length + newFiles.length > MAX_PHOTOS_PER_TRIP) {
+        toast.error(`Photo limit reached. You can only add ${Math.max(0, MAX_PHOTOS_PER_TRIP - currentPhotoCount - selectedFiles.length)} more photo(s) to this trip.`);
         return;
       }
-      
-      // Limit: max 100 photos per trip
-      const currentPhotoCount = photos.length;
-      if (currentPhotoCount + selectedFiles.length + newFiles.length > 100) {
-        toast.error(`Photo limit reached. You can only add ${100 - currentPhotoCount - selectedFiles.length} more photo(s).`);
+
+      // Limit: max 50 selected in one gallery interaction
+      if (selectedFiles.length + newFiles.length > MAX_PHOTOS_TOTAL) {
+        toast.error(`Maximum ${MAX_PHOTOS_TOTAL} photos can be selected at once.`);
         return;
       }
       
@@ -134,17 +137,17 @@ export default function TripPhotosPage() {
     setIsDragging(false);
     
     const droppedFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-    
-    // Limit: max 20 photos per batch
-    if (selectedFiles.length + droppedFiles.length > 20) {
-      toast.error('Maximum 20 photos per upload. Please select fewer files.');
+
+    // Limit: max 5 photos per trip
+    const currentPhotoCount = photos.length;
+    if (currentPhotoCount + selectedFiles.length + droppedFiles.length > MAX_PHOTOS_PER_TRIP) {
+      toast.error(`Photo limit reached. You can only add ${Math.max(0, MAX_PHOTOS_PER_TRIP - currentPhotoCount - selectedFiles.length)} more photo(s) to this trip.`);
       return;
     }
-    
-    // Limit: max 100 photos per trip
-    const currentPhotoCount = photos.length;
-    if (currentPhotoCount + selectedFiles.length + droppedFiles.length > 100) {
-      toast.error(`Photo limit reached. You can only add ${100 - currentPhotoCount - selectedFiles.length} more photo(s).`);
+
+    // Limit: max 50 selected in one gallery interaction
+    if (selectedFiles.length + droppedFiles.length > MAX_PHOTOS_TOTAL) {
+      toast.error(`Maximum ${MAX_PHOTOS_TOTAL} photos can be selected at once.`);
       return;
     }
     
