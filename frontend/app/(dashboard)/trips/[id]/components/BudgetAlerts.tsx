@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { AlertCircle, AlertTriangle, Info, TrendingUp, DollarSign } from 'lucide-react'
 import { tripService } from '@/lib/trip-service'
+import { formatCurrency } from '@/lib/currency'
 
 interface BudgetAlert {
   level: 'critical' | 'warning' | 'info'
@@ -21,6 +22,7 @@ interface BudgetAlertsData {
   utilization_percent?: number
   alerts: BudgetAlert[]
   expense_count?: number
+  currency?: string
   message?: string
 }
 
@@ -73,6 +75,8 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
     if (utilizationPercent >= 75) return 'text-yellow-600'
     return 'text-green-600'
   }
+
+  const currencyCode = alertsData?.currency || 'USD'
 
   if (loading) {
     return (
@@ -155,18 +159,18 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
             <div className="grid grid-cols-3 gap-4 pt-2 text-sm">
               <div>
                 <p className="text-neutral-600 dark:text-neutral-400">Budget</p>
-                <p className="font-semibold">${alertsData.budget?.toFixed(2)}</p>
+                <p className="font-semibold">{formatCurrency(alertsData.budget || 0, currencyCode)}</p>
               </div>
               <div>
                 <p className="text-neutral-600 dark:text-neutral-400">Spent</p>
-                <p className="font-semibold">${alertsData.total_expenses?.toFixed(2)}</p>
+                <p className="font-semibold">{formatCurrency(alertsData.total_expenses || 0, currencyCode)}</p>
               </div>
               <div>
                 <p className="text-neutral-600 dark:text-neutral-400">Remaining</p>
                 <p className={`font-semibold ${
                   (alertsData.remaining || 0) < 0 ? 'text-red-600' : 'text-green-600'
                 }`}>
-                  ${Math.abs(alertsData.remaining || 0).toFixed(2)}
+                  {formatCurrency(Math.abs(alertsData.remaining || 0), currencyCode)}
                   {(alertsData.remaining || 0) < 0 && ' over'}
                 </p>
               </div>

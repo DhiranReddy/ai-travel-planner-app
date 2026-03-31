@@ -12,8 +12,10 @@ import {
   type ItineraryActivity,
 } from '@/lib/itinerary-service';
 import { tripService } from '@/lib/trip-service';
+import { authService } from '@/lib/auth-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
 import { participantService } from '@/lib/participant-service';
+import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -201,6 +203,7 @@ export default function TripItineraryPage() {
     queryFn:  () => tripService.getTrip(tripId),
     enabled:  !!tripId,
   });
+  const displayCurrency = authService.getStoredUser()?.currency_preference || 'USD';
 
   const { data: itineraries = [], isLoading } = useQuery({
     queryKey: ['itineraries', tripId],
@@ -639,7 +642,7 @@ export default function TripItineraryPage() {
                     <p className="text-xs text-neutral-500 capitalize mb-1 flex items-center gap-1.5">
                       <DollarSign className="w-3 h-3" />{key}
                     </p>
-                    <p className="text-base font-semibold text-white">${Number(cost[key]).toLocaleString()}</p>
+                    <p className="text-base font-semibold text-white">{formatCurrency(Number(cost[key]), displayCurrency)}</p>
                   </div>
                 ) : null
               )}
@@ -707,7 +710,7 @@ export default function TripItineraryPage() {
                   <p className="text-xs text-neutral-500 capitalize mb-1 flex items-center gap-1.5">
                     <DollarSign className="w-3 h-3" />{key}
                   </p>
-                  <p className="text-base font-semibold text-white">${Number(cost[key]).toLocaleString()}</p>
+                  <p className="text-base font-semibold text-white">{formatCurrency(Number(cost[key]), displayCurrency)}</p>
                 </div>
               ) : null
             )}

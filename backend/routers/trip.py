@@ -639,6 +639,7 @@ async def get_budget_alerts(
     
     # Get all expenses for this trip
     expenses = await Expense.find(Expense.trip_id == str(trip.id)).to_list()
+    currency = expenses[0].currency if expenses else "USD"
     
     # Calculate total expenses
     total_expenses = sum(expense.amount for expense in expenses)
@@ -651,6 +652,7 @@ async def get_budget_alerts(
             "trip_id": str(trip.id),
             "trip_name": trip.name,
             "has_budget": False,
+            "currency": currency,
             "alerts": [],
             "message": "No budget set for this trip"
         }
@@ -664,21 +666,21 @@ async def get_budget_alerts(
         alerts.append({
             "level": "critical",
             "title": "Budget Exceeded",
-            "message": f"You've exceeded your budget by ${abs(remaining):.2f}",
+            "message": f"You've exceeded your budget by {abs(remaining):.2f} {currency}",
             "utilization": round(utilization_percent, 2)
         })
     elif utilization_percent >= 90:
         alerts.append({
             "level": "warning",
             "title": "Budget Almost Exceeded",
-            "message": f"You've used {utilization_percent:.1f}% of your budget. Only ${remaining:.2f} remaining.",
+            "message": f"You've used {utilization_percent:.1f}% of your budget. Only {remaining:.2f} {currency} remaining.",
             "utilization": round(utilization_percent, 2)
         })
     elif utilization_percent >= 75:
         alerts.append({
             "level": "info",
             "title": "Budget Alert",
-            "message": f"You've used {utilization_percent:.1f}% of your budget. ${remaining:.2f} remaining.",
+            "message": f"You've used {utilization_percent:.1f}% of your budget. {remaining:.2f} {currency} remaining.",
             "utilization": round(utilization_percent, 2)
         })
     
@@ -690,7 +692,7 @@ async def get_budget_alerts(
         alerts.append({
             "level": "info",
             "title": "Large Expenses Detected",
-            "message": f"{len(high_value_expenses)} expense(s) over ${high_value_threshold:.2f} detected",
+            "message": f"{len(high_value_expenses)} expense(s) over {high_value_threshold:.2f} {currency} detected",
             "utilization": None
         })
     
@@ -698,6 +700,7 @@ async def get_budget_alerts(
         "trip_id": str(trip.id),
         "trip_name": trip.name,
         "has_budget": True,
+        "currency": currency,
         "budget": budget,
         "total_expenses": round(total_expenses, 2),
         "remaining": round(remaining, 2),

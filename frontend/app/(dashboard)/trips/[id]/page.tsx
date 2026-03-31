@@ -495,7 +495,7 @@ export default function TripDetailPage() {
                   </div>
                   <div>
                     <p className="text-xs text-neutral-500 mb-1">Budget</p>
-                    <p className="text-base font-medium text-white">${trip.budget.toLocaleString()}</p>
+                    <p className="text-base font-medium text-white">{formatCurrency(trip.budget, expenseSummary?.currency || 'USD')}</p>
                   </div>
                 </div>
               )}
@@ -597,7 +597,7 @@ export default function TripDetailPage() {
                         {day.estimatedBudget && (
                           <span className="flex items-center gap-1 text-[10px] text-neutral-500">
                             <DollarSign className="w-3 h-3" />
-                            ~${day.estimatedBudget}
+                            ~{formatCurrency(Number(day.estimatedBudget), expenseSummary?.currency || 'USD')}
                           </span>
                         )}
                       </div>

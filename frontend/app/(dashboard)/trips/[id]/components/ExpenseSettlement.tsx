@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { expenseService, type TripSettlement } from '@/lib/expense-service';
 import { participantService } from '@/lib/participant-service';
+import { formatCurrency } from '@/lib/currency';
 import { ArrowRight, Users, CheckCircle, DollarSign, AlertCircle, Lightbulb } from 'lucide-react';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
@@ -51,7 +52,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
       queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
-      toast.success(`Marked ${result.marked_amount.toFixed(2)} as settled`);
+      toast.success(`Marked ${formatCurrency(result.marked_amount, result.currency || 'USD')} as settled`);
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Failed to mark settlement transfer');
@@ -166,7 +167,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
           <div className="flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-neutral-500" />
             <span className="text-xl font-bold text-white">
-              {total_expenses.toLocaleString()} {currency}
+              {formatCurrency(total_expenses, currency)}
             </span>
           </div>
         </div>
@@ -201,7 +202,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
                   }`}
                 >
                   {balance > 0.01 ? '+' : ''}
-                  {balance.toFixed(2)} {currency}
+                  {formatCurrency(balance < 0 ? -Math.abs(balance) : Math.abs(balance), currency)}
                 </span>
               </div>
             ))}
@@ -247,9 +248,9 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
                 </div>
                 <div className="text-right space-y-2">
                   <div className="text-lg font-bold text-white">
-                    {settlement.amount.toFixed(2)}
+                    {formatCurrency(settlement.amount, settlement.currency || currency)}
                   </div>
-                  <div className="text-xs text-neutral-500">{settlement.currency}</div>
+                  <div className="text-xs text-neutral-500">{settlement.currency || currency}</div>
                   <button
                     onClick={() => completeSettlementMutation.mutate({
                       fromParticipant: settlement.from_participant,
@@ -300,7 +301,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
               <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-2.5">
                 <div>
                   <p className="text-xs text-neutral-200">
-                    {getParticipantName(item.from_participant)} {'->'} {getParticipantName(item.to_participant)} · {item.amount_marked.toFixed(2)} {item.currency}
+                    {getParticipantName(item.from_participant)} {'->'} {getParticipantName(item.to_participant)} · {formatCurrency(item.amount_marked, item.currency || 'USD')}
                   </p>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
                     {format(new Date(item.created_at), 'MMM d, yyyy h:mm a')}

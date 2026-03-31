@@ -6,6 +6,7 @@ import { useQuery, useQueries } from '@tanstack/react-query';
 import { tripService, Trip } from '@/lib/trip-service';
 import { participantService } from '@/lib/participant-service';
 import { authService } from '@/lib/auth-service';
+import { formatCurrency } from '@/lib/currency';
 import WeatherWidget from '@/components/WeatherWidget';
 import { logger } from '@/lib/logger';
 import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight, Plane, DollarSign, Share2, Clock, Image, PieChart, Bell } from 'lucide-react';
@@ -27,6 +28,7 @@ function statusLabel(s: string) { return STATUS_LABELS[s] ?? s; }
 export default function DashboardPage() {
   const [greeting, setGreeting] = useState('');
   const [userName, setUserName] = useState('');
+  const [userCurrency, setUserCurrency] = useState('USD');
 
   useEffect(() => {
     logger.componentMount('DashboardPage');
@@ -36,6 +38,7 @@ export default function DashboardPage() {
     const user = authService.getStoredUser();
     if (user) {
       setUserName(user.name);
+      setUserCurrency(user.currency_preference || 'USD');
     }
 
     // Set greeting based on time of day
@@ -255,7 +258,7 @@ export default function DashboardPage() {
               <DollarSign className="w-4 h-4 text-neutral-500" />
               <span className="text-xs text-neutral-500 uppercase tracking-wider">Total Budget</span>
             </div>
-            <p className="text-3xl font-semibold text-white mb-1">${totalBudget.toLocaleString()}</p>
+            <p className="text-3xl font-semibold text-white mb-1">{formatCurrency(totalBudget, userCurrency)}</p>
             <p className="text-xs text-neutral-600">{tripsWithBudget} trip{tripsWithBudget !== 1 ? 's' : ''} budgeted</p>
           </div>
         </div>
