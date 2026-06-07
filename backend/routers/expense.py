@@ -10,12 +10,12 @@ from datetime import datetime
 from collections import defaultdict
 from pydantic import BaseModel, Field
 
-from models.expense import Expense, ExpenseCategory
-from models.trip import Trip
-from models.participant import Participant
-from models.settlement_transfer import SettlementTransfer, SettlementSplitRef
-from models.user import User
-from schemas.expense import (
+from backend.models.expense import Expense, ExpenseCategory
+from backend.models.trip import Trip
+from backend.models.participant import Participant
+from backend.models.settlement_transfer import SettlementTransfer, SettlementSplitRef
+from backend.models.user import User
+from backend.schemas.expense import (
     CreateExpenseRequest,
     UpdateExpenseRequest,
     ExpenseResponse,
@@ -23,8 +23,8 @@ from schemas.expense import (
     ExpenseSummary,
     TripExpenseSummaryResponse
 )
-from dependencies.auth import get_current_user
-from utils.logging_config import logger
+from backend.dependencies.auth import get_current_user
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

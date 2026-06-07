@@ -5,19 +5,19 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from bson import ObjectId
 from bson.errors import InvalidId
 
-from dependencies.auth import get_current_user
-from models.expense import Expense
-from models.participant import Participant
-from models.trip import Trip
-from schemas.currency import (
+from backend.dependencies.auth import get_current_user
+from backend.models.expense import Expense
+from backend.models.participant import Participant
+from backend.models.trip import Trip
+from backend.schemas.currency import (
     ConvertCurrencyRequest,
     ConvertCurrencyResponse,
     ConvertedExpenseSummaryResponse,
     ExchangeRatesResponse,
     SupportedCurrenciesResponse,
 )
-from services.currency_service import currency_service
-from utils.logging_config import logger
+from backend.services.currency_service import currency_service
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

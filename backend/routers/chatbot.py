@@ -8,20 +8,20 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from dependencies.auth import get_current_user
-from models.chat_memory import ChatMemory, ChatMemoryMessage
-from models.participant import Participant
-from models.trip import Trip
-from models.user import User
-from schemas.chatbot import (
+from backend.dependencies.auth import get_current_user
+from backend.models.chat_memory import ChatMemory, ChatMemoryMessage
+from backend.models.participant import Participant
+from backend.models.trip import Trip
+from backend.models.user import User
+from backend.schemas.chatbot import (
     ChatClearResponse,
     ChatHistoryResponse,
     ChatMessage,
     ChatRequest,
     ChatResponse,
 )
-from services.ai_client import ai_client
-from utils.logging_config import logger
+from backend.services.ai_client import ai_client
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

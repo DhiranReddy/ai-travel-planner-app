@@ -11,10 +11,10 @@ from typing import Dict, List, Set
 from datetime import datetime
 from bson import ObjectId
 
-from models.itinerary import Itinerary
-from models.user import User
-from dependencies.auth import get_current_user
-from database import db
+from backend.models.itinerary import Itinerary
+from backend.models.user import User
+from backend.dependencies.auth import get_current_user
+from backend.database import get_database
 
 logger = logging.getLogger(__name__)
 
