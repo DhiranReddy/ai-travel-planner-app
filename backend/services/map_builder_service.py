@@ -8,7 +8,7 @@ from dataclasses import dataclass, asdict
 import math
 import httpx
 from fastapi import HTTPException
-from .config import Config
+from backend.utils.config import config
 import logging
 
 logger = logging.getLogger(__name__)
@@ -76,7 +76,7 @@ class MapBuilderService:
     """Service for map-based itinerary building with route optimization"""
     
     def __init__(self):
-        self.google_maps_key = Config.GOOGLE_MAPS_API_KEY
+        self.google_maps_key = config.GOOGLE_MAPS_API_KEY
         self.base_url = "https://maps.googleapis.com/maps/api"
         
     async def geocode_address(self, address: str) -> Coordinate:

@@ -5,8 +5,8 @@ import httpx
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Union
-from models.weather import DailyForecast
-from utils.config import config
+from backend.models.weather import DailyForecast
+from backend.utils.config import config
 
 
 class WeatherService:

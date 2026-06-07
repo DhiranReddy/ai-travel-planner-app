@@ -61,3 +61,40 @@ class DatabaseError(TravelPlannerException):
     def __init__(self, detail: str = "Database operation failed"):
         super().__init__(detail=detail, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
+class TripNotFound(ResourceNotFoundError):
+    """Raised when a trip is not found"""
+    def __init__(self, detail: str = "Trip not found"):
+        super().__init__(resource="Trip", resource_id=detail)
+
+
+class ItineraryNotFound(ResourceNotFoundError):
+    """Raised when an itinerary is not found"""
+    def __init__(self, detail: str = "Itinerary not found"):
+        super().__init__(resource="Itinerary", resource_id=detail)
+
+
+class ParticipantNotFound(ResourceNotFoundError):
+    """Raised when a participant is not found"""
+    def __init__(self, detail: str = "Participant not found"):
+        super().__init__(resource="Participant", resource_id=detail)
+
+
+class UserNotFound(ResourceNotFoundError):
+    """Raised when a user is not found"""
+    def __init__(self, detail: str = "User not found"):
+        super().__init__(resource="User", resource_id=detail)
+
+
+class TripNotFoundError(ResourceNotFoundError):
+    """Raised when a trip is not found (alternative name)"""
+    def __init__(self, trip_id: str = ""):
+        detail = f"Trip with ID {trip_id} not found" if trip_id else "Trip not found"
+        super().__init__(resource="Trip", resource_id=detail)
+
+
+class UnauthorizedError(AuthorizationError):
+    """Raised when user is unauthorized to perform an action"""
+    def __init__(self, detail: str = "You don't have permission to perform this action"):
+        super().__init__(detail=detail)
+

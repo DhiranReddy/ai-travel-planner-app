@@ -7,7 +7,7 @@ from typing import Optional, List
 from datetime import datetime, date
 from uuid import UUID
 
-from models.trip import TripStatus
+from backend.models.trip import TripStatus
 
 
 class TripConstraints(BaseModel):

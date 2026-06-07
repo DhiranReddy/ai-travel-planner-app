@@ -6,7 +6,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-from models.group_vote import VoteCategory
+from backend.models.group_vote import VoteCategory
 
 
 class CreateGroupVoteRequest(BaseModel):

@@ -7,8 +7,8 @@ from datetime import datetime
 from unittest.mock import AsyncMock, patch, MagicMock
 from fastapi import HTTPException
 
-from services.map_builder_service import MapBuilderService, POI, Coordinate
-from schemas.map_builder import (
+from backend.services.map_builder_service import MapBuilderService, POI, Coordinate
+from backend.schemas.map_builder import (
     CoordinateSchema, POISchema, NearbyPOIsRequestSchema, GeocodingSchema
 )
 

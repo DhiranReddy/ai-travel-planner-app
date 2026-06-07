@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from unittest.mock import patch, MagicMock
 
-from utils.logging_middleware import (
+from backend.utils.logging_middleware import (
     RequestLoggingMiddleware,
     ErrorTrackingMiddleware,
     PerformanceTrackingMiddleware

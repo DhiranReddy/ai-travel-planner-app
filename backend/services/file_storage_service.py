@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import BinaryIO, Tuple
 from fastapi import UploadFile
 from dotenv import load_dotenv
-from utils.logging_config import logger
+from backend.utils.logging_config import logger
 
 load_dotenv()
 

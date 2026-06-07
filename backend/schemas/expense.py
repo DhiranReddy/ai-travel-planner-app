@@ -5,7 +5,7 @@ Expense schemas for request/response validation
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Union
 from datetime import datetime
-from models.expense import ExpenseCategory
+from backend.models.expense import ExpenseCategory
 
 
 class ExpenseSplitCreate(BaseModel):

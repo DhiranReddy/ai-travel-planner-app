@@ -7,12 +7,12 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from datetime import date, datetime, timedelta
 
-from models.trip import Trip
-from models.weather import DailyForecast
-from models.participant import Participant
-from schemas.weather import WeatherForecastResponse, TripWeatherSummary
-from services.weather_service import weather_service
-from dependencies.auth import get_current_user
+from backend.models.trip import Trip
+from backend.models.weather import DailyForecast
+from backend.models.participant import Participant
+from backend.schemas.weather import WeatherForecastResponse, TripWeatherSummary
+from backend.services.weather_service import weather_service
+from backend.dependencies.auth import get_current_user
 
 router = APIRouter()
 

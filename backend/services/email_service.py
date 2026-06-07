@@ -8,7 +8,7 @@ from email.mime.multipart import MIMEMultipart
 from typing import List, Optional
 import os
 from dotenv import load_dotenv
-from utils.logging_config import logger
+from backend.utils.logging_config import logger
 
 load_dotenv()
 
