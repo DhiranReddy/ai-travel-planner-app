@@ -115,13 +115,22 @@ alembic upgrade head
 
 ### Development Mode
 
+**From the project root:**
 ```bash
-python main.py
+cd ..
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-or with uvicorn:
+**Or from the backend directory with PYTHONPATH:**
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+PYTHONPATH=.. uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+cd '/Applications/Projects/AI Travel Planner/ai-travel-planner-app' && ./backend/venv/bin/uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+
+**Or using Python directly:**
+```bash
+python main.py
 ```
 
 The application will be available at:
@@ -132,7 +141,7 @@ The application will be available at:
 ### Production Mode
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+uvicorn backend.main:app --host 0.0.0.0 --port 8000 --workers 4
 ```
 
 ## API Endpoints

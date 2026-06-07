@@ -8,9 +8,9 @@ from typing import Optional
 from bson import ObjectId
 from bson.errors import InvalidId
 
-from models.user import User
-from services.auth_service import decode_access_token
-from utils.logging_config import logger
+from backend.models.user import User
+from backend.services.auth_service import decode_access_token
+from backend.utils.logging_config import logger
 
 # Security scheme for JWT Bearer tokens
 security = HTTPBearer()

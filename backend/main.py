@@ -13,11 +13,11 @@ import uuid
 import time
 import os
 
-from database import connect_to_mongo, close_mongo_connection
-from routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot, group_voting, collaboration, calendar_export, advanced_expense, analytics, map_builder
-from utils.config import config
-from utils.logging_config import logger
-from utils.responses import error_response
+from backend.database import connect_to_mongo, close_mongo_connection
+from backend.routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot, group_voting, collaboration, calendar_export, advanced_expense, analytics, map_builder
+from backend.utils.config import config
+from backend.utils.logging_config import logger
+from backend.utils.responses import error_response
 
 
 @asynccontextmanager

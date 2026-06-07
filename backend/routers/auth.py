@@ -6,19 +6,19 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from datetime import datetime
 from bson import ObjectId
 
-from models.user import User
-from schemas.user import (
+from backend.models.user import User
+from backend.schemas.user import (
     UserCreate, UserLogin, UserResponse, UserUpdate,
     TokenResponse, ChangePassword, PasswordResetRequest, PasswordReset
 )
-from services.auth_service import (
+from backend.services.auth_service import (
     verify_password, get_password_hash, create_access_token,
     create_reset_token, verify_reset_token,
     create_email_verification_token, verify_email_verification_token
 )
-from services.email_service import email_service
-from dependencies.auth import get_current_user, get_current_active_user
-from utils.logging_config import logger
+from backend.services.email_service import email_service
+from backend.dependencies.auth import get_current_user, get_current_active_user
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

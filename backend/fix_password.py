@@ -4,9 +4,9 @@ Script to fix invalid password hashes in the database
 import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
-from models.user import User
-from services.auth_service import get_password_hash
-from utils.config import config
+from backend.models.user import User
+from backend.services.auth_service import get_password_hash
+from backend.utils.config import config
 
 async def fix_passwords():
     """Check and fix invalid password hashes"""

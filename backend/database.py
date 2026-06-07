@@ -5,8 +5,8 @@ Database configuration and MongoDB connection
 import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 from beanie import init_beanie
-from utils.config import config
-from utils.logging_config import logger
+from backend.utils.config import config
+from backend.utils.logging_config import logger
 from typing import Optional
 
 # MongoDB client
@@ -18,19 +18,19 @@ _retry_task = None
 
 async def _init_beanie(db) -> None:
     """Run beanie initialisation against an already-open database."""
-    from models.itinerary import Itinerary
-    from models.participant import Participant
-    from models.questionnaire import Questionnaire, QuestionnaireResponse
-    from models.trip import Trip
-    from models.user import User
-    from models.invitation import Invitation
-    from models.file import File
-    from models.expense import Expense
-    from models.packing_list import PackingItem
-    from models.weather import DailyForecast
-    from models.chat_memory import ChatMemory
-    from models.settlement_transfer import SettlementTransfer
-    from models.group_vote import GroupVote
+    from backend.models.itinerary import Itinerary
+    from backend.models.participant import Participant
+    from backend.models.questionnaire import Questionnaire, QuestionnaireResponse
+    from backend.models.trip import Trip
+    from backend.models.user import User
+    from backend.models.invitation import Invitation
+    from backend.models.file import File
+    from backend.models.expense import Expense
+    from backend.models.packing_list import PackingItem
+    from backend.models.weather import DailyForecast
+    from backend.models.chat_memory import ChatMemory
+    from backend.models.settlement_transfer import SettlementTransfer
+    from backend.models.group_vote import GroupVote
 
     await init_beanie(
         database=db,
