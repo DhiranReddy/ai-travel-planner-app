@@ -9,19 +9,19 @@ from bson.errors import InvalidId
 from datetime import datetime, timedelta
 import secrets
 
-from models.invitation import Invitation, InvitationStatus
-from models.trip import Trip
-from models.participant import Participant, ParticipantRole
-from models.user import User
-from schemas.invitation import (
+from backend.models.invitation import Invitation, InvitationStatus
+from backend.models.trip import Trip
+from backend.models.participant import Participant, ParticipantRole
+from backend.models.user import User
+from backend.schemas.invitation import (
     SendInvitationRequest,
     InvitationResponse,
     AcceptInvitationRequest,
     InvitationWithTripDetails
 )
-from services.email_service import email_service
-from dependencies.auth import get_current_user, get_optional_user
-from utils.logging_config import logger
+from backend.services.email_service import email_service
+from backend.dependencies.auth import get_current_user, get_optional_user
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 
@@ -190,7 +190,7 @@ async def get_invitation(
     except (InvalidId, Exception):
         inviter = None
     
-    from schemas.invitation import TripBrief
+    from backend.schemas.invitation import TripBrief
     from datetime import datetime as _dt
 
     def _s(val):

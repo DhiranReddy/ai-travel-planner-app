@@ -10,15 +10,15 @@ from pydantic import BaseModel
 from datetime import datetime
 import re
 
-from models.itinerary import Itinerary
-from models.trip import Trip
-from models.group_vote import GroupVote
-from models.questionnaire import QuestionnaireResponse, Questionnaire
-from schemas.itinerary import ItineraryResponse
-from services.ai_client import ai_client
-from dependencies.auth import get_current_user
-from models.user import User
-from utils.logging_config import logger
+from backend.models.itinerary import Itinerary
+from backend.models.trip import Trip
+from backend.models.group_vote import GroupVote
+from backend.models.questionnaire import QuestionnaireResponse, Questionnaire
+from backend.schemas.itinerary import ItineraryResponse
+from backend.services.ai_client import ai_client
+from backend.dependencies.auth import get_current_user
+from backend.models.user import User
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

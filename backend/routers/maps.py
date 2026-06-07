@@ -9,13 +9,13 @@ import httpx
 import re
 import asyncio
 
-from dependencies.auth import get_current_user
-from models.itinerary import Itinerary
-from models.participant import Participant
-from models.trip import Trip
-from schemas.maps import TripMapLocation, TripMapResponse
-from services.external_api_service import google_maps
-from utils.logging_config import logger
+from backend.dependencies.auth import get_current_user
+from backend.models.itinerary import Itinerary
+from backend.models.participant import Participant
+from backend.models.trip import Trip
+from backend.schemas.maps import TripMapLocation, TripMapResponse
+from backend.services.external_api_service import google_maps
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

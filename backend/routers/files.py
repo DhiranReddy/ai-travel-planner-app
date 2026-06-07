@@ -11,13 +11,13 @@ from datetime import datetime
 from pymongo import DESCENDING
 import re
 
-from models.file import File
-from models.trip import Trip
-from models.user import User
-from schemas.file import FileUploadResponse, FileListResponse, FileUpdateRequest, FileCaptionUpdateRequest
-from services.file_storage_service import file_storage
-from dependencies.auth import get_current_user
-from utils.logging_config import logger
+from backend.models.file import File
+from backend.models.trip import Trip
+from backend.models.user import User
+from backend.schemas.file import FileUploadResponse, FileListResponse, FileUpdateRequest, FileCaptionUpdateRequest
+from backend.services.file_storage_service import file_storage
+from backend.dependencies.auth import get_current_user
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

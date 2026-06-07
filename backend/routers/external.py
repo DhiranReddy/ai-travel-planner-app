@@ -8,9 +8,9 @@ from typing import List, Optional
 from datetime import date
 import logging
 
-from services.external_api_service import google_maps, weather_service, pricing_service
-from dependencies.auth import get_current_user
-from models.user import User
+from backend.services.external_api_service import google_maps, weather_service, pricing_service
+from backend.dependencies.auth import get_current_user
+from backend.models.user import User
 
 logger = logging.getLogger(__name__)
 

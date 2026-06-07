@@ -7,16 +7,16 @@ from typing import List
 from bson import ObjectId
 from datetime import datetime
 
-from dependencies.auth import get_current_user
-from models.user import User
-from models.trip import Trip
-from schemas.map_builder import (
+from backend.dependencies.auth import get_current_user
+from backend.models.user import User
+from backend.models.trip import Trip
+from backend.schemas.map_builder import (
     POISchema, CreatePOISchema, OptimizedItinerarySchema, NearbyPOIsSchema,
     NearbyPOIsRequestSchema, GeocodingSchema, MapViewSchema, CoordinateSchema,
     OptimizeRouteSchema, DailyItinerarySchema
 )
-from services.map_builder_service import MapBuilderService, POI, Coordinate
-from utils.exceptions import TripNotFoundError, UnauthorizedError
+from backend.services.map_builder_service import MapBuilderService, POI, Coordinate
+from backend.utils.exceptions import TripNotFoundError, UnauthorizedError
 import logging
 
 logger = logging.getLogger(__name__)
