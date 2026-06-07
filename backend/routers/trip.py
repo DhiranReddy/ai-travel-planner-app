@@ -7,14 +7,14 @@ from typing import List
 from bson import ObjectId
 from bson.errors import InvalidId
 
-from models.trip import Trip, TripStatus
-from models.user import User
-from models.participant import Participant
-from models.itinerary import Itinerary
-from models.expense import Expense
-from schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
-from dependencies.auth import get_current_user
-from utils.logging_config import logger
+from backend.models.trip import Trip, TripStatus
+from backend.models.user import User
+from backend.models.participant import Participant
+from backend.models.itinerary import Itinerary
+from backend.models.expense import Expense
+from backend.schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
+from backend.dependencies.auth import get_current_user
+from backend.utils.logging_config import logger
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 import secrets

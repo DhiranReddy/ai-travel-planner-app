@@ -8,13 +8,13 @@ from datetime import datetime
 from bson import ObjectId
 from bson.errors import InvalidId
 
-from models.participant import Participant
-from models.trip import Trip
-from models.user import User
-from models.invitation import Invitation, InvitationStatus
-from schemas.participant import CreateParticipantRequest, ParticipantResponse
-from dependencies.auth import get_current_user
-from utils.logging_config import logger
+from backend.models.participant import Participant
+from backend.models.trip import Trip
+from backend.models.user import User
+from backend.models.invitation import Invitation, InvitationStatus
+from backend.schemas.participant import CreateParticipantRequest, ParticipantResponse
+from backend.dependencies.auth import get_current_user
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

@@ -8,18 +8,18 @@ from datetime import datetime
 from bson import ObjectId
 from bson.errors import InvalidId
 
-from models.questionnaire import Questionnaire, QuestionnaireResponse as QuestionnaireResponseModel
-from models.trip import Trip
-from models.user import User
-from schemas.questionnaire import (
+from backend.models.questionnaire import Questionnaire, QuestionnaireResponse as QuestionnaireResponseModel
+from backend.models.trip import Trip
+from backend.models.user import User
+from backend.schemas.questionnaire import (
     CreateQuestionnaireRequest,
     QuestionnaireResponse,
     QuestionnaireParticipantResponse,
     SubmitQuestionnaireResponseRequest,
     UpdateQuestionnaireResponseRequest
 )
-from dependencies.auth import get_current_user
-from utils.logging_config import logger
+from backend.dependencies.auth import get_current_user
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 

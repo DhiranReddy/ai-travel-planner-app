@@ -9,19 +9,19 @@ from bson.errors import InvalidId
 from datetime import datetime
 from collections import defaultdict
 
-from models.packing_list import PackingItem
-from models.trip import Trip
-from models.participant import Participant
-from models.user import User
-from schemas.packing_list import (
+from backend.models.packing_list import PackingItem
+from backend.models.trip import Trip
+from backend.models.participant import Participant
+from backend.models.user import User
+from backend.schemas.packing_list import (
     PackingItemCreate,
     PackingItemUpdate,
     PackingItemResponse,
     GeneratePackingListRequest,
     PackingListSummary
 )
-from dependencies.auth import get_current_user
-from utils.logging_config import logger
+from backend.dependencies.auth import get_current_user
+from backend.utils.logging_config import logger
 
 router = APIRouter()
 
