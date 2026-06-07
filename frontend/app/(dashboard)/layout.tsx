@@ -1,11 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { authService, User } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import GlobalChatbot from '@/components/GlobalChatbot';
 import { Home, Map, Users, FileText, Settings, LogOut, Menu, X } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -41,7 +40,6 @@ export default function DashboardLayout({
     }
   }, [router]);
 
-  // Close profile dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
@@ -71,12 +69,12 @@ export default function DashboardLayout({
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black">
+      <div className="min-h-screen flex items-center justify-center bg-slate-950">
         <div className="text-center">
           <div className="relative w-12 h-12 mx-auto mb-4">
-            <div className="animate-spin rounded-full h-12 w-12 border-2 border-zinc-800 border-t-white"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-800 border-t-orange-500"></div>
           </div>
-          <p className="text-zinc-400 animate-pulse-soft">Loading...</p>
+          <p className="text-neutral-400 animate-pulse-soft">Loading dashboard…</p>
         </div>
       </div>
     );
@@ -87,28 +85,26 @@ export default function DashboardLayout({
     : user.email.slice(0, 2).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-black">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-black border-b border-neutral-900 backdrop-blur-xl">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-30 bg-white/95 border-b border-slate-200 backdrop-blur-xl shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo */}
-            <Link href="/dashboard" className="flex items-center flex-shrink-0">
-              <img src="/Surfr-dark.svg" alt="Surfr" className="h-14 w-auto" />
+          <div className="flex h-16 items-center justify-between">
+            <Link href="/dashboard" className="flex items-center gap-3 font-semibold text-slate-900">
+              <div className="flex h-11 w-11 items-center justify-center rounded-3xl bg-orange-500 text-white shadow-md">W</div>
+              <span>Wandr AI</span>
             </Link>
 
-            {/* Desktop Nav Links */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-2">
               {navigation.map((item) => {
                 const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
                 return (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+                    className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                       isActive
-                        ? 'bg-neutral-900 text-white border border-neutral-800'
-                        : 'text-neutral-500 hover:text-white hover:bg-neutral-900/50'
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
                     {item.name}
@@ -117,62 +113,53 @@ export default function DashboardLayout({
               })}
             </nav>
 
-            {/* Right: Settings + Profile */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <Link
                 href="/settings"
-                className={`p-2 rounded-xl transition-colors ${
-                  pathname === '/settings'
-                    ? 'bg-neutral-900 text-white border border-neutral-800'
-                    : 'text-neutral-500 hover:text-white hover:bg-neutral-900'
-                }`}
-                title="Settings"
+                className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 md:flex"
               >
-                <Settings className="w-5 h-5" />
+                <Settings className="w-4 h-4" />
+                Settings
               </Link>
 
-              {/* Profile dropdown */}
               <div className="relative" ref={profileRef}>
                 <button
                   onClick={() => setIsProfileOpen((v) => !v)}
-                  className="flex items-center gap-2 p-1 rounded-xl hover:bg-neutral-900 transition-colors"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-neutral-800 border border-neutral-700 flex items-center justify-center">
-                    <span className="text-xs font-semibold text-white">{initials}</span>
-                  </div>
+                  {initials}
                 </button>
 
                 {isProfileOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-neutral-950 border border-neutral-800 rounded-2xl shadow-xl overflow-hidden">
-                    <div className="px-4 py-3 border-b border-neutral-800">
-                      <p className="text-sm font-medium text-white truncate">{user.name}</p>
-                      <p className="text-xs text-neutral-500 truncate mt-0.5">{user.email}</p>
+                  <div className="absolute right-0 mt-3 w-60 rounded-3xl border border-slate-200 bg-white shadow-xl">
+                    <div className="p-4 border-b border-slate-200">
+                      <p className="text-sm font-semibold text-slate-900 truncate">{user.name}</p>
+                      <p className="text-xs text-slate-500 truncate mt-1">{user.email}</p>
                     </div>
                     <div className="p-2">
                       <Link
                         href="/settings"
                         onClick={() => setIsProfileOpen(false)}
-                        className="flex items-center gap-2 px-3 py-2 text-sm text-neutral-400 hover:text-white hover:bg-neutral-900 rounded-xl transition-colors"
+                        className="flex items-center gap-2 rounded-3xl px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"
                       >
                         <Settings className="w-4 h-4" />
-                        Settings
+                        Account settings
                       </Link>
                       <button
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-neutral-400 hover:text-white hover:bg-neutral-900 rounded-xl transition-colors"
+                        className="mt-2 flex w-full items-center gap-2 rounded-3xl bg-slate-900 px-4 py-3 text-sm text-white hover:bg-slate-800"
                       >
                         <LogOut className="w-4 h-4" />
-                        Sign Out
+                        Sign out
                       </button>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Mobile menu toggle */}
               <button
                 onClick={() => setIsMobileMenuOpen((v) => !v)}
-                className="md:hidden p-2 rounded-xl text-neutral-500 hover:text-white hover:bg-neutral-900 transition-colors"
+                className="md:hidden rounded-full border border-slate-200 bg-white p-3 text-slate-600 hover:bg-slate-100"
               >
                 {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -180,42 +167,35 @@ export default function DashboardLayout({
           </div>
         </div>
 
-        {/* Mobile Nav */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-neutral-900 px-4 py-3 space-y-1">
-            {navigation.map((item) => {
-              const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-neutral-900 text-white border border-neutral-800'
-                      : 'text-neutral-500 hover:text-white hover:bg-neutral-900/50'
-                  }`}
-                >
-                  <item.icon className="w-4 h-4" />
-                  {item.name}
-                </Link>
-              );
-            })}
+          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4">
+            <div className="space-y-2">
+              {navigation.map((item) => {
+                const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`flex items-center gap-3 rounded-3xl px-4 py-3 text-sm ${
+                      isActive ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <item.icon className="w-4 h-4" />
+                    {item.name}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         )}
       </header>
 
-      {/* Main content */}
-      <main className="bg-black grid-pattern">
+      <main className="bg-slate-50">
         <div className="py-8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
-            {children}
-          </div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">{children}</div>
         </div>
       </main>
-
-      <GlobalChatbot />
     </div>
   );
 }
-

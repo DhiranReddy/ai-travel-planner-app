@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { ArrowRight } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 
@@ -45,21 +46,16 @@ export default function RegisterPage() {
     try {
       const { confirmPassword, ...registerData } = data;
       const response = await authService.register(registerData);
-      
-      // Verify token was stored
       const token = localStorage.getItem('auth_token');
       if (!token) {
         throw new Error('Authentication token not stored');
       }
-      
       toast.success('Account created successfully! Logging you in...');
       logger.success('User registered successfully', {
         component: 'RegisterPage',
         userId: response.user.id,
         autoLogin: true,
       });
-      
-      // Small delay to show success message, then redirect
       setTimeout(() => {
         router.push('/dashboard');
       }, 500);
@@ -74,15 +70,13 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen bg-black">
-      {/* Left side - Branding */}
       <div className="hidden lg:flex lg:w-1/2 bg-black border-r border-zinc-800 p-16 flex-col justify-between relative overflow-hidden grid-pattern">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/50 to-black pointer-events-none" />
-        
         <div className="relative z-10">
           <Link href="/" className="inline-flex items-center gap-3 mb-20 group">
-            <img src="/Surfr-dark.svg" alt="Surfr" className="h-10 w-auto" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white font-semibold">W</div>
+            <span className="text-white text-xl font-semibold">Wandr AI</span>
           </Link>
-          
           <div className="mt-32">
             <h1 className="text-5xl font-bold text-white mb-8 leading-tight tracking-tighter">
               Start your<br />
@@ -91,13 +85,10 @@ export default function RegisterPage() {
             <p className="text-xl text-zinc-400 leading-relaxed max-w-md mb-12">
               Join thousands of travelers planning better trips with AI-powered itineraries.
             </p>
-            
             <div className="space-y-6">
               <div className="flex items-start gap-4">
                 <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
+                  <span className="text-white">✓</span>
                 </div>
                 <div className="text-white">
                   <div className="font-semibold text-lg">AI-Powered Planning</div>
@@ -106,9 +97,7 @@ export default function RegisterPage() {
               </div>
               <div className="flex items-start gap-4">
                 <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
+                  <span className="text-white">✓</span>
                 </div>
                 <div className="text-white">
                   <div className="font-semibold text-lg">Collaborate</div>
@@ -117,31 +106,25 @@ export default function RegisterPage() {
               </div>
               <div className="flex items-start gap-4">
                 <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
+                  <span className="text-white">✓</span>
                 </div>
                 <div className="text-white">
-                  <div className="font-semibold">Seamless Management</div>
+                  <div className="font-semibold text-lg">Seamless Management</div>
                   <div className="text-sm text-indigo-100">All your trip details in one place</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        
         <div className="relative z-10">
           <p className="text-sm text-indigo-100">
-            "Surfr transformed how we plan our family vacations. The AI recommendations were spot-on!"
+            "Wandr transformed how we plan our family vacations. The AI recommendations were spot-on!"
           </p>
-          <p className="text-white font-semibold mt-2">â€” Sarah Johnson, Travel Enthusiast</p>
+          <p className="text-white font-semibold mt-2">— Sarah Johnson, Travel Enthusiast</p>
         </div>
       </div>
-      
-      {/* Right side - Form */}
       <div className="flex-1 flex items-center justify-center p-8 bg-black">
         <div className="w-full max-w-md">
-          {/* Tabs */}
           <div className="flex gap-8 mb-12 border-b border-neutral-800">
             <Link href="/login" className="pb-4 text-neutral-500 hover:text-neutral-400 font-medium text-sm tracking-wide">
               SIGN IN
@@ -150,7 +133,6 @@ export default function RegisterPage() {
               SIGN UP
             </button>
           </div>
-          
           <div className="mb-10">
             <h2 className="text-4xl font-normal text-white mb-3">Create account</h2>
             <p className="text-neutral-500">
@@ -160,8 +142,7 @@ export default function RegisterPage() {
               </Link>
             </p>
           </div>
-          
-          <div className="modern-card p-8">
+          <div className="bg-slate-950 border border-neutral-800 rounded-[2rem] p-8 shadow-[0_30px_80px_rgba(15,23,42,0.45)]">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
@@ -172,14 +153,11 @@ export default function RegisterPage() {
                   type="text"
                   id="name"
                   placeholder="John Doe"
-                  className="corporate-input bg-black text-white"
+                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
                   disabled={isLoading}
                 />
-                {errors.name && (
-                  <p className="mt-2 text-sm text-red-500">{errors.name.message}</p>
-                )}
+                {errors.name && <p className="mt-2 text-sm text-red-500">{errors.name.message}</p>}
               </div>
-
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
                   Email
@@ -188,15 +166,12 @@ export default function RegisterPage() {
                   {...register('email')}
                   type="email"
                   id="email"
-                  placeholder="your@email.com"
-                  className="corporate-input bg-black text-white"
+                  placeholder="you@example.com"
+                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
                   disabled={isLoading}
                 />
-                {errors.email && (
-                  <p className="mt-2 text-sm text-red-500">{errors.email.message}</p>
-                )}
+                {errors.email && <p className="mt-2 text-sm text-red-500">{errors.email.message}</p>}
               </div>
-
               <div>
                 <label htmlFor="password" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
                   Password
@@ -205,15 +180,12 @@ export default function RegisterPage() {
                   {...register('password')}
                   type="password"
                   id="password"
-                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
-                  className="corporate-input bg-black text-white"
+                  placeholder="••••••••"
+                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
                   disabled={isLoading}
                 />
-                {errors.password && (
-                  <p className="mt-2 text-sm text-red-500">{errors.password.message}</p>
-                )}
+                {errors.password && <p className="mt-2 text-sm text-red-500">{errors.password.message}</p>}
               </div>
-
               <div>
                 <label htmlFor="confirmPassword" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
                   Confirm Password
@@ -222,32 +194,28 @@ export default function RegisterPage() {
                   {...register('confirmPassword')}
                   type="password"
                   id="confirmPassword"
-                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
-                  className="corporate-input bg-black text-white"
+                  placeholder="••••••••"
+                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
                   disabled={isLoading}
                 />
-                {errors.confirmPassword && (
-                  <p className="mt-2 text-sm text-red-500">{errors.confirmPassword.message}</p>
-                )}
+                {errors.confirmPassword && <p className="mt-2 text-sm text-red-500">{errors.confirmPassword.message}</p>}
               </div>
-
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full btn-primary group justify-center flex items-center"
+                className="w-full flex items-center justify-center gap-2 rounded-3xl bg-orange-600 px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-70"
               >
-                {isLoading ? 'CREATING ACCOUNT...' : 'CONTINUE'}
-                {isLoading ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
+                {isLoading ? 'Creating account...' : 'Create account'}
+                <ArrowRight className="w-4 h-4" />
               </button>
             </form>
           </div>
-          
           <div className="mt-8 text-center">
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-neutral-500">
               By creating an account, you agree to our{' '}
-              <Link href="/terms" className="underline hover:text-white transition-colors">Terms of Service</Link>
-              {' '}and{' '}
-              <Link href="/privacy" className="underline hover:text-white transition-colors">Privacy Policy</Link>
+              <Link href="/terms" className="underline hover:text-white transition-colors">Terms of Service</Link>{' '}
+              and{' '}
+              <Link href="/privacy" className="underline hover:text-white transition-colors">Privacy Policy</Link>.
             </p>
           </div>
         </div>
@@ -255,4 +223,3 @@ export default function RegisterPage() {
     </div>
   );
 }
-
