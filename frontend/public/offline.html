@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline - Surfr Travel Planner</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu,
+        Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+      background: #f0f4ff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+    }
+
+    h1 {
+      color: #1f2937;
+      font-size: 28px;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      font-size: 16px;
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+
+    .features {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 32px;
+      text-align: left;
+    }
+
+    .features h3 {
+      color: #374151;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .feature-list {
+      list-style: none;
+    }
+
+    .feature-list li {
+      color: #4b5563;
+      font-size: 14px;
+      margin-bottom: 12px;
+      padding-left: 24px;
+      position: relative;
+    }
+
+    .feature-list li:before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: #10b981;
+      font-weight: bold;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    button {
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #1f2937;
+    }
+
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+
+    .status {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid #e5e7eb;
+      color: #9ca3af;
+      font-size: 13px;
+    }
+
+    .status.online {
+      color: #10b981;
+    }
+
+    .status.online:before {
+      content: '● ';
+      font-weight: bold;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    .checking {
+      animation: pulse 2s infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="icon">🌐</div>
+    <h1>You're Offline</h1>
+    <p class="subtitle">
+      Don't worry! Your trip data is still accessible offline. Connect to the internet to sync your
+      changes.
+    </p>
+
+    <div class="features">
+      <h3>Available Offline:</h3>
+      <ul class="feature-list">
+        <li>View your trips and itineraries</li>
+        <li>Check expenses and budget</li>
+        <li>View packing lists</li>
+        <li>Read trip details and notes</li>
+      </ul>
+    </div>
+
+    <div class="actions">
+      <button class="btn-secondary" onclick="location.reload()">Retry Connection</button>
+      <button class="btn-primary" onclick="goToDashboard()">Go to Dashboard</button>
+    </div>
+
+    <div class="status checking">
+      🔄 Checking for connection...
+    </div>
+  </div>
+
+  <script>
+    // Check for connection periodically
+    function checkConnection() {
+      fetch('/health', { method: 'HEAD' })
+        .then(() => {
+          // Connection restored
+          const status = document.querySelector('.status');
+          status.classList.remove('checking');
+          status.classList.add('online');
+          status.textContent = '✓ Connection restored! Syncing changes...';
+          setTimeout(() => {
+            location.reload();
+          }, 2000);
+        })
+        .catch(() => {
+          // Still offline
+        });
+    }
+
+    // Check every 5 seconds
+    setInterval(checkConnection, 5000);
+    checkConnection(); // Check immediately
+
+    function goToDashboard() {
+      window.location.href = '/dashboard';
+    }
+  </script>
+</body>
+</html>
