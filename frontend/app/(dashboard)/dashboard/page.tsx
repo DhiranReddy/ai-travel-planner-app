@@ -2,46 +2,67 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useQuery, useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { tripService, Trip } from '@/lib/trip-service';
-import { participantService } from '@/lib/participant-service';
 import { authService } from '@/lib/auth-service';
 import { formatCurrency } from '@/lib/currency';
-import WeatherWidget from '@/components/WeatherWidget';
 import { logger } from '@/lib/logger';
-import { Plus, Calendar, MapPin, Users as UsersIcon, TrendingUp, Settings, FileText, Sparkles, ArrowRight, Plane, DollarSign, Share2, Clock, Image, PieChart, Bell } from 'lucide-react';
+import {
+  Bell,
+  Compass,
+  Plus,
+  ArrowRight,
+  Sparkles,
+  MapPin,
+  Calendar,
+  TrendingUp,
+  DollarSign,
+  Search,
+  Zap,
+  MessageSquare,
+  LucideIcon,
+} from 'lucide-react';
 import { format } from 'date-fns';
-import { DashboardSkeleton } from '@/components/LoadingSkeleton';
-import { TripCard } from '@/components/TripCard';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { toast } from 'sonner';
 
-const STATUS_LABELS: Record<string, string> = {
-  draft:                'Draft',
-  collecting_responses: 'Collecting',
-  generating_itinerary: 'Generating',
-  completed:            'Completed',
-  cancelled:            'Cancelled',
-  planning:             'Planning',
-  confirmed:            'Confirmed',
-};
-function statusLabel(s: string) { return STATUS_LABELS[s] ?? s; }
+const SUGGESTIONS = [
+  {
+    icon: Zap,
+    title: '✨ AI Recommends',
+    subtitle: 'Paris in Spring',
+    description: 'Based on your preferences, this destination would be perfect for you.',
+  },
+  {
+    icon: MessageSquare,
+    title: '💬 Chat Tip',
+    subtitle: 'Group Voting',
+    description: 'Use group voting to decide on activities with your travel group.',
+  },
+  {
+    icon: Calendar,
+    title: '📅 Planning Tip',
+    subtitle: 'Buffer Days',
+    description: 'Add buffer days to your itinerary for spontaneous discoveries.',
+  },
+];
 
 export default function DashboardPage() {
   const [greeting, setGreeting] = useState('');
   const [userName, setUserName] = useState('');
   const [userCurrency, setUserCurrency] = useState('USD');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     logger.componentMount('DashboardPage');
-    logger.info('Dashboard loaded', { component: 'DashboardPage' });
-
-    // Get user name
     const user = authService.getStoredUser();
     if (user) {
       setUserName(user.name);
       setUserCurrency(user.currency_preference || 'USD');
     }
 
-    // Set greeting based on time of day
     const hour = new Date().getHours();
     if (hour < 12) {
       setGreeting('Good morning');
@@ -51,9 +72,7 @@ export default function DashboardPage() {
       setGreeting('Good evening');
     }
 
-    return () => {
-      logger.componentUnmount('DashboardPage');
-    };
+    return () => logger.componentUnmount('DashboardPage');
   }, []);
 
   const { data: trips = [], isLoading } = useQuery({
@@ -66,307 +85,258 @@ export default function DashboardPage() {
     return startDate > new Date() && trip.status !== 'cancelled';
   });
 
-  // "Active" = not completed and not cancelled
-  const activeTrips = trips.filter((trip) => trip.status !== 'completed' && trip.status !== 'cancelled');
+  const handleSearch = () => {
+    if (searchQuery.trim()) {
+      logger.userAction('Dashboard search', 'Search input', {
+        component: 'DashboardPage',
+        query: searchQuery,
+      });
+      toast.success(`Searching for "${searchQuery}"...`);
+    }
+  };
 
-  // Calculate budget summary
   const totalBudget = trips.reduce((sum, trip) => sum + (trip.budget || 0), 0);
-  const tripsWithBudget = trips.filter(trip => trip.budget && trip.budget > 0).length;
-
-  // Next upcoming departure — soonest trip that hasn't started yet
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const nextTrip = trips
-    .filter((t) => new Date(t.start_date) >= today && t.status !== 'cancelled')
-    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())[0] ?? null;
-
-  const participantQueries = useQueries({
-    queries: trips.map((trip) => ({
-      queryKey: ['participants', trip.id],
-      queryFn: () => participantService.getTripParticipants(trip.id),
-      enabled: trips.length > 0,
-    })),
-  });
-
-  const totalTravelers = participantQueries.reduce((sum, q) => sum + (q.data?.length ?? 0), 0);
-
-  const quickActions = [
-    {
-      href: '/trips/new',
-      icon: Plus,
-      title: 'Create Trip',
-      subtitle: 'Start planning a new adventure',
-      accent: 'group-hover:text-white',
-    },
-    ...(nextTrip
-      ? [
-          {
-            href: `/trips/${nextTrip.id}/timeline`,
-            icon: Clock,
-            title: 'View Timeline',
-            subtitle: 'See your trip day-by-day',
-            accent: 'group-hover:text-blue-300',
-          },
-          {
-            href: `/trips/${nextTrip.id}/expenses`,
-            icon: PieChart,
-            title: 'Budget Alerts',
-            subtitle: 'Monitor spending & alerts',
-            accent: 'group-hover:text-amber-300',
-          },
-          {
-            href: `/trips/${nextTrip.id}/photos`,
-            icon: Image,
-            title: 'Photo Gallery',
-            subtitle: 'Upload & organize photos',
-            accent: 'group-hover:text-emerald-300',
-          },
-        ]
-      : [
-          {
-            href: '/trips',
-            icon: FileText,
-            title: 'View All Trips',
-            subtitle: 'Browse your travel history',
-            accent: 'group-hover:text-white',
-          },
-        ]),
-    {
-      href: '/settings',
-      icon: Settings,
-      title: 'Settings',
-      subtitle: 'Manage your preferences',
-      accent: 'group-hover:text-white',
-    },
-  ];
-
-  if (isLoading) {
-    return <DashboardSkeleton />;
-  }
 
   return (
-    <div className="min-h-screen">
-      <div className="space-y-8 animate-fade-in">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-bold text-white mb-2">
-              {greeting}, {userName}
-            </h1>
-            <p className="text-neutral-500 text-base">Overview of your travel plans and insights</p>
+    <div className="min-h-screen bg-white text-neutral-900">
+      {/* Navigation */}
+      <nav className="bg-white border-b border-neutral-200 flex px-8 justify-between items-center h-16 sticky top-0 z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-amber-700 flex justify-center items-center">
+            <Compass className="w-5 h-5 text-white" />
           </div>
-          <Link
-            href="/trips/new"
-            className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all w-full md:w-auto justify-center"
-          >
-            <Plus className="w-4 h-4" />
-            Create Trip
-          </Link>
+          <span className="font-semibold text-lg">Surfr<span className="text-amber-700">AI</span></span>
         </div>
+        <div className="flex items-center gap-4">
+          <Bell className="w-5 h-5 text-neutral-700 cursor-pointer hover:text-neutral-900" />
+          <img
+            src="https://images.unsplash.com/photo-1740252117070-7aa2955b25f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=100&q=80"
+            alt="User"
+            className="w-9 h-9 rounded-full ring-2 ring-amber-700 object-cover"
+          />
+        </div>
+      </nav>
 
-        {/* Next Departure Banner */}
-        {nextTrip && (() => {
-          const ms = new Date(nextTrip.start_date).setHours(0,0,0,0) - today.getTime();
-          const daysUntil = Math.ceil(ms / (1000 * 60 * 60 * 24));
-          const isUnderway = daysUntil <= 0;
-          const isUrgent   = !isUnderway && daysUntil <= 7;
-          const label = isUnderway ? 'In progress' : daysUntil === 1 ? 'Tomorrow!' : `In ${daysUntil} day${daysUntil !== 1 ? 's' : ''}`;
-          const dest  = nextTrip.destinations?.[0] || nextTrip.destination || 'Unknown';
-          return (
-            <Link
-              href={`/trips/${nextTrip.id}`}
-              className={`flex items-center gap-5 rounded-2xl border p-5 transition-all hover:opacity-90 ${
-                isUnderway ? 'border-emerald-800/50 bg-emerald-950/20'
-                : isUrgent ? 'border-amber-800/50 bg-amber-950/20'
-                : 'border-neutral-800 bg-neutral-900'
-              }`}
-            >
-              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-                isUnderway ? 'bg-emerald-500/20' : isUrgent ? 'bg-amber-500/20' : 'bg-neutral-800'
-              }`}>
-                <Plane className={`w-5 h-5 ${
-                  isUnderway ? 'text-emerald-400' : isUrgent ? 'text-amber-400' : 'text-neutral-400'
-                }`} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-neutral-500 uppercase tracking-wider mb-0.5">Next Departure</p>
-                <p className="text-base font-semibold text-white truncate">{nextTrip.name}</p>
-                <p className="text-sm text-neutral-500 truncate">{dest}</p>
-              </div>
-              <div className="text-right flex-shrink-0">
-                <p className={`text-2xl font-bold tabular-nums ${
-                  isUnderway ? 'text-emerald-400' : isUrgent ? 'text-amber-400' : 'text-white'
-                }`}>{label}</p>
-                <p className="text-xs text-neutral-600 mt-0.5">
-                  {format(new Date(nextTrip.start_date), 'EEE, MMM d')} → {format(new Date(nextTrip.end_date), 'MMM d, yyyy')}
-                </p>
-              </div>
-            </Link>
-          );
-        })()}
+      <div className="max-w-7xl mx-auto px-8 py-10 space-y-10">
+        {/* Hero Section */}
+        <div className="relative rounded-3xl overflow-hidden h-80 bg-neutral-900">
+          <img
+            src="https://images.unsplash.com/photo-1488646953014-85cb44e25828?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=1600&q=80"
+            alt="Exotic destination"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-transparent" />
 
-        {/* Weather Updates */}
-        {nextTrip && (
-          <div className="animate-slide-up delay-50">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-xl font-semibold text-white">Weather Updates</h2>
-              <Link
-                href={`/trips/${nextTrip.id}`}
-                className="text-sm text-neutral-500 hover:text-white transition-colors"
+          <div className="absolute inset-0 flex flex-col justify-between p-8">
+            <div>
+              <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-full px-3.5 py-2 mb-6">
+                <Sparkles className="w-4 h-4 text-white" />
+                <span className="text-white font-medium text-sm">AI Trip Planner</span>
+              </div>
+              <h1 className="font-serif text-white text-5xl font-semibold leading-tight max-w-xl">
+                Your world, intelligently planned.
+              </h1>
+            </div>
+
+            {/* Search Box */}
+            <div className="flex gap-3 max-w-md">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-500" />
+                <Input
+                  placeholder="Ask me anything…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                  className="pl-12 h-12 rounded-xl bg-white/90 backdrop-blur border-0 text-neutral-900 placeholder-neutral-600"
+                />
+              </div>
+              <Button
+                onClick={handleSearch}
+                className="h-12 bg-amber-700 hover:bg-amber-800 text-white rounded-xl px-6 font-semibold"
               >
-                For {nextTrip.name}
-              </Link>
+                Search
+              </Button>
             </div>
-            <WeatherWidget tripId={nextTrip.id} compact />
-          </div>
-        )}
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Total Trips */}
-          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up group">
-            <div className="flex items-center gap-2 mb-3">
-              <MapPin className="w-4 h-4 text-neutral-500" />
-              <span className="text-xs text-neutral-500 uppercase tracking-wider">Total Trips</span>
-            </div>
-            <p className="text-3xl font-semibold text-white mb-1">{trips.length}</p>
-            <p className="text-xs text-neutral-600">All destinations</p>
-          </div>
-
-          {/* Active Trips */}
-          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up delay-100 group">
-            <div className="flex items-center gap-2 mb-3">
-              <TrendingUp className="w-4 h-4 text-neutral-500" />
-              <span className="text-xs text-neutral-500 uppercase tracking-wider">Active</span>
-            </div>
-            <p className="text-3xl font-semibold text-white mb-1">{activeTrips.length}</p>
-            <p className="text-xs text-neutral-600">In planning</p>
-          </div>
-
-          {/* Upcoming Trips */}
-          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up delay-200 group">
-            <div className="flex items-center gap-2 mb-3">
-              <Calendar className="w-4 h-4 text-neutral-500" />
-              <span className="text-xs text-neutral-500 uppercase tracking-wider">Upcoming</span>
-            </div>
-            <p className="text-3xl font-semibold text-white mb-1">{upcomingTrips.length}</p>
-            <p className="text-xs text-neutral-600">Soon</p>
-          </div>
-
-          {/* Total Budget */}
-          <div className="bg-neutral-900 rounded-2xl p-6 border border-neutral-800 hover:border-neutral-700 transition-all animate-slide-up delay-300 group">
-            <div className="flex items-center gap-2 mb-3">
-              <DollarSign className="w-4 h-4 text-neutral-500" />
-              <span className="text-xs text-neutral-500 uppercase tracking-wider">Total Budget</span>
-            </div>
-            <p className="text-3xl font-semibold text-white mb-1">{formatCurrency(totalBudget, userCurrency)}</p>
-            <p className="text-xs text-neutral-600">{tripsWithBudget} trip{tripsWithBudget !== 1 ? 's' : ''} budgeted</p>
           </div>
         </div>
 
-        {/* Quick Actions */}
-        <div className="bg-neutral-900 rounded-2xl p-8 border border-neutral-800 animate-slide-up delay-400">
-          <div className="flex items-center gap-3 mb-6">
-            <Sparkles className="w-5 h-5 text-neutral-500" />
-            <h2 className="text-xl font-semibold text-white">Quick Actions</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            {quickActions.map((action) => {
-              const Icon = action.icon;
-              return (
-                <Link
-                  key={`${action.href}-${action.title}`}
-                  href={action.href}
-                  className="border border-neutral-800 bg-black rounded-xl p-5 min-h-[148px] hover:border-neutral-700 transition-all group flex flex-col"
-                >
-                  <Icon className={`w-6 h-6 text-neutral-500 mb-3 transition-colors ${action.accent}`} />
-                  <h3 className="text-white font-medium mb-1">{action.title}</h3>
-                  <p className="text-neutral-600 text-sm leading-relaxed">{action.subtitle}</p>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Upcoming Trips */}
-        <div className="bg-neutral-900 rounded-2xl border border-neutral-800 animate-slide-up delay-500">
-          <div className="p-6 border-b border-neutral-800">
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Column - Upcoming Trips */}
+          <div className="lg:col-span-2 space-y-6">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Plane className="w-5 h-5 text-neutral-500" />
-                <h2 className="text-xl font-semibold text-white">Upcoming Trips</h2>
-              </div>
-              <Link 
-                href="/trips" 
-                className="text-sm text-neutral-500 hover:text-white transition-colors flex items-center gap-1 group"
+              <h2 className="font-semibold text-neutral-900 text-2xl">Your Upcoming Trips</h2>
+              <Link
+                href="/trips"
+                className="text-sm text-amber-700 hover:text-amber-800 font-medium flex items-center gap-1 group"
               >
                 View All
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
-          </div>
-          <div className="p-6">
+
             {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="relative w-10 h-10">
-                  <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white"></div>
-                </div>
+              <div className="flex justify-center py-12">
+                <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-200 border-t-amber-700" />
               </div>
             ) : upcomingTrips.length > 0 ? (
-              <div className="space-y-3">
-                {upcomingTrips.slice(0, 5).map((trip) => (
-                  <Link
-                    key={trip.id}
-                    href={`/trips/${trip.id}`}
-                    className="flex items-center gap-4 p-4 border border-neutral-800 rounded-xl hover:border-neutral-700 hover:bg-black transition-all group"
-                  >
-                    <div className="flex-shrink-0 w-12 h-12 bg-neutral-800 rounded-xl flex items-center justify-center group-hover:bg-neutral-700 transition-colors">
-                      <MapPin className="w-5 h-5 text-neutral-500" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-base font-medium text-white truncate">
-                        {trip.name}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-3 mt-1 text-sm text-neutral-600">
-                        <span className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {trip.destinations?.[0] || trip.destination || 'Unknown'}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {format(new Date(trip.start_date), 'MMM dd')} - {format(new Date(trip.end_date), 'MMM dd, yyyy')}
+              <div className="space-y-4">
+                {upcomingTrips.slice(0, 4).map((trip) => {
+                  const tripDuration = Math.ceil(
+                    (new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / (1000 * 60 * 60 * 24)
+                  );
+                  const daysUntilStart = Math.ceil(
+                    (new Date(trip.start_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+                  );
+                  const progressPercent = Math.min(100, Math.max(0, ((tripDuration - daysUntilStart) / tripDuration) * 100));
+
+                  return (
+                    <Link
+                      key={trip.id}
+                      href={`/trips/${trip.id}`}
+                      className="group block bg-white border border-neutral-200 rounded-2xl p-6 hover:border-amber-700 hover:shadow-lg transition-all"
+                    >
+                      <div className="flex items-start justify-between mb-4">
+                        <div>
+                          <h3 className="font-semibold text-neutral-900 text-lg mb-1">{trip.name}</h3>
+                          <div className="flex items-center gap-2 text-neutral-600 text-sm">
+                            <MapPin className="w-4 h-4" />
+                            {trip.destinations?.[0] || trip.destination || 'Unknown'}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-semibold text-amber-700 text-lg">{daysUntilStart}d</div>
+                          <div className="text-xs text-neutral-600">to go</div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 mb-4">
+                        <div className="flex items-center justify-between text-xs text-neutral-600">
+                          <span>Progress</span>
+                          <span>{Math.round(progressPercent)}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-neutral-200 overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-amber-600 to-amber-500 transition-all duration-500"
+                            style={{ width: `${progressPercent}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-4">
+                          <span className="text-neutral-600">
+                            {format(new Date(trip.start_date), 'MMM d')} – {format(new Date(trip.end_date), 'MMM d, yyyy')}
+                          </span>
+                        </div>
+                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                          {trip.status === 'confirmed'
+                            ? 'Confirmed'
+                            : trip.status === 'collecting_responses'
+                              ? 'Planning'
+                              : trip.status === 'generating_itinerary'
+                                ? 'Generating'
+                                : 'Draft'}
                         </span>
                       </div>
-                    </div>
-                    <div className="flex-shrink-0">
-                      <span
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
-                          trip.status === 'confirmed'            ? 'bg-white text-black border-white'
-                          : trip.status === 'collecting_responses' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-                          : trip.status === 'generating_itinerary' ? 'bg-violet-500/10 text-violet-400 border-violet-500/20'
-                          : 'bg-transparent text-neutral-500 border-neutral-700'
-                        }`}
-                      >
-                        {statusLabel(trip.status)}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
+                    </Link>
+                  );
+                })}
               </div>
             ) : (
-              <div className="text-center py-16">
-                <div className="w-16 h-16 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-5">
-                  <Calendar className="w-8 h-8 text-neutral-600" />
-                </div>
-                <h3 className="text-lg font-medium text-white mb-2">No upcoming trips</h3>
-                <p className="text-sm text-neutral-500 mb-6">Start planning your next adventure today!</p>
-                <Link
-                  href="/trips/new"
-                  className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
-                >
-                  Create Trip <Plus className="w-4 h-4" />
-                </Link>
-              </div>
+              <Card className="border border-neutral-200 bg-neutral-50 rounded-2xl">
+                <CardContent className="pt-12 pb-12 text-center">
+                  <div className="w-16 h-16 bg-neutral-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Calendar className="w-8 h-8 text-neutral-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-neutral-900 mb-2">No upcoming trips</h3>
+                  <p className="text-neutral-600 mb-6">Start planning your next adventure today!</p>
+                  <Link
+                    href="/trips/new"
+                    className="inline-flex items-center gap-2 bg-amber-700 text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-amber-800 transition-colors"
+                  >
+                    Create Trip
+                    <Plus className="w-4 h-4" />
+                  </Link>
+                </CardContent>
+              </Card>
             )}
+
+            {/* Stats */}
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="border border-neutral-200 rounded-2xl">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <TrendingUp className="w-4 h-4 text-amber-700" />
+                    <span className="text-xs text-neutral-600 uppercase tracking-wide font-medium">Active Trips</span>
+                  </div>
+                  <p className="text-3xl font-semibold text-neutral-900">
+                    {trips.filter((t) => t.status !== 'completed' && t.status !== 'cancelled').length}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border border-neutral-200 rounded-2xl">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <DollarSign className="w-4 h-4 text-amber-700" />
+                    <span className="text-xs text-neutral-600 uppercase tracking-wide font-medium">Total Budget</span>
+                  </div>
+                  <p className="text-3xl font-semibold text-neutral-900">{formatCurrency(totalBudget, userCurrency)}</p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+
+          {/* Right Column - AI Suggestions */}
+          <div className="space-y-6">
+            <h2 className="font-semibold text-neutral-900 text-xl">AI Suggestions</h2>
+
+            <div className="space-y-4">
+              {SUGGESTIONS.map((suggestion, idx) => {
+                const Icon = suggestion.icon;
+                return (
+                  <Card
+                    key={idx}
+                    className="border border-amber-200 bg-amber-50/50 rounded-2xl hover:shadow-md transition-all cursor-pointer"
+                  >
+                    <CardContent className="p-5">
+                      <div className="flex items-start gap-3 mb-3">
+                        <div className="w-10 h-10 rounded-lg bg-amber-700/10 flex items-center justify-center flex-shrink-0">
+                          <Icon className="w-5 h-5 text-amber-700" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-semibold text-neutral-900 text-sm leading-5">{suggestion.title}</p>
+                        </div>
+                      </div>
+                      <p className="text-neutral-700 text-sm leading-5">{suggestion.description}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+
+            {/* Quick Actions Card */}
+            <Card className="border border-neutral-200 bg-gradient-to-br from-amber-700 to-amber-800 rounded-2xl">
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-white mb-4 text-base">Quick Actions</h3>
+                <div className="space-y-3">
+                  <Link
+                    href="/trips/new"
+                    className="flex items-center gap-3 w-full p-3 rounded-lg bg-white/10 hover:bg-white/20 transition-colors text-white text-sm font-medium"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Create Trip
+                  </Link>
+                  <Link
+                    href="/trips"
+                    className="flex items-center gap-3 w-full p-3 rounded-lg bg-white/10 hover:bg-white/20 transition-colors text-white text-sm font-medium"
+                  >
+                    <Calendar className="w-4 h-4" />
+                    View All Trips
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
