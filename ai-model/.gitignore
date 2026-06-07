@@ -41,6 +41,8 @@ venv.bak/
 .DS_Store
 Thumbs.db
 
+__pycache__/
+
 # Logs
 *.log
 logs/
