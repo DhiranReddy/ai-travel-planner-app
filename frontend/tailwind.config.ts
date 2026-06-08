@@ -16,8 +16,8 @@ export default {
         sans: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
       },
       letterSpacing: {
-        tighter: '-0.04em',
-        tight: '-0.02em',
+        tighter: '0',
+        tight: '0',
       },
       animation: {
         'fade-in': 'fadeIn 0.8s ease-in-out',

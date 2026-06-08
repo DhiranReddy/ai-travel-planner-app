@@ -6,13 +6,13 @@
 @tailwind utilities;
 
 :root {
-  --background: #000000;
-  --foreground: #e5e5e5;
-  --primary: #ffffff;
-  --secondary: #737373;
-  --accent: #a3a3a3;
-  --border: #262626;
-  --card: #0a0a0a;
+  --background: #f7f1e8;
+  --foreground: #1c1917;
+  --primary: #1c1917;
+  --secondary: #78716c;
+  --accent: #92400e;
+  --border: #e7ded2;
+  --card: #fbf7ef;
 }
 
 body {
@@ -39,12 +39,12 @@ body {
   }
   
   body {
-    @apply text-neutral-200 antialiased;
+    @apply text-stone-950 antialiased;
   }
   
   h1, h2, h3, h4, h5, h6 {
-    @apply font-bold tracking-tighter;
-    letter-spacing: -0.02em;
+    @apply font-bold;
+    letter-spacing: 0;
   }
 
   h1 {
@@ -76,12 +76,12 @@ body {
 @layer components {
   /* Button styles */
   .btn-primary {
-    @apply border-2 border-white text-white bg-transparent font-medium py-4 px-8 rounded-full transition-all duration-300 text-sm tracking-wide;
-    @apply hover:bg-white hover:text-black relative overflow-hidden;
+    @apply border-2 border-stone-950 text-stone-950 bg-transparent font-medium py-4 px-8 rounded-full transition-all duration-300 text-sm tracking-wide;
+    @apply hover:bg-stone-950 hover:text-[#fbf7ef] relative overflow-hidden;
   }
   
   .btn-secondary {
-    @apply border border-neutral-600 text-neutral-400 hover:text-white hover:border-white font-medium py-4 px-8 rounded-full transition-all duration-300 text-sm tracking-wide;
+    @apply border border-stone-300 text-stone-600 hover:text-stone-950 hover:border-stone-950 font-medium py-4 px-8 rounded-full transition-all duration-300 text-sm tracking-wide;
   }
   
   .btn-arrow::after {
@@ -113,13 +113,13 @@ body {
   }
   
   .modern-card {
-    @apply bg-black border border-neutral-800 rounded-2xl transition-all duration-300;
-    @apply hover:border-neutral-700;
+    @apply bg-[#fbf7ef] border border-stone-200 rounded-xl transition-all duration-300;
+    @apply hover:border-stone-300;
   }
   
   .corporate-input {
-    @apply w-full px-6 py-4 bg-transparent border border-neutral-800 rounded-xl text-neutral-200 placeholder:text-neutral-600;
-    @apply focus:outline-none focus:border-neutral-500 transition-all duration-300;
+    @apply w-full px-6 py-4 bg-white/70 border border-stone-200 rounded-xl text-stone-950 placeholder:text-stone-400;
+    @apply focus:outline-none focus:border-amber-700 transition-all duration-300;
   }
   
   /* Grid patterns */

@@ -3,23 +3,23 @@ import { Home, Search } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#f7f1e8] flex items-center justify-center px-4">
       <div className="max-w-md w-full text-center">
         <div className="mb-8">
-          <div className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full mb-6 shadow-xl">
-            <Search className="w-12 h-12 text-white" />
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-[#fbf7ef] border border-stone-200 rounded-2xl mb-6 shadow-sm">
+            <Search className="w-8 h-8 text-stone-500" />
           </div>
-          <h1 className="text-6xl font-bold text-gray-900 mb-4">404</h1>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Page Not Found</h2>
-          <p className="text-gray-600 mb-8">
-            The page you're looking for doesn't exist or has been moved.
+          <h1 className="text-5xl font-semibold text-stone-950 mb-4">404</h1>
+          <h2 className="text-2xl font-semibold text-stone-950 mb-2">Page not found</h2>
+          <p className="text-stone-500 mb-8">
+            The page you are looking for does not exist or has been moved.
           </p>
         </div>
         
         <div className="space-y-4">
           <Link
             href="/"
-            className="inline-flex items-center justify-center w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-4 rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl"
+            className="inline-flex items-center justify-center w-full bg-stone-950 text-[#fbf7ef] px-8 py-3 rounded-full font-medium hover:bg-stone-800 transition-colors"
           >
             <Home className="w-5 h-5 mr-2" />
             Back to Home
@@ -27,7 +27,7 @@ export default function NotFound() {
           
           <Link
             href="/dashboard"
-            className="inline-flex items-center justify-center w-full bg-white text-gray-700 px-8 py-4 rounded-xl font-semibold hover:bg-gray-50 transition-all shadow-md hover:shadow-lg border border-gray-200"
+            className="inline-flex items-center justify-center w-full bg-[#fbf7ef] text-stone-700 px-8 py-3 rounded-full font-medium hover:bg-white hover:text-stone-950 transition-colors border border-stone-200"
           >
             Go to Dashboard
           </Link>
