@@ -5,7 +5,8 @@
  */
 
 import React, { ReactNode, ReactElement } from 'react';
-import { ErrorIcon, RefreshIcon } from './Icons';
+import Link from 'next/link';
+import { AlertTriangle } from 'lucide-react';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -87,16 +88,18 @@ interface FallbackProps {
 }
 
 const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
-  <div className="min-h-screen bg-gradient-to-br from-red-50 to-red-100 flex items-center justify-center p-4">
-    <div className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full text-center">
-      <div className="text-6xl mb-4">⚠️</div>
-      <h1 className="text-3xl font-bold text-red-600 mb-2">Something went wrong</h1>
-      <p className="text-gray-600 mb-4">
+  <div className="min-h-screen bg-[#f7f1e8] flex items-center justify-center p-4">
+    <div className="bg-[#fbf7ef] border border-stone-200 rounded-2xl p-8 max-w-md w-full text-center shadow-[0_18px_50px_rgba(87,72,53,0.10)]">
+      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-red-50">
+        <AlertTriangle className="h-7 w-7 text-red-400" />
+      </div>
+      <h1 className="text-2xl font-semibold text-stone-950 mb-2">Something went wrong</h1>
+      <p className="text-stone-500 text-sm mb-5">
         We encountered an unexpected error. Please try refreshing the page or contact support if the problem persists.
       </p>
       
       {process.env.NODE_ENV === 'development' && error && (
-        <details className="mb-6 text-left bg-red-50 p-3 rounded text-sm text-red-700 border border-red-200">
+        <details className="mb-6 text-left bg-white/70 p-3 rounded-xl text-sm text-red-700 border border-red-100">
           <summary className="font-semibold cursor-pointer">Error Details</summary>
           <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{error.message}</pre>
         </details>
@@ -104,41 +107,41 @@ const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
 
       <button
         onClick={retry}
-        className="w-full bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition-colors mb-3"
+        className="w-full bg-stone-950 text-[#fbf7ef] font-medium py-3 px-4 rounded-full hover:bg-stone-800 transition-colors mb-3"
       >
         Try Again
       </button>
       
-      <a
+      <Link
         href="/"
-        className="w-full block text-blue-500 hover:text-blue-600 font-semibold"
+        className="w-full block text-stone-500 hover:text-stone-950 text-sm font-medium"
       >
         Go to Home
-      </a>
+      </Link>
     </div>
   </div>
 );
 
 const SectionErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
-  <div className="bg-amber-50 border-l-4 border-amber-500 p-6 rounded-lg my-4">
+  <div className="bg-amber-50 border border-amber-100 p-6 rounded-2xl my-4">
     <div className="flex items-start gap-3">
-      <span className="text-2xl flex-shrink-0">⚠️</span>
+      <AlertTriangle className="h-5 w-5 flex-shrink-0 text-amber-400" />
       <div className="flex-1">
-        <h3 className="font-bold text-amber-900 mb-1">Unable to load this section</h3>
-        <p className="text-amber-800 text-sm mb-4">
+        <h3 className="font-semibold text-stone-950 mb-1">Unable to load this section</h3>
+        <p className="text-stone-600 text-sm mb-4">
           This part of the page encountered an error. Try refreshing or contact support.
         </p>
         
         {process.env.NODE_ENV === 'development' && error && (
-          <details className="text-left bg-white p-2 rounded text-xs text-gray-600 border border-amber-200 mb-3">
+          <details className="text-left bg-white/70 p-3 rounded-xl text-xs text-amber-900 border border-amber-100 mb-3">
             <summary className="font-semibold cursor-pointer">Error Details</summary>
-            <pre className="mt-2 whitespace-pre-wrap text-amber-700">{error.message}</pre>
+            <pre className="mt-2 whitespace-pre-wrap">{error.message}</pre>
           </details>
         )}
 
         <button
           onClick={retry}
-          className="px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 transition-colors text-sm font-semibold"
+          className="px-4 py-2 bg-stone-950 text-[#fbf7ef] rounded-full hover:bg-stone-800 transition-colors text-sm font-medium"
         >
           Retry
         </button>
@@ -148,16 +151,16 @@ const SectionErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
 );
 
 const ComponentErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
-  <div className="bg-red-50 border border-red-200 rounded-lg p-4 inline-block">
-    <p className="text-red-700 font-semibold text-sm mb-2">❌ Component Error</p>
+  <div className="bg-red-50 border border-red-100 rounded-xl p-4 inline-block">
+    <p className="text-red-700 font-semibold text-sm mb-2">Component error</p>
     {process.env.NODE_ENV === 'development' && error && (
-      <p className="text-red-600 text-xs mb-3 bg-white p-2 rounded border border-red-200">
+      <p className="text-red-700 text-xs mb-3 bg-white/70 p-2 rounded-lg border border-red-100">
         {error.message}
       </p>
     )}
     <button
       onClick={retry}
-      className="text-xs px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
+      className="text-xs px-3 py-1.5 bg-stone-950 text-[#fbf7ef] rounded-full hover:bg-stone-800 transition-colors"
     >
       Retry
     </button>

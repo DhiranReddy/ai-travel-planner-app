@@ -29,22 +29,22 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   };
 
   const colorClasses = {
-    primary: 'border-b-blue-500',
-    secondary: 'border-b-gray-500',
-    success: 'border-b-green-500',
+    primary: 'border-t-amber-700',
+    secondary: 'border-t-stone-500',
+    success: 'border-t-emerald-500',
     warning: 'border-b-amber-500',
     danger: 'border-b-red-500'
   };
 
   const containerClass = fullScreen
-    ? 'fixed inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm z-50'
+    ? 'fixed inset-0 flex flex-col items-center justify-center gap-3 bg-[#f7f1e8]/85 backdrop-blur-sm z-50'
     : 'flex flex-col items-center justify-center gap-3';
 
   return (
     <div className={containerClass}>
       <div
         className={`
-          animate-spin rounded-full border-4 border-gray-200
+          animate-spin rounded-full border-4 border-stone-200
           ${sizeClasses[size]}
           ${colorClasses[variant]}
         `}
@@ -52,7 +52,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
         aria-label={label || 'Loading'}
       />
       {label && (
-        <p className="text-gray-600 text-sm font-medium">{label}</p>
+        <p className="text-stone-500 text-sm font-medium">{label}</p>
       )}
     </div>
   );
@@ -73,8 +73,8 @@ export const Skeleton: React.FC<{
       <div
         key={i}
         className={`
-          animate-pulse bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200
-          ${rounded ? 'rounded-lg' : 'rounded'}
+          animate-pulse bg-stone-200
+          ${rounded ? 'rounded-xl' : 'rounded'}
           ${className}
           ${count > 1 ? 'mb-3' : ''}
         `}
@@ -91,7 +91,7 @@ export const Skeleton: React.FC<{
 export const SkeletonCard: React.FC<{ count?: number }> = ({ count = 1 }) => (
   <>
     {Array.from({ length: count }).map((_, i) => (
-      <div key={i} className="bg-white rounded-lg border border-gray-100 p-4 mb-4">
+      <div key={i} className="bg-[#fbf7ef] rounded-2xl border border-stone-200 p-4 mb-4">
         <div className="flex items-start gap-4">
           <Skeleton width="48px" height="48px" rounded />
           <div className="flex-1 space-y-3">
@@ -112,7 +112,7 @@ export const LoadingOverlay: React.FC<{ isLoading: boolean }> = ({ isLoading }) 
   if (!isLoading) return null;
 
   return (
-    <div className="absolute inset-0 bg-white/50 backdrop-blur-sm flex items-center justify-center z-40 rounded-lg">
+    <div className="absolute inset-0 bg-[#f7f1e8]/70 backdrop-blur-sm flex items-center justify-center z-40 rounded-2xl">
       <LoadingSpinner />
     </div>
   );
@@ -131,14 +131,14 @@ export const ProgressBar: React.FC<{
   return (
     <div className="w-full">
       <div className="flex justify-between items-center mb-2">
-        <span className="text-sm font-medium text-gray-700">{label}</span>
+        <span className="text-sm font-medium text-stone-700">{label}</span>
         {showLabel && (
-          <span className="text-sm text-gray-600">{Math.round(percentage)}%</span>
+          <span className="text-sm text-stone-500">{Math.round(percentage)}%</span>
         )}
       </div>
-      <div className="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+      <div className="w-full bg-stone-200 rounded-full h-2.5 overflow-hidden">
         <div
-          className="bg-gradient-to-r from-blue-500 to-blue-600 h-full transition-all duration-300 ease-out"
+          className="bg-amber-700 h-full transition-all duration-300 ease-out"
           style={{ width: `${percentage}%` }}
           role="progressbar"
           aria-valuenow={percentage}

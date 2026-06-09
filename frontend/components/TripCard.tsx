@@ -28,14 +28,14 @@ function statusLabel(s: string) {
 
 const statusColors: Record<string, string> = {
   // legacy / frontend-only
-  planning:              'bg-transparent text-neutral-500 border-neutral-700',
-  confirmed:             'bg-white text-black border-white',
+  planning:              'bg-stone-100 text-stone-700 border-stone-200',
+  confirmed:             'bg-emerald-50 text-emerald-700 border-emerald-100',
   // real backend statuses
-  draft:                 'bg-transparent text-neutral-500 border-neutral-700',
-  collecting_responses:  'bg-blue-500/10 text-blue-400 border-blue-500/20',
-  generating_itinerary:  'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  completed:             'bg-transparent text-neutral-600 border-neutral-800',
-  cancelled:             'bg-transparent text-neutral-600 border-neutral-800',
+  draft:                 'bg-stone-100 text-stone-600 border-stone-200',
+  collecting_responses:  'bg-sky-50 text-sky-700 border-sky-100',
+  generating_itinerary:  'bg-amber-50 text-amber-800 border-amber-100',
+  completed:             'bg-emerald-50 text-emerald-700 border-emerald-100',
+  cancelled:             'bg-red-50 text-red-700 border-red-100',
 };
 
 function getCountdown(startDate: string, endDate: string) {
@@ -55,9 +55,9 @@ function getCountdown(startDate: string, endDate: string) {
 }
 
 const countdownStyles: Record<string, string> = {
-  emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-  amber:   'bg-amber-500/15 text-amber-400 border-amber-500/30',
-  neutral: 'bg-neutral-800 text-neutral-500 border-neutral-700',
+  emerald: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+  amber:   'bg-amber-50 text-amber-800 border-amber-100',
+  neutral: 'bg-stone-100 text-stone-600 border-stone-200',
 };
 
 export function TripCard({ trip, isOwner }: TripCardProps) {
@@ -69,21 +69,21 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
   return (
     <Link
       href={`/trips/${trip.id}`}
-      className="bg-neutral-900 rounded-2xl border border-neutral-800 hover:border-neutral-700 transition-all duration-300 overflow-hidden group"
+      className="bg-[#fbf7ef] rounded-2xl border border-stone-200 hover:border-stone-300 transition-all duration-300 overflow-hidden group shadow-[0_14px_40px_rgba(87,72,53,0.08)] hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(87,72,53,0.12)]"
     >
       <div className="p-6">
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1">
-            <h3 className="text-lg font-medium text-white group-hover:text-neutral-200 transition-colors mb-1 line-clamp-1">
+            <h3 className="text-lg font-semibold text-stone-950 group-hover:text-amber-900 transition-colors mb-1 line-clamp-1">
               {trip.name}
             </h3>
-            <div className="flex items-center gap-1.5 text-sm text-neutral-600">
+            <div className="flex items-center gap-1.5 text-sm text-stone-500">
               <MapPin className="w-3.5 h-3.5" />
               <span className="truncate">{displayDestination}</span>
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5 ml-2 flex-shrink-0">
-            <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status] ?? 'bg-transparent text-neutral-500 border-neutral-700'}`}>
+            <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status] ?? 'bg-stone-100 text-stone-600 border-stone-200'}`}>
               {statusLabel(trip.status)}
             </span>
             {countdown && (
@@ -94,8 +94,8 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
             {isOwner !== undefined && (
               <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap border ${
                 isOwner
-                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                  : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                  ? 'bg-amber-50 text-amber-800 border-amber-100'
+                  : 'bg-sky-50 text-sky-700 border-sky-100'
               }`}>
                 {isOwner ? <Crown className="w-2.5 h-2.5" /> : <Users className="w-2.5 h-2.5" />}
                 {isOwner ? 'Owner' : 'Invited'}
@@ -104,7 +104,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
           </div>
         </div>
         
-        <div className="flex items-center gap-1.5 text-sm text-neutral-600 mb-3">
+        <div className="flex items-center gap-1.5 text-sm text-stone-500 mb-3">
           <Calendar className="w-3.5 h-3.5" />
           <span>
             {format(new Date(trip.start_date), 'MMM dd')} - {format(new Date(trip.end_date), 'MMM dd, yyyy')}
@@ -112,13 +112,13 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
         </div>
         
         {trip.description && (
-          <p className="text-sm text-neutral-600 line-clamp-2 mb-3">{trip.description}</p>
+          <p className="text-sm text-stone-500 line-clamp-2 mb-3">{trip.description}</p>
         )}
         
         {trip.budget && (
-          <div className="pt-3 border-t border-neutral-800">
-            <span className="text-xs text-neutral-600">
-              Budget: <span className="text-neutral-400 font-medium">{formatCurrency(trip.budget, userCurrency)}</span>
+          <div className="pt-3 border-t border-stone-200">
+            <span className="text-xs text-stone-500">
+              Budget: <span className="text-stone-800 font-medium">{formatCurrency(trip.budget, userCurrency)}</span>
             </span>
           </div>
         )}
