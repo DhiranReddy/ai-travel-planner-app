@@ -80,14 +80,14 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
   if (loading) {
     return (
-      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+      <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <DollarSign className="h-5 w-5 text-neutral-500" />
-          <h3 className="text-lg font-semibold text-white">Budget Alerts</h3>
+          <h3 className="text-lg font-semibold text-neutral-900">Budget Alerts</h3>
         </div>
         <div className="animate-pulse space-y-3">
-          <div className="h-4 bg-neutral-800 rounded w-3/4"></div>
-          <div className="h-4 bg-neutral-800 rounded w-1/2"></div>
+          <div className="h-4 bg-white rounded w-3/4"></div>
+          <div className="h-4 bg-white rounded w-1/2"></div>
         </div>
       </div>
     )
@@ -109,12 +109,12 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
   if (!alertsData?.has_budget) {
     return (
-      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+      <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <DollarSign className="h-5 w-5 text-neutral-500" />
-          <h3 className="text-lg font-semibold text-white">Budget Alerts</h3>
+          <h3 className="text-lg font-semibold text-neutral-900">Budget Alerts</h3>
         </div>
-        <p className="text-sm text-neutral-400">
+        <p className="text-sm text-neutral-500">
           {alertsData?.message || "No budget set for this trip. Set a budget to track spending."}
         </p>
       </div>
@@ -124,10 +124,10 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
   return (
     <div className="space-y-4">
       {/* Budget Summary Card */}
-      <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+      <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <DollarSign className="h-5 w-5 text-neutral-500" />
-          <h3 className="text-lg font-semibold text-white">Budget Status</h3>
+          <h3 className="text-lg font-semibold text-neutral-900">Budget Status</h3>
         </div>
         <div className="space-y-4">
           {/* Budget Progress */}
@@ -140,7 +140,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
             </div>
             
             {/* Progress Bar */}
-            <div className="w-full bg-neutral-200 dark:bg-neutral-800 rounded-full h-3">
+            <div className="w-full bg-neutral-200 dark:bg-white rounded-full h-3">
               <div
                 className={`h-3 rounded-full transition-all ${
                   (alertsData.utilization_percent || 0) >= 100
@@ -158,15 +158,15 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
             {/* Budget Details */}
             <div className="grid grid-cols-3 gap-4 pt-2 text-sm">
               <div>
-                <p className="text-neutral-600 dark:text-neutral-400">Budget</p>
+                <p className="text-neutral-600 dark:text-neutral-500">Budget</p>
                 <p className="font-semibold">{formatCurrency(alertsData.budget || 0, currencyCode)}</p>
               </div>
               <div>
-                <p className="text-neutral-600 dark:text-neutral-400">Spent</p>
+                <p className="text-neutral-600 dark:text-neutral-500">Spent</p>
                 <p className="font-semibold">{formatCurrency(alertsData.total_expenses || 0, currencyCode)}</p>
               </div>
               <div>
-                <p className="text-neutral-600 dark:text-neutral-400">Remaining</p>
+                <p className="text-neutral-600 dark:text-neutral-500">Remaining</p>
                 <p className={`font-semibold ${
                   (alertsData.remaining || 0) < 0 ? 'text-red-600' : 'text-green-600'
                 }`}>
@@ -178,7 +178,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
             {/* Expense Count Badge */}
             <div className="pt-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-800 text-neutral-300 border border-neutral-700">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-neutral-600 border border-neutral-200">
                 <TrendingUp className="h-3 w-3" />
                 {alertsData.expense_count} expense{alertsData.expense_count !== 1 ? 's' : ''} recorded
               </span>

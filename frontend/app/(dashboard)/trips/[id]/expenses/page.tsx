@@ -149,7 +149,7 @@ export default function TripExpensesPage() {
   if (expensesLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-white" />
+        <Loader2 className="w-8 h-8 animate-spin text-neutral-900" />
       </div>
     );
   }
@@ -161,20 +161,20 @@ export default function TripExpensesPage() {
         <div>
           <Link
             href={`/trips/${tripId}`}
-            className="inline-flex items-center gap-2 text-neutral-400 hover:text-white transition-colors mb-2"
+            className="inline-flex items-center gap-2 text-neutral-500 hover:text-neutral-900 transition-colors mb-2"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Trip
           </Link>
-          <h1 className="text-2xl font-bold text-white">Expense Tracking</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">Expense Tracking</h1>
           {trip && (
-            <p className="text-neutral-400 text-sm mt-1">{trip.destination}</p>
+            <p className="text-neutral-500 text-sm mt-1">{trip.destination}</p>
           )}
         </div>
         <div className="flex items-center gap-3">
           <Link
             href={`/trips/${tripId}/analytics`}
-            className="inline-flex items-center gap-2 bg-neutral-800 border border-neutral-700 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-700 transition-colors"
+            className="inline-flex items-center gap-2 bg-white border border-neutral-200 text-neutral-900 px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-100 transition-colors"
           >
             <PieChart className="w-4 h-4" />
             View Analytics
@@ -184,7 +184,7 @@ export default function TripExpensesPage() {
               setEditingExpense(null);
               setShowAddForm(true);
             }}
-            className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
+            className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add Expense
@@ -195,11 +195,11 @@ export default function TripExpensesPage() {
       {/* Summary Cards */}
       {summary && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+          <div className="bg-white border border-neutral-100 rounded-xl p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-neutral-400 text-sm mb-1">Total Expenses</p>
-                <p className="text-3xl font-bold text-white">
+                <p className="text-neutral-500 text-sm mb-1">Total Expenses</p>
+                <p className="text-3xl font-bold text-neutral-900">
                   {formatCurrency(summary.total_expenses, summary.currency)}
                 </p>
                 <p className="text-neutral-500 text-xs mt-1">{summary.total_count} transactions</p>
@@ -208,10 +208,10 @@ export default function TripExpensesPage() {
             </div>
           </div>
 
-          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+          <div className="bg-white border border-neutral-100 rounded-xl p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-neutral-400 text-sm mb-1">Outstanding</p>
+                <p className="text-neutral-500 text-sm mb-1">Outstanding</p>
                 <p className="text-3xl font-bold text-amber-400">
                   {formatCurrency(summary.outstanding_amount, summary.currency)}
                 </p>
@@ -221,11 +221,11 @@ export default function TripExpensesPage() {
             </div>
           </div>
 
-          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+          <div className="bg-white border border-neutral-100 rounded-xl p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-neutral-400 text-sm mb-1">Split Between</p>
-                <p className="text-3xl font-bold text-white">{participants.length}</p>
+                <p className="text-neutral-500 text-sm mb-1">Split Between</p>
+                <p className="text-3xl font-bold text-neutral-900">{participants.length}</p>
                 <p className="text-neutral-500 text-xs mt-1">
                   {formatCurrency(summary.total_expenses / Math.max(participants.length, 1), summary.currency)} per person
                 </p>
@@ -252,18 +252,18 @@ export default function TripExpensesPage() {
 
       {/* Category Breakdown */}
       {summary && summary.by_category.length > 0 && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+        <div className="bg-white border border-neutral-100 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-5 h-5 text-white" />
-            <h2 className="text-lg font-semibold text-white">By Category</h2>
+            <PieChart className="w-5 h-5 text-neutral-900" />
+            <h2 className="text-lg font-semibold text-neutral-900">By Category</h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {summary.by_category.map((cat) => (
               <div key={cat.category} className="flex items-center gap-3">
                 <div className={`w-3 h-3 rounded-full ${CATEGORY_COLORS[cat.category] || 'bg-neutral-500'}`} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white truncate">{CATEGORY_LABELS[cat.category] || cat.category}</p>
-                  <p className="text-xs text-neutral-400">
+                  <p className="text-sm text-neutral-900 truncate">{CATEGORY_LABELS[cat.category] || cat.category}</p>
+                  <p className="text-xs text-neutral-500">
                     {formatCurrency(cat.total, cat.currency)} ({cat.count})
                   </p>
                 </div>
@@ -275,11 +275,11 @@ export default function TripExpensesPage() {
 
       {/* Filters */}
       <div className="flex items-center gap-3">
-        <Filter className="w-4 h-4 text-neutral-400" />
+        <Filter className="w-4 h-4 text-neutral-500" />
         <select
           value={categoryFilter || ''}
           onChange={(e) => setCategoryFilter(e.target.value || undefined)}
-          className="bg-neutral-800 text-white rounded-lg px-4 py-2 text-sm border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+          className="bg-white text-neutral-900 rounded-lg px-4 py-2 text-sm border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
         >
           <option value="">All Categories</option>
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -293,9 +293,9 @@ export default function TripExpensesPage() {
       {/* Expenses List */}
       <div className="space-y-3">
         {expenses.length === 0 ? (
-          <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-12 text-center">
+          <div className="bg-white border border-neutral-100 rounded-xl p-12 text-center">
             <Receipt className="w-12 h-12 text-neutral-600 mx-auto mb-3" />
-            <p className="text-neutral-400 mb-2">No expenses yet</p>
+            <p className="text-neutral-500 mb-2">No expenses yet</p>
             <p className="text-neutral-500 text-sm">Start tracking your trip expenses</p>
           </div>
         ) : (
@@ -352,19 +352,19 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
   const usingBaseCurrency = summary.currency === targetCurrency;
 
   return (
-    <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 space-y-4">
+    <div className="bg-white border border-neutral-100 rounded-xl p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-white">Currency Converter</h2>
+          <h2 className="text-lg font-semibold text-neutral-900">Currency Converter</h2>
           <p className="text-xs text-neutral-500 mt-1">Convert trip totals and quick amounts in real time</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-neutral-400">
-          <span className="px-2 py-1 rounded bg-neutral-800">Base: {summary.currency}</span>
+        <div className="flex items-center gap-2 text-xs text-neutral-500">
+          <span className="px-2 py-1 rounded bg-white">Base: {summary.currency}</span>
           <ArrowLeft className="w-3 h-3 rotate-180 text-neutral-600" />
           <select
             value={targetCurrency}
             onChange={(e) => setTargetCurrency(e.target.value)}
-            className="bg-neutral-800 text-white rounded-lg px-3 py-1.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="bg-white text-neutral-900 rounded-lg px-3 py-1.5 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
           >
             {CURRENCIES.map((curr) => (
               <option key={curr.code} value={curr.code}>
@@ -376,15 +376,15 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
       </div>
 
       {usingBaseCurrency ? (
-        <div className="text-sm text-neutral-400 bg-neutral-800/40 border border-neutral-800 rounded-lg p-3">
+        <div className="text-sm text-neutral-500 bg-white/40 border border-neutral-100 rounded-lg p-3">
           Select a different currency to see converted values.
         </div>
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-neutral-800/40 border border-neutral-800 rounded-lg p-4">
+            <div className="bg-white/40 border border-neutral-100 rounded-lg p-4">
               <p className="text-xs text-neutral-500 mb-1">Converted Total Expenses</p>
-              <p className="text-xl font-bold text-white">
+              <p className="text-xl font-bold text-neutral-900">
                 {summaryLoading || !convertedSummary
                   ? 'Loading...'
                   : formatCurrency(convertedSummary.total_expenses, targetCurrency)}
@@ -394,7 +394,7 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
               </p>
             </div>
 
-            <div className="bg-neutral-800/40 border border-neutral-800 rounded-lg p-4">
+            <div className="bg-white/40 border border-neutral-100 rounded-lg p-4">
               <p className="text-xs text-neutral-500 mb-1">Converted Outstanding</p>
               <p className="text-xl font-bold text-amber-400">
                 {summaryLoading || !convertedSummary
@@ -407,8 +407,8 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
             </div>
           </div>
 
-          <div className="bg-neutral-800/40 border border-neutral-800 rounded-lg p-4 space-y-3">
-            <p className="text-sm text-neutral-300 font-medium">Quick Conversion</p>
+          <div className="bg-white/40 border border-neutral-100 rounded-lg p-4 space-y-3">
+            <p className="text-sm text-neutral-600 font-medium">Quick Conversion</p>
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <input
                 type="number"
@@ -416,12 +416,12 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
                 step="0.01"
                 value={customAmount}
                 onChange={(e) => setCustomAmount(parseFloat(e.target.value) || 0)}
-                className="w-full sm:w-44 bg-neutral-800 text-white rounded-lg px-3 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="w-full sm:w-44 bg-white text-neutral-900 rounded-lg px-3 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
               />
-              <span className="text-sm text-neutral-400">
+              <span className="text-sm text-neutral-500">
                 {summary.currency} =
               </span>
-              <span className="text-sm font-semibold text-white">
+              <span className="text-sm font-semibold text-neutral-900">
                 {conversionLoading || !customConversion
                   ? 'Loading...'
                   : formatCurrency(customConversion.converted_amount, targetCurrency)}
@@ -454,18 +454,18 @@ function ExpenseCard({
   const paidByParticipant = participants.find(p => p.id === expense.paid_by);
 
   return (
-    <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5 hover:border-neutral-700 transition-colors">
+    <div className="bg-white border border-neutral-100 rounded-xl p-5 hover:border-neutral-200 transition-colors">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-2">
             <div className={`w-2 h-2 rounded-full ${CATEGORY_COLORS[expense.category] || 'bg-neutral-500'}`} />
-            <h3 className="text-lg font-semibold text-white truncate">{expense.title}</h3>
-            <span className="text-xs text-neutral-500 px-2 py-1 bg-neutral-800 rounded">
+            <h3 className="text-lg font-semibold text-neutral-900 truncate">{expense.title}</h3>
+            <span className="text-xs text-neutral-500 px-2 py-1 bg-white rounded">
               {CATEGORY_LABELS[expense.category] || expense.category}
             </span>
           </div>
           
-          <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-400 mb-3">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500 mb-3">
             <div className="flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" />
               {format(new Date(expense.date), 'MMM d, yyyy')}
@@ -495,7 +495,7 @@ function ExpenseCard({
           </button>
 
           {showDetails && (
-            <div className="mt-3 pt-3 border-t border-neutral-800 space-y-2">
+            <div className="mt-3 pt-3 border-t border-neutral-100 space-y-2">
               {expense.split_between.map((split) => {
                 const participant = participants.find(p => p.id === split.participant_id);
                 return (
@@ -506,12 +506,12 @@ function ExpenseCard({
                       ) : (
                         <XCircle className="w-4 h-4 text-neutral-600" />
                       )}
-                      <span className="text-sm text-neutral-300">
+                      <span className="text-sm text-neutral-600">
                         {participant?.name || 'Unknown'}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm text-white font-medium">
+                      <span className="text-sm text-neutral-900 font-medium">
                         {formatCurrency(split.amount, expense.currency)}
                       </span>
                       <button
@@ -519,7 +519,7 @@ function ExpenseCard({
                         className={`text-xs px-2 py-1 rounded ${
                           split.paid
                             ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
-                            : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700'
+                            : 'bg-white text-neutral-500 hover:bg-neutral-100'
                         } transition-colors`}
                       >
                         {split.paid ? 'Paid' : 'Mark Paid'}
@@ -534,21 +534,21 @@ function ExpenseCard({
 
         <div className="flex items-start gap-3">
           <div className="text-right">
-            <p className="text-2xl font-bold text-white">
+            <p className="text-2xl font-bold text-neutral-900">
               {formatCurrency(expense.amount, expense.currency)}
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={onEdit}
-              className="p-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition-colors"
+              className="p-2 rounded-lg bg-white hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 transition-colors"
               aria-label="Edit expense"
             >
               <Edit className="w-4 h-4" />
             </button>
             <button
               onClick={onDelete}
-              className="p-2 rounded-lg bg-neutral-800 hover:bg-red-900/50 text-neutral-400 hover:text-red-400 transition-colors"
+              className="p-2 rounded-lg bg-white hover:bg-red-900/50 text-neutral-500 hover:text-red-400 transition-colors"
               aria-label="Delete expense"
             >
               <Trash2 className="w-4 h-4" />
@@ -669,24 +669,24 @@ function ExpenseFormModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-neutral-900 border-b border-neutral-800 p-6">
-          <h2 className="text-xl font-bold text-white">
+    <div className="fixed inset-0 bg-neutral-900/80 flex items-center justify-center z-50 p-4">
+      <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="sticky top-0 bg-white border-b border-neutral-100 p-6">
+          <h2 className="text-xl font-bold text-neutral-900">
             {editingExpense ? 'Edit Expense' : 'Add New Expense'}
           </h2>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
+            <label className="block text-sm font-medium text-neutral-600 mb-2">
               Title *
             </label>
             <input
               type="text"
               value={formData.title}
               onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
               placeholder="e.g., Hotel accommodation"
               required
             />
@@ -694,7 +694,7 @@ function ExpenseFormModal({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-neutral-600 mb-2">
                 Amount *
               </label>
               <input
@@ -702,20 +702,20 @@ function ExpenseFormModal({
                 step="0.01"
                 value={formData.amount}
                 onChange={(e) => setFormData(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
-                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
                 placeholder="0.00"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-neutral-600 mb-2">
                 Currency *
               </label>
               <select
                 value={formData.currency}
                 onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
-                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
                 required
               >
                 {CURRENCIES.map(curr => (
@@ -729,13 +729,13 @@ function ExpenseFormModal({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-neutral-600 mb-2">
                 Category *
               </label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as any }))}
-                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
                 required
               >
                 {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -747,27 +747,27 @@ function ExpenseFormModal({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-neutral-300 mb-2">
+              <label className="block text-sm font-medium text-neutral-600 mb-2">
                 Date *
               </label>
               <input
                 type="date"
                 value={formData.date}
                 onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
-                className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
+            <label className="block text-sm font-medium text-neutral-600 mb-2">
               Paid By *
             </label>
             <select
               value={formData.paid_by}
               onChange={(e) => setFormData(prev => ({ ...prev, paid_by: e.target.value }))}
-              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
               required
             >
               <option value="">Select who paid</option>
@@ -780,26 +780,26 @@ function ExpenseFormModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
+            <label className="block text-sm font-medium text-neutral-600 mb-2">
               Location
             </label>
             <input
               type="text"
               value={formData.location}
               onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
               placeholder="e.g., Paris, France"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
+            <label className="block text-sm font-medium text-neutral-600 mb-2">
               Notes
             </label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-              className="w-full bg-neutral-800 text-white rounded-lg px-4 py-2 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
               rows={3}
               placeholder="Additional notes..."
             />
@@ -807,10 +807,10 @@ function ExpenseFormModal({
 
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="block text-sm font-medium text-neutral-300">
+              <label className="block text-sm font-medium text-neutral-600">
                 Split Between *
               </label>
-              <label className="flex items-center gap-2 text-sm text-neutral-400">
+              <label className="flex items-center gap-2 text-sm text-neutral-500">
                 <input
                   type="checkbox"
                   checked={splitEqually}
@@ -827,7 +827,7 @@ function ExpenseFormModal({
                 {participants.map(p => {
                   const split = formData.split_between?.find(s => s.participant_id === p.id);
                   return (
-                    <div key={p.id} className="flex items-center gap-3 bg-neutral-800 p-3 rounded-lg">
+                    <div key={p.id} className="flex items-center gap-3 bg-white p-3 rounded-lg">
                       <input
                         type="checkbox"
                         checked={!!split}
@@ -847,7 +847,7 @@ function ExpenseFormModal({
                         }}
                         className="rounded"
                       />
-                      <span className="flex-1 text-sm text-white">{p.name}</span>
+                      <span className="flex-1 text-sm text-neutral-900">{p.name}</span>
                       {split && !splitEqually && (
                         <input
                           type="number"
@@ -862,11 +862,11 @@ function ExpenseFormModal({
                               ) || []
                             }));
                           }}
-                          className="w-24 bg-neutral-700 text-white rounded px-2 py-1 text-sm"
+                          className="w-24 bg-neutral-100 text-neutral-900 rounded px-2 py-1 text-sm"
                         />
                       )}
                       {split && (
-                        <span className="text-sm text-neutral-400">
+                        <span className="text-sm text-neutral-500">
                           {formData.currency} {split.amount.toFixed(2)}
                         </span>
                       )}
@@ -877,18 +877,18 @@ function ExpenseFormModal({
             )}
           </div>
 
-          <div className="flex items-center gap-3 pt-4 border-t border-neutral-800">
+          <div className="flex items-center gap-3 pt-4 border-t border-neutral-100">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-2 rounded-lg bg-neutral-800 text-white hover:bg-neutral-700 transition-colors"
+              className="flex-1 px-4 py-2 rounded-lg bg-white text-neutral-900 hover:bg-neutral-100 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className="flex-1 px-4 py-2 rounded-lg bg-white text-black font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2 rounded-lg bg-white text-neutral-900 border border-neutral-200 font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {(createMutation.isPending || updateMutation.isPending) ? (
                 <span className="flex items-center justify-center gap-2">

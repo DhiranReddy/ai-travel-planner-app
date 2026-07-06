@@ -144,7 +144,7 @@ export default function TripParticipantsPage() {
       <div className="mb-6">
         <Link
           href={`/trips/${tripId}`}
-          className="inline-flex items-center text-slate-400 hover:text-white mb-4 transition-colors"
+          className="inline-flex items-center text-slate-400 hover:text-neutral-900 mb-4 transition-colors"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Trip
@@ -161,8 +161,8 @@ export default function TripParticipantsPage() {
             >
               <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-200"></div>
               <div className="relative px-4 py-2 bg-slate-900 rounded-lg flex items-center">
-                <UserPlus className="w-4 h-4 mr-2 text-white" />
-                <span className="text-white font-medium">Invite Participant</span>
+                <UserPlus className="w-4 h-4 mr-2 text-neutral-900" />
+                <span className="text-neutral-900 font-medium">Invite Participant</span>
               </div>
             </button>
           )}
@@ -171,12 +171,12 @@ export default function TripParticipantsPage() {
 
       {/* Invite Form */}
       {isOwner && showInviteForm && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 mb-6 animate-fade-in">
-          <h2 className="text-xl font-semibold text-white mb-4">Send Invitation</h2>
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 mb-6 animate-fade-in">
+          <h2 className="text-xl font-semibold text-neutral-900 mb-4">Send Invitation</h2>
           <form onSubmit={handleInvite} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="name" className="block text-sm font-medium text-neutral-400 mb-2">
+                <label htmlFor="name" className="block text-sm font-medium text-neutral-500 mb-2">
                   Full Name
                 </label>
                 <input
@@ -185,12 +185,12 @@ export default function TripParticipantsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full px-4 py-2.5 bg-neutral-800 border border-neutral-700 rounded-xl text-white text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
+                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
                   disabled={inviteMutation.isPending}
                 />
               </div>
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-neutral-400 mb-2">
+                <label htmlFor="email" className="block text-sm font-medium text-neutral-500 mb-2">
                   Email Address
                 </label>
                 <input
@@ -199,7 +199,7 @@ export default function TripParticipantsPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="participant@example.com"
-                  className="w-full px-4 py-2.5 bg-neutral-800 border border-neutral-700 rounded-xl text-white text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
+                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
                   disabled={inviteMutation.isPending}
                 />
               </div>
@@ -208,7 +208,7 @@ export default function TripParticipantsPage() {
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}
-                className="px-5 py-2.5 bg-white text-black text-sm font-medium rounded-xl hover:bg-neutral-200 transition-colors disabled:opacity-50"
+                className="px-5 py-2.5 bg-white text-neutral-900 border border-neutral-200 text-sm font-medium rounded-xl hover:bg-neutral-200 transition-colors disabled:opacity-50"
               >
                 {inviteMutation.isPending ? 'Sending...' : 'Send Invitation'}
               </button>
@@ -219,7 +219,7 @@ export default function TripParticipantsPage() {
                   setEmail('');
                   setName('');
                 }}
-                className="px-5 py-2.5 bg-neutral-800 text-neutral-300 text-sm rounded-xl hover:bg-neutral-700 border border-neutral-700 transition-colors"
+                className="px-5 py-2.5 bg-white text-neutral-600 text-sm rounded-xl hover:bg-neutral-100 border border-neutral-200 transition-colors"
               >
                 Cancel
               </button>
@@ -229,29 +229,29 @@ export default function TripParticipantsPage() {
       )}
 
       {/* Participants List */}
-      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-neutral-800">
-          <h2 className="text-lg font-semibold text-white">
+      <div className="bg-white border border-neutral-100 rounded-2xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-neutral-100">
+          <h2 className="text-lg font-semibold text-neutral-900">
             {participants?.length || 0} Participant{participants?.length !== 1 ? 's' : ''}
           </h2>
         </div>
-        <div className="divide-y divide-neutral-800">
+        <div className="divide-y divide-neutral-100">
           {participants && participants.length > 0 ? (
             participants.map((participant) => (
               <div
                 key={participant.id}
-                className="px-6 py-4 flex items-center justify-between hover:bg-neutral-800/50 transition-colors"
+                className="px-6 py-4 flex items-center justify-between hover:bg-white/50 transition-colors"
               >
                 <div className="flex items-center space-x-4 flex-1">
                   <div className="flex-shrink-0">
                     <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg">
-                      <span className="text-white font-semibold text-sm">
+                      <span className="text-neutral-900 font-semibold text-sm">
                         {participant.email.charAt(0).toUpperCase()}
                       </span>
                     </div>
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-white">{participant.email}</p>
+                    <p className="text-sm font-medium text-neutral-900">{participant.email}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <div className="flex items-center gap-1">
                         {getRoleIcon(participant.role)}
@@ -276,7 +276,7 @@ export default function TripParticipantsPage() {
           ) : (
             <div className="px-6 py-12 text-center">
               <Mail className="w-12 h-12 text-neutral-600 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-white mb-2">No participants yet</h3>
+              <h3 className="text-lg font-medium text-neutral-900 mb-2">No participants yet</h3>
               <p className="text-neutral-500 mb-4">Start inviting people to collaborate on this trip.</p>
             </div>
           )}

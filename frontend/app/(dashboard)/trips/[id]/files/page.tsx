@@ -115,7 +115,7 @@ export default function TripFilesPage() {
   const getFileIcon = (fileType: string) => {
     if (fileType.startsWith('image/')) return <ImageIcon className="w-4 h-4 text-blue-400" />;
     if (fileType.includes('pdf')) return <FileText className="w-4 h-4 text-red-400" />;
-    return <File className="w-4 h-4 text-neutral-400" />;
+    return <File className="w-4 h-4 text-neutral-500" />;
   };
 
   const formatFileSize = (bytes: number) => {
@@ -126,27 +126,27 @@ export default function TripFilesPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-neutral-900 flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-neutral-900 text-neutral-900">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="flex items-center gap-3">
           <Link
             href={`/trips/${tripId}`}
-            className="w-9 h-9 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center hover:bg-neutral-800 transition-colors flex-shrink-0"
+            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-white transition-colors flex-shrink-0"
           >
-            <ArrowLeft className="w-4 h-4 text-neutral-400" />
+            <ArrowLeft className="w-4 h-4 text-neutral-500" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-neutral-400" />
+              <FileText className="w-5 h-5 text-neutral-500" />
               <h1 className="text-xl font-semibold">Files &amp; Documents</h1>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">{trip?.name}</p>
@@ -154,20 +154,20 @@ export default function TripFilesPage() {
         </div>
 
         {/* ── Upload Form ──────────────────────────────────────────────────── */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6">
-          <h2 className="text-base font-semibold text-white mb-5 flex items-center gap-2">
-            <Upload className="w-4 h-4 text-neutral-400" />
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6">
+          <h2 className="text-base font-semibold text-neutral-900 mb-5 flex items-center gap-2">
+            <Upload className="w-4 h-4 text-neutral-500" />
             Upload File
           </h2>
           <form onSubmit={handleUpload} className="space-y-4">
             {/* File picker */}
             <div>
-              <label className="block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide">
+              <label className="block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide">
                 Select File
               </label>
-              <label className="flex items-center gap-3 w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl cursor-pointer hover:border-neutral-600 transition-colors">
-                <Upload className="w-4 h-4 text-neutral-400 flex-shrink-0" />
-                <span className="text-sm text-neutral-300 truncate">
+              <label className="flex items-center gap-3 w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl cursor-pointer hover:border-neutral-600 transition-colors">
+                <Upload className="w-4 h-4 text-neutral-500 flex-shrink-0" />
+                <span className="text-sm text-neutral-600 truncate">
                   {selectedFile ? selectedFile.name : 'Choose file…'}
                 </span>
                 {selectedFile && (
@@ -187,14 +187,14 @@ export default function TripFilesPage() {
 
             {/* Category */}
             <div>
-              <label htmlFor="category" className="block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide">
+              <label htmlFor="category" className="block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide">
                 Category
               </label>
               <select
                 id="category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-sm text-white focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
+                className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl text-sm text-neutral-900 focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
                 disabled={uploadMutation.isPending}
               >
                 <option value="document">Document</option>
@@ -207,7 +207,7 @@ export default function TripFilesPage() {
 
             {/* Description */}
             <div>
-              <label htmlFor="description" className="block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide">
+              <label htmlFor="description" className="block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide">
                 Description <span className="normal-case font-normal text-neutral-600">(optional)</span>
               </label>
               <input
@@ -216,7 +216,7 @@ export default function TripFilesPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add a description…"
-                className="w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
+                className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl text-sm text-neutral-900 placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
                 disabled={uploadMutation.isPending}
               />
             </div>
@@ -224,7 +224,7 @@ export default function TripFilesPage() {
             <button
               type="submit"
               disabled={!selectedFile || uploadMutation.isPending}
-              className="flex items-center gap-2 px-5 py-2.5 bg-white text-black text-sm font-medium rounded-xl hover:bg-neutral-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-5 py-2.5 bg-white text-neutral-900 border border-neutral-200 text-sm font-medium rounded-xl hover:bg-neutral-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {uploadMutation.isPending ? (
                 <>
@@ -242,31 +242,31 @@ export default function TripFilesPage() {
         </div>
 
         {/* ── Files List ───────────────────────────────────────────────────── */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-neutral-800 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">
+        <div className="bg-white border border-neutral-100 rounded-2xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-neutral-900">
               {files?.length || 0} File{files?.length !== 1 ? 's' : ''}
             </h2>
           </div>
 
           {files && files.length > 0 ? (
-            <ul className="divide-y divide-neutral-800">
+            <ul className="divide-y divide-neutral-100">
               {files.map((file) => (
                 <li
                   key={file.id}
-                  className="flex items-center gap-4 px-6 py-4 hover:bg-neutral-800/40 transition-colors"
+                  className="flex items-center gap-4 px-6 py-4 hover:bg-white/40 transition-colors"
                 >
                   {/* Icon */}
-                  <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center flex-shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center flex-shrink-0">
                     {getFileIcon(file.mime_type)}
                   </div>
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{file.filename}</p>
+                    <p className="text-sm font-medium text-neutral-900 truncate">{file.filename}</p>
                     <div className="flex flex-wrap items-center gap-2 mt-1">
                       {file.category && (
-                        <span className="text-xs text-neutral-400 capitalize bg-neutral-800 px-2 py-0.5 rounded-full">
+                        <span className="text-xs text-neutral-500 capitalize bg-white px-2 py-0.5 rounded-full">
                           {file.category}
                         </span>
                       )}
@@ -284,7 +284,7 @@ export default function TripFilesPage() {
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button
                       onClick={() => handleDownload(file.id, file.filename)}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-700 transition-colors"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
                     >
                       <Download className="w-4 h-4" />
                     </button>
@@ -300,12 +300,12 @@ export default function TripFilesPage() {
               ))}
             </ul>
           ) : (
-            <div className="flex flex-col items-center gap-3 py-14 text-neutral-400">
-              <div className="w-14 h-14 rounded-2xl bg-neutral-800 border border-neutral-700 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3 py-14 text-neutral-500">
+              <div className="w-14 h-14 rounded-2xl bg-white border border-neutral-200 flex items-center justify-center">
                 <FileText className="w-7 h-7 text-neutral-600" />
               </div>
               <div className="text-center">
-                <p className="text-white font-medium mb-1">No files yet</p>
+                <p className="text-neutral-900 font-medium mb-1">No files yet</p>
                 <p className="text-sm text-neutral-500">Upload documents, images, or booking confirmations.</p>
               </div>
             </div>

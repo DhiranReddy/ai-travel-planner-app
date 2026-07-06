@@ -46,7 +46,7 @@ import { format } from 'date-fns';
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[420px] rounded-2xl border border-neutral-700 bg-neutral-900 flex items-center justify-center text-neutral-400 text-sm">
+    <div className="w-full h-[420px] rounded-2xl border border-neutral-200 bg-white flex items-center justify-center text-neutral-500 text-sm">
       Loading map...
     </div>
   ),
@@ -684,14 +684,14 @@ export default function PlanningToolsPage() {
   const handleCarAutoEstimate    = () => { if (carLocation && carPickupDate && carDropoffDate)           handleCarEstimate(); };
 
   // shared input / button classes
-  const inp = 'w-full bg-neutral-800 border border-neutral-700 text-white text-sm placeholder-neutral-600 rounded-xl px-4 py-2.5 focus:outline-none focus:border-neutral-500 transition-colors';
-  const btn = 'inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-40';
-  const ghostBtn = 'text-xs text-neutral-500 hover:text-white transition-colors';
+  const inp = 'w-full bg-white border border-neutral-200 text-neutral-900 text-sm placeholder-neutral-600 rounded-xl px-4 py-2.5 focus:outline-none focus:border-neutral-500 transition-colors';
+  const btn = 'inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-40';
+  const ghostBtn = 'text-xs text-neutral-500 hover:text-neutral-900 transition-colors';
 
   if (tripLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white" />
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-white" />
       </div>
     );
   }
@@ -714,11 +714,11 @@ export default function PlanningToolsPage() {
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-4">
           <button onClick={() => router.push(`/trips/${tripId}`)}
-            className="p-2 hover:bg-neutral-800 rounded-xl transition-colors">
-            <ArrowLeft className="w-5 h-5 text-neutral-400" />
+            className="p-2 hover:bg-white rounded-xl transition-colors">
+            <ArrowLeft className="w-5 h-5 text-neutral-500" />
           </button>
           <div>
-            <h1 className="text-2xl font-semibold text-white">Planning Tools</h1>
+            <h1 className="text-2xl font-semibold text-neutral-900">Planning Tools</h1>
             {trip && <p className="text-sm text-neutral-500 mt-0.5">{trip.name}</p>}
           </div>
         </div>
@@ -732,14 +732,14 @@ export default function PlanningToolsPage() {
             onClick={() => handleToolSelect(id)}
             className={`text-left p-5 rounded-2xl border transition-all ${
               activeTool === id
-                ? 'border-neutral-600 bg-neutral-800'
-                : 'border-neutral-800 bg-neutral-900 hover:border-neutral-700 hover:bg-neutral-800/60'
+                ? 'border-neutral-600 bg-white'
+                : 'border-neutral-100 bg-white hover:border-neutral-200 hover:bg-white/60'
             }`}
           >
             <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-4 ${dot}`}>
               <Icon className="w-4 h-4" />
             </div>
-            <p className="text-sm font-medium text-white mb-1">{label}</p>
+            <p className="text-sm font-medium text-neutral-900 mb-1">{label}</p>
             <p className="text-xs text-neutral-500 leading-snug">{sub}</p>
           </button>
         ))}
@@ -747,10 +747,10 @@ export default function PlanningToolsPage() {
 
       {/* ── Maps ─────────────────────────────────────────────────────────── */}
       {activeTool === 'maps' && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 md:p-7 space-y-6">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 md:p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+              <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
                 <Navigation className="w-4 h-4 text-cyan-400" /> Trip Map View
               </h2>
               <p className="text-xs text-neutral-500 mt-1.5">Browse saved destinations and jump directly into map navigation.</p>
@@ -761,7 +761,7 @@ export default function PlanningToolsPage() {
           </div>
 
           {mapLoading && (
-            <div className="flex items-center gap-2 text-sm text-neutral-400 bg-neutral-800/70 border border-neutral-700 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2 text-sm text-neutral-500 bg-white/70 border border-neutral-200 rounded-xl px-4 py-3">
               <Loader2 className="w-4 h-4 animate-spin" /> Loading map locations...
             </div>
           )}
@@ -800,8 +800,8 @@ export default function PlanningToolsPage() {
                         onClick={() => setSelectedMapDay(null)}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                           selectedMapDay === null
-                            ? 'bg-white text-black border-white'
-                            : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
+                            ? 'bg-white text-neutral-900 border border-neutral-200 border-white'
+                            : 'border-neutral-200 text-neutral-500 hover:border-neutral-500 hover:text-neutral-900'
                         }`}
                       >
                         All Days
@@ -812,8 +812,8 @@ export default function PlanningToolsPage() {
                           onClick={() => setSelectedMapDay(day)}
                           className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                             selectedMapDay === day
-                              ? 'bg-white text-black border-white'
-                              : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
+                              ? 'bg-white text-neutral-900 border border-neutral-200 border-white'
+                              : 'border-neutral-200 text-neutral-500 hover:border-neutral-500 hover:text-neutral-900'
                           }`}
                         >
                           Day {day}
@@ -824,7 +824,7 @@ export default function PlanningToolsPage() {
                     {mappableLocations.length > 0 ? (
                       <TripLocationsMap locations={mappableLocations} />
                     ) : (
-                      <div className="w-full h-[220px] rounded-2xl border border-dashed border-neutral-700 bg-neutral-800/60 flex items-center justify-center text-center px-6">
+                      <div className="w-full h-[220px] rounded-2xl border border-dashed border-neutral-200 bg-white/60 flex items-center justify-center text-center px-6">
                         <p className="text-xs text-neutral-500">No geocoded coordinates available for the selected day. Try another day or refresh map data.</p>
                       </div>
                     )}
@@ -842,11 +842,11 @@ export default function PlanningToolsPage() {
                           return (
                             <div
                               key={`${loc.name}-${idx}`}
-                              className="bg-neutral-800/80 border border-neutral-700 rounded-xl p-4 flex flex-col gap-3"
+                              className="bg-white/80 border border-neutral-200 rounded-xl p-4 flex flex-col gap-3"
                             >
                               <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-white truncate">{loc.name}</p>
+                                  <p className="text-sm font-semibold text-neutral-900 truncate">{loc.name}</p>
                                   <p className="text-xs text-neutral-500 mt-1">
                                     {loc.kind}
                                     {loc.day ? ` • Day ${loc.day}` : ''}
@@ -857,7 +857,7 @@ export default function PlanningToolsPage() {
                                 </span>
                               </div>
 
-                              <div className="text-xs text-neutral-400 flex items-center gap-2">
+                              <div className="text-xs text-neutral-500 flex items-center gap-2">
                                 <MapPin className="w-3.5 h-3.5 text-cyan-400" />
                                 <span className="truncate">
                                   {hasCoordinates
@@ -870,7 +870,7 @@ export default function PlanningToolsPage() {
                                 href={loc.map_url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center justify-center gap-2 bg-white text-black px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors self-start"
+                                className="inline-flex items-center justify-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-4 py-2.5 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors self-start"
                               >
                                 Open in Maps <ExternalLink className="w-3.5 h-3.5" />
                               </a>
@@ -879,8 +879,8 @@ export default function PlanningToolsPage() {
                         })}
                       </div>
                     ) : (
-                      <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
-                        <p className="text-sm font-semibold text-white">No map locations found for this selection</p>
+                      <div className="bg-white/70 border border-dashed border-neutral-200 rounded-xl p-8 text-center space-y-2">
+                        <p className="text-sm font-semibold text-neutral-900">No map locations found for this selection</p>
                         <p className="text-xs text-neutral-500">Try another day filter or refresh map data.</p>
                       </div>
                     )}
@@ -891,23 +891,23 @@ export default function PlanningToolsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div className="bg-gradient-to-b from-cyan-500/10 to-neutral-800 border border-cyan-400/20 rounded-xl p-4">
                   <p className="text-xs text-cyan-200/80 mb-1">Locations</p>
-                  <p className="text-2xl font-semibold text-white">{mapData.locations?.length ?? 0}</p>
+                  <p className="text-2xl font-semibold text-neutral-900">{mapData.locations?.length ?? 0}</p>
                 </div>
                 <div className="bg-gradient-to-b from-emerald-500/10 to-neutral-800 border border-emerald-400/20 rounded-xl p-4">
                   <p className="text-xs text-emerald-200/80 mb-1">Coordinates</p>
-                  <p className="text-2xl font-semibold text-white">{mapData.has_coordinates ? 'Available' : 'Limited'}</p>
+                  <p className="text-2xl font-semibold text-neutral-900">{mapData.has_coordinates ? 'Available' : 'Limited'}</p>
                 </div>
                 <div className="bg-gradient-to-b from-violet-500/10 to-neutral-800 border border-violet-400/20 rounded-xl p-4">
                   <p className="text-xs text-violet-200/80 mb-1">Trip</p>
-                  <p className="text-sm font-semibold text-white truncate">{mapData.trip_name || 'Current trip'}</p>
+                  <p className="text-sm font-semibold text-neutral-900 truncate">{mapData.trip_name || 'Current trip'}</p>
                 </div>
               </div>
             </>
           )}
 
           {!mapLoading && !mapData && (
-            <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-3">
-              <p className="text-sm font-semibold text-white">Map data is not loaded</p>
+            <div className="bg-white/70 border border-dashed border-neutral-200 rounded-xl p-8 text-center space-y-3">
+              <p className="text-sm font-semibold text-neutral-900">Map data is not loaded</p>
               <p className="text-xs text-neutral-500">
                 {mapError ? `Reason: ${mapError}` : 'Press refresh to fetch location details for this trip.'}
               </p>
@@ -919,8 +919,8 @@ export default function PlanningToolsPage() {
 
       {/* ── Weather ─────────────────────────────────────────────────────── */}
       {activeTool === 'weather' && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
+          <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
             <Cloud className="w-4 h-4 text-sky-400" /> Weather Forecast
           </h2>
 
@@ -942,9 +942,9 @@ export default function PlanningToolsPage() {
                   { label: 'Humidity',    value: `${weatherData.current?.humidity ?? 'N/A'}%` },
                   { label: 'Wind',        value: `${weatherData.current?.wind_speed ?? 'N/A'} mph` },
                 ].map(({ label, value }) => (
-                  <div key={label} className="bg-neutral-800 rounded-xl p-4">
+                  <div key={label} className="bg-white rounded-xl p-4">
                     <p className="text-xs text-neutral-500 mb-1">{label}</p>
-                    <p className="text-lg font-semibold text-white">{value}</p>
+                    <p className="text-lg font-semibold text-neutral-900">{value}</p>
                   </div>
                 ))}
               </div>
@@ -954,9 +954,9 @@ export default function PlanningToolsPage() {
                   <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">5-Day Forecast</p>
                   <div className="grid grid-cols-5 gap-2">
                     {safeWeatherForecast.map((day: any, i: number) => (
-                      <div key={i} className="bg-neutral-800 rounded-xl p-3 text-center">
+                      <div key={i} className="bg-white rounded-xl p-3 text-center">
                         <p className="text-xs text-neutral-500 mb-2">{day.date}</p>
-                        <p className="text-xl font-bold text-white mb-1">{day.temperature}°</p>
+                        <p className="text-xl font-bold text-neutral-900 mb-1">{day.temperature}°</p>
                         <p className="text-[10px] text-neutral-500">{day.conditions}</p>
                       </div>
                     ))}
@@ -970,14 +970,14 @@ export default function PlanningToolsPage() {
 
       {/* ── Distance ────────────────────────────────────────────────────── */}
       {activeTool === 'distance' && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
+          <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
             <Route className="w-4 h-4 text-emerald-400" /> Distance Calculator
           </h2>
 
           <div className="grid md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <p className="text-xs font-medium text-neutral-400">Starting Points</p>
+              <p className="text-xs font-medium text-neutral-500">Starting Points</p>
               {origins.map((o, i) => (
                 <input key={i} type="text" value={o} placeholder={`Origin ${i + 1}`}
                   onChange={(e) => { const n = [...origins]; n[i] = e.target.value; setOrigins(n); }}
@@ -986,7 +986,7 @@ export default function PlanningToolsPage() {
               <button onClick={() => setOrigins([...origins, ''])} className={ghostBtn}>+ Add origin</button>
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-medium text-neutral-400">Destinations</p>
+              <p className="text-xs font-medium text-neutral-500">Destinations</p>
               {destinations.map((d, i) => (
                 <input key={i} type="text" value={d} placeholder={`Destination ${i + 1}`}
                   onChange={(e) => { const n = [...destinations]; n[i] = e.target.value; setDestinations(n); }}
@@ -998,7 +998,7 @@ export default function PlanningToolsPage() {
 
           <div className="flex items-center gap-3">
             <select value={distanceMode} onChange={(e) => setDistanceMode(e.target.value as any)}
-              className="bg-neutral-800 border border-neutral-700 text-white text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-neutral-500 transition-colors">
+              className="bg-white border border-neutral-200 text-neutral-900 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-neutral-500 transition-colors">
               <option value="driving">Driving</option>
               <option value="walking">Walking</option>
               <option value="transit">Transit</option>
@@ -1010,9 +1010,9 @@ export default function PlanningToolsPage() {
           </div>
 
           {distanceData && (
-            <div className="bg-neutral-800 rounded-xl p-4">
+            <div className="bg-white rounded-xl p-4">
               <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Results</p>
-              <pre className="text-xs text-neutral-300 overflow-auto">{JSON.stringify(distanceData, null, 2)}</pre>
+              <pre className="text-xs text-neutral-600 overflow-auto">{JSON.stringify(distanceData, null, 2)}</pre>
             </div>
           )}
         </div>
@@ -1038,8 +1038,8 @@ export default function PlanningToolsPage() {
             .finally(() => setPlacesLoading(false));
         };
         return (
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
-            <h2 className="text-base font-semibold text-white flex items-center gap-2">
+          <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
+            <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
               <Search className="w-4 h-4 text-violet-400" /> Find Places
             </h2>
 
@@ -1050,8 +1050,8 @@ export default function PlanningToolsPage() {
                   <button key={p} onClick={() => runSearch(p)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                       placeQuery === p
-                        ? 'bg-white text-black border-white'
-                        : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
+                        ? 'bg-white text-neutral-900 border border-neutral-200 border-white'
+                        : 'border-neutral-200 text-neutral-500 hover:border-neutral-500 hover:text-neutral-900'
                     }`}>
                     {p}
                   </button>
@@ -1073,8 +1073,8 @@ export default function PlanningToolsPage() {
                 <p className="text-xs text-neutral-500">Found {placesData.results?.length ?? 0} places</p>
                 <div className="grid md:grid-cols-2 gap-3">
                   {placesData.results?.map((place: any, i: number) => (
-                    <div key={i} className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
-                      <p className="text-sm font-semibold text-white mb-1">{place.name}</p>
+                    <div key={i} className="bg-white border border-neutral-200 rounded-xl p-4">
+                      <p className="text-sm font-semibold text-neutral-900 mb-1">{place.name}</p>
                       {place.address && <p className="text-xs text-neutral-500 mb-2 flex items-center gap-1"><MapPin className="w-3 h-3" />{place.address}</p>}
                       {place.rating  && <span className="text-xs text-amber-400">★ {place.rating}</span>}
                     </div>
@@ -1088,14 +1088,14 @@ export default function PlanningToolsPage() {
 
       {/* ── Pricing ─────────────────────────────────────────────────────── */}
       {activeTool === 'pricing' && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-6">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-6">
+          <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-amber-400" /> Cost Estimates
           </h2>
 
           {/* Flight */}
-          <div className="bg-neutral-800/50 border border-neutral-800 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-white flex items-center gap-2"><Plane className="w-4 h-4 text-amber-400" /> Flight Estimate</p>
+          <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
+            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Plane className="w-4 h-4 text-amber-400" /> Flight Estimate</p>
             <div className="grid md:grid-cols-2 gap-3">
               <input type="text"   value={flightOrigin}      onChange={(e) => setFlightOrigin(e.target.value)}      placeholder="From (e.g. New York)"  className={inp} />
               <input type="text"   value={flightDestination} onChange={(e) => setFlightDestination(e.target.value)} placeholder="To (e.g. Paris)"       className={inp} />
@@ -1106,16 +1106,16 @@ export default function PlanningToolsPage() {
               {flightLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Get Estimate'}
             </button>
             {flightEstimate && (
-              <div className="bg-neutral-800 rounded-xl p-4">
-                <p className="text-2xl font-bold text-white">${flightEstimate.estimated_cost}</p>
+              <div className="bg-white rounded-xl p-4">
+                <p className="text-2xl font-bold text-neutral-900">${flightEstimate.estimated_cost}</p>
                 <p className="text-xs text-neutral-500 mt-1">Estimated flight cost</p>
               </div>
             )}
           </div>
 
           {/* Hotel */}
-          <div className="bg-neutral-800/50 border border-neutral-800 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-white flex items-center gap-2"><Hotel className="w-4 h-4 text-sky-400" /> Hotel Estimate</p>
+          <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
+            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Hotel className="w-4 h-4 text-sky-400" /> Hotel Estimate</p>
             <div className="grid md:grid-cols-2 gap-3">
               <input type="text"   value={hotelLocation}  onChange={(e) => setHotelLocation(e.target.value)}  placeholder="Location"  className={inp} />
               <input type="number" value={hotelGuests}    onChange={(e) => setHotelGuests(Number(e.target.value))} min="1" placeholder="Guests" className={inp} />
@@ -1126,16 +1126,16 @@ export default function PlanningToolsPage() {
               {hotelLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Get Estimate'}
             </button>
             {hotelEstimate && (
-              <div className="bg-neutral-800 rounded-xl p-4">
-                <p className="text-2xl font-bold text-white">${hotelEstimate.estimated_cost}</p>
+              <div className="bg-white rounded-xl p-4">
+                <p className="text-2xl font-bold text-neutral-900">${hotelEstimate.estimated_cost}</p>
                 <p className="text-xs text-neutral-500 mt-1">Estimated hotel cost per night</p>
               </div>
             )}
           </div>
 
           {/* Car */}
-          <div className="bg-neutral-800/50 border border-neutral-800 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-white flex items-center gap-2"><Car className="w-4 h-4 text-emerald-400" /> Car Rental Estimate</p>
+          <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
+            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Car className="w-4 h-4 text-emerald-400" /> Car Rental Estimate</p>
             <div className="grid md:grid-cols-3 gap-3">
               <input type="text" value={carLocation}   onChange={(e) => setCarLocation(e.target.value)}   placeholder="Location"    className={inp} />
               <input type="date" value={carPickupDate} onChange={(e) => setCarPickupDate(e.target.value)} className={inp} />
@@ -1145,8 +1145,8 @@ export default function PlanningToolsPage() {
               {carLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Get Estimate'}
             </button>
             {carEstimate && (
-              <div className="bg-neutral-800 rounded-xl p-4">
-                <p className="text-2xl font-bold text-white">${carEstimate.estimated_cost}</p>
+              <div className="bg-white rounded-xl p-4">
+                <p className="text-2xl font-bold text-neutral-900">${carEstimate.estimated_cost}</p>
                 <p className="text-xs text-neutral-500 mt-1">Estimated car rental cost per day</p>
               </div>
             )}
@@ -1156,10 +1156,10 @@ export default function PlanningToolsPage() {
 
       {/* ── AI Chatbot ───────────────────────────────────────────────────── */}
       {activeTool === 'chatbot' && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+              <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-fuchsia-400" /> AI Travel Assistant
               </h2>
               <p className="text-xs text-neutral-500 mt-1">Ask for itinerary ideas, budget tuning, local food picks, and packing suggestions.</p>
@@ -1171,7 +1171,7 @@ export default function PlanningToolsPage() {
               <button
                 onClick={handleChatClear}
                 disabled={chatLoading || chatBootstrapping}
-                className="inline-flex items-center gap-1.5 text-[11px] text-neutral-400 hover:text-white transition-colors disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 text-[11px] text-neutral-500 hover:text-neutral-900 transition-colors disabled:opacity-40"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Clear memory
               </button>
@@ -1193,7 +1193,7 @@ export default function PlanningToolsPage() {
                   key={suggestion}
                   onClick={() => handleChatSend(suggestion)}
                   disabled={chatLoading || chatBootstrapping}
-                  className="px-3 py-1.5 rounded-full text-xs font-medium border border-neutral-700 text-neutral-300 hover:border-neutral-500 hover:text-white transition-colors disabled:opacity-40"
+                  className="px-3 py-1.5 rounded-full text-xs font-medium border border-neutral-200 text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors disabled:opacity-40"
                 >
                   <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3 h-3" /> {suggestion}</span>
                 </button>
@@ -1221,10 +1221,10 @@ export default function PlanningToolsPage() {
             </div>
           )}
 
-          <div className="bg-neutral-950/60 border border-neutral-800 rounded-2xl h-[420px] overflow-y-auto p-4 space-y-3">
+          <div className="bg-[#FAF6EE]/60 border border-neutral-100 rounded-2xl h-[420px] overflow-y-auto p-4 space-y-3">
             {chatBootstrapping && (
               <div className="flex justify-start">
-                <div className="bg-neutral-800 border border-neutral-700 rounded-2xl px-4 py-3 text-sm text-neutral-300 inline-flex items-center gap-2">
+                <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3 text-sm text-neutral-600 inline-flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" /> Loading memory...
                 </div>
               </div>
@@ -1233,7 +1233,7 @@ export default function PlanningToolsPage() {
             {chatMessages.length === 0 ? (
               <div className="h-full flex items-center justify-center text-center px-4">
                 <div>
-                  <p className="text-sm font-medium text-white mb-1">No messages yet</p>
+                  <p className="text-sm font-medium text-neutral-900 mb-1">No messages yet</p>
                   <p className="text-xs text-neutral-500">Start a conversation with your travel assistant.</p>
                 </div>
               </div>
@@ -1246,8 +1246,8 @@ export default function PlanningToolsPage() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-white text-black'
-                        : 'bg-neutral-800 border border-neutral-700 text-neutral-100'
+                        ? 'bg-white text-neutral-900 border border-neutral-200'
+                        : 'bg-white border border-neutral-200 text-neutral-100'
                     }`}
                   >
                     {msg.content}
@@ -1258,7 +1258,7 @@ export default function PlanningToolsPage() {
 
             {chatLoading && (
               <div className="flex justify-start">
-                <div className="bg-neutral-800 border border-neutral-700 rounded-2xl px-4 py-3 text-sm text-neutral-300 inline-flex items-center gap-2">
+                <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3 text-sm text-neutral-600 inline-flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" /> Thinking...
                 </div>
               </div>
@@ -1285,10 +1285,10 @@ export default function PlanningToolsPage() {
 
       {/* ── Packing List ─────────────────────────────────────────────────── */}
       {activeTool === 'packing' && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+              <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
                 <Luggage className="w-4 h-4 text-indigo-400" /> Packing Checklist
               </h2>
               <p className="text-xs text-neutral-500 mt-1.5">Generate an AI starter list, then check off items as you pack.</p>
@@ -1298,19 +1298,19 @@ export default function PlanningToolsPage() {
                 {packingGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 {packingItems.length > 0 ? 'Regenerate' : 'Generate'}
               </button>
-              <button onClick={handlePackingLoad} disabled={packingLoading} className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors disabled:opacity-40">
+              <button onClick={handlePackingLoad} disabled={packingLoading} className="inline-flex items-center gap-2 border border-neutral-200 text-neutral-600 hover:text-neutral-900 hover:bg-white px-4 py-2.5 rounded-full text-sm font-medium transition-colors disabled:opacity-40">
                 {packingLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Refresh'}
               </button>
             </div>
           </div>
 
           {(packingSummary?.total_items ?? 0) > 0 && (
-            <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+            <div className="bg-white border border-neutral-200 rounded-xl p-4">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-neutral-300">Packed {packingSummary.packed_items} / {packingSummary.total_items}</p>
-                <p className="text-sm font-semibold text-white">{Math.round(packingSummary.completion_percent ?? 0)}%</p>
+                <p className="text-sm text-neutral-600">Packed {packingSummary.packed_items} / {packingSummary.total_items}</p>
+                <p className="text-sm font-semibold text-neutral-900">{Math.round(packingSummary.completion_percent ?? 0)}%</p>
               </div>
-              <div className="h-2 bg-neutral-700 rounded-full overflow-hidden">
+              <div className="h-2 bg-neutral-100 rounded-full overflow-hidden">
                 <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.round(packingSummary.completion_percent ?? 0)}%` }} />
               </div>
             </div>
@@ -1322,7 +1322,7 @@ export default function PlanningToolsPage() {
               <select
                 value={packingFilterCategory}
                 onChange={(e) => setPackingFilterCategory(e.target.value)}
-                className="bg-neutral-800 border border-neutral-700 text-white text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-neutral-500"
+                className="bg-white border border-neutral-200 text-neutral-900 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-neutral-500"
               >
                 <option value="all">All</option>
                 <option value="clothing">Clothing</option>
@@ -1335,7 +1335,7 @@ export default function PlanningToolsPage() {
             </div>
             <button
               onClick={() => setShowPackingAddForm((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-3 py-1.5 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs border border-neutral-200 text-neutral-600 hover:text-neutral-900 hover:bg-white px-3 py-1.5 rounded-lg transition-colors"
             >
               {showPackingAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               {showPackingAddForm ? 'Close' : 'Add item'}
@@ -1343,7 +1343,7 @@ export default function PlanningToolsPage() {
           </div>
 
           {showPackingAddForm && (
-            <div className="bg-neutral-800/70 border border-neutral-700 rounded-xl p-4 space-y-3">
+            <div className="bg-white/70 border border-neutral-200 rounded-xl p-4 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
                   type="text"
@@ -1384,7 +1384,7 @@ export default function PlanningToolsPage() {
                 <button
                   onClick={handlePackingCreateItem}
                   disabled={packingCreatingItem || !packingNewItem.item_name.trim()}
-                  className="inline-flex items-center gap-2 bg-white text-black px-4 py-2 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-40"
+                  className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-4 py-2 rounded-full text-xs font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-40"
                 >
                   {packingCreatingItem ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                   Add to list
@@ -1394,7 +1394,7 @@ export default function PlanningToolsPage() {
           )}
 
           {packingLoading ? (
-            <div className="flex items-center gap-2 text-sm text-neutral-400 bg-neutral-800/70 border border-neutral-700 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2 text-sm text-neutral-500 bg-white/70 border border-neutral-200 rounded-xl px-4 py-3">
               <Loader2 className="w-4 h-4 animate-spin" /> Loading packing list...
             </div>
           ) : visiblePackingItems.length > 0 ? (
@@ -1403,7 +1403,7 @@ export default function PlanningToolsPage() {
                 <button
                   key={item.id}
                   onClick={() => handlePackingToggle(item)}
-                  className="w-full text-left bg-neutral-800 border border-neutral-700 rounded-xl p-3 flex items-start gap-3 hover:bg-neutral-800/70 transition-colors"
+                  className="w-full text-left bg-white border border-neutral-200 rounded-xl p-3 flex items-start gap-3 hover:bg-white/70 transition-colors"
                 >
                   <div className="pt-0.5">
                     {item.is_packed ? (
@@ -1413,7 +1413,7 @@ export default function PlanningToolsPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${item.is_packed ? 'text-neutral-500 line-through' : 'text-white'}`}>
+                    <p className={`text-sm font-medium ${item.is_packed ? 'text-neutral-500 line-through' : 'text-neutral-900'}`}>
                       {item.item_name}
                       {item.quantity > 1 ? ` x${item.quantity}` : ''}
                     </p>
@@ -1424,8 +1424,8 @@ export default function PlanningToolsPage() {
               ))}
             </div>
           ) : (
-            <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
-              <p className="text-sm font-semibold text-white">No packing items found</p>
+            <div className="bg-white/70 border border-dashed border-neutral-200 rounded-xl p-8 text-center space-y-2">
+              <p className="text-sm font-semibold text-neutral-900">No packing items found</p>
               <p className="text-xs text-neutral-500">
                 {packingItems.length > 0
                   ? 'Try a different category filter or add a custom item.'
@@ -1438,10 +1438,10 @@ export default function PlanningToolsPage() {
 
       {/* ── Settlement Assistant ─────────────────────────────────────────── */}
       {activeTool === 'settlement' && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 space-y-5">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+              <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
                 <HandCoins className="w-4 h-4 text-emerald-400" /> Settlement Assistant
               </h2>
               <p className="text-xs text-neutral-500 mt-1.5">Review balances and settle shared costs with the fewest payments.</p>
@@ -1452,7 +1452,7 @@ export default function PlanningToolsPage() {
           </div>
 
           {settlementLoading && (
-            <div className="flex items-center gap-2 text-sm text-neutral-400 bg-neutral-800/70 border border-neutral-700 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2 text-sm text-neutral-500 bg-white/70 border border-neutral-200 rounded-xl px-4 py-3">
               <Loader2 className="w-4 h-4 animate-spin" /> Calculating settlement...
             </div>
           )}
@@ -1460,17 +1460,17 @@ export default function PlanningToolsPage() {
           {!settlementLoading && settlementData && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+                <div className="bg-white border border-neutral-200 rounded-xl p-4">
                   <p className="text-xs text-neutral-500 mb-1">Total Expenses</p>
-                  <p className="text-lg font-semibold text-white">{formatCurrency(settlementData.total_expenses || 0, settlementData.currency || 'USD')}</p>
+                  <p className="text-lg font-semibold text-neutral-900">{formatCurrency(settlementData.total_expenses || 0, settlementData.currency || 'USD')}</p>
                 </div>
-                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+                <div className="bg-white border border-neutral-200 rounded-xl p-4">
                   <p className="text-xs text-neutral-500 mb-1">Required Payments</p>
-                  <p className="text-lg font-semibold text-white">{settlementData.settlements?.length ?? 0}</p>
+                  <p className="text-lg font-semibold text-neutral-900">{settlementData.settlements?.length ?? 0}</p>
                 </div>
-                <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
+                <div className="bg-white border border-neutral-200 rounded-xl p-4">
                   <p className="text-xs text-neutral-500 mb-1">Status</p>
-                  <p className="text-sm font-semibold text-white inline-flex items-center gap-1.5">
+                  <p className="text-sm font-semibold text-neutral-900 inline-flex items-center gap-1.5">
                     {settlementData.is_settled ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <HandCoins className="w-4 h-4 text-amber-400" />}
                     {settlementData.is_settled ? 'Settled' : 'Pending transfers'}
                   </p>
@@ -1478,8 +1478,8 @@ export default function PlanningToolsPage() {
               </div>
 
               {settlementData.summary_text && (
-                <div className="bg-neutral-800/60 border border-neutral-700 rounded-xl p-4">
-                  <p className="text-xs text-neutral-300">{settlementData.summary_text}</p>
+                <div className="bg-white/60 border border-neutral-200 rounded-xl p-4">
+                  <p className="text-xs text-neutral-600">{settlementData.summary_text}</p>
                 </div>
               )}
 
@@ -1495,16 +1495,16 @@ export default function PlanningToolsPage() {
               {(settlementData.settlements ?? []).length > 0 ? (
                 <div className="space-y-2">
                   {(settlementData.settlements ?? []).map((entry: any, index: number) => (
-                    <div key={`${entry.from_participant}-${entry.to_participant}-${index}`} className="bg-neutral-800 border border-neutral-700 rounded-xl p-4 flex items-center justify-between gap-3">
+                    <div key={`${entry.from_participant}-${entry.to_participant}-${index}`} className="bg-white border border-neutral-200 rounded-xl p-4 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm text-white font-medium">{entry.from_name || entry.from_participant}{' -> '}{entry.to_name || entry.to_participant}</p>
+                        <p className="text-sm text-neutral-900 font-medium">{entry.from_name || entry.from_participant}{' -> '}{entry.to_name || entry.to_participant}</p>
                         {entry.note && <p className="text-xs text-neutral-500 mt-1">{entry.note}</p>}
                       </div>
                       <div className="text-right space-y-2">
-                        <p className="text-sm font-semibold text-white">{formatCurrency(entry.amount || 0, entry.currency || settlementData.currency || 'USD')}</p>
+                        <p className="text-sm font-semibold text-neutral-900">{formatCurrency(entry.amount || 0, entry.currency || settlementData.currency || 'USD')}</p>
                         <button
                           onClick={() => handleSettlementComplete(entry.from_participant, entry.to_participant, entry.amount)}
-                          className="text-[11px] border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-700/60 px-2.5 py-1 rounded-md transition-colors"
+                          className="text-[11px] border border-neutral-200 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100/60 px-2.5 py-1 rounded-md transition-colors"
                         >
                           Mark settled
                         </button>
@@ -1513,8 +1513,8 @@ export default function PlanningToolsPage() {
                   ))}
                 </div>
               ) : (
-                <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-2">
-                  <p className="text-sm font-semibold text-white">No pending settlement transfers</p>
+                <div className="bg-white/70 border border-dashed border-neutral-200 rounded-xl p-8 text-center space-y-2">
+                  <p className="text-sm font-semibold text-neutral-900">No pending settlement transfers</p>
                   <p className="text-xs text-neutral-500">Everyone is currently balanced.</p>
                 </div>
               )}
@@ -1522,8 +1522,8 @@ export default function PlanningToolsPage() {
           )}
 
           {!settlementLoading && !settlementData && (
-            <div className="bg-neutral-800/70 border border-dashed border-neutral-700 rounded-xl p-8 text-center space-y-3">
-              <p className="text-sm font-semibold text-white">Settlement data is not loaded</p>
+            <div className="bg-white/70 border border-dashed border-neutral-200 rounded-xl p-8 text-center space-y-3">
+              <p className="text-sm font-semibold text-neutral-900">Settlement data is not loaded</p>
               <p className="text-xs text-neutral-500">Press refresh to calculate who owes whom for this trip.</p>
               <button onClick={handleSettlementLoad} className={btn}>Load Settlement</button>
             </div>
@@ -1534,10 +1534,10 @@ export default function PlanningToolsPage() {
       {/* Empty state */}
       {!activeTool && (
         <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-neutral-800 flex items-center justify-center mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center mb-4">
             <MapPin className="w-6 h-6 text-neutral-500" />
           </div>
-          <p className="text-base font-medium text-white mb-1">Choose a planning tool</p>
+          <p className="text-base font-medium text-neutral-900 mb-1">Choose a planning tool</p>
           <p className="text-sm text-neutral-500">Select one of the tools above to get started</p>
         </div>
       )}

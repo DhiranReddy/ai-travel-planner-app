@@ -113,9 +113,9 @@ export default function EnhancedItineraryPage() {
   const tripDuration = dayDetails.length;
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-white">
+    <div className="min-h-screen bg-[#FAF6EE] text-neutral-900">
       {/* Navigation */}
-      <nav className="bg-neutral-900/95 backdrop-blur border-b border-neutral-800 flex px-8 justify-between items-center h-16 sticky top-0 z-20">
+      <nav className="bg-white/95 backdrop-blur border-b border-neutral-100 flex px-8 justify-between items-center h-16 sticky top-0 z-20">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-amber-700 flex justify-center items-center">
             <Compass className="w-5 h-5" />
@@ -123,39 +123,39 @@ export default function EnhancedItineraryPage() {
           <span className="font-semibold text-lg">Surfr<span className="text-amber-700">AI</span></span>
         </div>
         <div className="flex items-center gap-6">
-          <Button variant="outline" size="sm" className="text-white border-neutral-700 hover:bg-neutral-800">
+          <Button variant="outline" size="sm" className="text-neutral-900 border-neutral-200 hover:bg-white">
             <Share2 className="w-4 h-4 mr-2" />
             Share
           </Button>
-          <Button variant="outline" size="sm" className="text-white border-neutral-700 hover:bg-neutral-800">
+          <Button variant="outline" size="sm" className="text-neutral-900 border-neutral-200 hover:bg-white">
             <Download className="w-4 h-4 mr-2" />
             Export
           </Button>
-          <Bell className="w-5 h-5 text-white/70 cursor-pointer" />
+          <Bell className="w-5 h-5 text-neutral-900/70 cursor-pointer" />
         </div>
       </nav>
 
       <div className="flex flex-1">
         {/* Left Sidebar - Trip Info & Day Selector */}
-        <div className="w-80 bg-neutral-900 border-r border-neutral-800 p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-64px)]">
+        <div className="w-80 bg-white border-r border-neutral-100 p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-64px)]">
           {/* Trip Header */}
           <div className="space-y-1">
-            <h1 className="font-serif font-semibold text-white text-2xl">{trip?.destination || 'Your Trip'}</h1>
-            <p className="text-neutral-400 text-sm">
+            <h1 className="font-serif font-semibold text-neutral-900 text-2xl">{trip?.destination || 'Your Trip'}</h1>
+            <p className="text-neutral-500 text-sm">
               {new Date(trip?.start_date || '').toLocaleDateString()} – {new Date(trip?.end_date || '').toLocaleDateString()}
             </p>
-            <div className="flex items-center gap-2 mt-2 text-neutral-400 text-xs">
+            <div className="flex items-center gap-2 mt-2 text-neutral-500 text-xs">
               <span>👥 {participants?.length ?? 2} travelers</span>
               <span>•</span>
               <span>💰 ${trip?.budget || 5572}</span>
             </div>
           </div>
 
-          <div className="bg-neutral-800/50 h-px" />
+          <div className="bg-white/50 h-px" />
 
           {/* Day Selector */}
           <div className="space-y-3">
-            <span className="text-neutral-400 font-medium text-xs uppercase tracking-wide">Select Day</span>
+            <span className="text-neutral-500 font-medium text-xs uppercase tracking-wide">Select Day</span>
             <div className="space-y-2">
               {dayDetails.map(day => (
                 <button
@@ -164,33 +164,33 @@ export default function EnhancedItineraryPage() {
                   className={`w-full rounded-lg p-3 text-left transition-all ${
                     selectedDay === day.day
                       ? 'bg-amber-700/30 border border-amber-700/50'
-                      : 'bg-neutral-800/50 border border-neutral-700 hover:border-neutral-600'
+                      : 'bg-white/50 border border-neutral-200 hover:border-neutral-600'
                   }`}
                 >
-                  <div className="font-semibold text-white text-sm">Day {day.day}</div>
-                  <div className="text-neutral-400 text-xs">{day.date}</div>
+                  <div className="font-semibold text-neutral-900 text-sm">Day {day.day}</div>
+                  <div className="text-neutral-500 text-xs">{day.date}</div>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="bg-neutral-800/50 h-px" />
+          <div className="bg-white/50 h-px" />
 
           {/* Quick Stats */}
           <div className="space-y-3">
-            <span className="text-neutral-400 font-medium text-xs uppercase tracking-wide">Trip Overview</span>
+            <span className="text-neutral-500 font-medium text-xs uppercase tracking-wide">Trip Overview</span>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-neutral-400">Duration</span>
-                <span className="font-medium text-white">{tripDuration} days</span>
+                <span className="text-neutral-500">Duration</span>
+                <span className="font-medium text-neutral-900">{tripDuration} days</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Total Cost</span>
-                <span className="font-medium text-white">${dayDetails.reduce((sum, d) => sum + (d.totalCost || 0), 0)}</span>
+                <span className="text-neutral-500">Total Cost</span>
+                <span className="font-medium text-neutral-900">${dayDetails.reduce((sum, d) => sum + (d.totalCost || 0), 0)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-400">Total Distance</span>
-                <span className="font-medium text-white">{dayDetails.reduce((sum, d) => sum + (d.totalDistance || 0), 0)}km</span>
+                <span className="text-neutral-500">Total Distance</span>
+                <span className="font-medium text-neutral-900">{dayDetails.reduce((sum, d) => sum + (d.totalDistance || 0), 0)}km</span>
               </div>
             </div>
           </div>
@@ -202,8 +202,8 @@ export default function EnhancedItineraryPage() {
             <>
               {/* Day Header */}
               <div className="space-y-2">
-                <h2 className="font-serif text-white text-4xl font-semibold">Day {selectedDayData.day}</h2>
-                <p className="text-neutral-400 text-base">{selectedDayData.date}</p>
+                <h2 className="font-serif text-neutral-900 text-4xl font-semibold">Day {selectedDayData.day}</h2>
+                <p className="text-neutral-500 text-base">{selectedDayData.date}</p>
               </div>
 
               {/* Timeline */}
@@ -219,17 +219,17 @@ export default function EnhancedItineraryPage() {
                     </div>
 
                     {/* Activity Card */}
-                    <div className="flex-1 bg-neutral-900 border border-neutral-800 rounded-xl p-4 hover:border-neutral-700 transition-all">
+                    <div className="flex-1 bg-white border border-neutral-100 rounded-xl p-4 hover:border-neutral-200 transition-all">
                       <div className="flex justify-between items-start gap-4">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-2xl">{activity.emoji}</span>
                             <div>
-                              <p className="font-semibold text-white text-sm">{activity.title}</p>
-                              <p className="text-neutral-400 text-xs">{activity.time}</p>
+                              <p className="font-semibold text-neutral-900 text-sm">{activity.title}</p>
+                              <p className="text-neutral-500 text-xs">{activity.time}</p>
                             </div>
                           </div>
-                          <p className="text-neutral-400 text-sm ml-8">{activity.description}</p>
+                          <p className="text-neutral-500 text-sm ml-8">{activity.description}</p>
                         </div>
                         {activity.price && activity.price > 0 && (
                           <div className="text-right">
@@ -243,7 +243,7 @@ export default function EnhancedItineraryPage() {
               </div>
 
               {/* Add Activity Button */}
-              <Button className="w-full h-11 bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-medium flex items-center justify-center gap-2">
+              <Button className="w-full h-11 bg-amber-700 hover:bg-amber-800 text-neutral-900 rounded-xl font-medium flex items-center justify-center gap-2">
                 <Plus className="w-4 h-4" />
                 Add Activity
               </Button>
@@ -252,69 +252,69 @@ export default function EnhancedItineraryPage() {
         </div>
 
         {/* Right Sidebar - Map & Summary */}
-        <div className="w-80 bg-neutral-900 border-l border-neutral-800 p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-64px)]">
+        <div className="w-80 bg-white border-l border-neutral-100 p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-64px)]">
           {/* Map Placeholder */}
           <div className="space-y-3">
-            <span className="text-neutral-400 font-medium text-xs uppercase tracking-wide">Day Map</span>
-            <div className="relative w-full h-48 rounded-xl bg-neutral-800/50 border border-neutral-700 flex items-center justify-center cursor-pointer hover:border-neutral-600 transition-all">
+            <span className="text-neutral-500 font-medium text-xs uppercase tracking-wide">Day Map</span>
+            <div className="relative w-full h-48 rounded-xl bg-white/50 border border-neutral-200 flex items-center justify-center cursor-pointer hover:border-neutral-600 transition-all">
               <MapIcon className="w-8 h-8 text-neutral-600" />
             </div>
           </div>
 
-          <div className="bg-neutral-800/50 h-px" />
+          <div className="bg-white/50 h-px" />
 
           {/* Day Summary */}
           {selectedDayData && (
             <div className="space-y-4">
-              <span className="text-neutral-400 font-medium text-xs uppercase tracking-wide">Day Summary</span>
+              <span className="text-neutral-500 font-medium text-xs uppercase tracking-wide">Day Summary</span>
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-neutral-400 text-sm">
+                  <div className="flex items-center gap-2 text-neutral-500 text-sm">
                     <Cloud className="w-4 h-4" />
                     <span>Weather</span>
                   </div>
-                  <span className="text-white font-medium">{selectedDayData.weather}</span>
+                  <span className="text-neutral-900 font-medium">{selectedDayData.weather}</span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-neutral-400 text-sm">
+                  <div className="flex items-center gap-2 text-neutral-500 text-sm">
                     <MapIcon className="w-4 h-4" />
                     <span>Distance</span>
                   </div>
-                  <span className="text-white font-medium">{selectedDayData.totalDistance}km</span>
+                  <span className="text-neutral-900 font-medium">{selectedDayData.totalDistance}km</span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-neutral-400 text-sm">
+                  <div className="flex items-center gap-2 text-neutral-500 text-sm">
                     <DollarSign className="w-4 h-4" />
                     <span>Est. Cost</span>
                   </div>
-                  <span className="text-white font-medium">${selectedDayData.totalCost}</span>
+                  <span className="text-neutral-900 font-medium">${selectedDayData.totalCost}</span>
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-neutral-400 text-sm">
+                  <div className="flex items-center gap-2 text-neutral-500 text-sm">
                     <span>⏱️</span>
                     <span>Duration</span>
                   </div>
-                  <span className="text-white font-medium">{Math.ceil((selectedDayData.activities.length * 1.5))}h</span>
+                  <span className="text-neutral-900 font-medium">{Math.ceil((selectedDayData.activities.length * 1.5))}h</span>
                 </div>
               </div>
 
-              <div className="bg-neutral-800/50 h-px" />
+              <div className="bg-white/50 h-px" />
 
               {/* Recommended Add-ons */}
               <div className="space-y-3">
-                <span className="text-neutral-400 font-medium text-xs uppercase tracking-wide">Recommended Add-ons</span>
+                <span className="text-neutral-500 font-medium text-xs uppercase tracking-wide">Recommended Add-ons</span>
                 <div className="space-y-2 text-sm">
-                  <div className="rounded-lg bg-neutral-800/50 border border-neutral-700 p-2.5">
-                    <p className="text-white font-medium text-xs">🎭 Evening Show Tickets</p>
-                    <p className="text-neutral-400 text-xs mt-0.5">+$45</p>
+                  <div className="rounded-lg bg-white/50 border border-neutral-200 p-2.5">
+                    <p className="text-neutral-900 font-medium text-xs">🎭 Evening Show Tickets</p>
+                    <p className="text-neutral-500 text-xs mt-0.5">+$45</p>
                   </div>
-                  <div className="rounded-lg bg-neutral-800/50 border border-neutral-700 p-2.5">
-                    <p className="text-white font-medium text-xs">🚁 Helicopter Tour</p>
-                    <p className="text-neutral-400 text-xs mt-0.5">+$320</p>
+                  <div className="rounded-lg bg-white/50 border border-neutral-200 p-2.5">
+                    <p className="text-neutral-900 font-medium text-xs">🚁 Helicopter Tour</p>
+                    <p className="text-neutral-500 text-xs mt-0.5">+$320</p>
                   </div>
                 </div>
               </div>

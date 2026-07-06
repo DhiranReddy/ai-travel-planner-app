@@ -3,1090 +3,780 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  itineraryService,
-  type Itinerary,
-  type ItineraryDay,
-  type ItineraryRestaurant,
-  type ItineraryAttraction,
-  type ItineraryActivity,
-} from '@/lib/itinerary-service';
 import { tripService } from '@/lib/trip-service';
-import { authService } from '@/lib/auth-service';
-import { questionnaireService } from '@/lib/questionnaire-service';
+import { itineraryService } from '@/lib/itinerary-service';
 import { participantService } from '@/lib/participant-service';
-import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import {
-  ArrowLeft, Sparkles, Calendar, Clock, MapPin, Loader2, Trash2,
-  Landmark, Star, ChevronDown, ChevronUp, Lightbulb, ExternalLink,
-  DollarSign, Utensils, UtensilsCrossed, Coffee,
-  CheckCircle2, AlertTriangle, Users, ClipboardList, Download, List, GripVertical, Save,
+  Compass, Sparkles, MapPin, Users, DollarSign, Calendar, Edit3, Eye,
+  Share2, FileText, Download, Star, Map, Cloud, Landmark, Utensils,
+  Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { exportItineraryPDF } from '@/lib/export-pdf';
-import CalendarView from '@/components/CalendarView';
 
-// ── Timeline helpers ───────────────────────────────────────────────────────────
-type TLItem =
-  | {
-      uid: string;
-      kind: 'activity';
-      section: 'activities';
-      time: string;
-      startMinutes: number;
-      durationMinutes: number;
-      itemIndex: number;
-      dayNumber: number;
-      data: ItineraryActivity;
-    }
-  | {
-      uid: string;
-      kind: 'restaurant';
-      section: 'restaurants';
-      time: string;
-      startMinutes: number;
-      durationMinutes: number;
-      itemIndex: number;
-      dayNumber: number;
-      data: ItineraryRestaurant;
-    }
-  | {
-      uid: string;
-      kind: 'attraction';
-      section: 'attractions';
-      time: string;
-      startMinutes: number;
-      durationMinutes: number;
-      itemIndex: number;
-      dayNumber: number;
-      data: ItineraryAttraction;
-    };
+// Mock Data for Kyoto Demo Trip to match Screenshots exactly
+const MOCK_ITINERARY_DAYS = [
+  {
+    day: 1,
+    title: 'Arrival & Gion District',
+    date: 'Apr 12',
+    activities: [
+      {
+        time: '14:00',
+        category: 'Culture',
+        title: 'Check-in at Hoshinoya Ryokan',
+        description: 'Settle into a riverside luxury ryokan with private onsen and tatami suites overlooking the Kamo River.',
+        image: 'https://images.unsplash.com/photo-1590523277543-a94d2e4eb00b?auto=format&fit=crop&w=400&q=80',
+      },
+      {
+        time: '17:00',
+        category: 'Sightseeing',
+        title: 'Evening Stroll through Gion',
+        description: "Wander the lantern-lit lanes of Kyoto's historic geisha district, catching glimpses of maiko en route to evening engagements.",
+        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=400&q=80',
+      },
+      {
+        time: '19:30',
+        category: 'Food',
+        title: 'Kaiseki Dinner at Kikunoi',
+        description: 'A three-Michelin-star multi-course seasonal tasting menu celebrating the art of Kyoto cuisine.',
+        image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=400&q=80',
+      },
+    ],
+  },
+  {
+    day: 2,
+    title: 'Arashiyama & Temples',
+    date: 'Apr 13',
+    activities: [
+      {
+        time: '08:30',
+        category: 'Nature',
+        title: 'Bamboo Grove Walk',
+        description: 'Arrive early to wander the towering Sagano bamboo paths before the crowds — golden morning light filters beautifully through the stalks.',
+        image: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=400&q=80',
+      },
+      {
+        time: '11:00',
+        category: 'Temple',
+        title: 'Tenryu-ji Temple & Garden',
+        description: 'A UNESCO Zen temple with a 14th-century landscape garden. Allow time to sit by the Sogen pond and admire the borrowed mountain scenery.',
+        image: 'https://images.unsplash.com/photo-1601042879364-f3947d3f9c16?auto=format&fit=crop&w=400&q=80',
+      },
+      {
+        time: '13:30',
+        category: 'Food',
+        title: 'Lunch at Arashiyama Yoshimura',
+        description: 'Handmade soba noodles with sweeping views over the Togetsukyo Bridge and Katsura River. Book a window table for the best vista.',
+        image: 'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?auto=format&fit=crop&w=400&q=80',
+      },
+    ],
+  },
+  {
+    day: 3,
+    title: 'Fushimi Inari Shrines',
+    date: 'Apr 14',
+    activities: [
+      {
+        time: '09:00',
+        category: 'Sightseeing',
+        title: 'Fushimi Inari Torii Gates',
+        description: 'Hike through thousands of vibrant vermilion torii gates lining the paths up the sacred Mount Inari.',
+        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=400&q=80',
+      },
+    ],
+  },
+  {
+    day: 4,
+    title: 'Tea Ceremony & Higashiyama',
+    date: 'Apr 15',
+    activities: [
+      {
+        time: '10:00',
+        category: 'Culture',
+        title: 'Private Chado Tea Ceremony',
+        description: 'Experience the traditional ritual preparation and presentation of powdered green tea (matcha).',
+        image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=400&q=80',
+      },
+    ],
+  },
+  {
+    day: 5,
+    title: 'Markets & Departure',
+    date: 'Apr 16',
+    activities: [
+      {
+        time: '10:00',
+        category: 'Shopping',
+        title: 'Nishiki Market Exploration',
+        description: 'Browse the narrow five-block shopping street lined by more than a hundred food stalls and shops.',
+        image: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=400&q=80',
+      },
+    ],
+  },
+];
 
-const MEAL_TIMES: Record<string, string> = {
-  Breakfast: '08:00',
-  Lunch:     '12:30',
-  Dinner:    '19:00',
-};
-const BEST_TIME_MAP: Record<string, string> = {
-  Morning:   '09:30',
-  Afternoon: '14:00',
-  Evening:   '18:00',
-};
-
-function timeToMinutes(timeText: string): number {
-  const [h, m] = timeText.split(':').map((v) => Number(v));
-  if (Number.isNaN(h) || Number.isNaN(m)) return 600;
-  return Math.max(0, Math.min(23, h)) * 60 + Math.max(0, Math.min(59, m));
-}
-
-function minutesToTime(totalMinutes: number): string {
-  const clamped = Math.max(0, Math.min(1439, totalMinutes));
-  const hours = Math.floor(clamped / 60);
-  const minutes = clamped % 60;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
-
-function parseDurationMinutes(raw: string | undefined, fallback: number): number {
-  if (!raw) return fallback;
-  const lower = raw.toLowerCase();
-  const hour = lower.match(/(\d+(?:\.\d+)?)\s*(h|hr|hour)/);
-  const minute = lower.match(/(\d+)\s*(m|min|minute)/);
-  const hoursPart = hour ? Math.round(Number(hour[1]) * 60) : 0;
-  const minutesPart = minute ? Number(minute[1]) : 0;
-  return hoursPart + minutesPart > 0 ? hoursPart + minutesPart : fallback;
-}
-
-function itemDisplayLabel(item: TLItem): string {
-  if (item.kind === 'activity') return item.data.activity;
-  return item.data.name;
-}
-
-function autoResolveScheduleOverlaps(schedule: ItineraryDay[]): ItineraryDay[] {
-  const cloned = structuredClone(schedule) as ItineraryDay[];
-
-  for (const day of cloned) {
-    const timeline = buildTimeline(day).sort((a, b) => a.startMinutes - b.startMinutes);
-    let runningEnd = -1;
-
-    for (const item of timeline) {
-      const currentEnd = item.startMinutes + item.durationMinutes;
-      if (item.startMinutes < runningEnd && item.section === 'activities') {
-        const nextStart = Math.min(runningEnd, 23 * 60 + 45);
-        if (day.activities?.[item.itemIndex]) {
-          day.activities[item.itemIndex].time = minutesToTime(nextStart);
-          item.startMinutes = nextStart;
-        }
-      }
-      runningEnd = Math.max(runningEnd, item.startMinutes + item.durationMinutes, currentEnd);
-    }
-  }
-
-  return cloned;
-}
-
-function buildTimeline(day: ItineraryDay): TLItem[] {
-  const items: TLItem[] = [];
-  (day.activities ?? []).forEach((a, idx) => {
-    const time = a.time || '10:00';
-    items.push({
-      uid: `d${day.day}-activities-${idx}`,
-      kind: 'activity',
-      section: 'activities',
-      time,
-      startMinutes: timeToMinutes(time),
-      durationMinutes: parseDurationMinutes((a as any).duration, 90),
-      itemIndex: idx,
-      dayNumber: day.day,
-      data: a,
-    });
-  });
-  (day.restaurants ?? []).forEach((r, idx) => {
-    const time = MEAL_TIMES[r.meal] ?? '12:00';
-    items.push({
-      uid: `d${day.day}-restaurants-${idx}`,
-      kind: 'restaurant',
-      section: 'restaurants',
-      time,
-      startMinutes: timeToMinutes(time),
-      durationMinutes: parseDurationMinutes((r as any).duration, 75),
-      itemIndex: idx,
-      dayNumber: day.day,
-      data: r,
-    });
-  });
-  (day.attractions ?? []).forEach((a, idx) => {
-    const time = BEST_TIME_MAP[a.best_time ?? ''] ?? '10:00';
-    items.push({
-      uid: `d${day.day}-attractions-${idx}`,
-      kind: 'attraction',
-      section: 'attractions',
-      time,
-      startMinutes: timeToMinutes(time),
-      durationMinutes: parseDurationMinutes(a.duration, 120),
-      itemIndex: idx,
-      dayNumber: day.day,
-      data: a,
-    });
-  });
-  return items.sort((a, b) => a.startMinutes - b.startMinutes);
-}
-
-function mapsUrl(q: string) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-}
-
-function MealIcon({ meal }: { meal: string }) {
-  if (meal === 'Breakfast') return <Coffee  className="w-3.5 h-3.5 text-amber-400" />;
-  if (meal === 'Dinner')    return <UtensilsCrossed className="w-3.5 h-3.5 text-amber-400" />;
-  return <Utensils className="w-3.5 h-3.5 text-amber-400" />;
-}
-
-// ── Main component ─────────────────────────────────────────────────────────────
 export default function TripItineraryPage() {
-  const params       = useParams();
-  const queryClient  = useQueryClient();
-  const tripId       = params?.id as string;
+  const params = useParams();
+  const tripId = params?.id as string;
+  const queryClient = useQueryClient();
+
+  const [layoutMode, setLayoutMode] = useState<'editorial' | 'builder'>('editorial');
+  const [selectedDay, setSelectedDay] = useState<number>(1);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [isSubmittingPrompt, setIsSubmittingPrompt] = useState(false);
 
   useEffect(() => {
     logger.componentMount('TripItineraryPage', { tripId });
-    // Force complete cache clear for questionnaire-related queries
-    queryClient.invalidateQueries({ queryKey: ['questionnaires'] });
-    queryClient.invalidateQueries({ queryKey: ['questionnaire-responses'] });
     return () => logger.componentUnmount('TripItineraryPage');
-  }, [tripId, queryClient]);
-
-  const { data: trip } = useQuery({
-    queryKey: ['trip', tripId],
-    queryFn:  () => tripService.getTrip(tripId),
-    enabled:  !!tripId,
-  });
-  const displayCurrency = authService.getStoredUser()?.currency_preference || 'USD';
-
-  const { data: itineraries = [], isLoading } = useQuery({
-    queryKey: ['itineraries', tripId],
-    queryFn:  () => itineraryService.getTripItineraries(tripId),
-    enabled:  !!tripId,
-  });
-
-  const sorted = useMemo(() => [...itineraries].sort((a, b) => b.version - a.version), [itineraries]);
-  const [selectedId,   setSelectedId]   = useState<string | null>(null);
-  const [expandedDays, setExpandedDays] = useState<Record<number, boolean>>({ 1: true });
-  const [isSolo, setIsSolo] = useState(false);
-  const [showFeedback, setShowFeedback]   = useState(false);
-  const [feedbackText, setFeedbackText]   = useState('');
-  const [optType, setOptType]             = useState('general');
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
-  const [editableSchedule, setEditableSchedule] = useState<ItineraryDay[]>([]);
-  const [initialScheduleJson, setInitialScheduleJson] = useState('[]');
-  const [draggingItem, setDraggingItem] = useState<TLItem | null>(null);
-  const [persistedWarnings, setPersistedWarnings] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (tripId) setIsSolo(!!localStorage.getItem(`solo_${tripId}`));
   }, [tripId]);
 
-  const toggleSolo = (val: boolean) => {
-    setIsSolo(val);
-    if (val) localStorage.setItem(`solo_${tripId}`, '1');
-    else localStorage.removeItem(`solo_${tripId}`);
-  };
+  // Fetch actual Trip details from the backend database
+  const { data: trip } = useQuery({
+    queryKey: ['trip', tripId],
+    queryFn: () => tripService.getTrip(tripId),
+    enabled: !!tripId && !tripId.startsWith('mock'),
+  });
 
-  // Pre-flight: questionnaire + participants
-  const { data: questionnaires = [] } = useQuery({
-    queryKey: ['questionnaires', tripId],
-    queryFn:  () => questionnaireService.getTripQuestionnaires(tripId),
-    enabled:  !!tripId,
-    staleTime: 0,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+  // Fetch actual Itineraries from database
+  const { data: itineraries = [], isLoading: isItineraryLoading } = useQuery({
+    queryKey: ['itineraries', tripId],
+    queryFn: () => itineraryService.getTripItineraries(tripId),
+    enabled: !!tripId && !tripId.startsWith('mock'),
   });
-  
-  logger.debug('Loaded questionnaires', {
-    component: 'TripItineraryPage',
-    action: 'QUESTIONNAIRES_LOADED',
-    tripId,
-    count: questionnaires.length,
-  });
-  
-  const firstQ = questionnaires[0] ?? null;
-  
-  logger.debug('Selected questionnaire', {
-    component: 'TripItineraryPage',
-    action: 'QUESTIONNAIRE_SELECTED',
-    questionnaireId: firstQ?.id,
-    embeddedResponses: firstQ?.responses?.length || 0,
-  });
-  
-  // Use embedded responses from the questionnaire instead of a separate query
-  const qResponses = firstQ?.responses || [];
-  
-  logger.debug('Using embedded responses', {
-    component: 'TripItineraryPage',
-    action: 'EMBEDDED_RESPONSES',
-    questionnaireId: firstQ?.id,
-    responseCount: qResponses.length,
-  });
+
+  // Fetch actual Participants
   const { data: participants = [] } = useQuery({
     queryKey: ['participants', tripId],
-    queryFn:  () => participantService.getTripParticipants(tripId),
-    enabled:  !!tripId,
+    queryFn: () => participantService.getTripParticipants(tripId),
+    enabled: !!tripId && !tripId.startsWith('mock'),
   });
 
-  const questionnaireCompleted = qResponses.length > 0;
-  const membersReady = isSolo || participants.length > 0;
-
-  console.log('🔍 [DEBUG] Questionnaire Status:', {
-    hasQuestionnaire: !!firstQ,
-    questionnaireId: firstQ?.id,
-    responseCount: qResponses.length,
-    isCompleted: questionnaireCompleted,
-    responses: qResponses
-  });
-
-  const activeItinerary = sorted.find((it) => it.id === selectedId) ?? sorted[0] ?? null;
-  useEffect(() => {
-    const schedule = activeItinerary?.daily_schedule ?? [];
-    setEditableSchedule(schedule);
-    setInitialScheduleJson(JSON.stringify(schedule));
-    setPersistedWarnings([]);
-  }, [activeItinerary?.id]);
-
-  const toggleDay = (n: number) => setExpandedDays((prev) => ({ ...prev, [n]: !prev[n] }));
-  const scheduleDirty = useMemo(
-    () => JSON.stringify(editableSchedule) !== initialScheduleJson,
-    [editableSchedule, initialScheduleJson]
-  );
-
-  const liveOverlapWarnings = useMemo(() => {
-    const warnings: string[] = [];
-    for (const day of editableSchedule) {
-      // Only check activity→activity conflicts.
-      // Restaurants and attractions don't carry explicit scheduled times —
-      // they use fixed meal slots or "Morning/Afternoon/Evening" hints, so
-      // mixing them in produces mostly false positive warnings.
-      const timeline = buildTimeline(day).filter((item) => item.kind === 'activity');
-      for (let i = 1; i < timeline.length; i += 1) {
-        const prev = timeline[i - 1];
-        const curr = timeline[i];
-        if (curr.startMinutes < prev.startMinutes + prev.durationMinutes) {
-          warnings.push(`Day ${day.day}: ${itemDisplayLabel(curr)} overlaps with ${itemDisplayLabel(prev)}`);
-        }
-      }
-    }
-    return warnings;
-  }, [editableSchedule]);
-
-  const moveItemToDay = (item: TLItem, targetDayNumber: number) => {
-    if (item.dayNumber === targetDayNumber) return;
-
-    setEditableSchedule((previous) => {
-      const cloned = structuredClone(previous) as ItineraryDay[];
-      const sourceIdx = cloned.findIndex((d) => d.day === item.dayNumber);
-      const targetIdx = cloned.findIndex((d) => d.day === targetDayNumber);
-      if (sourceIdx < 0 || targetIdx < 0) return previous;
-
-      const sourceDay: any = cloned[sourceIdx];
-      const targetDay: any = cloned[targetIdx];
-      const sourceList: any[] = Array.isArray(sourceDay[item.section]) ? sourceDay[item.section] : [];
-      if (item.itemIndex >= sourceList.length) return previous;
-
-      const [moved] = sourceList.splice(item.itemIndex, 1);
-      sourceDay[item.section] = sourceList;
-
-      if (item.section === 'activities') {
-        moved.time = minutesToTime(item.startMinutes);
-      }
-
-      const targetList: any[] = Array.isArray(targetDay[item.section]) ? targetDay[item.section] : [];
-      targetList.push(moved);
-      targetDay[item.section] = targetList;
-
-      return cloned;
-    });
-  };
-
-  const calendarDraggableItems = useMemo(() => {
-    const allItems = editableSchedule.flatMap((day) => buildTimeline(day));
-    return allItems.sort((a, b) => {
-      if (a.dayNumber !== b.dayNumber) return a.dayNumber - b.dayNumber;
-      return a.startMinutes - b.startMinutes;
-    });
-  }, [editableSchedule]);
-
-  // Handle calendar day click - expand that day and scroll to it
-  const handleCalendarDayClick = (date: Date, dayData?: ItineraryDay) => {
-    if (dayData) {
-      // Switch to list view
-      setViewMode('list');
-      // Expand the day
-      setExpandedDays((prev) => ({ ...prev, [dayData.day]: true }));
-      // Scroll to the day after a brief delay to allow render
-      setTimeout(() => {
-        const element = document.getElementById(`day-${dayData.day}`);
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 100);
-    }
-  };
-
+  // Mutation to trigger AI Generation
   const generateMutation = useMutation({
     mutationFn: () => itineraryService.generateItinerary(tripId),
     onSuccess: () => {
-      toast.success('Generating itinerary… this may take up to a minute.');
-      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] }), 8000);
+      toast.success('AI is planning your itinerary! Wait a moment.');
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] }), 6000);
     },
-    onError: (error: any) => toast.error(error.response?.data?.detail || error.message || 'Failed to generate itinerary'),
+    onError: (err: any) => {
+      toast.error(err.response?.data?.detail || err.message || 'Generation failed');
+    },
   });
 
-  const refineMutation = useMutation({
-    mutationFn: () => itineraryService.optimizeItinerary(activeItinerary!.id, feedbackText, optType),
-    onSuccess: () => {
-      toast.success('Refining itinerary… this may take up to a minute.');
-      setShowFeedback(false);
-      setFeedbackText('');
-      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] }), 8000);
-    },
-    onError: (error: any) => toast.error(error.response?.data?.detail || error.message || 'Failed to refine itinerary'),
-  });
+  // Decide if we are showing the mock Kyoto trip (based on id starting with 'mock' or no active database itineraries)
+  const isMock = tripId?.startsWith('mock') || (itineraries.length === 0 && !isItineraryLoading);
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => itineraryService.deleteItinerary(id),
-    onSuccess: () => {
-      setSelectedId(null);
-      queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
-      toast.success('Itinerary deleted');
-    },
-    onError: (error: any) => toast.error(error.response?.data?.detail || 'Failed to delete itinerary'),
-  });
+  // Dynamic values or Kyoto mock fallbacks
+  const destination = isMock ? 'Kyoto, Japan' : trip?.destination || 'Your Trip';
+  const durationText = isMock ? '5 Days' : trip ? `${Math.ceil((new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1} Days` : 'Planning';
+  const datesText = isMock ? 'Apr 12 — Apr 16, 2026' : trip ? `${format(new Date(trip.start_date), 'MMM d')} — ${format(new Date(trip.end_date), 'MMM d, yyyy')}` : '';
+  const travelersCount = isMock ? 2 : (participants.length + 1);
+  const stopsCount = isMock ? 14 : 'Custom';
+  const activeItinerary = itineraries[0] || null;
 
-  const saveScheduleMutation = useMutation({
-    mutationFn: async () => {
-      if (!activeItinerary) throw new Error('No active itinerary');
-      return itineraryService.updateItinerarySchedule(activeItinerary.id, editableSchedule);
-    },
-    onSuccess: (result) => {
-      const savedSchedule = result.itinerary.daily_schedule ?? [];
-      setEditableSchedule(savedSchedule);
-      setInitialScheduleJson(JSON.stringify(savedSchedule));
-      setPersistedWarnings(result.overlap_warnings ?? []);
-      queryClient.setQueryData<Itinerary[]>(['itineraries', tripId], (previous) => {
-        if (!previous) return previous;
-        return previous.map((it) => (it.id === result.itinerary.id ? result.itinerary : it));
-      });
+  // Process itinerary schedule
+  const currentItineraryDays = useMemo(() => {
+    if (isMock) return MOCK_ITINERARY_DAYS;
+    if (!activeItinerary || !activeItinerary.daily_schedule) return [];
 
-      if ((result.overlap_warnings ?? []).length > 0) {
-        toast.warning('Saved with overlap warnings. Review the timeline banner.');
-      } else {
-        toast.success('Timeline saved');
+    return activeItinerary.daily_schedule.map((day: any) => {
+      const items: any[] = [];
+      if (day.activities) {
+        day.activities.forEach((act: any) => {
+          items.push({
+            time: act.time || '10:00',
+            category: 'Activity',
+            title: act.activity || 'Activity Stop',
+            description: act.description || '',
+            image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80',
+          });
+        });
       }
-    },
-    onError: (error: any) => toast.error(error.response?.data?.detail || error.message || 'Failed to save timeline'),
-  });
+      if (day.restaurants) {
+        day.restaurants.forEach((rest: any) => {
+          items.push({
+            time: 'Mealtime',
+            category: 'Food',
+            title: rest.name || 'Restaurant Dining',
+            description: `Meal: ${rest.meal || 'Dining'} - Recommended for quality cuisine.`,
+            image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=400&q=80',
+          });
+        });
+      }
+      if (day.attractions) {
+        day.attractions.forEach((attr: any) => {
+          items.push({
+            time: attr.best_time || 'Daytime',
+            category: 'Sightseeing',
+            title: attr.name || 'Tourist Landmark',
+            description: attr.description || '',
+            image: 'https://images.unsplash.com/photo-1601042879364-f3947d3f9c16?auto=format&fit=crop&w=400&q=80',
+          });
+        });
+      }
+      return {
+        day: day.day,
+        title: day.title || `Day ${day.day}`,
+        date: `Day ${day.day}`,
+        activities: items.sort((a, b) => a.time.localeCompare(b.time)),
+      };
+    });
+  }, [isMock, activeItinerary]);
 
-  // ── Timeline item renderer ─────────────────────────────────────────────────
-  const renderItem = (item: TLItem, idx: number, total: number) => {
-    const isLast   = idx === total - 1;
-    const dotColor =
-      item.kind === 'restaurant' ? 'bg-amber-500' :
-      item.kind === 'attraction' ? 'bg-blue-500'  : 'bg-neutral-600';
+  const handleAiAdjust = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aiPrompt.trim()) return;
 
-    return (
-      <div
-        key={item.uid}
-        className="flex gap-3"
-        draggable
-        onDragStart={() => setDraggingItem(item)}
-        onDragEnd={() => setDraggingItem(null)}
-      >
-        {/* Spine */}
-        <div className="flex flex-col items-center flex-shrink-0 w-5 pt-1">
-          <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${dotColor}`} />
-          {!isLast && <div className="w-px flex-1 bg-neutral-800 mt-1" />}
-        </div>
+    setIsSubmittingPrompt(true);
+    logger.userAction('AI Itinerary adjust requested', 'Chat Input', {
+      component: 'TripItineraryPage',
+      prompt: aiPrompt,
+    });
 
-        {/* Card */}
-        <div className={`flex-1 min-w-0 ${isLast ? 'pb-2' : 'pb-5'}`}>
-          <div className="flex items-center gap-1 text-[10px] text-neutral-600 mb-1">
-            <GripVertical className="w-3 h-3" />
-            Drag to another day
-          </div>
-
-          {/* ── Activity ── */}
-          {item.kind === 'activity' && (
-            <div className="rounded-xl p-4 border border-neutral-800 bg-neutral-800/40 hover:bg-neutral-800/70 transition-colors">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-neutral-500 mb-1 flex items-center gap-1.5">
-                    <Clock className="w-3 h-3" />{item.time}
-                  </p>
-                  <p className="text-sm font-semibold text-white leading-snug">{item.data.activity}</p>
-                  {item.data.notes && (
-                    <p className="text-xs text-neutral-400 mt-1 leading-relaxed">{item.data.notes}</p>
-                  )}
-                  {item.data.location && (
-                    <a href={mapsUrl(item.data.location)} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-300 mt-1.5 transition-colors group">
-                      <MapPin className="w-3 h-3 flex-shrink-0" />
-                      {item.data.location}
-                      <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </a>
-                  )}
-                </div>
-                {item.data.cost && (
-                  <span className="text-xs font-medium text-neutral-400 flex-shrink-0 bg-neutral-700/60 px-2 py-0.5 rounded-lg whitespace-nowrap">
-                    {item.data.cost}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ── Restaurant ── */}
-          {item.kind === 'restaurant' && (
-            <div className="rounded-xl p-4 border border-amber-900/40 bg-amber-950/20 hover:bg-amber-950/30 transition-colors">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <MealIcon meal={item.data.meal} />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                      {item.data.meal}
-                    </span>
-                    {item.data.cuisine && (
-                      <span className="text-[10px] text-neutral-500">· {item.data.cuisine}</span>
-                    )}
-                  </div>
-                  <p className="text-sm font-bold text-white leading-snug">{item.data.name}</p>
-                  {item.data.specialty && (
-                    <p className="text-xs text-amber-400/80 mt-1 flex items-center gap-1">
-                      <Star className="w-3 h-3 flex-shrink-0" />
-                      {item.data.specialty}
-                    </p>
-                  )}
-                  {item.data.address && (
-                    <a href={mapsUrl(`${item.data.name} ${item.data.address}`)} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-300 mt-1.5 transition-colors group">
-                      <MapPin className="w-3 h-3 flex-shrink-0" />
-                      {item.data.address}
-                      <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </a>
-                  )}
-                  {item.data.tip && (
-                    <p className="text-xs text-neutral-500 mt-1.5 italic leading-relaxed">{item.data.tip}</p>
-                  )}
-                </div>
-                {item.data.cost && (
-                  <span className="text-xs font-semibold text-amber-400 flex-shrink-0 bg-amber-900/30 px-2 py-0.5 rounded-lg whitespace-nowrap">
-                    {item.data.cost}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ── Attraction ── */}
-          {item.kind === 'attraction' && (
-            <div className="rounded-xl p-4 border border-blue-900/40 bg-blue-950/20 hover:bg-blue-950/30 transition-colors">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <Landmark className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
-                    <span className="text-xs font-semibold text-blue-400">Attraction</span>
-                    {item.data.best_time && (
-                      <span className="text-[10px] text-neutral-500">· Best in {item.data.best_time}</span>
-                    )}
-                  </div>
-                  <p className="text-sm font-bold text-white leading-snug">{item.data.name}</p>
-                  {item.data.duration && (
-                    <p className="text-xs text-neutral-400 mt-1 flex items-center gap-1">
-                      <Clock className="w-3 h-3 flex-shrink-0" />{item.data.duration}
-                    </p>
-                  )}
-                  {item.data.address && (
-                    <a href={mapsUrl(`${item.data.name} ${item.data.address}`)} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-300 mt-1.5 transition-colors group">
-                      <MapPin className="w-3 h-3 flex-shrink-0" />
-                      {item.data.address}
-                      <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </a>
-                  )}
-                  {item.data.tip && (
-                    <p className="text-xs text-neutral-500 mt-1.5 italic leading-relaxed">{item.data.tip}</p>
-                  )}
-                </div>
-                {item.data.cost && (
-                  <span className="text-xs font-semibold text-blue-400 flex-shrink-0 bg-blue-900/30 px-2 py-0.5 rounded-lg whitespace-nowrap">
-                    {item.data.cost}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-        </div>
-      </div>
-    );
-  };
-
-  // ── Itinerary renderer ─────────────────────────────────────────────────────
-  const renderItinerary = (itinerary: Itinerary) => {
-    const days = editableSchedule ?? itinerary.daily_schedule ?? [];
-    const cost = itinerary.estimated_cost;
-    const tips = itinerary.travelTips ?? [];
-
-    // Calendar view
-    if (viewMode === 'calendar' && trip) {
-      return (
-        <div className="space-y-4">
-          <CalendarView
-            dailySchedule={days}
-            tripStartDate={trip.start_date}
-            tripEndDate={trip.end_date}
-            onDayClick={handleCalendarDayClick}
-            onDayDrop={(date, dayData) => {
-              if (!draggingItem) return;
-
-              const targetDayNumber = dayData?.day ?? days.find((day) => {
-                if (!day.date) return false;
-                return format(new Date(day.date), 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd');
-              })?.day;
-
-              if (!targetDayNumber) {
-                toast.warning('No itinerary day matches this calendar date.');
-                return;
-              }
-
-              moveItemToDay(draggingItem, targetDayNumber);
-              setDraggingItem(null);
-              toast.success(`Moved to Day ${targetDayNumber}`);
-            }}
-          />
-
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <p className="text-sm font-semibold text-white">Drag to Calendar</p>
-              <p className="text-[11px] text-neutral-500">Drag any item and drop on a trip date above</p>
-            </div>
-            {calendarDraggableItems.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {calendarDraggableItems.map((item) => (
-                  <div
-                    key={`calendar-drag-${item.uid}`}
-                    draggable
-                    onDragStart={() => setDraggingItem(item)}
-                    onDragEnd={() => setDraggingItem(null)}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-neutral-800 bg-neutral-800/40 px-3 py-2 cursor-grab active:cursor-grabbing"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs text-neutral-400">Day {item.dayNumber} · {item.time}</p>
-                      <p className="text-sm text-white truncate">{itemDisplayLabel(item)}</p>
-                    </div>
-                    <GripVertical className="w-4 h-4 text-neutral-600 flex-shrink-0" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-neutral-600">No scheduled items available to move yet.</p>
-            )}
-          </div>
-          
-          {/* Budget summary below calendar */}
-          {cost && Object.keys(cost).length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {(['accommodation', 'food', 'activities', 'transportation'] as const).map((key) =>
-                cost[key] != null ? (
-                  <div key={key} className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4">
-                    <p className="text-xs text-neutral-500 capitalize mb-1 flex items-center gap-1.5">
-                      <DollarSign className="w-3 h-3" />{key}
-                    </p>
-                    <p className="text-base font-semibold text-white">{formatCurrency(Number(cost[key]), displayCurrency)}</p>
-                  </div>
-                ) : null
-              )}
-            </div>
-          )}
-
-          {/* Travel tips below calendar */}
-          {tips.length > 0 && (
-            <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
-              <div className="flex items-center gap-2 mb-4">
-                <Lightbulb className="w-4 h-4 text-yellow-500" />
-                <p className="text-sm font-semibold text-white">Travel Tips</p>
-              </div>
-              <ul className="space-y-3">
-                {tips.map((tip, i) => (
-                  <li key={i} className="flex items-start gap-3">
-                    <span className="w-5 h-5 rounded-full bg-neutral-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <span className="text-[10px] font-bold text-neutral-400">{i + 1}</span>
-                    </span>
-                    <p className="text-xs text-neutral-400 leading-relaxed">{tip}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      );
+    try {
+      // If mock, simulate updates
+      if (isMock) {
+        toast.success('AI is adjusting your day based on: ' + aiPrompt);
+        setTimeout(() => {
+          toast.success('Itinerary adjusted successfully!');
+          setIsSubmittingPrompt(false);
+          setAiPrompt('');
+        }, 1500);
+      } else if (activeItinerary) {
+        await itineraryService.optimizeItinerary(activeItinerary.id, aiPrompt, 'general');
+        toast.success('Itinerary adjustment successfully requested.');
+        queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
+        setIsSubmittingPrompt(false);
+        setAiPrompt('');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'AI adjustment failed');
+      setIsSubmittingPrompt(false);
     }
-
-    // List view (default)
-    return (
-      <div className="space-y-4">
-
-        {(liveOverlapWarnings.length > 0 || persistedWarnings.length > 0) && (
-          <div className="bg-amber-950/25 border border-amber-800/40 rounded-2xl p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-400" />
-                <p className="text-sm font-semibold text-amber-300">Timeline overlap warnings</p>
-              </div>
-              {liveOverlapWarnings.length > 0 && (
-                <button
-                  onClick={() => {
-                    setEditableSchedule((prev) => autoResolveScheduleOverlaps(prev));
-                    toast.success('Adjusted activity times to reduce overlaps');
-                  }}
-                  className="text-xs border border-amber-700/60 text-amber-200 hover:bg-amber-900/30 px-2.5 py-1 rounded-lg transition-colors"
-                >
-                  Auto resolve
-                </button>
-              )}
-            </div>
-            {(liveOverlapWarnings.length > 0 ? liveOverlapWarnings : persistedWarnings).map((warning, index) => (
-              <p key={`${warning}-${index}`} className="text-xs text-amber-200/90">• {warning}</p>
-            ))}
-          </div>
-        )}
-
-        {/* Budget summary */}
-        {cost && Object.keys(cost).length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {(['accommodation', 'food', 'activities', 'transportation'] as const).map((key) =>
-              cost[key] != null ? (
-                <div key={key} className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4">
-                  <p className="text-xs text-neutral-500 capitalize mb-1 flex items-center gap-1.5">
-                    <DollarSign className="w-3 h-3" />{key}
-                  </p>
-                  <p className="text-base font-semibold text-white">{formatCurrency(Number(cost[key]), displayCurrency)}</p>
-                </div>
-              ) : null
-            )}
-          </div>
-        )}
-
-        {/* Day cards */}
-        {days.map((day) => {
-          const timeline  = buildTimeline(day);
-          const isOpen    = expandedDays[day.day] ?? false;
-          const mealCount = (day.restaurants ?? []).length;
-          const attrCount = (day.attractions ?? []).length;
-          const actCount  = (day.activities  ?? []).length;
-
-          return (
-            <div key={day.day} id={`day-${day.day}`} className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
-
-              {/* Clickable day header */}
-              <button onClick={() => toggleDay(day.day)}
-                className="w-full flex items-center gap-4 px-5 py-4 hover:bg-neutral-800/50 transition-colors text-left">
-                <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center flex-shrink-0">
-                  <span className="text-sm font-bold text-white">{day.day}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-semibold text-white">
-                      {day.date ? format(new Date(day.date), 'EEE, MMM d') : `Day ${day.day}`}
-                    </p>
-                    {day.theme && (
-                      <span className="text-xs text-neutral-500 truncate">— {day.theme}</span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                    {actCount  > 0 && <span className="text-[10px] text-neutral-600">{actCount} activit{actCount !== 1 ? 'ies' : 'y'}</span>}
-                    {mealCount > 0 && <span className="text-[10px] text-amber-700">{mealCount} meal{mealCount !== 1 ? 's' : ''}</span>}
-                    {attrCount > 0 && <span className="text-[10px] text-blue-700">{attrCount} attraction{attrCount !== 1 ? 's' : ''}</span>}
-                    {day.estimatedBudget != null && <span className="text-[10px] text-neutral-600">~${day.estimatedBudget}</span>}
-                  </div>
-                </div>
-                {isOpen
-                  ? <ChevronUp   className="w-4 h-4 text-neutral-600 flex-shrink-0" />
-                  : <ChevronDown className="w-4 h-4 text-neutral-600 flex-shrink-0" />}
-              </button>
-
-              {/* Timeline body */}
-              {isOpen && (
-                <div
-                  className={`px-5 pt-4 border-t border-neutral-800 ${draggingItem ? 'bg-neutral-800/20' : ''}`}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => {
-                    if (draggingItem) {
-                      moveItemToDay(draggingItem, day.day);
-                    }
-                    setDraggingItem(null);
-                  }}
-                >
-                  {draggingItem && draggingItem.dayNumber !== day.day && (
-                    <p className="text-[11px] text-neutral-500 mb-3">Drop here to move this item to Day {day.day}</p>
-                  )}
-                  {timeline.length > 0
-                    ? timeline.map((item, idx) => renderItem(item, idx, timeline.length))
-                    : <p className="text-xs text-neutral-600 pb-4">No details for this day yet.</p>
-                  }
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {/* Travel tips */}
-        {tips.length > 0 && (
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Lightbulb className="w-4 h-4 text-yellow-500" />
-              <p className="text-sm font-semibold text-white">Travel Tips</p>
-            </div>
-            <ul className="space-y-3">
-              {tips.map((tip, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="w-5 h-5 rounded-full bg-neutral-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-[10px] font-bold text-neutral-400">{i + 1}</span>
-                  </span>
-                  <p className="text-xs text-neutral-400 leading-relaxed">{tip}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    );
   };
 
-  // ── Loading ────────────────────────────────────────────────────────────────
-  if (isLoading) {
+  // Scroll helper for Editorial View day tabs
+  const scrollToDaySection = (dayNum: number) => {
+    const el = document.getElementById(`editorial-day-${dayNum}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  // Render "No Itinerary yet" state if DB has no data and it's not a mock flow
+  if (!isMock && itineraries.length === 0 && !isItineraryLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white" />
+      <div className="min-h-[70vh] flex items-center justify-center bg-[#FAF6EE]">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-100 p-8 text-center shadow-[0_10px_40px_rgba(87,72,53,0.03)]">
+          <div className="w-16 h-16 bg-[#C05C38]/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-8 h-8 text-[#C05C38]" />
+          </div>
+          <h3 className="text-xl font-bold text-neutral-900 mb-2">Create your AI Itinerary</h3>
+          <p className="text-neutral-500 text-sm mb-6">
+            Let our AI scan your group preferences and craft a fully custom travel schedule.
+          </p>
+          <button
+            onClick={() => generateMutation.mutate()}
+            disabled={generateMutation.isPending}
+            className="w-full h-12 bg-[#C05C38] text-neutral-900 hover:bg-[#A84A28] rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg shadow-orange-700/10 transition"
+          >
+            {generateMutation.isPending ? 'Planning itinerary...' : 'Generate Itinerary with AI'}
+          </button>
+        </div>
       </div>
     );
   }
 
-  // ── Page ───────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6 animate-fade-in">
-
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <Link href={`/trips/${tripId}`} className="p-2 hover:bg-neutral-800 rounded-xl transition-colors">
-            <ArrowLeft className="w-5 h-5 text-neutral-400" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-semibold text-white">Itinerary</h1>
-            {trip && <p className="text-sm text-neutral-500 mt-0.5">{trip.name}</p>}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {activeItinerary && trip && (
-            <>
-              {viewMode === 'list' && (
-                <button
-                  onClick={() => saveScheduleMutation.mutate()}
-                  disabled={!scheduleDirty || saveScheduleMutation.isPending}
-                  className="inline-flex items-center gap-2 border border-emerald-700 text-emerald-300 hover:text-emerald-200 hover:bg-emerald-950/30 px-4 py-2.5 rounded-full text-sm font-medium transition-colors disabled:opacity-40"
-                  title="Save timeline changes"
-                >
-                  {saveScheduleMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Saving
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      Save Timeline
-                    </>
-                  )}
-                </button>
-              )}
-              <button
-                onClick={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
-                className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors"
-                title={viewMode === 'list' ? 'Switch to calendar view' : 'Switch to list view'}
-              >
-                {viewMode === 'list' ? (
-                  <>
-                    <Calendar className="w-4 h-4" />
-                    Calendar
-                  </>
-                ) : (
-                  <>
-                    <List className="w-4 h-4" />
-                    List
-                  </>
-                )}
-              </button>
-              <button
-                onClick={() => exportItineraryPDF(activeItinerary, trip)}
-                className="inline-flex items-center gap-2 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-neutral-800 px-4 py-2.5 rounded-full text-sm font-medium transition-colors"
-                title="Export as PDF"
-              >
-                <Download className="w-4 h-4" />
-                PDF
-              </button>
-            </>
-          )}
-          <button onClick={() => generateMutation.mutate()} disabled={generateMutation.isPending}
-            className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50">
-            {generateMutation.isPending
-              ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
-              : <><Sparkles className="w-4 h-4" /> Generate with AI</>}
-          </button>
-        </div>
-      </div>
-
-      {/* Version picker + Refine button */}
-      {sorted.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="relative">
-              <select
-                value={selectedId ?? sorted[0]?.id ?? ''}
-                onChange={(e) => { setSelectedId(e.target.value); setExpandedDays({ 1: true }); }}
-                className="appearance-none bg-neutral-900 border border-neutral-800 text-white text-sm rounded-xl pl-4 pr-9 py-2.5 cursor-pointer hover:border-neutral-700 focus:outline-none focus:border-neutral-600 transition-colors">
-                {sorted.map((it) => (
-                  <option key={it.id} value={it.id}>
-                    Version {it.version} — {format(new Date(it.created_at), 'MMM d, yyyy')}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowFeedback((v) => !v)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                  showFeedback
-                    ? 'bg-neutral-800 border-neutral-600 text-white'
-                    : 'border-neutral-700 text-neutral-400 hover:text-white hover:bg-neutral-800'
-                }`}
-              >
-                <Sparkles className="w-4 h-4" />
-                Refine with AI
-              </button>
-              {activeItinerary && (
-                <button onClick={() => deleteMutation.mutate(activeItinerary.id)} disabled={deleteMutation.isPending}
-                  className="p-2.5 text-neutral-600 hover:text-red-400 hover:bg-neutral-800 rounded-xl transition-colors" title="Delete this version">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Feedback panel */}
-          {showFeedback && (
-            <div className="bg-neutral-900 border border-neutral-700 rounded-2xl p-5 space-y-4">
-              <div>
-                <p className="text-sm font-semibold text-white mb-1">What would you like to change?</p>
-                <p className="text-xs text-neutral-500">Describe what you want adjusted — the AI will revise only those parts.</p>
+    <div className="w-full min-h-screen bg-[#FAF6EE] font-sans">
+      
+      {/* ==================== 1. EDITORIAL LAYOUT (IMAGE 3) ==================== */}
+      {layoutMode === 'editorial' && (
+        <div className="space-y-8 pb-16">
+          
+          {/* Header Cover Banner */}
+          <div className="relative rounded-3xl overflow-hidden min-h-[22rem] bg-white shadow-md">
+            <img
+              src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=1600&q=80"
+              alt="Pagoda Temple Banner"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+            
+            {/* Header Overlays */}
+            <div className="absolute inset-0 flex flex-col justify-between p-8">
+              <div className="flex gap-2">
+                <span className="bg-[#C05C38] text-neutral-900 font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
+                  AI Curated
+                </span>
+                <span className="bg-white/20 backdrop-blur border border-white/20 text-neutral-900 font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
+                  Spring 2026
+                </span>
               </div>
 
-              {/* Preset chips */}
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { label: 'More budget-friendly', type: 'budget' },
-                  { label: 'Slower pace', type: 'pace' },
-                  { label: 'More active / outdoors', type: 'active' },
-                  { label: 'Better restaurants', type: 'food' },
-                  { label: 'Family friendly', type: 'family' },
-                  { label: 'Avoid crowds', type: 'offbeat' },
-                ].map(({ label, type }) => (
-                  <button
-                    key={type}
-                    onClick={() => { setOptType(type); setFeedbackText((t) => t ? t : label); }}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                      optType === type
-                        ? 'bg-white text-black border-white'
-                        : 'border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-white'
-                    }`}
-                  >
-                    {label}
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                <div className="text-neutral-900 space-y-1">
+                  <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-tight">
+                    {destination}
+                  </h1>
+                  <p className="text-neutral-700 text-lg font-medium">{durationText}</p>
+                  
+                  <div className="flex flex-wrap items-center gap-3 text-neutral-600 text-xs font-semibold pt-2">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5" />
+                      {datesText}
+                    </span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5" />
+                      {travelersCount} Travelers
+                    </span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {stopsCount} Stops
+                    </span>
+                  </div>
+                </div>
+
+                {/* Banner Buttons */}
+                <div className="flex flex-wrap gap-2.5">
+                  <button className="h-10 px-4 rounded-xl bg-white/10 backdrop-blur border border-white/20 text-neutral-900 text-xs font-semibold hover:bg-white/20 transition flex items-center gap-2">
+                    <Share2 className="w-3.5 h-3.5" />
+                    Share
                   </button>
-                ))}
-              </div>
-
-              {/* Free-text input */}
-              <textarea
-                value={feedbackText}
-                onChange={(e) => setFeedbackText(e.target.value)}
-                placeholder="e.g. Day 2 is too packed, swap the evening restaurant for something by the water, and add a morning yoga class..."
-                rows={3}
-                className="w-full bg-neutral-800 border border-neutral-700 rounded-xl px-4 py-3 text-sm text-white placeholder-neutral-600 resize-none focus:outline-none focus:border-neutral-500 transition-colors"
-              />
-
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-neutral-600">A new version will be saved — original is kept.</p>
-                <button
-                  onClick={() => refineMutation.mutate()}
-                  disabled={!feedbackText.trim() || refineMutation.isPending}
-                  className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-40"
-                >
-                  {refineMutation.isPending
-                    ? <><Loader2 className="w-4 h-4 animate-spin" /> Refining…</>
-                    : <><Sparkles className="w-4 h-4" /> Apply feedback</>}
-                </button>
+                  <button className="h-10 px-4 rounded-xl bg-white/10 backdrop-blur border border-white/20 text-neutral-900 text-xs font-semibold hover:bg-white/20 transition flex items-center gap-2">
+                    <Download className="w-3.5 h-3.5" />
+                    Export PDF
+                  </button>
+                  <button
+                    onClick={() => setLayoutMode('builder')}
+                    className="h-10 px-5 rounded-xl bg-[#C05C38] text-neutral-900 text-xs font-semibold hover:bg-[#A84A28] shadow-md shadow-orange-950/20 transition flex items-center gap-2"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    Edit Trip
+                  </button>
+                </div>
               </div>
             </div>
-          )}
+          </div>
+
+          {/* Sticky JUMP TO Tabs */}
+          <div className="sticky top-16 z-10 bg-[#FAF6EE]/95 backdrop-blur py-3 border-b border-neutral-200/50 flex items-center gap-4">
+            <span className="text-neutral-500 font-bold text-xs uppercase tracking-wider">Jump To</span>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar">
+              {currentItineraryDays.map((day) => (
+                <button
+                  key={day.day}
+                  onClick={() => scrollToDaySection(day.day)}
+                  className={`h-9 px-4 rounded-full text-xs font-semibold transition ${
+                    selectedDay === day.day
+                      ? 'bg-[#C05C38] text-neutral-900 shadow-md'
+                      : 'bg-white hover:bg-neutral-100 text-neutral-600 border border-neutral-200/40'
+                  }`}
+                >
+                  Day {day.day}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Two-Column Grid Content */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
+            
+            {/* Left Column: Itinerary Stops (3 spans) */}
+            <div className="lg:col-span-3 space-y-10">
+              {currentItineraryDays.map((day) => (
+                <div
+                  key={day.day}
+                  id={`editorial-day-${day.day}`}
+                  className="space-y-6 scroll-mt-28"
+                  onMouseEnter={() => setSelectedDay(day.day)}
+                >
+                  {/* Day Divider Head */}
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[#C05C38] text-neutral-900 font-bold text-base flex items-center justify-center flex-shrink-0 shadow-md">
+                      {day.day}
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-neutral-900 leading-tight">
+                        {day.title}
+                      </h2>
+                      <p className="text-xs text-neutral-500 font-medium">
+                        {day.activities.length} activities • {day.date}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Day Activities Timeline */}
+                  <div className="pl-5 border-l-2 border-neutral-200/80 ml-5 space-y-8">
+                    {day.activities.map((act, index) => (
+                      <div key={index} className="relative flex flex-col md:flex-row gap-5 items-start">
+                        {/* Timeline dot */}
+                        <div className="absolute -left-[27px] top-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#C05C38]" />
+                        
+                        {/* Card Details */}
+                        <div className="flex-1 space-y-1 pr-4 min-w-0">
+                          <div className="flex items-center gap-2.5 text-xs">
+                            <span className="font-semibold text-neutral-800">{act.time}</span>
+                            <span className="px-2 py-0.5 rounded-md font-bold uppercase text-[9px] bg-[#C05C38]/10 text-[#C05C38]">
+                              {act.category}
+                            </span>
+                          </div>
+                          
+                          <h3 className="font-bold text-neutral-900 text-lg">
+                            {act.title}
+                          </h3>
+                          
+                          <p className="text-neutral-500 text-sm leading-relaxed pr-2">
+                            {act.description}
+                          </p>
+
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.title + ' ' + destination)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[#C05C38] text-xs font-semibold hover:underline pt-2"
+                          >
+                            <MapPin className="w-3 h-3" />
+                            View on map
+                          </a>
+                        </div>
+
+                        {/* Card Image */}
+                        <div className="w-32 h-20 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0">
+                          <img
+                            src={act.image}
+                            alt={act.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Right Column: Sticky Maps & Widgets (2 spans) */}
+            <div className="lg:col-span-2 space-y-6 sticky top-28">
+              
+              {/* Map Graphic Block */}
+              <div className="rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/50 shadow-sm aspect-video relative">
+                <img
+                  src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
+                  alt="Trip map pins"
+                  className="w-full h-full object-cover opacity-80"
+                />
+                <div className="absolute inset-0 bg-white/10" />
+                <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
+                  <Map className="w-3.5 h-3.5 text-[#C05C38]" />
+                  All 5 days - 14 pins
+                </div>
+              </div>
+
+              {/* Trip Summary Widget */}
+              <div className="bg-white rounded-3xl border border-neutral-100 p-6 shadow-[0_10px_40px_rgba(87,72,53,0.02)] space-y-4">
+                <h3 className="font-bold text-neutral-900 text-lg pb-2 border-b border-neutral-100">
+                  Trip Summary
+                </h3>
+                
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-neutral-500 font-medium">Est. Budget</span>
+                    <span className="font-bold text-neutral-900">$4,850</span>
+                  </div>
+                  
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-neutral-500 font-medium">Hoshinoya Ryokan</span>
+                    <span className="flex items-center text-amber-500 font-bold gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                      ))}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-neutral-500 font-medium">JR Pass + Private Transfers</span>
+                    <span className="font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded text-xs uppercase">
+                      Included
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* AI Recommendation Widget */}
+              <div className="bg-[#2E1E12] rounded-3xl p-6 shadow-xl space-y-4 text-neutral-900">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-[#C05C38]" />
+                  <h3 className="font-bold text-base">AI Recommendation</h3>
+                </div>
+
+                <div className="flex gap-4 bg-white/5 rounded-2xl p-4 border border-white/5">
+                  <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-white/10">
+                    <img
+                      src="https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=150&q=80"
+                      alt="Geisha Performance"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-bold text-sm text-neutral-100">Private Geisha Performance</h4>
+                    <p className="text-neutral-600 text-xs mt-1 leading-normal">
+                      An intimate evening of traditional dance & shamisen in a Gion tea house.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <div className="text-sm">
+                    <span className="text-neutral-500 block text-xs">Cost</span>
+                    <span className="font-bold text-[#C05C38]">+$320</span> / person
+                  </div>
+
+                  <button className="h-10 px-5 rounded-full bg-[#C05C38] hover:bg-[#A84A28] text-neutral-900 text-xs font-bold shadow-md transition">
+                    + Add to Trip
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
         </div>
       )}
 
-      {/* Content */}
-      {activeItinerary ? renderItinerary(activeItinerary) : (
-        <div className="space-y-4">
-
-          {/* Pre-flight checklist */}
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6">
-            <h3 className="text-base font-semibold text-white mb-1">Before you generate</h3>
-            <p className="text-xs text-neutral-500 mb-5">Complete these steps for the best AI-personalised itinerary</p>
-
-            <div className="space-y-3">
-
-              {/* Step 1 — Questionnaire */}
-              <div className={`flex items-center gap-4 p-4 rounded-xl border transition-colors ${
-                questionnaireCompleted ? 'border-emerald-800/40 bg-emerald-950/20' : 'border-neutral-800 bg-neutral-800/30'
-              }`}>
-                <div className={`w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center ${
-                  questionnaireCompleted ? 'bg-emerald-500' : 'bg-neutral-700'
-                }`}>
-                  {questionnaireCompleted
-                    ? <CheckCircle2 className="w-4 h-4 text-white" />
-                    : <ClipboardList className="w-4 h-4 text-neutral-400" />}
+      {/* ==================== 2. BUILDER VIEW (IMAGE 2) ==================== */}
+      {layoutMode === 'builder' && (
+        <div className="grid grid-cols-1 lg:grid-cols-10 gap-6 pb-12 min-h-[calc(100vh-64px)] items-stretch">
+          
+          {/* Left Column: Sidebar Details & Days Selector (3 spans) */}
+          <div className="lg:col-span-3 space-y-4 flex flex-col justify-start">
+            
+            {/* Trip Details Card */}
+            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-4">
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">🇯🇵</span>
+                <div>
+                  <h2 className="font-serif font-bold text-neutral-900 text-xl leading-snug">
+                    {destination}
+                  </h2>
+                  <p className="text-neutral-500 text-xs font-medium">Spring Itinerary</p>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white">Complete the questionnaire</p>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    {questionnaireCompleted ? 'Preferences saved — AI will use them' : 'Tell the AI your travel preferences'}
-                  </p>
-                </div>
-                {!questionnaireCompleted && (
-                  <Link href={`/trips/${tripId}/questionnaires`}
-                    className="flex-shrink-0 text-xs font-medium text-white bg-neutral-700 hover:bg-neutral-600 px-3 py-1.5 rounded-lg transition-colors">
-                    Answer →
-                  </Link>
-                )}
               </div>
 
-              {/* Step 2 — Members or Solo */}
-              <div className={`flex items-center gap-4 p-4 rounded-xl border transition-colors ${
-                membersReady ? 'border-emerald-800/40 bg-emerald-950/20' : 'border-neutral-800 bg-neutral-800/30'
-              }`}>
-                <div className={`w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center ${
-                  membersReady ? 'bg-emerald-500' : 'bg-neutral-700'
-                }`}>
-                  {membersReady
-                    ? <CheckCircle2 className="w-4 h-4 text-white" />
-                    : <Users className="w-4 h-4 text-neutral-400" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white">Add trip members or go solo</p>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    {isSolo
-                      ? 'Solo trip — itinerary tailored for one'
-                      : participants.length > 0
-                      ? `${participants.length} member${participants.length !== 1 ? 's' : ''} on this trip`
-                      : 'Invite people or mark as a solo trip'}
-                  </p>
-                </div>
-                {membersReady ? (
-                  isSolo && (
-                    <button onClick={() => toggleSolo(false)}
-                      className="flex-shrink-0 text-xs text-neutral-500 hover:text-white transition-colors">
-                      undo
+              <div className="flex flex-wrap items-center gap-3 text-neutral-500 text-xs font-semibold border-t border-neutral-50 pt-3">
+                <span>📅 {datesText}</span>
+                <span>•</span>
+                <span>👥 {travelersCount} Travelers</span>
+                <span className="ml-auto bg-[#C05C38] text-neutral-900 font-bold text-[9px] uppercase px-2 py-0.5 rounded-md">
+                  Luxury
+                </span>
+              </div>
+            </div>
+
+            {/* Days list selector menu */}
+            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-4 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-2 flex-1">
+              <span className="text-neutral-500 font-bold text-[10px] uppercase tracking-wider px-1 block mb-2">
+                Itinerary Days
+              </span>
+              
+              <div className="space-y-1.5">
+                {currentItineraryDays.map((day) => {
+                  const isActive = selectedDay === day.day;
+                  return (
+                    <button
+                      key={day.day}
+                      onClick={() => setSelectedDay(day.day)}
+                      className={`w-full rounded-xl p-3 text-left transition flex items-center justify-between border ${
+                        isActive
+                          ? 'bg-[#C05C38] border-[#C05C38] text-neutral-900 shadow-md'
+                          : 'bg-white hover:bg-neutral-50 border-neutral-100 text-neutral-700'
+                      }`}
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="font-semibold text-xs opacity-75">
+                          Day {day.day}
+                        </div>
+                        <div className="font-bold text-sm truncate mt-0.5">
+                          {day.title}
+                        </div>
+                      </div>
+                      
+                      {day.day < selectedDay ? (
+                        <CheckCircle2 className={`w-4 h-4 ${isActive ? 'text-neutral-900' : 'text-green-500'}`} />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 opacity-50" />
+                      )}
                     </button>
-                  )
-                ) : (
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => toggleSolo(true)}
-                      className="text-xs font-medium text-white bg-neutral-700 hover:bg-neutral-600 px-3 py-1.5 rounded-lg transition-colors">
-                      Solo
-                    </button>
-                    <Link href={`/trips/${tripId}/participants`}
-                      className="text-xs font-medium text-white bg-neutral-700 hover:bg-neutral-600 px-3 py-1.5 rounded-lg transition-colors">
-                      Invite →
-                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Toggle back to Editorial View */}
+              <button
+                onClick={() => setLayoutMode('editorial')}
+                className="w-full h-11 border border-neutral-200 hover:bg-neutral-50 rounded-xl font-semibold text-xs text-neutral-600 flex items-center justify-center gap-1.5 transition mt-6"
+              >
+                <Eye className="w-4 h-4" />
+                Back to Editorial
+              </button>
+            </div>
+          </div>
+
+          {/* Center Column: Activities Editor & Assistant (4 spans) */}
+          <div className="lg:col-span-4 bg-white rounded-3xl border border-neutral-100 p-6 shadow-[0_10px_40px_rgba(87,72,53,0.02)] flex flex-col justify-between min-h-[500px]">
+            
+            {/* Header */}
+            <div>
+              <div className="flex items-center justify-between pb-4 border-b border-neutral-100 mb-6">
+                <div>
+                  <span className="text-neutral-500 font-semibold text-xs tracking-wider uppercase">
+                    Day {selectedDay}
+                  </span>
+                  <h2 className="text-2xl font-serif font-bold text-neutral-900 mt-0.5">
+                    {currentItineraryDays[selectedDay - 1]?.title || 'Day Plan'}
+                  </h2>
+                </div>
+
+                <button className="h-9 px-4 bg-[#C05C38]/10 text-[#C05C38] font-bold text-xs rounded-xl hover:bg-[#C05C38]/20 transition flex items-center gap-1">
+                  <Wand2 className="w-3.5 h-3.5" />
+                  Optimize Day
+                </button>
+              </div>
+
+              {/* Timeline stop items list */}
+              <div className="space-y-4">
+                {(currentItineraryDays[selectedDay - 1]?.activities || []).map((act: any, index: number) => (
+                  <div key={index} className="group relative">
+                    
+                    {/* Activity Item Card */}
+                    <div className="flex items-start gap-4 bg-neutral-50/60 rounded-2xl p-4 border border-neutral-100 hover:border-neutral-200 transition">
+                      <div className="font-bold text-sm text-neutral-700 w-12 flex-shrink-0 pt-0.5">
+                        {act.time}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-baseline gap-2">
+                          <h4 className="font-bold text-neutral-950 text-base truncate">
+                            {act.title}
+                          </h4>
+                          <span className="text-[9px] font-bold uppercase bg-neutral-200/50 text-neutral-500 px-1.5 py-0.5 rounded">
+                            {act.category}
+                          </span>
+                        </div>
+                        <p className="text-neutral-500 text-xs mt-1.5 leading-relaxed">
+                          {act.description}
+                        </p>
+                      </div>
+
+                      {/* Edit / Delete control icons */}
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button className="p-1.5 rounded-lg hover:bg-neutral-200 text-neutral-500 hover:text-neutral-700 transition">
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button className="p-1.5 rounded-lg hover:bg-red-50 text-neutral-500 hover:text-red-600 transition">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Timeline Add Activity Line Segment Indicator */}
+                    <div className="flex justify-center my-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button className="h-6 px-3 bg-white border border-neutral-200 rounded-full text-[10px] font-semibold text-neutral-500 hover:border-[#C05C38] hover:text-[#C05C38] flex items-center gap-1 shadow-sm transition">
+                        <Plus className="w-3 h-3" /> Add activity
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Empty State / Bottom Add activity button */}
+                {(!currentItineraryDays[selectedDay - 1]?.activities || currentItineraryDays[selectedDay - 1].activities.length === 0) && (
+                  <div className="text-center py-10 border-2 border-dashed border-neutral-100 rounded-2xl">
+                    <p className="text-neutral-500 text-xs">No activities planned for this day yet.</p>
                   </div>
                 )}
+                <button className="w-full h-11 border border-dashed border-neutral-200 hover:border-[#C05C38] rounded-2xl text-xs font-semibold text-neutral-500 hover:text-[#C05C38] flex items-center justify-center gap-1.5 transition">
+                  <Plus className="w-4 h-4" /> Add activity
+                </button>
               </div>
             </div>
 
-            {/* Warning banner if steps incomplete */}
-            {(!questionnaireCompleted || !membersReady) && (
-              <div className="mt-4 p-3 rounded-xl bg-amber-950/30 border border-amber-800/30 flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-400/80 leading-relaxed">
-                  {!questionnaireCompleted && !membersReady
-                    ? 'Complete both steps above so the AI can personalise your itinerary. You can still generate without them.'
-                    : !questionnaireCompleted
-                    ? 'Answer the questionnaire so the AI knows your food, pace, and activity preferences.'
-                    : 'Add members or mark as solo so the AI can tailor the group experience.'}
-                </p>
-              </div>
-            )}
-
-            {/* Generate button */}
-            <button onClick={() => generateMutation.mutate()} disabled={generateMutation.isPending}
-              className="w-full mt-5 inline-flex items-center justify-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-semibold hover:bg-neutral-200 transition-colors disabled:opacity-50">
-              {generateMutation.isPending
-                ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
-                : <><Sparkles className="w-4 h-4" />
-                    {(!questionnaireCompleted || !membersReady) ? 'Generate anyway' : 'Generate Itinerary with AI'}
-                  </>}
-            </button>
+            {/* Bottom prompt editor form */}
+            <form onSubmit={handleAiAdjust} className="mt-8 border-t border-neutral-100/60 pt-4 flex items-center gap-2">
+              <input
+                type="text"
+                placeholder="Ask AI to adjust your day..."
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                disabled={isSubmittingPrompt}
+                className="flex-1 h-12 bg-neutral-50 border border-neutral-100 rounded-xl px-4 text-sm text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
+              />
+              <button
+                type="submit"
+                disabled={isSubmittingPrompt || !aiPrompt.trim()}
+                className="w-12 h-12 rounded-xl bg-[#C05C38] hover:bg-[#A84A28] text-neutral-900 flex items-center justify-center flex-shrink-0 transition shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
           </div>
+
+          {/* Right Column: Map & Day Statistics Summary (3 spans) */}
+          <div className="lg:col-span-3 space-y-4 flex flex-col justify-start">
+            
+            {/* Map Area */}
+            <div className="rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/50 shadow-sm flex-1 min-h-[220px] relative">
+              <img
+                src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
+                alt="Map graphics routes"
+                className="absolute inset-0 w-full h-full object-cover opacity-80"
+              />
+              <div className="absolute inset-0 bg-white/5" />
+              <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
+                <Map className="w-3.5 h-3.5 text-[#C05C38]" />
+                Arashiyama Route
+              </div>
+            </div>
+
+            {/* Day Summary statistics card */}
+            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-4">
+              <h3 className="font-bold text-neutral-900 text-base pb-2 border-b border-neutral-100">
+                Day Summary
+              </h3>
+              
+              <div className="space-y-3 text-sm font-semibold">
+                <div className="flex justify-between items-center">
+                  <span className="text-neutral-500 font-medium">🚶 Walking Distance</span>
+                  <span className="text-neutral-950">4.2 km</span>
+                </div>
+                
+                <div className="flex justify-between items-center">
+                  <span className="text-neutral-500 font-medium">Est. Cost</span>
+                  <span className="text-neutral-950">¥18,400</span>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-neutral-500 font-medium">🌤️ Weather</span>
+                  <span className="text-neutral-950">18°C • Sunny</span>
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <button className="w-full h-11 bg-[#2E1E12] text-neutral-900 hover:bg-white rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition mt-6">
+                <Download className="w-4 h-4" />
+                Export Itinerary
+              </button>
+            </div>
+          </div>
+
         </div>
       )}
+
     </div>
   );
 }

@@ -89,14 +89,14 @@ export default function EditTripPage() {
   };
 
   const inputClass =
-    'w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-neutral-500 transition-colors';
-  const labelClass = 'block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide';
+    'w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-600 text-sm focus:outline-none focus:border-neutral-500 transition-colors';
+  const labelClass = 'block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide';
   const errorClass = 'mt-1.5 text-xs text-red-400';
 
   if (isLoadingTrip) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white" />
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-white" />
       </div>
     );
   }
@@ -104,8 +104,8 @@ export default function EditTripPage() {
   if (!trip) {
     return (
       <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-white mb-2">Trip Not Found</h2>
-        <Link href="/trips" className="text-sm text-neutral-400 hover:text-white transition-colors">
+        <h2 className="text-xl font-semibold text-neutral-900 mb-2">Trip Not Found</h2>
+        <Link href="/trips" className="text-sm text-neutral-500 hover:text-neutral-900 transition-colors">
           ← Back to Trips
         </Link>
       </div>
@@ -116,17 +116,17 @@ export default function EditTripPage() {
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link href={`/trips/${tripId}`} className="p-2 hover:bg-neutral-800 rounded-xl transition-colors">
-          <ArrowLeft className="w-5 h-5 text-neutral-400" />
+        <Link href={`/trips/${tripId}`} className="p-2 hover:bg-white rounded-xl transition-colors">
+          <ArrowLeft className="w-5 h-5 text-neutral-500" />
         </Link>
         <div>
-          <h1 className="text-2xl font-semibold text-white">Edit Trip</h1>
+          <h1 className="text-2xl font-semibold text-neutral-900">Edit Trip</h1>
           <p className="text-sm text-neutral-500 mt-0.5">Update your trip details</p>
         </div>
       </div>
 
       {/* Form card */}
-      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8">
+      <div className="bg-white border border-neutral-100 rounded-2xl p-8">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
           {/* Trip Name */}
@@ -189,11 +189,11 @@ export default function EditTripPage() {
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-2">
             <Link href={`/trips/${tripId}`}
-              className="px-5 py-2.5 border border-neutral-700 text-neutral-400 rounded-full text-sm font-medium hover:bg-neutral-800 hover:text-white transition-colors">
+              className="px-5 py-2.5 border border-neutral-200 text-neutral-500 rounded-full text-sm font-medium hover:bg-white hover:text-neutral-900 transition-colors">
               Cancel
             </Link>
             <button type="submit" disabled={isLoading || updateMutation.isPending}
-              className="inline-flex items-center gap-2 bg-white text-black px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
               <Save className="w-4 h-4" />
               {isLoading || updateMutation.isPending ? 'Saving…' : 'Save Changes'}
             </button>

@@ -68,7 +68,7 @@ export default function AnalyticsPage() {
   // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-neutral-900 flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -76,7 +76,7 @@ export default function AnalyticsPage() {
 
   if (!trip || !analytics) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-4 text-neutral-400">
+      <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center gap-4 text-neutral-500">
         <AlertCircle className="w-8 h-8" />
         <p>Failed to load analytics data</p>
       </div>
@@ -99,13 +99,13 @@ export default function AnalyticsPage() {
         <div className="flex items-center gap-4">
           <Link
             href={`/dashboard/trips/${tripId}`}
-            className="w-9 h-9 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center hover:bg-neutral-800 transition-colors"
+            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-white transition-colors"
           >
-            <ArrowLeft className="w-4 h-4 text-neutral-400" />
+            <ArrowLeft className="w-4 h-4 text-neutral-500" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-neutral-400" />
+              <BarChart3 className="w-5 h-5 text-neutral-500" />
               <h1 className="text-xl font-semibold">Budget Analytics</h1>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">{trip.name}</p>
@@ -116,12 +116,12 @@ export default function AnalyticsPage() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Spent */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Spent</p>
             <Wallet className="w-4 h-4 text-blue-400" />
           </div>
-          <p className="text-2xl font-bold text-white">
+          <p className="text-2xl font-bold text-neutral-900">
             {formatCurrency(analytics.total_spent, analytics.currency)}
           </p>
           {analytics.budget && (
@@ -133,7 +133,7 @@ export default function AnalyticsPage() {
 
         {/* Budget Remaining */}
         {analytics.budget && (
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
+          <div className="bg-white border border-neutral-100 rounded-2xl p-5">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">
                 {isOverBudget ? 'Over Budget' : 'Remaining'}
@@ -154,12 +154,12 @@ export default function AnalyticsPage() {
         )}
 
         {/* Average Daily */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Daily Average</p>
             <Calendar className="w-4 h-4 text-violet-400" />
           </div>
-          <p className="text-2xl font-bold text-white">
+          <p className="text-2xl font-bold text-neutral-900">
             {formatCurrency(analytics.average_daily, analytics.currency)}
           </p>
           <p className="text-xs text-neutral-500 mt-1">
@@ -168,21 +168,21 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Total Expenses Count */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Expenses</p>
             <Receipt className="w-4 h-4 text-amber-400" />
           </div>
-          <p className="text-2xl font-bold text-white">{analytics.top_expenses.length}</p>
+          <p className="text-2xl font-bold text-neutral-900">{analytics.top_expenses.length}</p>
           <p className="text-xs text-neutral-500 mt-1">tracked transactions</p>
         </div>
       </div>
 
       {/* Budget Progress Bar */}
       {analytics.budget && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
               <Target className="w-4 h-4 text-blue-400" />
               Budget Progress
             </h3>
@@ -194,7 +194,7 @@ export default function AnalyticsPage() {
               {budgetProgress.toFixed(1)}%
             </span>
           </div>
-          <div className="h-3 bg-neutral-800 rounded-full overflow-hidden">
+          <div className="h-3 bg-white rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 isOverBudget
@@ -215,8 +215,8 @@ export default function AnalyticsPage() {
 
       {/* Budget vs Actual Comparison */}
       {analytics.budget && (
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
-          <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-5">
+          <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-violet-400" />
             Budget vs Actual
           </h3>
@@ -225,17 +225,17 @@ export default function AnalyticsPage() {
             {/* Budget Bar */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-neutral-400">Budget</span>
+                <span className="text-sm text-neutral-500">Budget</span>
                 <span className="text-sm font-semibold text-emerald-400">
                   {formatCurrency(analytics.budget, analytics.currency)}
                 </span>
               </div>
-              <div className="h-10 bg-neutral-800 rounded-xl overflow-hidden">
+              <div className="h-10 bg-white rounded-xl overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 flex items-center justify-end pr-3"
                   style={{ width: '100%' }}
                 >
-                  <span className="text-xs font-bold text-white">100%</span>
+                  <span className="text-xs font-bold text-neutral-900">100%</span>
                 </div>
               </div>
             </div>
@@ -243,12 +243,12 @@ export default function AnalyticsPage() {
             {/* Actual Spending Bar */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-neutral-400">Actual Spending</span>
+                <span className="text-sm text-neutral-500">Actual Spending</span>
                 <span className={`text-sm font-semibold ${isOverBudget ? 'text-red-400' : 'text-blue-400'}`}>
                   {formatCurrency(analytics.total_spent, analytics.currency)}
                 </span>
               </div>
-              <div className="h-10 bg-neutral-800 rounded-xl overflow-hidden">
+              <div className="h-10 bg-white rounded-xl overflow-hidden">
                 <div
                   className={`h-full flex items-center justify-end pr-3 ${
                     isOverBudget
@@ -257,15 +257,15 @@ export default function AnalyticsPage() {
                   }`}
                   style={{ width: `${Math.min(budgetProgress, 100)}%` }}
                 >
-                  <span className="text-xs font-bold text-white">{budgetProgress.toFixed(0)}%</span>
+                  <span className="text-xs font-bold text-neutral-900">{budgetProgress.toFixed(0)}%</span>
                 </div>
               </div>
             </div>
 
             {/* Difference */}
-            <div className="pt-4 border-t border-neutral-800">
+            <div className="pt-4 border-t border-neutral-100">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-white">
+                <span className="text-sm font-medium text-neutral-900">
                   {isOverBudget ? 'Over Budget' : 'Remaining'}
                 </span>
                 <div className="flex items-center gap-2">
@@ -281,7 +281,7 @@ export default function AnalyticsPage() {
               </div>
               {isOverBudget && (
                 <p className="text-xs text-red-400/80 mt-2">
-                  You've exceeded your budget by {((analytics.total_spent / analytics.budget - 1) * 100).toFixed(1)}%
+                  You&apos;ve exceeded your budget by {((analytics.total_spent / analytics.budget - 1) * 100).toFixed(1)}%
                 </p>
               )}
             </div>
@@ -291,8 +291,8 @@ export default function AnalyticsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Category Breakdown - Pie Chart */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
-          <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-5">
+          <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
             <PieChartIcon className="w-4 h-4 text-blue-400" />
             Spending by Category
           </h3>
@@ -333,8 +333,8 @@ export default function AnalyticsPage() {
                 </svg>
                 {/* Center text */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <p className="text-xs text-neutral-400">Total</p>
-                  <p className="text-lg font-bold text-white">
+                  <p className="text-xs text-neutral-500">Total</p>
+                  <p className="text-lg font-bold text-neutral-900">
                     {formatCurrency(analytics.total_spent, analytics.currency)}
                   </p>
                 </div>
@@ -349,13 +349,13 @@ export default function AnalyticsPage() {
                         className="w-3 h-3 rounded-full flex-shrink-0"
                         style={{ backgroundColor: CATEGORY_COLORS[cat.category] || '#6b7280' }}
                       />
-                      <span className="text-white font-medium">
+                      <span className="text-neutral-900 font-medium">
                         {CATEGORY_LABELS[cat.category] || cat.category}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-neutral-400">{cat.percentage.toFixed(1)}%</span>
-                      <span className="text-white font-semibold">
+                      <span className="text-neutral-500">{cat.percentage.toFixed(1)}%</span>
+                      <span className="text-neutral-900 font-semibold">
                         {formatCurrency(cat.amount, analytics.currency)}
                       </span>
                     </div>
@@ -367,8 +367,8 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Top Expenses */}
-        <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
-          <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+        <div className="bg-white border border-neutral-100 rounded-2xl p-5">
+          <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-400" />
             Top Expenses
           </h3>
@@ -383,13 +383,13 @@ export default function AnalyticsPage() {
               {analytics.top_expenses.map((expense, index) => (
                 <div
                   key={expense.id}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-neutral-800/50 border border-neutral-800 hover:bg-neutral-800 transition-colors"
+                  className="flex items-center gap-3 p-3 rounded-xl bg-white/50 border border-neutral-100 hover:bg-white transition-colors"
                 >
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-neutral-900 border border-neutral-700 flex-shrink-0">
-                    <span className="text-xs font-bold text-neutral-400">{index + 1}</span>
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-white border border-neutral-200 flex-shrink-0">
+                    <span className="text-xs font-bold text-neutral-500">{index + 1}</span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{expense.title}</p>
+                    <p className="text-sm font-medium text-neutral-900 truncate">{expense.title}</p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span
                         className="text-[10px] px-2 py-0.5 rounded-full font-medium"
@@ -405,7 +405,7 @@ export default function AnalyticsPage() {
                       </span>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-white flex-shrink-0">
+                  <span className="text-sm font-bold text-neutral-900 flex-shrink-0">
                     {formatCurrency(expense.amount, analytics.currency)}
                   </span>
                 </div>
@@ -416,8 +416,8 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Daily Spending Trend - Line Chart */}
-      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5">
-        <h3 className="text-sm font-semibold text-white mb-5 flex items-center gap-2">
+      <div className="bg-white border border-neutral-100 rounded-2xl p-5">
+        <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
           <Activity className="w-4 h-4 text-emerald-400" />
           Daily Spending Trend
         </h3>
@@ -488,11 +488,11 @@ export default function AnalyticsPage() {
                       
                       {/* Tooltip */}
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                        <div className="bg-black border border-neutral-700 rounded-lg px-3 py-2 whitespace-nowrap shadow-xl">
-                          <p className="text-xs font-semibold text-white">
+                        <div className="bg-neutral-900 border border-neutral-200 rounded-lg px-3 py-2 whitespace-nowrap shadow-xl">
+                          <p className="text-xs font-semibold text-neutral-900">
                             {formatCurrency(day.amount, analytics.currency)}
                           </p>
-                          <p className="text-[10px] text-neutral-400">
+                          <p className="text-[10px] text-neutral-500">
                             {format(new Date(day.date), 'MMM dd, yyyy')}
                           </p>
                         </div>
@@ -519,7 +519,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Legend */}
-            <div className="flex items-center justify-between pt-4 border-t border-neutral-800">
+            <div className="flex items-center justify-between pt-4 border-t border-neutral-100">
               <div className="text-xs text-neutral-500">
                 Peak: {formatCurrency(maxDailySpending, analytics.currency)}
               </div>

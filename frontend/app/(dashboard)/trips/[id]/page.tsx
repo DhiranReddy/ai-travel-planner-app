@@ -188,7 +188,7 @@ export default function TripDetailPage() {
       logger.success('Default questionnaire created', { component: 'TripDetailPage', tripId });
     } catch (error: any) {
       logger.error('Failed to create questionnaire', { component: 'TripDetailPage' }, error);
-      // Don't show error toast, it's not critical
+      // Don&apos;t show error toast, it&apos;s not critical
     }
   };
 
@@ -263,7 +263,7 @@ export default function TripDetailPage() {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="relative w-10 h-10">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white"></div>
+          <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-white"></div>
         </div>
       </div>
     );
@@ -272,9 +272,9 @@ export default function TripDetailPage() {
   if (!trip) {
     return (
       <div className="text-center py-12">
-        <h2 className="text-2xl font-semibold text-white mb-2">Trip Not Found</h2>
-        <p className="text-neutral-500 mb-6">The trip you're looking for doesn't exist.</p>
-        <Link href="/trips" className="inline-flex items-center gap-2 bg-white text-black px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors">
+        <h2 className="text-2xl font-semibold text-neutral-900 mb-2">Trip Not Found</h2>
+        <p className="text-neutral-500 mb-6">The trip you&apos;re looking for doesn&apos;t exist.</p>
+        <Link href="/trips" className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors">
           ← Back to Trips
         </Link>
       </div>
@@ -284,34 +284,34 @@ export default function TripDetailPage() {
   const getStatusIcon = () => {
     switch (trip.status) {
       case 'confirmed':
-        return <CheckCircle className="w-4 h-4 text-white" />;
+        return <CheckCircle className="w-4 h-4 text-neutral-900" />;
       case 'completed':
-        return <CheckCircle className="w-4 h-4 text-neutral-400" />;
+        return <CheckCircle className="w-4 h-4 text-neutral-500" />;
       case 'cancelled':
-        return <XCircle className="w-4 h-4 text-neutral-400" />;
+        return <XCircle className="w-4 h-4 text-neutral-500" />;
       case 'collecting_responses':
         return <Clock className="w-4 h-4 text-blue-400" />;
       case 'generating_itinerary':
         return <Clock className="w-4 h-4 text-violet-400" />;
       default:
-        return <Clock className="w-4 h-4 text-neutral-400" />;
+        return <Clock className="w-4 h-4 text-neutral-500" />;
     }
   };
 
   const getStatusColor = () => {
     switch (trip.status) {
       case 'confirmed':
-        return 'bg-white text-black border-white';
+        return 'bg-white text-neutral-900 border border-neutral-200 border-white';
       case 'completed':
-        return 'bg-transparent text-neutral-400 border-neutral-700';
+        return 'bg-transparent text-neutral-500 border-neutral-200';
       case 'cancelled':
-        return 'bg-transparent text-neutral-500 border-neutral-700';
+        return 'bg-transparent text-neutral-500 border-neutral-200';
       case 'collecting_responses':
         return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
       case 'generating_itinerary':
         return 'bg-violet-500/10 text-violet-400 border-violet-500/20';
       default:
-        return 'bg-transparent text-neutral-500 border-neutral-700';
+        return 'bg-transparent text-neutral-500 border-neutral-200';
     }
   };
 
@@ -339,11 +339,11 @@ export default function TripDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/trips" className="p-2 hover:bg-neutral-800 rounded-xl transition-colors">
-            <ArrowLeft className="w-5 h-5 text-neutral-400" />
+          <Link href="/trips" className="p-2 hover:bg-white rounded-xl transition-colors">
+            <ArrowLeft className="w-5 h-5 text-neutral-500" />
           </Link>
           <div>
-            <h1 className="text-3xl font-semibold text-white">{trip.name}</h1>
+            <h1 className="text-3xl font-semibold text-neutral-900">{trip.name}</h1>
             <div className="flex items-center gap-2 mt-3">
               {getStatusIcon()}
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor()}`}>
@@ -366,14 +366,14 @@ export default function TripDetailPage() {
             <>
               <button
                 onClick={() => setShareDialogOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors"
               >
                 <Share2 className="w-4 h-4" />
                 Share
               </button>
               <button
                 onClick={() => router.push(`/trips/${tripId}/edit`)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors"
               >
                 <Edit className="w-4 h-4" />
                 Edit
@@ -381,7 +381,7 @@ export default function TripDetailPage() {
               <button
                 onClick={() => duplicateMutation.mutate()}
                 disabled={duplicateMutation.isPending}
-                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors disabled:opacity-50"
               >
                 {duplicateMutation.isPending
                   ? <><Loader2 className="w-4 h-4 animate-spin" /> Duplicating…</>
@@ -390,7 +390,7 @@ export default function TripDetailPage() {
               <button
                 onClick={handleDelete}
                 disabled={deleteMutation.isPending}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
                 {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
@@ -406,14 +406,14 @@ export default function TripDetailPage() {
         if (!cd) return null;
         const base = cd.kind === 'active' ? 'border-emerald-800/50 bg-emerald-950/20'
                    : cd.kind === 'urgent' ? 'border-amber-800/50 bg-amber-950/20'
-                   : 'border-neutral-800 bg-neutral-900';
+                   : 'border-neutral-100 bg-white';
         const numColor = cd.kind === 'active' ? 'text-emerald-400'
                        : cd.kind === 'urgent' ? 'text-amber-400'
-                       : 'text-white';
+                       : 'text-neutral-900';
         return (
           <div className={`flex items-center gap-5 rounded-2xl border p-5 ${base}`}>
             <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-              cd.kind === 'active' ? 'bg-emerald-500/20' : cd.kind === 'urgent' ? 'bg-amber-500/20' : 'bg-neutral-800'
+              cd.kind === 'active' ? 'bg-emerald-500/20' : cd.kind === 'urgent' ? 'bg-amber-500/20' : 'bg-white'
             }`}>
               <Timer className={`w-5 h-5 ${numColor}`} />
             </div>
@@ -421,7 +421,7 @@ export default function TripDetailPage() {
               {cd.days != null && (
                 <span className={`text-4xl font-bold tabular-nums leading-none ${numColor}`}>{cd.days}</span>
               )}
-              <span className="text-sm font-medium text-neutral-300">{cd.label}</span>
+              <span className="text-sm font-medium text-neutral-600">{cd.label}</span>
             </div>
             <div className="ml-auto text-right">
               <p className="text-xs text-neutral-500">{cd.sub}</p>
@@ -449,12 +449,12 @@ export default function TripDetailPage() {
           <Link
             key={href}
             href={href}
-            className="flex flex-col min-h-[126px] bg-neutral-900 border border-neutral-800 rounded-2xl p-5 hover:border-neutral-600 hover:bg-neutral-800/60 transition-all group"
+            className="flex flex-col min-h-[126px] bg-white border border-neutral-100 shadow-sm rounded-2xl p-5 hover:border-neutral-600 hover:bg-white/60 transition-all group"
           >
-            <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center mb-4 group-hover:bg-neutral-700 transition-colors flex-shrink-0">
-              <Icon className="w-4 h-4 text-neutral-400" />
+            <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mb-4 group-hover:bg-neutral-100 transition-colors flex-shrink-0">
+              <Icon className="w-4 h-4 text-neutral-500" />
             </div>
-            <p className="text-sm font-medium text-white mb-1 leading-tight">{label}</p>
+            <p className="text-sm font-medium text-neutral-900 mb-1 leading-tight">{label}</p>
             <p className="text-xs text-neutral-500 leading-snug">{sub}</p>
           </Link>
         ))}
@@ -464,25 +464,25 @@ export default function TripDetailPage() {
       <div className="grid md:grid-cols-3 gap-6">
         {/* Main Info */}
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
-            <h2 className="text-lg font-semibold text-white mb-6">Trip Information</h2>
+          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+            <h2 className="text-lg font-semibold text-neutral-900 mb-6">Trip Information</h2>
             <div className="space-y-5">
               <div className="flex items-start">
-                <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center mr-3 flex-shrink-0">
-                  <MapPin className="w-4 h-4 text-neutral-400" />
+                <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mr-3 flex-shrink-0">
+                  <MapPin className="w-4 h-4 text-neutral-500" />
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500 mb-1">Destination</p>
-                  <p className="text-base font-medium text-white">{trip.destinations?.[0] || trip.destination || 'Unknown'}</p>
+                  <p className="text-base font-medium text-neutral-900">{trip.destinations?.[0] || trip.destination || 'Unknown'}</p>
                 </div>
               </div>
               <div className="flex items-start">
-                <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center mr-3 flex-shrink-0">
-                  <Calendar className="w-4 h-4 text-neutral-400" />
+                <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mr-3 flex-shrink-0">
+                  <Calendar className="w-4 h-4 text-neutral-500" />
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500 mb-1">Dates</p>
-                  <p className="text-base font-medium text-white">
+                  <p className="text-base font-medium text-neutral-900">
                     {format(new Date(trip.start_date), 'MMM dd, yyyy')} -{' '}
                     {format(new Date(trip.end_date), 'MMM dd, yyyy')}
                   </p>
@@ -490,31 +490,31 @@ export default function TripDetailPage() {
               </div>
               {trip.budget && (
                 <div className="flex items-start">
-                  <div className="w-9 h-9 rounded-xl bg-neutral-800 flex items-center justify-center mr-3 flex-shrink-0">
-                    <DollarSign className="w-4 h-4 text-neutral-400" />
+                  <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mr-3 flex-shrink-0">
+                    <DollarSign className="w-4 h-4 text-neutral-500" />
                   </div>
                   <div>
                     <p className="text-xs text-neutral-500 mb-1">Budget</p>
-                    <p className="text-base font-medium text-white">{formatCurrency(trip.budget, expenseSummary?.currency || 'USD')}</p>
+                    <p className="text-base font-medium text-neutral-900">{formatCurrency(trip.budget, expenseSummary?.currency || 'USD')}</p>
                   </div>
                 </div>
               )}
               {trip.description && (
-                <div className="pt-4 border-t border-neutral-800">
+                <div className="pt-4 border-t border-neutral-100">
                   <p className="text-xs text-neutral-500 mb-2">Description</p>
-                  <p className="text-sm text-neutral-300">{trip.description}</p>
+                  <p className="text-sm text-neutral-600">{trip.description}</p>
                 </div>
               )}
             </div>
           </div>
 
           {/* Itinerary Preview */}
-          <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-white">Itinerary</h2>
+              <h2 className="text-lg font-semibold text-neutral-900">Itinerary</h2>
               <Link
                 href={`/trips/${tripId}/itinerary`}
-                className="text-sm font-medium text-neutral-400 hover:text-white transition-colors"
+                className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
               >
                 {latestItinerary ? 'View full plan' : 'Generate with AI'}
               </Link>
@@ -522,17 +522,17 @@ export default function TripDetailPage() {
 
             {!latestItinerary ? (
               <div className="text-center py-12">
-                <div className="w-12 h-12 rounded-2xl bg-neutral-800 flex items-center justify-center mx-auto mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center mx-auto mb-3">
                   <Calendar className="w-6 h-6 text-neutral-600" />
                 </div>
-                <p className="text-sm font-medium text-white mb-1">No itinerary yet</p>
+                <p className="text-sm font-medium text-neutral-900 mb-1">No itinerary yet</p>
                 <p className="text-xs text-neutral-500 mb-4">Create a day-by-day plan for your trip</p>
                 <p className="text-[11px] text-neutral-600 mb-4">
                   AI uses questionnaire responses and group voting winners when generating your plan.
                 </p>
                 <Link
                   href={`/trips/${tripId}/itinerary`}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-white text-black rounded-full text-xs font-medium hover:bg-neutral-200 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-full text-xs font-medium hover:bg-neutral-200 transition-colors"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   Generate with AI
@@ -555,16 +555,16 @@ export default function TripDetailPage() {
                 {latestItinerary.daily_schedule.slice(0, 4).map((day) => (
                   <div
                     key={day.day}
-                    className="flex items-start gap-3 p-3 rounded-xl bg-neutral-800/60 border border-neutral-800 hover:border-neutral-700 transition-colors"
+                    className="flex items-start gap-3 p-3 rounded-xl bg-white/60 border border-neutral-100 hover:border-neutral-200 transition-colors"
                   >
                     {/* Day number pill */}
-                    <div className="w-9 h-9 rounded-xl bg-neutral-800 border border-neutral-700 flex-shrink-0 flex items-center justify-center">
-                      <span className="text-xs font-semibold text-white">{day.day}</span>
+                    <div className="w-9 h-9 rounded-xl bg-white border border-neutral-200 flex-shrink-0 flex items-center justify-center">
+                      <span className="text-xs font-semibold text-neutral-900">{day.day}</span>
                     </div>
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-medium text-white truncate">
+                        <p className="text-xs font-medium text-neutral-900 truncate">
                           {day.theme ?? `Day ${day.day}`}
                         </p>
                         <p className="text-xs text-neutral-500 flex-shrink-0">
@@ -574,7 +574,7 @@ export default function TripDetailPage() {
 
                       {/* First activity */}
                       {day.activities?.[0] && (
-                        <p className="text-xs text-neutral-400 mt-1 truncate flex items-center gap-1">
+                        <p className="text-xs text-neutral-500 mt-1 truncate flex items-center gap-1">
                           <MapPinned className="w-3 h-3 flex-shrink-0 text-neutral-500" />
                           {day.activities[0].activity}
                         </p>
@@ -618,7 +618,7 @@ export default function TripDetailPage() {
 
                 <Link
                   href={`/trips/${tripId}/itinerary`}
-                  className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-neutral-700 text-white rounded-xl text-xs font-medium hover:bg-neutral-800 transition-colors"
+                  className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-neutral-200 text-neutral-900 rounded-xl text-xs font-medium hover:bg-white transition-colors"
                 >
                   View full itinerary <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
@@ -657,16 +657,16 @@ export default function TripDetailPage() {
             const recent = feed.slice(0, 6);
 
             return (
-              <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
-                <h3 className="text-lg font-semibold text-white mb-4">Activity</h3>
+              <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+                <h3 className="text-lg font-semibold text-neutral-900 mb-4">Activity</h3>
                 <div className="space-y-0">
                   {recent.map((item, idx) => (
-                    <div key={item.key} className={`flex items-start gap-3 py-3 ${idx < recent.length - 1 ? 'border-b border-neutral-800' : ''}`}>
-                      <div className="w-7 h-7 rounded-lg bg-neutral-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div key={item.key} className={`flex items-start gap-3 py-3 ${idx < recent.length - 1 ? 'border-b border-neutral-100' : ''}`}>
+                      <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center flex-shrink-0 mt-0.5">
                         {item.icon}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-white">{item.text}</p>
+                        <p className="text-sm text-neutral-900">{item.text}</p>
                         <p className="text-xs text-neutral-600 mt-0.5">
                           {formatDistanceToNow(item.ts, { addSuffix: true })}
                         </p>
@@ -679,14 +679,14 @@ export default function TripDetailPage() {
           })()}
 
           {/* Questionnaire Status */}
-          <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">
-            <div className="p-5 border-b border-neutral-800 flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-neutral-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <MessageSquareDot className="w-4 h-4 text-neutral-500" />
-                <h3 className="text-base font-semibold text-white">Questionnaire</h3>
+                <h3 className="text-base font-semibold text-neutral-900">Questionnaire</h3>
               </div>
               {questionnaireResponses.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white text-black">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white text-neutral-900 border border-neutral-200">
                   <CheckCircle2 className="w-3 h-3" /> Done
                 </span>
               )}
@@ -694,31 +694,31 @@ export default function TripDetailPage() {
 
             {!firstQuestionnaire ? (
               <div className="p-5 text-center">
-                <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mx-auto mb-3">
+                <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center mx-auto mb-3">
                   <ClipboardList className="w-5 h-5 text-neutral-600" />
                 </div>
                 <p className="text-xs text-neutral-500 mb-3">No questionnaire found for this trip.</p>
                 <Link
                   href={`/trips/${tripId}/questionnaires`}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300 hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
                 >
                   Create one <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             ) : questionnaireResponses.length === 0 ? (
               <div className="p-5">
-                <p className="text-sm font-medium text-white truncate mb-1">{firstQuestionnaire.title}</p>
+                <p className="text-sm font-medium text-neutral-900 truncate mb-1">{firstQuestionnaire.title}</p>
                 <p className="text-xs text-neutral-500 mb-4">
                   {firstQuestionnaire.questions.length} question{firstQuestionnaire.questions.length !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; No responses yet
                 </p>
-                <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-800 border border-neutral-700">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-neutral-200">
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-neutral-500"></div>
-                    <span className="text-xs text-neutral-400">Awaiting responses</span>
+                    <span className="text-xs text-neutral-500">Awaiting responses</span>
                   </div>
                   <Link
                     href={`/trips/${tripId}/questionnaires`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-neutral-300 hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
                   >
                     Answer <ChevronRight className="w-3.5 h-3.5" />
                   </Link>
@@ -732,9 +732,9 @@ export default function TripDetailPage() {
 
                 <button
                   onClick={() => setShowAnswers((v) => !v)}
-                  className="w-full flex items-center justify-between p-3 rounded-xl bg-neutral-800 border border-neutral-700 hover:border-neutral-600 transition-colors group"
+                  className="w-full flex items-center justify-between p-3 rounded-xl bg-white border border-neutral-200 hover:border-neutral-600 transition-colors group"
                 >
-                  <span className="text-xs font-medium text-neutral-300 group-hover:text-white transition-colors">
+                  <span className="text-xs font-medium text-neutral-600 group-hover:text-neutral-900 transition-colors">
                     {showAnswers ? 'Hide answers' : 'View answers'}
                   </span>
                   {showAnswers
@@ -753,7 +753,7 @@ export default function TripDetailPage() {
                       return (
                         <div key={q.id || idx} className="space-y-1">
                           <p className="text-xs text-neutral-500 leading-snug">{q.question_text}</p>
-                          <p className="text-xs font-medium text-white bg-neutral-800 rounded-lg px-3 py-2">
+                          <p className="text-xs font-medium text-neutral-900 bg-white rounded-lg px-3 py-2">
                             {answer !== null && answer !== undefined ? String(answer) : <span className="text-neutral-600 italic">Not answered</span>}
                           </p>
                         </div>
@@ -761,7 +761,7 @@ export default function TripDetailPage() {
                     })}
                     <Link
                       href={`/trips/${tripId}/questionnaires`}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400 hover:text-white transition-colors pt-1"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors pt-1"
                     >
                       Edit answers <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
@@ -775,26 +775,26 @@ export default function TripDetailPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Participants */}
-          <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-white">Participants</h2>
+              <h2 className="text-lg font-semibold text-neutral-900">Participants</h2>
               <Link
                 href={`/trips/${tripId}/participants`}
-                className="text-sm font-medium text-neutral-400 hover:text-white transition-colors"
+                className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
               >
                 {isOwner ? 'Manage' : 'View all'}
               </Link>
             </div>
             {participants.length === 0 ? (
               <div className="text-center py-6">
-                <div className="w-10 h-10 rounded-xl bg-neutral-800 flex items-center justify-center mx-auto mb-3">
+                <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center mx-auto mb-3">
                   <Users className="w-5 h-5 text-neutral-600" />
                 </div>
                 <p className="text-sm text-neutral-500 mb-3">No participants yet</p>
                 {isOwner && (
                   <Link
                     href={`/trips/${tripId}/participants`}
-                    className="text-xs font-medium text-neutral-400 hover:text-white transition-colors"
+                    className="text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
                   >
                     Invite someone →
                   </Link>
@@ -807,11 +807,11 @@ export default function TripDetailPage() {
                   const roleColor = p.role === 'owner' ? 'text-amber-400' : p.role === 'admin' ? 'text-blue-400' : 'text-neutral-500';
                   return (
                     <div key={p.id} className="flex items-center gap-3 py-2">
-                      <div className="w-8 h-8 rounded-full bg-neutral-700 flex items-center justify-center text-xs font-medium text-white flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-xs font-medium text-neutral-900 flex-shrink-0">
                         {initials}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-white truncate">{p.name}</p>
+                        <p className="text-sm text-neutral-900 truncate">{p.name}</p>
                         <p className="text-xs text-neutral-500 truncate">{p.email}</p>
                       </div>
                       <span className={`text-xs ${roleColor} flex-shrink-0`}>{p.role}</span>
@@ -821,7 +821,7 @@ export default function TripDetailPage() {
                 {participants.length > 5 && (
                   <Link
                     href={`/trips/${tripId}/participants`}
-                    className="block text-center text-xs text-neutral-500 hover:text-white pt-2 transition-colors"
+                    className="block text-center text-xs text-neutral-500 hover:text-neutral-900 pt-2 transition-colors"
                   >
                     +{participants.length - 5} more
                   </Link>
@@ -831,12 +831,12 @@ export default function TripDetailPage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
-            <h3 className="text-lg font-semibold text-white mb-4">Quick Stats</h3>
+          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+            <h3 className="text-lg font-semibold text-neutral-900 mb-4">Quick Stats</h3>
             <div className="space-y-1">
-              <div className="flex justify-between items-center py-3 border-b border-neutral-800">
+              <div className="flex justify-between items-center py-3 border-b border-neutral-100">
                 <span className="text-sm text-neutral-500">Duration</span>
-                <span className="text-sm font-medium text-white">
+                <span className="text-sm font-medium text-neutral-900">
                   {Math.ceil(
                     (new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) /
                       (1000 * 60 * 60 * 24)
@@ -844,16 +844,16 @@ export default function TripDetailPage() {
                   days
                 </span>
               </div>
-              <div className="flex justify-between items-center py-3 border-b border-neutral-800">
+              <div className="flex justify-between items-center py-3 border-b border-neutral-100">
                 <span className="text-sm text-neutral-500">Created</span>
-                <span className="text-sm font-medium text-white">
+                <span className="text-sm font-medium text-neutral-900">
                   {format(new Date(trip.created_at), 'MMM dd, yyyy')}
                 </span>
               </div>
               {trip.updated_at && trip.updated_at !== trip.created_at && (
                 <div className="flex justify-between items-center py-3">
                   <span className="text-sm text-neutral-500">Last Updated</span>
-                  <span className="text-sm font-medium text-white">
+                  <span className="text-sm font-medium text-neutral-900">
                     {format(new Date(trip.updated_at), 'MMM dd, yyyy')}
                   </span>
                 </div>
@@ -863,12 +863,12 @@ export default function TripDetailPage() {
 
           {/* Budget Summary */}
           {expenseSummary && trip.budget && (
-            <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6">
+            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-white">Budget</h3>
+                <h3 className="text-lg font-semibold text-neutral-900">Budget</h3>
                 <Link
                   href={`/trips/${tripId}/expenses`}
-                  className="text-sm font-medium text-neutral-400 hover:text-white transition-colors"
+                  className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
                 >
                   View all
                 </Link>
@@ -879,11 +879,11 @@ export default function TripDetailPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs text-neutral-500">Spent</span>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-neutral-500">
                       {formatCurrency(expenseSummary.total_expenses, expenseSummary.currency)} / {formatCurrency(trip.budget, expenseSummary.currency)}
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-white rounded-full overflow-hidden">
                     <div
                       className={`h-full transition-all duration-500 ${
                         expenseSummary.over_budget 

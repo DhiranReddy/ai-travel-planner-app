@@ -110,15 +110,15 @@ export default function ShareDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
-      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-lg w-full p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/50 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
+      <div className="bg-white border border-neutral-100 rounded-2xl max-w-lg w-full p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div>
-          <h2 className="text-xl font-semibold text-white flex items-center gap-2 mb-2">
+          <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2 mb-2">
             <Share2 className="h-5 w-5" />
             Share Trip: {tripName}
           </h2>
-          <p className="text-sm text-neutral-400">
+          <p className="text-sm text-neutral-500">
             Create a public link to share your trip with others
           </p>
         </div>
@@ -128,14 +128,14 @@ export default function ShareDialog({
             <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
               <Share2 className="h-6 w-6 text-blue-400" />
             </div>
-            <h3 className="text-lg font-semibold mb-2 text-white">Share Your Trip</h3>
-            <p className="text-sm text-neutral-400 mb-6">
+            <h3 className="text-lg font-semibold mb-2 text-neutral-900">Share Your Trip</h3>
+            <p className="text-sm text-neutral-500 mb-6">
               Generate a public link that others can use to view your trip details
             </p>
             <button
               onClick={handleGenerateLink}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
             >
               Generate Share Link
             </button>
@@ -144,16 +144,16 @@ export default function ShareDialog({
           <>
             {/* Share Link */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-white">Share Link</label>
+              <label className="text-sm font-medium text-neutral-900">Share Link</label>
               <div className="flex gap-2">
                 <input
                   value={shareData?.share_url || ''}
                   readOnly
-                  className="flex-1 bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white font-mono"
+                  className="flex-1 bg-white border border-neutral-200 rounded-lg px-3 py-2 text-sm text-neutral-900 font-mono"
                 />
                 <button
                   onClick={handleCopyLink}
-                  className="px-4 py-2 border border-neutral-700 rounded-lg text-white hover:bg-neutral-800 transition-colors"
+                  className="px-4 py-2 border border-neutral-200 rounded-lg text-neutral-900 hover:bg-white transition-colors"
                 >
                   {copied ? (
                     <Check className="h-4 w-4 text-green-500" />
@@ -168,57 +168,57 @@ export default function ShareDialog({
             </div>
 
             {/* Privacy Settings */}
-            <div className="space-y-4 border-t border-neutral-800 pt-4">
-              <h4 className="font-semibold text-sm text-white">Privacy Settings</h4>
+            <div className="space-y-4 border-t border-neutral-100 pt-4">
+              <h4 className="font-semibold text-sm text-neutral-900">Privacy Settings</h4>
               
               <label className="flex items-center justify-between cursor-pointer">
                 <div className="flex items-center gap-2">
-                  <Eye className="h-4 w-4 text-neutral-400" />
-                  <span className="text-sm text-white">Allow viewing trip details</span>
+                  <Eye className="h-4 w-4 text-neutral-500" />
+                  <span className="text-sm text-neutral-900">Allow viewing trip details</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={allowViewing}
                   onChange={(e) => setAllowViewing(e.target.checked)}
-                  className="w-10 h-5 appearance-none bg-neutral-700 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-neutral-900 before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
+                  className="w-10 h-5 appearance-none bg-neutral-100 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
                 />
               </label>
 
               <label className="flex items-center justify-between cursor-pointer">
                 <div className="flex items-center gap-2">
-                  <Download className="h-4 w-4 text-neutral-400" />
-                  <span className="text-sm text-white">Allow downloading photos</span>
+                  <Download className="h-4 w-4 text-neutral-500" />
+                  <span className="text-sm text-neutral-900">Allow downloading photos</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={allowDownloading}
                   onChange={(e) => setAllowDownloading(e.target.checked)}
-                  className="w-10 h-5 appearance-none bg-neutral-700 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-neutral-900 before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
+                  className="w-10 h-5 appearance-none bg-neutral-100 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
                 />
               </label>
 
               <label className="flex items-center justify-between cursor-pointer">
                 <div className="flex items-center gap-2">
-                  <Lock className="h-4 w-4 text-neutral-400" />
-                  <span className="text-sm text-white">Require password</span>
+                  <Lock className="h-4 w-4 text-neutral-500" />
+                  <span className="text-sm text-neutral-900">Require password</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={requiresPassword}
                   onChange={(e) => setRequiresPassword(e.target.checked)}
-                  className="w-10 h-5 appearance-none bg-neutral-700 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-neutral-900 before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
+                  className="w-10 h-5 appearance-none bg-neutral-100 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
                 />
               </label>
 
               {requiresPassword && (
                 <div className="ml-6 space-y-2">
-                  <label className="text-sm font-medium text-white">Password</label>
+                  <label className="text-sm font-medium text-neutral-900">Password</label>
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
-                    className="w-full bg-neutral-800 border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white"
+                    className="w-full bg-white border border-neutral-200 rounded-lg px-3 py-2 text-sm text-neutral-900"
                   />
                 </div>
               )}
@@ -229,7 +229,7 @@ export default function ShareDialog({
               <button
                 onClick={handleUpdateSettings}
                 disabled={loading}
-                className="flex-1 px-4 py-2.5 bg-white text-black rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
               >
                 Save Settings
               </button>
@@ -247,7 +247,7 @@ export default function ShareDialog({
         {/* Close Button */}
         <button
           onClick={() => onOpenChange(false)}
-          className="w-full px-4 py-2.5 border border-neutral-700 text-white rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+          className="w-full px-4 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors"
         >
           Close
         </button>

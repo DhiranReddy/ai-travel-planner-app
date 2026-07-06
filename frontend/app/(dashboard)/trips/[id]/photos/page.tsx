@@ -246,7 +246,7 @@ export default function TripPhotosPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-neutral-900 flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -255,7 +255,7 @@ export default function TripPhotosPage() {
   const currentPhoto = lightboxOpen ? photos[currentPhotoIndex] : null;
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-neutral-900 text-neutral-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
@@ -263,13 +263,13 @@ export default function TripPhotosPage() {
           <div className="flex items-center gap-3">
             <Link
               href={`/trips/${tripId}`}
-              className="w-9 h-9 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center hover:bg-neutral-800 transition-colors flex-shrink-0"
+              className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-white transition-colors flex-shrink-0"
             >
-              <ArrowLeft className="w-4 h-4 text-neutral-400" />
+              <ArrowLeft className="w-4 h-4 text-neutral-500" />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <ImageIcon className="w-5 h-5 text-neutral-400" />
+                <ImageIcon className="w-5 h-5 text-neutral-500" />
                 <h1 className="text-xl font-semibold">Photo Gallery</h1>
                 <span className="text-sm text-neutral-600">
                   {photos.length}/{MAX_PHOTOS_PER_TRIP}
@@ -282,7 +282,7 @@ export default function TripPhotosPage() {
           <button
             onClick={() => setUploadModalOpen(true)}
             disabled={photos.length >= MAX_PHOTOS_PER_TRIP}
-            className="px-4 py-2 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Upload className="w-4 h-4" />
             {photos.length >= MAX_PHOTOS_PER_TRIP ? 'Limit Reached' : 'Upload Photos'}
@@ -292,14 +292,14 @@ export default function TripPhotosPage() {
         {/* ── Photo Grid ─────────────────────────────────────────────────── */}
         {photos.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 rounded-full bg-neutral-900 flex items-center justify-center mb-4">
+            <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center mb-4">
               <ImageIcon className="w-8 h-8 text-neutral-600" />
             </div>
-            <h3 className="text-lg font-medium text-neutral-400 mb-2">No photos yet</h3>
+            <h3 className="text-lg font-medium text-neutral-500 mb-2">No photos yet</h3>
             <p className="text-sm text-neutral-600 mb-6">Upload your first travel photo</p>
             <button
               onClick={() => setUploadModalOpen(true)}
-              className="px-4 py-2 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors font-medium"
+              className="px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors font-medium"
             >
               Upload Photos
             </button>
@@ -310,7 +310,7 @@ export default function TripPhotosPage() {
               <div
                 key={photo.id}
                 onClick={() => openLightbox(index)}
-                className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition-all"
+                className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer bg-white border border-neutral-100 hover:border-neutral-200 transition-all"
               >
                 <AuthenticatedImage
                   fileId={photo.id}
@@ -324,7 +324,7 @@ export default function TripPhotosPage() {
                       <p className="text-sm font-medium line-clamp-2">{photo.caption}</p>
                     )}
                     {photo.location && (
-                      <div className="flex items-center gap-1 mt-1 text-xs text-neutral-400">
+                      <div className="flex items-center gap-1 mt-1 text-xs text-neutral-500">
                         <MapPin className="w-3 h-3" />
                         <span>{photo.location}</span>
                       </div>
@@ -340,15 +340,15 @@ export default function TripPhotosPage() {
 
       {/* ── Upload Modal ────────────────────────────────────────────────── */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="fixed inset-0 bg-neutral-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
             
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-neutral-800">
+            <div className="flex items-center justify-between p-6 border-b border-neutral-100">
               <h2 className="text-lg font-semibold">Upload Photos</h2>
               <button
                 onClick={() => setUploadModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center transition-colors"
+                className="w-8 h-8 rounded-lg bg-white hover:bg-neutral-100 flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -365,16 +365,16 @@ export default function TripPhotosPage() {
                 className={`border-2 border-dashed rounded-xl p-12 text-center transition-colors ${
                   isDragging
                     ? 'border-white bg-white/5'
-                    : 'border-neutral-700 hover:border-neutral-600'
+                    : 'border-neutral-200 hover:border-neutral-600'
                 }`}
               >
                 <Upload className="w-12 h-12 text-neutral-500 mx-auto mb-4" />
-                <p className="text-neutral-400 mb-2">Drag and drop photos here</p>
+                <p className="text-neutral-500 mb-2">Drag and drop photos here</p>
                 <p className="text-sm text-neutral-600 mb-1">or</p>
                 <p className="text-xs text-neutral-600 mb-4">Max {MAX_PHOTOS_PER_TRIP} photos per trip • {photos.length}/{MAX_PHOTOS_PER_TRIP} total</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors font-medium"
+                  className="px-4 py-2 bg-white hover:bg-neutral-100 rounded-lg transition-colors font-medium"
                 >
                   Browse Files
                 </button>
@@ -392,19 +392,19 @@ export default function TripPhotosPage() {
               {selectedFiles.length > 0 && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-neutral-400">
+                    <p className="text-sm font-medium text-neutral-500">
                       {selectedFiles.length} photo(s) selected
                     </p>
                     <button
                       onClick={() => setSelectedFiles([])}
-                      className="text-sm text-neutral-500 hover:text-white transition-colors"
+                      className="text-sm text-neutral-500 hover:text-neutral-900 transition-colors"
                     >
                       Clear all
                     </button>
                   </div>
                   <div className="grid grid-cols-4 gap-3 max-h-60 overflow-y-auto">
                     {selectedFiles.map((file, index) => (
-                      <div key={index} className="relative group aspect-square rounded-lg overflow-hidden bg-neutral-800">
+                      <div key={index} className="relative group aspect-square rounded-lg overflow-hidden bg-white">
                         <img
                           src={URL.createObjectURL(file)}
                           alt={file.name}
@@ -412,7 +412,7 @@ export default function TripPhotosPage() {
                         />
                         <button
                           onClick={() => removeSelectedFile(index)}
-                          className="absolute top-1 right-1 w-6 h-6 bg-black/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 w-6 h-6 bg-neutral-900/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -424,17 +424,17 @@ export default function TripPhotosPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 border-t border-neutral-800 flex justify-end gap-3">
+            <div className="p-6 border-t border-neutral-100 flex justify-end gap-3">
               <button
                 onClick={() => setUploadModalOpen(false)}
-                className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors font-medium"
+                className="px-4 py-2 bg-white hover:bg-neutral-100 rounded-lg transition-colors font-medium"
               >
                 Cancel
               </button>
               <button
                 onClick={handleUpload}
                 disabled={selectedFiles.length === 0 || uploadMutation.isPending}
-                className="px-4 py-2 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {uploadMutation.isPending ? 'Uploading...' : `Upload ${selectedFiles.length} photo(s)`}
               </button>
@@ -445,14 +445,14 @@ export default function TripPhotosPage() {
 
       {/* ── Lightbox Viewer ─────────────────────────────────────────────── */}
       {lightboxOpen && currentPhoto && (
-        <div className="fixed inset-0 bg-black z-50 flex flex-col">
+        <div className="fixed inset-0 bg-neutral-900 z-50 flex flex-col">
           
           {/* Lightbox Header */}
           <div className="flex items-center justify-between p-4 border-b border-neutral-900">
             <div className="flex items-center gap-3">
               <button
                 onClick={closeLightbox}
-                className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center transition-colors"
+                className="w-9 h-9 rounded-lg bg-white hover:bg-white flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -464,13 +464,13 @@ export default function TripPhotosPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleDownload(currentPhoto)}
-                className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center transition-colors"
+                className="w-9 h-9 rounded-lg bg-white hover:bg-white flex items-center justify-center transition-colors"
               >
                 <Download className="w-4 h-4" />
               </button>
               <button
                 onClick={() => handleDeletePhoto(currentPhoto.id)}
-                className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-red-900/50 flex items-center justify-center transition-colors"
+                className="w-9 h-9 rounded-lg bg-white hover:bg-red-900/50 flex items-center justify-center transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -485,13 +485,13 @@ export default function TripPhotosPage() {
               <>
                 <button
                   onClick={prevPhoto}
-                  className="absolute left-4 w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm hover:bg-black/70 flex items-center justify-center transition-colors z-10"
+                  className="absolute left-4 w-12 h-12 rounded-full bg-neutral-900/50 backdrop-blur-sm hover:bg-neutral-900/70 flex items-center justify-center transition-colors z-10"
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
                 <button
                   onClick={nextPhoto}
-                  className="absolute right-4 w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm hover:bg-black/70 flex items-center justify-center transition-colors z-10"
+                  className="absolute right-4 w-12 h-12 rounded-full bg-neutral-900/50 backdrop-blur-sm hover:bg-neutral-900/70 flex items-center justify-center transition-colors z-10"
                 >
                   <ChevronRight className="w-6 h-6" />
                 </button>
@@ -508,7 +508,7 @@ export default function TripPhotosPage() {
           </div>
 
           {/* Lightbox Footer - Caption & Info */}
-          <div className="border-t border-neutral-900 p-6 bg-neutral-950/50 backdrop-blur-sm">
+          <div className="border-t border-neutral-900 p-6 bg-[#FAF6EE]/50 backdrop-blur-sm">
             {editingCaption ? (
               <div className="space-y-3 max-w-2xl mx-auto">
                 <input
@@ -516,7 +516,7 @@ export default function TripPhotosPage() {
                   value={captionText}
                   onChange={(e) => setCaptionText(e.target.value)}
                   placeholder="Add a caption..."
-                  className="w-full px-4 py-2 bg-neutral-900 border border-neutral-800 rounded-lg focus:border-white focus:outline-none transition-colors"
+                  className="w-full px-4 py-2 bg-white border border-neutral-100 rounded-lg focus:border-white focus:outline-none transition-colors"
                 />
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-neutral-500" />
@@ -525,7 +525,7 @@ export default function TripPhotosPage() {
                     value={locationText}
                     onChange={(e) => setLocationText(e.target.value)}
                     placeholder="Add location..."
-                    className="flex-1 px-4 py-2 bg-neutral-900 border border-neutral-800 rounded-lg focus:border-white focus:outline-none transition-colors"
+                    className="flex-1 px-4 py-2 bg-white border border-neutral-100 rounded-lg focus:border-white focus:outline-none transition-colors"
                   />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -535,14 +535,14 @@ export default function TripPhotosPage() {
                       setCaptionText(currentPhoto.caption || '');
                       setLocationText(currentPhoto.location || '');
                     }}
-                    className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors text-sm"
+                    className="px-3 py-1.5 bg-white hover:bg-neutral-100 rounded-lg transition-colors text-sm"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={saveCaption}
                     disabled={updateCaptionMutation.isPending}
-                    className="px-3 py-1.5 bg-white text-black rounded-lg hover:bg-neutral-200 transition-colors text-sm font-medium disabled:opacity-50"
+                    className="px-3 py-1.5 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors text-sm font-medium disabled:opacity-50"
                   >
                     {updateCaptionMutation.isPending ? 'Saving...' : 'Save'}
                   </button>
@@ -576,7 +576,7 @@ export default function TripPhotosPage() {
                   
                   <button
                     onClick={() => setEditingCaption(true)}
-                    className="w-9 h-9 rounded-lg bg-neutral-900 hover:bg-neutral-800 flex items-center justify-center transition-colors flex-shrink-0"
+                    className="w-9 h-9 rounded-lg bg-white hover:bg-white flex items-center justify-center transition-colors flex-shrink-0"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
