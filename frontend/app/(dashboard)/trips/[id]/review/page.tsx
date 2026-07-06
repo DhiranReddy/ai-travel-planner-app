@@ -75,7 +75,7 @@ export default function TripReviewPage() {
   return (
     <div className="min-h-screen bg-neutral-50">
       {/* Navigation */}
-      <nav className="bg-neutral-900 text-white flex px-8 justify-between items-center h-16">
+      <nav className="bg-white text-neutral-900 flex px-8 justify-between items-center h-16">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full bg-amber-700 flex justify-center items-center">
             <Compass className="w-5 h-5" />
@@ -83,7 +83,7 @@ export default function TripReviewPage() {
           <span className="font-semibold text-lg">Surfr<span className="text-amber-700">AI</span></span>
         </div>
         <div className="flex items-center gap-4">
-          <Bell className="w-5 h-5 text-white/70" />
+          <Bell className="w-5 h-5 text-neutral-900/70" />
           <img
             src="https://images.unsplash.com/photo-1740252117070-7aa2955b25f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=100&q=80"
             alt="User"
@@ -132,7 +132,7 @@ export default function TripReviewPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="inline-flex font-medium rounded-full bg-neutral-900 text-white text-xs px-2.5 py-0.5 mb-2">
+                    <span className="inline-flex font-medium rounded-full bg-white text-neutral-900 text-xs px-2.5 py-0.5 mb-2">
                       Business
                     </span>
                     <div className="font-semibold text-neutral-900 text-base">${(estimatedCost * 0.44).toFixed(0)}</div>
@@ -222,7 +222,7 @@ export default function TripReviewPage() {
             {/* Promo Code */}
             <div className="flex gap-4">
               <div className="flex pl-4 pr-2 py-2 items-center flex-1 gap-2 bg-white border border-neutral-200 rounded-xl">
-                <Tag className="w-4 h-4 text-neutral-300" />
+                <Tag className="w-4 h-4 text-neutral-600" />
                 <input
                   placeholder="Promo code"
                   value={promoCode}
@@ -231,7 +231,7 @@ export default function TripReviewPage() {
                 />
                 <Button
                   onClick={handleApplyPromo}
-                  className="rounded-lg bg-neutral-900 text-white text-sm px-4 h-9 hover:bg-neutral-800"
+                  className="rounded-lg bg-white text-neutral-900 text-sm px-4 h-9 hover:bg-white"
                 >
                   Apply
                 </Button>
@@ -299,7 +299,7 @@ export default function TripReviewPage() {
                 <Button
                   onClick={handleConfirmPayment}
                   disabled={isLoading}
-                  className="w-full h-12 bg-amber-700 text-white hover:bg-amber-800 rounded-xl font-semibold text-base flex items-center justify-center gap-2"
+                  className="w-full h-12 bg-amber-700 text-neutral-900 hover:bg-amber-800 rounded-xl font-semibold text-base flex items-center justify-center gap-2"
                 >
                   <Lock className="w-4 h-4" />
                   {isLoading ? 'Processing...' : 'Confirm & Pay'}

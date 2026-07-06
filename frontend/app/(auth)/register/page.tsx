@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Mail, Lock, User, Compass } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 
@@ -21,7 +21,7 @@ const registerSchema = z.object({
     .regex(/[0-9]/, 'Password must contain at least one digit'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
+  message: "Passwords don&apos;t match",
   path: ['confirmPassword'],
 });
 
@@ -69,155 +69,175 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-black">
-      <div className="hidden lg:flex lg:w-1/2 bg-black border-r border-zinc-800 p-16 flex-col justify-between relative overflow-hidden grid-pattern">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/50 to-black pointer-events-none" />
-        <div className="relative z-10">
-          <Link href="/" className="inline-flex items-center gap-3 mb-20 group">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-white font-semibold">W</div>
-            <span className="text-white text-xl font-semibold">Wandr AI</span>
-          </Link>
-          <div className="mt-32">
-            <h1 className="text-5xl font-bold text-white mb-8 leading-tight tracking-tighter">
-              Start your<br />
-              <span className="text-outline">JOURNEY</span>
-            </h1>
-            <p className="text-xl text-zinc-400 leading-relaxed max-w-md mb-12">
-              Join thousands of travelers planning better trips with AI-powered itineraries.
+    <div className="flex min-h-screen bg-white text-neutral-950 font-sans">
+      {/* Left side - Hero image */}
+      <div className="relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
+        <img
+          src="https://images.unsplash.com/photo-1506929562872-bb421503ef21?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=1200&q=80"
+          alt="Tropical beach destination"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-transparent" />
+        <div className="relative z-10 flex flex-col justify-between h-full p-12">
+          {/* Brand Logo */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-[#C05C38] text-white shadow-lg rounded-full flex justify-center items-center">
+              <Compass className="w-5 h-5" />
+            </div>
+            <span className="text-white font-serif font-semibold text-2xl tracking-wide">
+              Wandr <span className="font-sans font-light text-white/90">AI</span>
+            </span>
+          </div>
+
+          {/* Heading Content */}
+          <div className="flex flex-col gap-4 max-w-lg mb-4">
+            <h2 className="text-white font-serif font-medium text-5xl leading-[3.75rem] tracking-tight">
+              Start your next<br />adventure today.
+            </h2>
+            <p className="text-white/85 text-base leading-7">
+              Join thousands of travelers planning smarter trips with AI-powered itineraries.
             </p>
-            <div className="space-y-6">
-              <div className="flex items-start gap-4">
-                <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-white">✓</span>
+            {/* Feature highlights */}
+            <div className="flex gap-6 mt-4">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-[#C05C38]/30 border border-[#C05C38]/50 flex items-center justify-center">
+                  <span className="text-white text-xs">✓</span>
                 </div>
-                <div className="text-white">
-                  <div className="font-semibold text-lg">AI-Powered Planning</div>
-                  <div className="text-sm text-zinc-500">Smart recommendations</div>
-                </div>
+                <span className="text-white/80 text-sm">AI Planning</span>
               </div>
-              <div className="flex items-start gap-4">
-                <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-white">✓</span>
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-[#C05C38]/30 border border-[#C05C38]/50 flex items-center justify-center">
+                  <span className="text-white text-xs">✓</span>
                 </div>
-                <div className="text-white">
-                  <div className="font-semibold text-lg">Collaborate</div>
-                  <div className="text-sm text-zinc-500">Plan with friends & family</div>
-                </div>
+                <span className="text-white/80 text-sm">Collaborate</span>
               </div>
-              <div className="flex items-start gap-4">
-                <div className="w-8 h-8 border border-zinc-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <span className="text-white">✓</span>
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-[#C05C38]/30 border border-[#C05C38]/50 flex items-center justify-center">
+                  <span className="text-white text-xs">✓</span>
                 </div>
-                <div className="text-white">
-                  <div className="font-semibold text-lg">Seamless Management</div>
-                  <div className="text-sm text-indigo-100">All your trip details in one place</div>
-                </div>
+                <span className="text-white/80 text-sm">Free to use</span>
               </div>
             </div>
           </div>
         </div>
-        <div className="relative z-10">
-          <p className="text-sm text-indigo-100">
-            "Wandr transformed how we plan our family vacations. The AI recommendations were spot-on!"
-          </p>
-          <p className="text-white font-semibold mt-2">— Sarah Johnson, Travel Enthusiast</p>
-        </div>
       </div>
-      <div className="flex-1 flex items-center justify-center p-8 bg-black">
-        <div className="w-full max-w-md">
-          <div className="flex gap-8 mb-12 border-b border-neutral-800">
-            <Link href="/login" className="pb-4 text-neutral-500 hover:text-neutral-400 font-medium text-sm tracking-wide">
-              SIGN IN
-            </Link>
-            <button className="pb-4 text-white font-medium border-b-2 border-white -mb-[2px] text-sm tracking-wide">
-              SIGN UP
-            </button>
-          </div>
+
+      {/* Right side - Form */}
+      <div className="flex-1 flex items-center justify-center p-8 sm:p-12 bg-[#FAF6EE]">
+        <div className="w-full max-w-sm">
+          {/* Header */}
           <div className="mb-10">
-            <h2 className="text-4xl font-normal text-white mb-3">Create account</h2>
-            <p className="text-neutral-500">
+            <h1 className="font-serif font-semibold text-neutral-900 text-4xl leading-tight tracking-tight mb-2">
+              Create account
+            </h1>
+            <p className="text-neutral-600 text-sm">
               Already have an account?{' '}
-              <Link href="/login" className="text-white hover:underline font-medium">
+              <Link href="/login" className="font-bold text-neutral-950 hover:underline">
                 Sign in
               </Link>
             </p>
           </div>
-          <div className="bg-slate-950 border border-neutral-800 rounded-[2rem] p-8 shadow-[0_30px_80px_rgba(15,23,42,0.45)]">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
-                  Full Name
-                </label>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <div className="space-y-2">
+              <label htmlFor="name" className="block text-sm font-medium text-neutral-800">
+                Full Name
+              </label>
+              <div className="relative shadow-sm rounded-2xl bg-white">
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                 <input
                   {...register('name')}
                   type="text"
                   id="name"
                   placeholder="John Doe"
-                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
                   disabled={isLoading}
                 />
-                {errors.name && <p className="mt-2 text-sm text-red-500">{errors.name.message}</p>}
               </div>
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
-                  Email
-                </label>
+              {errors.name && (
+                <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="email" className="block text-sm font-medium text-neutral-800">
+                Email
+              </label>
+              <div className="relative shadow-sm rounded-2xl bg-white">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                 <input
                   {...register('email')}
                   type="email"
                   id="email"
                   placeholder="you@example.com"
-                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
                   disabled={isLoading}
                 />
-                {errors.email && <p className="mt-2 text-sm text-red-500">{errors.email.message}</p>}
               </div>
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
-                  Password
-                </label>
+              {errors.email && (
+                <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="password" className="block text-sm font-medium text-neutral-800">
+                Password
+              </label>
+              <div className="relative shadow-sm rounded-2xl bg-white">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                 <input
                   {...register('password')}
                   type="password"
                   id="password"
                   placeholder="••••••••"
-                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
                   disabled={isLoading}
                 />
-                {errors.password && <p className="mt-2 text-sm text-red-500">{errors.password.message}</p>}
               </div>
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-neutral-500 mb-2 uppercase tracking-wider">
-                  Confirm Password
-                </label>
+              {errors.password && (
+                <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
+              )}
+              <p className="text-xs text-neutral-400">Min 8 chars, 1 uppercase, 1 lowercase, 1 digit</p>
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-neutral-800">
+                Confirm Password
+              </label>
+              <div className="relative shadow-sm rounded-2xl bg-white">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                 <input
                   {...register('confirmPassword')}
                   type="password"
                   id="confirmPassword"
                   placeholder="••••••••"
-                  className="w-full rounded-3xl border border-neutral-800 bg-neutral-950 px-5 py-4 text-sm text-white placeholder:text-neutral-500 outline-none transition focus:border-orange-500"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
                   disabled={isLoading}
                 />
-                {errors.confirmPassword && <p className="mt-2 text-sm text-red-500">{errors.confirmPassword.message}</p>}
               </div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 rounded-3xl bg-orange-600 px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {isLoading ? 'Creating account...' : 'Create account'}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          </div>
-          <div className="mt-8 text-center">
-            <p className="text-xs text-neutral-500">
-              By creating an account, you agree to our{' '}
-              <Link href="/terms" className="underline hover:text-white transition-colors">Terms of Service</Link>{' '}
-              and{' '}
-              <Link href="/privacy" className="underline hover:text-white transition-colors">Privacy Policy</Link>.
-            </p>
-          </div>
+              {errors.confirmPassword && (
+                <p className="text-xs text-red-500 mt-1">{errors.confirmPassword.message}</p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="flex w-full h-14 items-center justify-center gap-2 rounded-2xl bg-[#C05C38] text-white font-semibold text-lg shadow-lg shadow-orange-700/10 transition hover:bg-[#A84A28] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {isLoading ? 'Creating account...' : 'Create Account'}
+              {!isLoading && <ArrowRight className="w-5 h-5" />}
+            </button>
+          </form>
+
+          {/* Terms */}
+          <p className="mt-6 text-center text-xs text-neutral-500">
+            By creating an account, you agree to our{' '}
+            <Link href="/terms" className="text-neutral-700 hover:underline">Terms of Service</Link>
+            {' '}and{' '}
+            <Link href="/privacy" className="text-neutral-700 hover:underline">Privacy Policy</Link>.
+          </p>
         </div>
       </div>
     </div>

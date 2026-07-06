@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { ArrowLeft, Mail, Loader2, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Mail, Loader2, CheckCircle, Compass } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 
 const schema = z.object({
@@ -39,71 +39,78 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-black items-center justify-center px-4">
+    <div className="flex min-h-screen bg-[#FAF6EE] items-center justify-center px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
-          <h1 className="text-2xl font-bold text-white tracking-tight">Surfr</h1>
-          <p className="text-neutral-500 text-sm mt-1">Plan fast. Travel smart. Powered by AI.</p>
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="w-10 h-10 bg-[#C05C38] text-white shadow-lg rounded-full flex justify-center items-center">
+              <Compass className="w-5 h-5" />
+            </div>
+            <span className="font-serif font-semibold text-2xl tracking-wide text-neutral-900">
+              Wandr <span className="font-sans font-light text-neutral-600">AI</span>
+            </span>
+          </div>
+          <p className="text-neutral-500 text-sm">Plan fast. Travel smart. Powered by AI.</p>
         </div>
 
         {sent ? (
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8 text-center">
-            <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
-              <CheckCircle className="w-7 h-7 text-emerald-400" />
+          <div className="bg-white border border-neutral-200 rounded-2xl p-8 text-center shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+            <div className="w-14 h-14 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+              <CheckCircle className="w-7 h-7 text-emerald-600" />
             </div>
-            <h2 className="text-xl font-semibold text-white mb-2">Check your email</h2>
+            <h2 className="text-xl font-serif font-semibold text-neutral-900 mb-2">Check your email</h2>
             <p className="text-neutral-500 text-sm mb-2">
-              If <span className="text-white">{getValues('email')}</span> is registered, you'll receive a reset link shortly.
+              If <span className="text-neutral-900 font-medium">{getValues('email')}</span> is registered, you'll receive a reset link shortly.
             </p>
-            <p className="text-neutral-600 text-xs mb-8">The link expires in 1 hour.</p>
+            <p className="text-neutral-400 text-xs mb-8">The link expires in 1 hour.</p>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-neutral-900 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> Back to login
             </Link>
           </div>
         ) : (
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8">
+          <div className="bg-white border border-neutral-200 rounded-2xl p-8 shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
             <div className="mb-6">
-              <h2 className="text-xl font-semibold text-white mb-1">Forgot your password?</h2>
+              <h2 className="text-xl font-serif font-semibold text-neutral-900 mb-1">Forgot your password?</h2>
               <p className="text-neutral-500 text-sm">Enter your email and we'll send you a reset link.</p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-neutral-400 mb-2">Email address</label>
+                <label className="block text-sm font-medium text-neutral-800 mb-2">Email address</label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-600" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
                     {...register('email')}
                     type="email"
                     placeholder="you@example.com"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
+                    className="w-full h-12 pl-11 pr-4 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-xs text-red-400 mt-1.5">{errors.email.message}</p>
+                  <p className="text-xs text-red-500 mt-1.5">{errors.email.message}</p>
                 )}
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 bg-white text-black py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all disabled:opacity-50 mt-2"
+                className="w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#C05C38] text-white font-semibold text-sm shadow-lg shadow-orange-700/10 hover:bg-[#A84A28] transition-all disabled:opacity-50"
               >
                 {isLoading ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Sendingâ€¦</>
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Sending…</>
                 ) : (
                   'Send reset link'
                 )}
               </button>
             </form>
 
-            <p className="text-center text-sm text-neutral-600 mt-6">
-              <Link href="/login" className="inline-flex items-center gap-1 text-neutral-400 hover:text-white transition-colors">
+            <p className="text-center text-sm text-neutral-500 mt-6">
+              <Link href="/login" className="inline-flex items-center gap-1 text-neutral-500 hover:text-neutral-900 transition-colors">
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to login
               </Link>
             </p>
@@ -113,4 +120,3 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
-

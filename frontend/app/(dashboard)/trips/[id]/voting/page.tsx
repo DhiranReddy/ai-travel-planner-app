@@ -171,7 +171,7 @@ export default function TripVotingPage() {
   if (tripLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-neutral-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-neutral-500" />
       </div>
     );
   }
@@ -182,13 +182,13 @@ export default function TripVotingPage() {
         <div>
           <Link
             href={`/trips/${tripId}`}
-            className="inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-white transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-neutral-900 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to trip
           </Link>
-          <h1 className="mt-3 text-3xl font-semibold text-white">Group Voting</h1>
-          <p className="mt-2 text-sm text-neutral-400">
+          <h1 className="mt-3 text-3xl font-semibold text-neutral-900">Group Voting</h1>
+          <p className="mt-2 text-sm text-neutral-500">
             Let participants vote on destinations, activities, and dates, then auto-pick winners.
           </p>
         </div>
@@ -197,7 +197,7 @@ export default function TripVotingPage() {
           <button
             onClick={() => autoPickTripMutation.mutate()}
             disabled={autoPickTripMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-sm text-white hover:bg-neutral-800 transition-colors disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2 text-sm text-neutral-900 hover:bg-white transition-colors disabled:opacity-60"
           >
             {autoPickTripMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             Auto-pick all winners
@@ -210,9 +210,9 @@ export default function TripVotingPage() {
           const winner = latestWinners[voteCategory];
           const Icon = CATEGORY_META[voteCategory].icon;
           return (
-            <div key={voteCategory} className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-              <div className="flex items-center gap-2 text-sm font-medium text-white">
-                <Icon className="h-4 w-4 text-neutral-400" />
+            <div key={voteCategory} className="rounded-2xl border border-neutral-100 bg-white p-5">
+              <div className="flex items-center gap-2 text-sm font-medium text-neutral-900">
+                <Icon className="h-4 w-4 text-neutral-500" />
                 {CATEGORY_META[voteCategory].label}
               </div>
               <p className="mt-2 text-xs text-neutral-500">{CATEGORY_META[voteCategory].hint}</p>
@@ -222,10 +222,10 @@ export default function TripVotingPage() {
                     <Trophy className="h-3.5 w-3.5" />
                     Winner
                   </div>
-                  <p className="mt-1 text-sm text-white">{winner.winner_label}</p>
+                  <p className="mt-1 text-sm text-neutral-900">{winner.winner_label}</p>
                 </div>
               ) : (
-                <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-950/40 p-3 text-xs text-neutral-500">
+                <div className="mt-4 rounded-xl border border-neutral-100 bg-[#FAF6EE]/40 p-3 text-xs text-neutral-500">
                   No winner picked yet.
                 </div>
               )}
@@ -234,8 +234,8 @@ export default function TripVotingPage() {
         })}
       </div>
 
-      <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6">
-        <h2 className="text-lg font-semibold text-white">Create Poll</h2>
+      <div className="rounded-2xl border border-neutral-100 bg-white p-6">
+        <h2 className="text-lg font-semibold text-neutral-900">Create Poll</h2>
         <p className="mt-1 text-sm text-neutral-500">Create a poll for destination, activity, or date decisions.</p>
 
         <div className="mt-5 grid gap-4 md:grid-cols-3">
@@ -247,7 +247,7 @@ export default function TripVotingPage() {
                 key={voteCategory}
                 onClick={() => handleUseTemplate(voteCategory)}
                 className={`rounded-xl border px-4 py-3 text-left transition-colors ${
-                  active ? 'border-white bg-neutral-800 text-white' : 'border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white'
+                  active ? 'border-white bg-white text-neutral-900' : 'border-neutral-100 bg-[#FAF6EE] text-neutral-500 hover:text-neutral-900'
                 }`}
               >
                 <div className="flex items-center gap-2 text-sm font-medium">
@@ -265,14 +265,14 @@ export default function TripVotingPage() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Poll title (optional)"
-            className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-[#FAF6EE] px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
           />
           <textarea
             value={optionsInput}
             onChange={(event) => setOptionsInput(event.target.value)}
             rows={5}
             placeholder="One option per line"
-            className="w-full rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 text-sm text-white placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-[#FAF6EE] px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
           />
         </div>
 
@@ -287,14 +287,14 @@ export default function TripVotingPage() {
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">Active and Past Polls</h2>
+        <h2 className="text-lg font-semibold text-neutral-900">Active and Past Polls</h2>
 
         {pollsLoading ? (
-          <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-neutral-400">
+          <div className="rounded-2xl border border-neutral-100 bg-white p-6 text-neutral-500">
             Loading polls...
           </div>
         ) : polls.length === 0 ? (
-          <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6 text-sm text-neutral-500">
+          <div className="rounded-2xl border border-neutral-100 bg-white p-6 text-sm text-neutral-500">
             No polls yet. Create one above to start collecting votes.
           </div>
         ) : (
@@ -303,7 +303,7 @@ export default function TripVotingPage() {
             const CategoryIcon = CATEGORY_META[poll.category].icon;
 
             return (
-              <div key={poll.id} className="rounded-2xl border border-neutral-800 bg-neutral-900 p-6">
+              <div key={poll.id} className="rounded-2xl border border-neutral-100 bg-white p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-neutral-500">
@@ -315,7 +315,7 @@ export default function TripVotingPage() {
                         <span className="rounded-full border border-blue-400/30 bg-blue-500/10 px-2 py-0.5 text-blue-300">Open</span>
                       )}
                     </div>
-                    <h3 className="mt-2 text-lg font-medium text-white">{poll.title}</h3>
+                    <h3 className="mt-2 text-lg font-medium text-neutral-900">{poll.title}</h3>
                     <p className="mt-1 text-xs text-neutral-500">
                       {poll.total_votes} vote(s) · Created {formatDistanceToNow(new Date(poll.created_at), { addSuffix: true })}
                     </p>
@@ -325,7 +325,7 @@ export default function TripVotingPage() {
                     <button
                       onClick={() => autoPickPollMutation.mutate(poll.id)}
                       disabled={autoPickPollMutation.isPending}
-                      className="inline-flex items-center gap-2 rounded-full border border-neutral-700 px-4 py-2 text-xs text-white hover:bg-neutral-800 transition-colors disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2 text-xs text-neutral-900 hover:bg-white transition-colors disabled:opacity-60"
                     >
                       {autoPickPollMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crown className="h-3.5 w-3.5" />}
                       Auto-pick winner
@@ -348,10 +348,10 @@ export default function TripVotingPage() {
                     const isUserVote = poll.user_vote_option_id === option.option_id;
 
                     return (
-                      <div key={option.option_id} className="rounded-xl border border-neutral-800 bg-neutral-950/50 p-3">
+                      <div key={option.option_id} className="rounded-xl border border-neutral-100 bg-[#FAF6EE]/50 p-3">
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm text-white">{option.label}</p>
+                            <p className="truncate text-sm text-neutral-900">{option.label}</p>
                             <p className="mt-0.5 text-xs text-neutral-500">{option.vote_count} vote(s)</p>
                           </div>
 
@@ -361,8 +361,8 @@ export default function TripVotingPage() {
                               disabled={castVoteMutation.isPending}
                               className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors ${
                                 isUserVote
-                                  ? 'border-white bg-white text-black'
-                                  : 'border-neutral-700 text-neutral-200 hover:bg-neutral-800'
+                                  ? 'border-white bg-white text-neutral-900 border border-neutral-200'
+                                  : 'border-neutral-200 text-neutral-700 hover:bg-white'
                               }`}
                             >
                               <Vote className="h-3 w-3" />
@@ -371,7 +371,7 @@ export default function TripVotingPage() {
                           )}
                         </div>
 
-                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white">
                           <div className="h-full rounded-full bg-white/80" style={{ width: `${percent}%` }} />
                         </div>
                       </div>

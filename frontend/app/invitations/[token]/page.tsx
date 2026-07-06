@@ -25,7 +25,7 @@ export default function InvitationPage() {
     queryFn: () => invitationService.getInvitation(token),
     enabled: !!token,
     staleTime: 0,        // always fetch fresh â€” invitation state changes
-    gcTime: 0,           // don't cache after unmount
+    gcTime: 0,           // don&apos;t cache after unmount
   });
 
   const acceptMutation = useMutation({
@@ -115,7 +115,7 @@ export default function InvitationPage() {
             <CheckCircle className="w-7 h-7 text-emerald-400" />
           </div>
           <h2 className="text-xl font-semibold text-white mb-2">Already Accepted</h2>
-          <p className="text-neutral-500 text-sm mb-6">You've already accepted this invitation.</p>
+          <p className="text-neutral-500 text-sm mb-6">You&apos;ve already accepted this invitation.</p>
           <Link
             href={`/trips/${invitation.trip?.id}`}
             className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all"
@@ -135,7 +135,7 @@ export default function InvitationPage() {
             <XCircle className="w-7 h-7 text-neutral-500" />
           </div>
           <h2 className="text-xl font-semibold text-white mb-2">Invitation Declined</h2>
-          <p className="text-neutral-500 text-sm mb-6">You've declined this invitation.</p>
+          <p className="text-neutral-500 text-sm mb-6">You&apos;ve declined this invitation.</p>
           <Link
             href="/trips"
             className="inline-flex items-center gap-2 bg-white text-black px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-all"
@@ -165,9 +165,9 @@ export default function InvitationPage() {
             <div className="w-12 h-12 bg-neutral-800 rounded-xl flex items-center justify-center mb-5">
               <Mail className="w-6 h-6 text-neutral-300" />
             </div>
-            <h1 className="text-2xl font-semibold text-white mb-1">You're Invited</h1>
+            <h1 className="text-2xl font-semibold text-white mb-1">You&apos;re Invited</h1>
             <p className="text-neutral-500 text-sm">
-              You've been invited to join a trip on Surfr.
+              You&apos;ve been invited to join a trip on Surfr.
             </p>
           </div>
 
@@ -236,7 +236,7 @@ export default function InvitationPage() {
             </button>
 
             <p className="text-xs text-neutral-600 text-center pt-1">
-              By accepting, you'll be added as a participant to this trip.
+              By accepting, you&apos;ll be added as a participant to this trip.
             </p>
           </div>
         </div>
