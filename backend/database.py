@@ -3,7 +3,7 @@ Database configuration and MongoDB connection
 """
 
 import asyncio
-from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
+from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
 from backend.utils.config import config
 from backend.utils.logging_config import logger
@@ -57,9 +57,11 @@ async def _try_connect() -> bool:
     """Attempt one connection. Returns True on success."""
     global client, database, is_connected
     try:
+        import certifi
         c = AsyncIOMotorClient(
             config.MONGODB_URL,
             serverSelectionTimeoutMS=20_000,
+            tlsCAFile=certifi.where(),
         )
         db = c[config.MONGODB_DB_NAME]
         await _init_beanie(db)
@@ -115,3 +117,7 @@ async def close_mongo_connection() -> None:
 def get_database():
     """Return the active database, or None if not yet connected."""
     return database
+
+def check_db_connected() -> bool:
+    """Check if the database is currently connected."""
+    return is_connected

@@ -1,4 +1,4 @@
-﻿"""
+"""
 FastAPI Surfr Backend
 Main application entry point
 """
@@ -13,7 +13,7 @@ import uuid
 import time
 import os
 
-from backend.database import connect_to_mongo, close_mongo_connection
+from backend.database import connect_to_mongo, close_mongo_connection, check_db_connected
 from backend.routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot, group_voting, collaboration, calendar_export, advanced_expense, analytics, map_builder
 from backend.utils.config import config
 from backend.utils.logging_config import logger
@@ -47,6 +47,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         config.FRONTEND_URL,
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
         "http://localhost:3001",
         "http://127.0.0.1:3001",
     ],
@@ -54,6 +56,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def db_connection_middleware(request: Request, call_next):
+    """Ensure database is connected for API routes."""
+    if request.url.path not in ["/health", "/docs", "/redoc", "/openapi.json", "/"]:
+        if not check_db_connected():
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Service unavailable: Database connection is not established."}
+            )
+    return await call_next(request)
 
 
 # Request ID and logging middleware
@@ -157,7 +170,7 @@ async def health_check():
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8000))
     uvicorn.run(
-        "main:app",
+        "backend.main:app",
         host="0.0.0.0",
         port=port,
         reload=True,
