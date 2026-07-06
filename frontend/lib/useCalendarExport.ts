@@ -1,9 +1,9 @@
-"""
-useCalendarExport hook for managing calendar export functionality.
-"""
+/**
+ * useCalendarExport hook for managing calendar export functionality.
+ */
 
 import { useState, useCallback } from 'react';
-import { apiClient } from './api-client';
+import apiClient from './api-client';
 
 export interface ExportFormat {
   format: string;

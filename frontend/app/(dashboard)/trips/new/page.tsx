@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { tripService } from '@/lib/trip-service';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 const tripSchema = z.object({
@@ -45,10 +45,28 @@ export default function NewTripPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<TripFormData>({
     resolver: zodResolver(tripSchema),
   });
+
+  // Prefill form from URL search params (dashboard interactions)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const searchParams = new URLSearchParams(window.location.search);
+      const destination = searchParams.get('destination');
+      const prompt = searchParams.get('prompt');
+      
+      if (destination) {
+        setValue('destination', destination);
+        setValue('name', `Trip to ${destination}`);
+      } else if (prompt) {
+        setValue('description', prompt);
+        setValue('name', prompt.slice(0, 30) + (prompt.length > 30 ? '...' : ''));
+      }
+    }
+  }, [setValue]);
 
   const onSubmit = async (data: TripFormData) => {
     // Prevent double submission
@@ -79,26 +97,26 @@ export default function NewTripPage() {
   };
 
   const inputClass =
-    'w-full px-4 py-3 bg-neutral-800 border border-neutral-700 rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-neutral-500 transition-colors';
-  const labelClass = 'block text-xs font-medium text-neutral-400 mb-2 uppercase tracking-wide';
-  const errorClass = 'mt-1.5 text-xs text-red-400';
+    'w-full px-4 py-3 h-14 bg-white border border-neutral-100 rounded-2xl text-neutral-900 placeholder-neutral-400 text-base focus:outline-none focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38] shadow-sm transition-all';
+  const labelClass = 'block text-xs font-semibold text-neutral-500 mb-2 uppercase tracking-wider';
+  const errorClass = 'mt-1.5 text-xs text-red-500';
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
+    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in pb-12">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link href="/trips" className="p-2 hover:bg-neutral-800 rounded-xl transition-colors">
-          <ArrowLeft className="w-5 h-5 text-neutral-400" />
+        <Link href="/trips" className="p-2 hover:bg-white rounded-2xl transition-colors shadow-sm bg-white/50 border border-neutral-100">
+          <ArrowLeft className="w-5 h-5 text-neutral-600" />
         </Link>
         <div>
-          <h1 className="text-2xl font-semibold text-white">Create New Trip</h1>
+          <h1 className="text-2xl font-serif font-bold text-neutral-900">Create New Trip</h1>
           <p className="text-sm text-neutral-500 mt-0.5">Plan your next adventure</p>
         </div>
       </div>
 
       {/* Form card */}
-      <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <div className="bg-white border border-neutral-100 rounded-2xl p-8 shadow-[0_4px_20px_rgba(87,72,53,0.02)]">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
 
           {/* Trip Name */}
           <div>
@@ -127,14 +145,14 @@ export default function NewTripPage() {
           </div>
 
           {/* Dates */}
-          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="start_date" className={labelClass}>Start Date *</label>
               <input
                 {...register('start_date')}
                 type="date"
                 id="start_date"
-                className={`${inputClass} [color-scheme:dark]`}
+                className={inputClass}
               />
               {errors.start_date && <p className={errorClass}>{errors.start_date.message}</p>}
             </div>
@@ -144,7 +162,7 @@ export default function NewTripPage() {
                 {...register('end_date')}
                 type="date"
                 id="end_date"
-                className={`${inputClass} [color-scheme:dark]`}
+                className={inputClass}
               />
               {errors.end_date && <p className={errorClass}>{errors.end_date.message}</p>}
             </div>
@@ -162,7 +180,7 @@ export default function NewTripPage() {
               min="0"
               step="100"
             />
-            <p className="mt-1.5 text-xs text-neutral-600">Using your preferred currency from settings</p>
+            <p className="mt-1.5 text-xs text-neutral-400">Using your preferred currency from settings</p>
             {errors.budget && <p className={errorClass}>{errors.budget.message}</p>}
           </div>
 
@@ -180,20 +198,20 @@ export default function NewTripPage() {
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-3 pt-6 border-t border-neutral-100 mt-6">
             <Link
               href="/trips"
-              className="px-5 py-2.5 border border-neutral-700 text-neutral-400 rounded-full text-sm font-medium hover:bg-neutral-800 hover:text-white transition-colors"
+              className="px-6 py-3 border border-neutral-200 text-neutral-600 rounded-2xl text-sm font-semibold hover:bg-neutral-50 transition-colors"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex items-center gap-2 bg-white text-black px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 bg-[#C05C38] text-white px-8 py-3 rounded-2xl text-base font-semibold hover:bg-[#A84A28] transition-colors disabled:opacity-70 disabled:cursor-not-allowed shadow-lg shadow-orange-700/10"
             >
-              <Save className="w-4 h-4" />
               {isLoading ? 'Creating…' : 'Create Trip'}
+              {!isLoading && <ArrowRight className="w-4 h-4" />}
             </button>
           </div>
 

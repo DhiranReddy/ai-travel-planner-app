@@ -123,7 +123,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
             <div>
               <p className="text-sm font-medium text-red-400">Budget Exceeded</p>
               <p className="text-xs text-red-400/80 mt-0.5">
-                You've exceeded your budget by {formatCurrency(Math.abs(remaining), summary.currency)}. Consider reviewing your expenses.
+                You&apos;ve exceeded your budget by {formatCurrency(Math.abs(remaining), summary.currency)}. Consider reviewing your expenses.
               </p>
             </div>
           </div>
@@ -137,7 +137,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
             <div>
               <p className="text-sm font-medium text-amber-400">Approaching Budget Limit</p>
               <p className="text-xs text-amber-400/80 mt-0.5">
-                You're at {utilizationPercent.toFixed(1)}% of your budget. Only {formatCurrency(remaining, summary.currency)} remaining.
+                You&apos;re at {utilizationPercent.toFixed(1)}% of your budget. Only {formatCurrency(remaining, summary.currency)} remaining.
               </p>
             </div>
           </div>
@@ -151,7 +151,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
             <div>
               <p className="text-sm font-medium text-emerald-400">Budget On Track</p>
               <p className="text-xs text-emerald-400/80 mt-0.5">
-                You're managing your budget well. Keep it up!
+                You&apos;re managing your budget well. Keep it up!
               </p>
             </div>
           </div>

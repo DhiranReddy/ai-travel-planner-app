@@ -106,20 +106,20 @@ function QuestionnaireCard({
   };
 
   return (
-    <div className="bg-neutral-900 rounded-2xl border border-neutral-800 overflow-hidden">
+    <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm overflow-hidden">
       {/* Card header */}
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2">
-              <h3 className="text-base font-semibold text-white truncate">{questionnaire.title}</h3>
+              <h3 className="text-base font-semibold text-neutral-900 truncate">{questionnaire.title}</h3>
               {isAnswered ? (
-                <span className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-black">
+                <span className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white text-neutral-900 border border-neutral-200">
                   <CheckCircle2 className="w-3 h-3" /> Done
                 </span>
               ) : (
                 <span className={`flex-shrink-0 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                  questionnaire.is_active ? 'text-neutral-300 border-neutral-600' : 'text-neutral-500 border-neutral-800'
+                  questionnaire.is_active ? 'text-neutral-600 border-neutral-600' : 'text-neutral-500 border-neutral-100'
                 }`}>
                   {questionnaire.is_active ? 'Active' : 'Closed'}
                 </span>
@@ -145,7 +145,7 @@ function QuestionnaireCard({
             <button
               onClick={handleCopyLink}
               className={`p-2 rounded-xl transition-colors ${
-                linkCopied ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-600 hover:text-white hover:bg-neutral-800'
+                linkCopied ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-600 hover:text-neutral-900 hover:bg-white'
               }`}
               title="Copy link to share"
             >
@@ -154,14 +154,14 @@ function QuestionnaireCard({
             <button
               onClick={() => onDelete(questionnaire.id, questionnaire.title)}
               disabled={isDeleting}
-              className="p-2 text-neutral-600 hover:text-red-400 hover:bg-neutral-800 rounded-xl transition-colors disabled:opacity-40"
+              className="p-2 text-neutral-600 hover:text-red-400 hover:bg-white rounded-xl transition-colors disabled:opacity-40"
               title="Delete questionnaire"
             >
               <Trash2 className="w-4 h-4" />
             </button>
             <button
               onClick={() => setExpanded((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-neutral-700 text-neutral-300 hover:border-neutral-500 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-neutral-200 text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors"
             >
               {expanded ? 'Hide' : isAnswered ? 'View Answers' : 'Answer'}
               {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -172,13 +172,13 @@ function QuestionnaireCard({
 
       {/* Expandable panel */}
       {expanded && (
-        <div className="border-t border-neutral-800">
+        <div className="border-t border-neutral-100">
           {isAnswered && !isEditing ? (
             /* ── Answered view ── */
             <div className="p-6 space-y-4">
               {/* Last updated timestamp */}
               {existingResponses[0]?.updated_at && (
-                <div className="pb-3 border-b border-neutral-800">
+                <div className="pb-3 border-b border-neutral-100">
                   <p className="text-xs text-neutral-500">
                     Last updated: {format(new Date(existingResponses[0].updated_at), 'MMM d, yyyy h:mm a')}
                   </p>
@@ -203,17 +203,17 @@ function QuestionnaireCard({
                 return (
                   <div key={qKey} className="space-y-1.5">
                     <div className="flex items-start gap-2">
-                      <span className="flex-shrink-0 w-5 h-5 rounded-md bg-neutral-800 flex items-center justify-center text-xs font-medium text-neutral-500">
+                      <span className="flex-shrink-0 w-5 h-5 rounded-md bg-white flex items-center justify-center text-xs font-medium text-neutral-500">
                         {idx + 1}
                       </span>
                       <div className="flex-1">
-                        <p className="text-xs text-neutral-400 leading-snug">{question.question_text}</p>
+                        <p className="text-xs text-neutral-500 leading-snug">{question.question_text}</p>
                         {question.help_text && (
                           <p className="text-xs text-neutral-600 italic mt-0.5">{question.help_text}</p>
                         )}
                       </div>
                     </div>
-                    <p className="ml-7 text-sm font-medium text-white bg-neutral-800 rounded-xl px-3 py-2">
+                    <p className="ml-7 text-sm font-medium text-neutral-900 bg-white rounded-xl px-3 py-2">
                       {displayAnswer()}
                     </p>
                   </div>
@@ -221,10 +221,10 @@ function QuestionnaireCard({
               })}
               
               {/* Edit button */}
-              <div className="pt-3 border-t border-neutral-800">
+              <div className="pt-3 border-t border-neutral-100">
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-neutral-800 text-white hover:bg-neutral-700 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-white text-neutral-900 hover:bg-neutral-100 transition-colors"
                 >
                   <Edit2 className="w-4 h-4" />
                   Edit Responses
@@ -237,12 +237,12 @@ function QuestionnaireCard({
               {/* Progress bar */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-neutral-400">Progress</span>
-                  <span className="text-white font-medium">
+                  <span className="text-neutral-500">Progress</span>
+                  <span className="text-neutral-900 font-medium">
                     {answeredCount} of {questionnaire.questions.length} answered
                   </span>
                 </div>
-                <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-white rounded-full overflow-hidden">
                   <div
                     className="h-full bg-white transition-all duration-500 rounded-full"
                     style={{ width: `${progressPercent}%` }}
@@ -255,11 +255,11 @@ function QuestionnaireCard({
                 return (
                   <div key={qKey} className="space-y-3">
                     <div className="flex items-start gap-2">
-                      <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-neutral-800 flex items-center justify-center text-xs font-medium text-neutral-400">
+                      <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-white flex items-center justify-center text-xs font-medium text-neutral-500">
                         {idx + 1}
                       </span>
                       <div className="flex-1">
-                        <p className="text-sm font-medium text-white leading-snug">
+                        <p className="text-sm font-medium text-neutral-900 leading-snug">
                           {question.question_text}
                           {question.required && <span className="text-neutral-600 ml-1">*</span>}
                         </p>
@@ -277,8 +277,8 @@ function QuestionnaireCard({
                             onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: option }))}
                             className={`text-left px-4 py-2.5 rounded-xl text-sm border transition-all ${
                               answers[qKey] === option
-                                ? 'bg-white text-black border-white font-medium'
-                                : 'bg-neutral-800 text-neutral-300 border-neutral-700 hover:border-neutral-500 hover:text-white'
+                                ? 'bg-white text-neutral-900 border border-neutral-200 border-white font-medium'
+                                : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-500 hover:text-neutral-900'
                             }`}
                           >
                             {option}
@@ -293,7 +293,7 @@ function QuestionnaireCard({
                           return (
                             <label
                               key={option}
-                              className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm border cursor-pointer transition-all bg-neutral-800 border-neutral-700 hover:border-neutral-500"
+                              className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm border cursor-pointer transition-all bg-white border-neutral-200 hover:border-neutral-500"
                             >
                               <input
                                 type="checkbox"
@@ -308,9 +308,9 @@ function QuestionnaireCard({
                                     }
                                   });
                                 }}
-                                className="w-4 h-4 rounded border-neutral-600 text-white focus:ring-white focus:ring-offset-0"
+                                className="w-4 h-4 rounded border-neutral-600 text-neutral-900 focus:ring-white focus:ring-offset-0"
                               />
-                              <span className="text-neutral-300">{option}</span>
+                              <span className="text-neutral-600">{option}</span>
                             </label>
                           );
                         })}
@@ -323,8 +323,8 @@ function QuestionnaireCard({
                             onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: opt }))}
                             className={`px-6 py-2 rounded-xl text-sm border transition-all ${
                               answers[qKey] === opt
-                                ? 'bg-white text-black border-white font-medium'
-                                : 'bg-neutral-800 text-neutral-300 border-neutral-700 hover:border-neutral-500 hover:text-white'
+                                ? 'bg-white text-neutral-900 border border-neutral-200 border-white font-medium'
+                                : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-500 hover:text-neutral-900'
                             }`}
                           >
                             {opt}
@@ -339,8 +339,8 @@ function QuestionnaireCard({
                             onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: String(num) }))}
                             className={`w-10 h-10 rounded-xl text-sm font-medium border transition-all ${
                               answers[qKey] === String(num)
-                                ? 'bg-white text-black border-white'
-                                : 'bg-neutral-800 text-neutral-300 border-neutral-700 hover:border-neutral-500 hover:text-white'
+                                ? 'bg-white text-neutral-900 border border-neutral-200 border-white'
+                                : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-500 hover:text-neutral-900'
                             }`}
                           >
                             {num}
@@ -353,7 +353,7 @@ function QuestionnaireCard({
                           type="date"
                           value={answers[qKey] || ''}
                           onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
-                          className="w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                          className="w-full bg-white text-neutral-900 rounded-xl px-4 py-2.5 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
                         />
                         <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
                       </div>
@@ -366,7 +366,7 @@ function QuestionnaireCard({
                           value={answers[qKey] || ''}
                           onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
                           placeholder={`${question.min_value !== undefined ? `Min: ${question.min_value}` : ''}${question.max_value !== undefined ? `, Max: ${question.max_value}` : ''}`}
-                          className="w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20"
+                          className="w-full bg-white text-neutral-900 rounded-xl px-4 py-2.5 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
                         />
                       </div>
                     ) : (
@@ -376,7 +376,7 @@ function QuestionnaireCard({
                           placeholder="Your answer..."
                           value={answers[qKey] || ''}
                           onChange={(e) => setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }))}
-                          className="w-full bg-neutral-800 text-white rounded-xl px-4 py-2.5 border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-white/20 resize-none text-sm"
+                          className="w-full bg-white text-neutral-900 rounded-xl px-4 py-2.5 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20 resize-none text-sm"
                         />
                       </div>
                     )}
@@ -384,7 +384,7 @@ function QuestionnaireCard({
                 );
               })}
 
-              <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
+              <div className="flex items-center justify-between pt-2 border-t border-neutral-100">
                 <div className="text-xs text-neutral-600">
                   {isEditing ? (
                     <button
@@ -392,7 +392,7 @@ function QuestionnaireCard({
                         setIsEditing(false);
                         setAnswers({});
                       }}
-                      className="text-neutral-400 hover:text-white transition-colors"
+                      className="text-neutral-500 hover:text-neutral-900 transition-colors"
                     >
                       Cancel
                     </button>
@@ -403,7 +403,7 @@ function QuestionnaireCard({
                 <button
                   onClick={handleSubmit}
                   disabled={submitting || !allRequired}
-                  className="inline-flex items-center gap-2 bg-white text-black px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-40"
+                  className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-40"
                 >
                   {submitting ? (isEditing ? 'Updating...' : 'Submitting...') : (isEditing ? 'Update Responses' : 'Submit Responses')}
                 </button>
@@ -466,7 +466,7 @@ export default function TripQuestionnairesPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-800 border-t-white"></div>
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-white"></div>
       </div>
     );
   }
@@ -478,12 +478,12 @@ export default function TripQuestionnairesPage() {
         <div>
           <Link
             href={`/trips/${tripId}`}
-            className="inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-white transition-colors mb-3"
+            className="inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900 transition-colors mb-3"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Trip
           </Link>
-          <h1 className="text-3xl font-semibold text-white">Questionnaires</h1>
+          <h1 className="text-3xl font-semibold text-neutral-900">Questionnaires</h1>
           <p className="text-neutral-500 text-sm mt-1">{trip?.name}</p>
         </div>
       </div>
@@ -502,11 +502,11 @@ export default function TripQuestionnairesPage() {
           ))}
         </div>
       ) : (
-        <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-16 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-neutral-800 flex items-center justify-center mx-auto mb-4">
+        <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-16 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center mx-auto mb-4">
             <ClipboardList className="w-7 h-7 text-neutral-600" />
           </div>
-          <h3 className="text-base font-medium text-white mb-2">No questionnaires yet</h3>
+          <h3 className="text-base font-medium text-neutral-900 mb-2">No questionnaires yet</h3>
           <p className="text-sm text-neutral-500">
             Questionnaires are auto-created when a trip is started. None exist for this trip yet.
           </p>

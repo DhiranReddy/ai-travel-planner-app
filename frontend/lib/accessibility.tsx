@@ -194,7 +194,7 @@ export const useScreenReaderAnnouncement = () => {
 export const withKeyboardSupport = <P extends object>(
   Component: React.ComponentType<P & { onKeyDown?: (e: React.KeyboardEvent) => void }>
 ) => {
-  return React.forwardRef<HTMLDivElement, P>((props, ref) => {
+  const WrappedComponent = React.forwardRef<HTMLDivElement, P>((props, ref) => {
     const [isFocused, setIsFocused] = React.useState(false);
 
     const handleKeyDown = React.useCallback((e: React.KeyboardEvent) => {
@@ -220,6 +220,9 @@ export const withKeyboardSupport = <P extends object>(
       </div>
     );
   });
+  
+  WrappedComponent.displayName = `WithKeyboardSupport(${Component.displayName || Component.name || 'Component'})`;
+  return WrappedComponent;
 };
 
 /**
