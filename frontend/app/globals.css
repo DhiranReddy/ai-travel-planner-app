@@ -47,15 +47,7 @@ body {
     letter-spacing: 0;
   }
 
-  h1 {
-    @apply text-5xl md:text-7xl lg:text-8xl;
-    line-height: 0.95;
-  }
-
-  h2 {
-    @apply text-3xl md:text-5xl lg:text-6xl;
-    line-height: 1;
-  }
+  /* Note: heading sizes are intentionally NOT set globally — use text-* classes at the component level */
 
   /* Ensure all interactive elements are fully functional */
   input,
@@ -356,28 +348,8 @@ body {
     animation: scroll-indicator 2s ease-in-out infinite;
   }
   
-  /* Shimmer effect */
-  @keyframes shimmer {
-    0% {
-      background-position: -1000px 0;
-    }
-    100% {
-      background-position: 1000px 0;
-    }
-  }
+  /* (shimmer keyframe defined above at line ~244) */
   
-  .animate-shimmer {
-    animation: shimmer 2.5s infinite linear;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.08) 40%,
-      rgba(255, 255, 255, 0.15) 50%,
-      rgba(255, 255, 255, 0.08) 60%,
-      transparent 100%
-    );
-    background-size: 1000px 100%;
-  }
   
   /* Staggered animation delays */
   .delay-100 {

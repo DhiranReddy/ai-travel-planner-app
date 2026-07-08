@@ -10,9 +10,15 @@ import { participantService } from '@/lib/participant-service';
 import { expenseService } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
+import { authService } from '@/lib/auth-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { format, formatDistanceToNow } from 'date-fns';
+
+interface ApiError {
+  response?: { data?: { detail?: string } };
+  message?: string;
+}
 import ShareDialog from './components/ShareDialog';
 import WeatherWidget from '@/components/WeatherWidget';
 import {
@@ -70,6 +76,7 @@ export default function TripDetailPage() {
   const [questionnaireCreating, setQuestionnaireCreating] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [deleteConfirming, setDeleteConfirming] = useState(false);
 
   useEffect(() => {
     logger.componentMount('TripDetailPage', { tripId });
@@ -200,7 +207,7 @@ export default function TripDetailPage() {
       logger.success('Trip deleted', { component: 'TripDetailPage', tripId });
       router.push('/trips');
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       const errorMessage = error.response?.data?.detail || error.message || 'Failed to delete trip';
       toast.error(errorMessage);
       logger.error('Trip deletion failed', { component: 'TripDetailPage', tripId }, error);
@@ -208,10 +215,12 @@ export default function TripDetailPage() {
   });
 
   const handleDelete = () => {
-    if (confirm('Are you sure you want to delete this trip? This action cannot be undone.')) {
-      logger.userAction('Delete trip', 'Trip detail delete button', { component: 'TripDetailPage', tripId });
-      deleteMutation.mutate(tripId);
+    if (!deleteConfirming) {
+      setDeleteConfirming(true);
+      return;
     }
+    logger.userAction('Delete trip', 'Trip detail delete button', { component: 'TripDetailPage', tripId });
+    deleteMutation.mutate(tripId);
   };
 
   const handleGenerateShareLink = async () => {
@@ -256,14 +265,14 @@ export default function TripDetailPage() {
       toast.success('Trip duplicated!');
       router.push(`/trips/${copy.id}`);
     },
-    onError: (error: any) => toast.error(error.response?.data?.detail || 'Failed to duplicate trip'),
+    onError: (error: ApiError) => toast.error(error.response?.data?.detail || 'Failed to duplicate trip'),
   });
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="relative w-10 h-10">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-white"></div>
+          <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-[#C05C38]"></div>
         </div>
       </div>
     );
@@ -327,77 +336,116 @@ export default function TripDetailPage() {
   const tripStatusLabel = TRIP_STATUS_LABELS[trip.status] ?? trip.status;
 
   // Determine if the current logged-in user is the trip owner
-  const isOwner = (() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem('user') || '{}');
-      return stored.email?.toLowerCase() === trip.owner_email?.toLowerCase();
-    } catch { return false; }
-  })();
+  const storedUser = authService.getStoredUser();
+  const isOwner = storedUser?.email?.toLowerCase() === trip.owner_email?.toLowerCase();
 
   return (
     <div className="space-y-8 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/trips" className="p-2 hover:bg-white rounded-xl transition-colors">
-            <ArrowLeft className="w-5 h-5 text-neutral-500" />
+
+      {/* Hero Banner */}
+      {trip.image_url && (
+        <div className="relative h-52 md:h-64 rounded-3xl overflow-hidden -mt-2 shadow-md">
+          <img
+            src={trip.image_url}
+            alt={trip.name}
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+          <div className="absolute bottom-5 left-6">
+            <p className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-1">
+              {trip.destinations?.[0] || trip.destination}
+            </p>
+            <h1 className="text-3xl font-bold text-white drop-shadow">{trip.name}</h1>
+          </div>
+          <Link href="/trips" className="absolute top-4 left-4 p-2 bg-black/30 hover:bg-black/50 backdrop-blur-sm rounded-xl transition-colors">
+            <ArrowLeft className="w-5 h-5 text-white" />
           </Link>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-4">
+          {!trip.image_url && (
+            <Link href="/trips" className="p-2 hover:bg-white rounded-xl transition-colors">
+              <ArrowLeft className="w-5 h-5 text-neutral-500" />
+            </Link>
+          )}
           <div>
-            <h1 className="text-3xl font-semibold text-neutral-900">{trip.name}</h1>
-            <div className="flex items-center gap-2 mt-3">
+            {!trip.image_url && (
+              <h1 className="text-3xl font-semibold text-neutral-900">{trip.name}</h1>
+            )}
+            <div className="flex items-center gap-2 mt-1">
               {getStatusIcon()}
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor()}`}>
                 {tripStatusLabel}
               </span>
               {isOwner ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-600 border border-amber-500/20">
                   <Crown className="w-3 h-3" /> Owner
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-600 border border-blue-500/20">
                   <Users className="w-3 h-3" /> Member
                 </span>
               )}
             </div>
           </div>
         </div>
-        <div className="flex gap-3">
-          {isOwner && (
-            <>
+
+        {isOwner && (
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={() => setShareDialogOpen(true)}
+              className="inline-flex items-center gap-2 px-3 md:px-4 py-2 border border-neutral-200 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:border-neutral-400 transition-colors"
+              title="Share"
+            >
+              <Share2 className="w-4 h-4" />
+              <span className="hidden md:inline">Share</span>
+            </button>
+            <button
+              onClick={() => router.push(`/trips/${tripId}/edit`)}
+              className="inline-flex items-center gap-2 px-3 md:px-4 py-2 border border-neutral-200 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:border-neutral-400 transition-colors"
+              title="Edit"
+            >
+              <Edit className="w-4 h-4" />
+              <span className="hidden md:inline">Edit</span>
+            </button>
+            <button
+              onClick={() => duplicateMutation.mutate()}
+              disabled={duplicateMutation.isPending}
+              className="hidden md:inline-flex items-center gap-2 px-4 py-2 border border-neutral-200 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:border-neutral-400 transition-colors disabled:opacity-50"
+              title="Duplicate"
+            >
+              {duplicateMutation.isPending
+                ? <><Loader2 className="w-4 h-4 animate-spin" /> Duplicating…</>
+                : <><Copy className="w-4 h-4" /> Duplicate</>}
+            </button>
+            <button
+              onClick={handleDelete}
+              disabled={deleteMutation.isPending}
+              className={`inline-flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-colors disabled:opacity-50 ${
+                deleteConfirming
+                  ? 'bg-red-600 text-white border border-red-600 hover:bg-red-700'
+                  : 'border border-neutral-200 text-neutral-700 hover:bg-red-50 hover:border-red-300 hover:text-red-600'
+              }`}
+              title={deleteConfirming ? 'Click again to confirm deletion' : 'Delete trip'}
+            >
+              <Trash2 className="w-4 h-4" />
+              <span className="hidden md:inline">
+                {deleteMutation.isPending ? 'Deleting…' : deleteConfirming ? 'Confirm?' : 'Delete'}
+              </span>
+            </button>
+            {deleteConfirming && (
               <button
-                onClick={() => setShareDialogOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors"
+                onClick={() => setDeleteConfirming(false)}
+                className="text-xs text-neutral-500 hover:text-neutral-900 transition-colors px-1"
               >
-                <Share2 className="w-4 h-4" />
-                Share
+                Cancel
               </button>
-              <button
-                onClick={() => router.push(`/trips/${tripId}/edit`)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors"
-              >
-                <Edit className="w-4 h-4" />
-                Edit
-              </button>
-              <button
-                onClick={() => duplicateMutation.mutate()}
-                disabled={duplicateMutation.isPending}
-                className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors disabled:opacity-50"
-              >
-                {duplicateMutation.isPending
-                  ? <><Loader2 className="w-4 h-4 animate-spin" /> Duplicating…</>
-                  : <><Copy className="w-4 h-4" /> Duplicate</>}
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={deleteMutation.isPending}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
-              >
-                <Trash2 className="w-4 h-4" />
-                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
-              </button>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Countdown banner */}
@@ -883,7 +931,7 @@ export default function TripDetailPage() {
                       {formatCurrency(expenseSummary.total_expenses, expenseSummary.currency)} / {formatCurrency(trip.budget, expenseSummary.currency)}
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-white rounded-full overflow-hidden">
+                  <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden">
                     <div
                       className={`h-full transition-all duration-500 ${
                         expenseSummary.over_budget 

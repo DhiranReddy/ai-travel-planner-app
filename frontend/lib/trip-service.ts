@@ -16,6 +16,7 @@ export interface Trip {
   owner_email: string;
   created_at: string;
   updated_at: string;
+  image_url?: string;
   is_public?: boolean;
   share_token?: string;
   share_settings?: {

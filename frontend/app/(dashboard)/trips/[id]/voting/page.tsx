@@ -20,7 +20,13 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
+import { authService } from '@/lib/auth-service';
 import { groupVotingService, type GroupVotePoll, type VoteCategory } from '@/lib/group-voting-service';
+
+interface ApiError {
+  response?: { data?: { detail?: string } };
+  message?: string;
+}
 
 const CATEGORY_META: Record<VoteCategory, { label: string; icon: LucideIcon; hint: string }> = {
   destination: {
@@ -81,15 +87,8 @@ export default function TripVotingPage() {
     enabled: !!tripId,
   });
 
-  const isOwner = useMemo(() => {
-    if (!trip) return false;
-    try {
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
-      return (user.email || '').toLowerCase() === (trip.owner_email || '').toLowerCase();
-    } catch {
-      return false;
-    }
-  }, [trip]);
+  const storedUser = authService.getStoredUser();
+  const isOwner = !!trip && storedUser?.email?.toLowerCase() === trip.owner_email?.toLowerCase();
 
   const latestWinners = useMemo(() => {
     const winners: Partial<Record<VoteCategory, GroupVotePoll>> = {};
@@ -115,7 +114,7 @@ export default function TripVotingPage() {
       toast.success('Poll created');
       setTitle('');
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       toast.error(error?.response?.data?.detail || 'Failed to create poll');
     },
   });
@@ -127,7 +126,7 @@ export default function TripVotingPage() {
       queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success('Vote recorded');
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       toast.error(error?.response?.data?.detail || 'Failed to cast vote');
     },
   });
@@ -138,7 +137,7 @@ export default function TripVotingPage() {
       queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success(`Winner: ${result.winner_label}`);
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       toast.error(error?.response?.data?.detail || 'Failed to auto-pick winner');
     },
   });
@@ -149,7 +148,7 @@ export default function TripVotingPage() {
       queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success(`Auto-picked ${result.processed_polls} poll winner(s)`);
     },
-    onError: (error: any) => {
+    onError: (error: ApiError) => {
       toast.error(error?.response?.data?.detail || 'Failed to auto-pick winners');
     },
   });
@@ -218,7 +217,7 @@ export default function TripVotingPage() {
               <p className="mt-2 text-xs text-neutral-500">{CATEGORY_META[voteCategory].hint}</p>
               {winner ? (
                 <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
-                  <div className="flex items-center gap-2 text-xs font-medium text-emerald-300">
+                  <div className="flex items-center gap-2 text-xs font-medium text-emerald-700">
                     <Trophy className="h-3.5 w-3.5" />
                     Winner
                   </div>
@@ -247,7 +246,9 @@ export default function TripVotingPage() {
                 key={voteCategory}
                 onClick={() => handleUseTemplate(voteCategory)}
                 className={`rounded-xl border px-4 py-3 text-left transition-colors ${
-                  active ? 'border-white bg-white text-neutral-900' : 'border-neutral-100 bg-[#FAF6EE] text-neutral-500 hover:text-neutral-900'
+                  active
+                    ? 'border-[#C05C38] bg-[#C05C38]/8 text-neutral-900 ring-1 ring-[#C05C38]/20'
+                    : 'border-neutral-100 bg-[#FAF6EE] text-neutral-500 hover:border-neutral-300 hover:text-neutral-900'
                 }`}
               >
                 <div className="flex items-center gap-2 text-sm font-medium">
@@ -279,7 +280,7 @@ export default function TripVotingPage() {
         <button
           onClick={handleCreatePoll}
           disabled={createPollMutation.isPending}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black hover:bg-neutral-200 transition-colors disabled:opacity-60"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#C05C38] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#A84A28] shadow-sm transition-colors disabled:opacity-60"
         >
           {createPollMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Create poll
@@ -290,8 +291,9 @@ export default function TripVotingPage() {
         <h2 className="text-lg font-semibold text-neutral-900">Active and Past Polls</h2>
 
         {pollsLoading ? (
-          <div className="rounded-2xl border border-neutral-100 bg-white p-6 text-neutral-500">
-            Loading polls...
+          <div className="rounded-2xl border border-neutral-100 bg-white p-8 flex items-center justify-center gap-3 text-neutral-500">
+            <Loader2 className="h-5 w-5 animate-spin text-[#C05C38]" />
+            <span className="text-sm">Loading polls…</span>
           </div>
         ) : polls.length === 0 ? (
           <div className="rounded-2xl border border-neutral-100 bg-white p-6 text-sm text-neutral-500">
@@ -310,9 +312,9 @@ export default function TripVotingPage() {
                       <CategoryIcon className="h-3.5 w-3.5" />
                       {CATEGORY_META[poll.category].label}
                       {poll.is_closed ? (
-                        <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">Closed</span>
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700 font-medium">Closed</span>
                       ) : (
-                        <span className="rounded-full border border-blue-400/30 bg-blue-500/10 px-2 py-0.5 text-blue-300">Open</span>
+                        <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-700 font-medium">Open</span>
                       )}
                     </div>
                     <h3 className="mt-2 text-lg font-medium text-neutral-900">{poll.title}</h3>
@@ -371,8 +373,8 @@ export default function TripVotingPage() {
                           )}
                         </div>
 
-                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white">
-                          <div className="h-full rounded-full bg-white/80" style={{ width: `${percent}%` }} />
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
+                          <div className="h-full rounded-full bg-[#C05C38] transition-all duration-300" style={{ width: `${percent}%` }} />
                         </div>
                       </div>
                     );

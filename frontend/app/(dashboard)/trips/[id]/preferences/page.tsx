@@ -135,7 +135,7 @@ export default function TravelPreferencesPage() {
                       onClick={() => setSelectedPace(pace.id)}
                       className={`transition-all duration-200 font-medium rounded-full text-sm px-6 py-2.5 ${
                         isSelected
-                          ? 'bg-[#C05C38] text-neutral-900 shadow-md'
+                          ? 'bg-[#C05C38] text-white shadow-md'
                           : 'text-neutral-500 hover:text-neutral-800'
                       }`}
                     >
@@ -161,7 +161,7 @@ export default function TravelPreferencesPage() {
           <Button
             onClick={handleContinue}
             disabled={isLoading}
-            className="shadow-lg shadow-orange-700/10 font-semibold rounded-full bg-[#C05C38] text-neutral-900 hover:bg-[#A84A28] px-8 h-12 flex items-center gap-2 transition"
+            className="shadow-lg shadow-orange-700/10 font-semibold rounded-full bg-[#C05C38] text-white hover:bg-[#A84A28] px-8 h-12 flex items-center gap-2 transition"
           >
             Continue
             <ArrowRight className="w-4 h-4" />

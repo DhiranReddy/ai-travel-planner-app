@@ -78,6 +78,19 @@ export default function DashboardPage() {
     }
   };
 
+  // Calculate trip progress based on actual status
+  const getTripProgress = (status: string) => {
+    const progressMap: Record<string, number> = {
+      draft: 15,
+      planning: 25,
+      collecting_responses: 50,
+      generating_itinerary: 75,
+      confirmed: 90,
+      completed: 100,
+    };
+    return progressMap[status] ?? 20;
+  };
+
   // Process database trips for display
   const activeDbTrips = dbTrips.filter(t => t.status !== 'cancelled').map(t => ({
     id: t.id,
@@ -85,7 +98,7 @@ export default function DashboardPage() {
     destination: t.destinations?.[0] || t.destination || 'Destination',
     start_date: t.start_date,
     end_date: t.end_date,
-    progress: t.status === 'confirmed' ? 90 : 35,
+    progress: getTripProgress(t.status),
     image: t.image_url || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80',
   }));
 

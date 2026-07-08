@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { authService, User } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import { Settings, LogOut, Menu, X, Compass, Search, Bell } from 'lucide-react';
+import { Settings, LogOut, Menu, X, Compass } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function DashboardLayout({
@@ -61,10 +61,10 @@ export default function DashboardLayout({
   };
 
   const navigation = [
-    { name: 'Explore', href: '/explore' },
     { name: 'My Trips', href: '/dashboard' },
-    { name: 'Discover', href: '/discover' },
-    { name: 'Saved', href: '/saved' },
+    { name: 'Explore', href: null },
+    { name: 'Discover', href: null },
+    { name: 'Saved', href: null },
   ];
 
   if (!user) {
@@ -101,19 +101,29 @@ export default function DashboardLayout({
               </span>
             </Link>
 
-            {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center gap-8 h-full">
               {navigation.map((item) => {
-                // Highlight 'My Trips' active if on dashboard or in any trip flow
                 const isActive =
                   item.name === 'My Trips'
                     ? pathname === '/dashboard' || pathname?.includes('/trips')
-                    : pathname === item.href;
+                    : false;
+
+                if (!item.href) {
+                  return (
+                    <span
+                      key={item.name}
+                      title="Coming soon"
+                      className="h-16 flex items-center px-1 text-sm font-medium text-[#FAF6EE]/40 cursor-not-allowed select-none"
+                    >
+                      {item.name}
+                    </span>
+                  );
+                }
 
                 return (
                   <Link
                     key={item.name}
-                    href={item.name === 'My Trips' ? '/dashboard' : '/dashboard'} // For demo/mock navigation fallback to dashboard
+                    href={item.href}
                     className={`h-16 flex items-center px-1 text-sm font-medium transition-all ${
                       isActive
                         ? 'text-white border-b-2 border-[#C05C38] font-semibold'
@@ -136,30 +146,13 @@ export default function DashboardLayout({
                 <span className="text-lg leading-none mb-[2px]">+</span> New Trip
               </Link>
 
-              <button className="hover:text-white transition p-1">
-                <Search className="w-5 h-5" />
-              </button>
-              
-              <button className="relative hover:text-white transition p-1">
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-[#C05C38] rounded-full border border-[#2E1E12]" />
-              </button>
-
               <div className="relative" ref={profileRef}>
                 <button
                   onClick={() => setIsProfileOpen((v) => !v)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#C05C38] overflow-hidden bg-[#C05C38]/20 shadow-sm"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#C05C38] bg-[#C05C38]/20 shadow-sm font-semibold text-white text-sm"
+                  aria-label="Open profile menu"
                 >
-                  <img
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80"
-                    alt="User profile"
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      // Fallback to text initials if image fails
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                  <span className="text-white text-xs font-semibold">{initials}</span>
+                  {initials}
                 </button>
 
                 {isProfileOpen && (
@@ -207,12 +200,24 @@ export default function DashboardLayout({
               const isActive =
                 item.name === 'My Trips'
                   ? pathname === '/dashboard' || pathname?.includes('/trips')
-                  : pathname === item.href;
+                  : false;
+
+              if (!item.href) {
+                return (
+                  <span
+                    key={item.name}
+                    className="flex items-center rounded-xl px-4 py-3 text-sm font-medium text-white/30 cursor-not-allowed"
+                  >
+                    {item.name}
+                    <span className="ml-2 text-[10px] uppercase tracking-wider bg-white/10 px-1.5 py-0.5 rounded-full">Soon</span>
+                  </span>
+                );
+              }
 
               return (
                 <Link
                   key={item.name}
-                  href={item.name === 'My Trips' ? '/dashboard' : '/dashboard'}
+                  href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={`flex items-center rounded-xl px-4 py-3 text-sm font-medium ${
                     isActive
