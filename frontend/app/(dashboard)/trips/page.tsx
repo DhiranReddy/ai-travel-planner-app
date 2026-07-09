@@ -67,12 +67,12 @@ export default function TripsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold text-stone-950">My Trips</h1>
-          <p className="text-stone-500 text-sm mt-1">Manage and organize all your travel plans</p>
+          <h1 className="text-3xl font-semibold text-neutral-950">My Trips</h1>
+          <p className="text-neutral-500 text-sm mt-1">Manage and organize all your travel plans</p>
         </div>
         <Link
           href="/trips/new"
-          className="inline-flex items-center gap-2 bg-stone-950 text-[#fbf7ef] px-6 py-3 rounded-full text-sm font-medium hover:bg-stone-800 transition-all shadow-sm"
+          className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-[#A84A28] transition-all shadow-sm"
         >
           <Plus className="w-4 h-4" />
           New Trip
@@ -80,17 +80,17 @@ export default function TripsPage() {
       </div>
 
       {/* Filters + Sort */}
-      <div className="bg-[#fbf7ef] rounded-2xl p-4 border border-stone-200 shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+      <div className="bg-white rounded-2xl p-4 border border-neutral-100 shadow-[0_4px_20px_rgba(87,72,53,0.04)]">
         <div className="flex flex-col md:flex-row gap-4">
           {/* Search */}
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-500 w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-4 h-4" />
             <input
               type="text"
               placeholder="Search trips..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-stone-200 bg-white/80 py-3 pl-10 pr-4 text-sm text-stone-950 placeholder:text-stone-400 outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-700/15"
+              className="w-full rounded-xl border border-neutral-100 bg-neutral-50 py-3 pl-10 pr-4 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-2 focus:ring-[#C05C38]/10"
             />
           </div>
 
@@ -102,8 +102,8 @@ export default function TripsPage() {
                 onClick={() => setFilterStatus(status)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors capitalize ${
                   filterStatus === status
-                    ? 'bg-stone-950 text-[#fbf7ef]'
-                    : 'bg-white/60 text-stone-600 border border-stone-200 hover:bg-white hover:text-stone-950'
+                    ? 'bg-[#C05C38] text-white'
+                    : 'bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950'
                 }`}
               >
                 {status === 'all' ? 'All' : status === 'active' ? 'Active' : status.charAt(0).toUpperCase() + status.slice(1)}
@@ -114,20 +114,20 @@ export default function TripsPage() {
             <div className="relative ml-1">
               <button
                 onClick={() => setSortOpen((o) => !o)}
-                className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-white/60 text-stone-600 border border-stone-200 hover:bg-white hover:text-stone-950 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950 transition-colors"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
                 {SORT_LABELS[sortBy]}
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
               </button>
               {sortOpen && (
-                <div className="absolute right-0 top-full mt-2 w-36 bg-[#fbf7ef] border border-stone-200 rounded-xl shadow-xl shadow-stone-900/10 z-10 overflow-hidden">
+                <div className="absolute right-0 top-full mt-2 w-36 bg-white border border-neutral-100 rounded-xl shadow-xl shadow-neutral-900/10 z-10 overflow-hidden">
                   {(Object.keys(SORT_LABELS) as SortBy[]).map((s) => (
                     <button
                       key={s}
                       onClick={() => { setSortBy(s); setSortOpen(false); }}
                       className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${
-                        sortBy === s ? 'text-stone-950 bg-stone-100' : 'text-stone-600 hover:text-stone-950 hover:bg-white'
+                        sortBy === s ? 'text-neutral-950 bg-neutral-50' : 'text-neutral-600 hover:text-neutral-950 hover:bg-neutral-50'
                       }`}
                     >
                       {SORT_LABELS[s]}

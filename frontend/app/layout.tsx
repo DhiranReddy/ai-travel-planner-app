@@ -1,18 +1,22 @@
-﻿import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata } from "next";
+import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"] });
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Surfr - Plan fast. Travel smart. Powered by AI.",
-  description: "Surfr - AI-powered travel planning platform. Generate collaborative itineraries, manage trips, and explore the world smarter.",
+  title: "WandrAI - Plan less. Wander more.",
+  description: "WandrAI - AI-powered travel planning platform. Generate collaborative itineraries, manage group trips, and explore the world smarter.",
   icons: {
     icon: [
-      { url: '/Surfr-icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico' },
     ],
-    apple: '/Surfr-icon.svg',
   },
 };
 
@@ -23,7 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
+      <body className={spaceGrotesk.className} suppressHydrationWarning>
         <Providers>
           {children}
         </Providers>

@@ -27,11 +27,9 @@ function statusLabel(s: string) {
 }
 
 const statusColors: Record<string, string> = {
-  // legacy / frontend-only
-  planning:              'bg-stone-100 text-stone-700 border-stone-200',
+  planning:              'bg-neutral-100 text-neutral-700 border-neutral-200',
   confirmed:             'bg-emerald-50 text-emerald-700 border-emerald-100',
-  // real backend statuses
-  draft:                 'bg-stone-100 text-stone-600 border-stone-200',
+  draft:                 'bg-neutral-100 text-neutral-600 border-neutral-200',
   collecting_responses:  'bg-sky-50 text-sky-700 border-sky-100',
   generating_itinerary:  'bg-amber-50 text-amber-800 border-amber-100',
   completed:             'bg-emerald-50 text-emerald-700 border-emerald-100',
@@ -50,49 +48,65 @@ function getCountdown(startDate: string, endDate: string) {
   if (daysUntil <= 0)      return { label: 'In progress',   style: 'emerald' };
   if (daysUntil === 1)     return { label: 'Tomorrow!',     style: 'amber'   };
   if (daysUntil <= 7)      return { label: `In ${daysUntil} days`, style: 'amber' };
-  if (daysUntil <= 30)     return { label: `In ${daysUntil} days`, style: 'neutral' };
   return                          { label: `In ${daysUntil} days`, style: 'neutral' };
 }
 
 const countdownStyles: Record<string, string> = {
   emerald: 'bg-emerald-50 text-emerald-700 border-emerald-100',
   amber:   'bg-amber-50 text-amber-800 border-amber-100',
-  neutral: 'bg-stone-100 text-stone-600 border-stone-200',
+  neutral: 'bg-neutral-100 text-neutral-600 border-neutral-200',
 };
+
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80';
 
 export function TripCard({ trip, isOwner }: TripCardProps) {
   const userCurrency = authService.getStoredUser()?.currency_preference || 'USD';
-  // Get the destination to display (support both old and new format)
   const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
   const countdown = getCountdown(trip.start_date, trip.end_date);
-  
+  const heroImage = (trip as any).image_url || FALLBACK_IMAGE;
+
   return (
     <Link
       href={`/trips/${trip.id}`}
-      className="bg-[#fbf7ef] rounded-2xl border border-stone-200 hover:border-stone-300 transition-all duration-300 overflow-hidden group shadow-[0_14px_40px_rgba(87,72,53,0.08)] hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(87,72,53,0.12)]"
+      className="bg-white rounded-2xl border border-neutral-100 hover:border-neutral-200 transition-all duration-300 overflow-hidden group shadow-[0_4px_20px_rgba(87,72,53,0.04)] hover:-translate-y-1 hover:shadow-lg"
     >
-      <div className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold text-stone-950 group-hover:text-amber-900 transition-colors mb-1 line-clamp-1">
-              {trip.name}
-            </h3>
-            <div className="flex items-center gap-1.5 text-sm text-stone-500">
-              <MapPin className="w-3.5 h-3.5" />
-              <span className="truncate">{displayDestination}</span>
-            </div>
+      {/* Thumbnail */}
+      <div className="relative h-40 overflow-hidden bg-neutral-100">
+        <img
+          src={heroImage}
+          alt={trip.name}
+          className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+        {/* Destination overlay */}
+        <div className="absolute bottom-3 left-3">
+          <div className="flex items-center gap-1 text-white text-xs font-medium">
+            <MapPin className="w-3 h-3" />
+            <span>{displayDestination}</span>
           </div>
-          <div className="flex flex-col items-end gap-1.5 ml-2 flex-shrink-0">
-            <span className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status] ?? 'bg-stone-100 text-stone-600 border-stone-200'}`}>
-              {statusLabel(trip.status)}
-            </span>
+        </div>
+        {/* Status badge */}
+        <div className="absolute top-3 right-3">
+          <span className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status] ?? 'bg-neutral-100 text-neutral-600 border-neutral-200'}`}>
+            {statusLabel(trip.status)}
+          </span>
+        </div>
+      </div>
+
+      {/* Card body */}
+      <div className="p-5">
+        <div className="flex items-start justify-between mb-3">
+          <h3 className="text-base font-semibold text-neutral-950 group-hover:text-[#C05C38] transition-colors line-clamp-1 flex-1 pr-2">
+            {trip.name}
+          </h3>
+          <div className="flex flex-col items-end gap-1 flex-shrink-0">
             {countdown && (
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap border ${countdownStyles[countdown.style]}`}>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap border ${countdownStyles[countdown.style]}`}>
                 {countdown.label}
               </span>
             )}
             {isOwner !== undefined && (
-              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap border ${
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap border ${
                 isOwner
                   ? 'bg-amber-50 text-amber-800 border-amber-100'
                   : 'bg-sky-50 text-sky-700 border-sky-100'
@@ -103,22 +117,22 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
             )}
           </div>
         </div>
-        
-        <div className="flex items-center gap-1.5 text-sm text-stone-500 mb-3">
-          <Calendar className="w-3.5 h-3.5" />
-          <span>
-            {format(new Date(trip.start_date), 'MMM dd')} - {format(new Date(trip.end_date), 'MMM dd, yyyy')}
+
+        <div className="flex items-center gap-1.5 text-sm text-neutral-500 mb-3">
+          <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="text-xs">
+            {format(new Date(trip.start_date), 'MMM dd')} – {format(new Date(trip.end_date), 'MMM dd, yyyy')}
           </span>
         </div>
-        
+
         {trip.description && (
-          <p className="text-sm text-stone-500 line-clamp-2 mb-3">{trip.description}</p>
+          <p className="text-xs text-neutral-500 line-clamp-2 mb-3">{trip.description}</p>
         )}
-        
+
         {trip.budget && (
-          <div className="pt-3 border-t border-stone-200">
-            <span className="text-xs text-stone-500">
-              Budget: <span className="text-stone-800 font-medium">{formatCurrency(trip.budget, userCurrency)}</span>
+          <div className="pt-3 border-t border-neutral-100">
+            <span className="text-xs text-neutral-500">
+              Budget: <span className="text-neutral-800 font-semibold">{formatCurrency(trip.budget, userCurrency)}</span>
             </span>
           </div>
         )}
@@ -126,3 +140,4 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
     </Link>
   );
 }
+

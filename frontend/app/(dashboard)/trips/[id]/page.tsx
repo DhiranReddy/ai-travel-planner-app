@@ -950,18 +950,18 @@ export default function TripDetailPage() {
 
                 {/* Status Alert */}
                 {expenseSummary.over_budget && (
-                  <div className="p-2.5 rounded-lg bg-red-950/30 border border-red-800/30">
-                    <p className="text-xs text-red-400 font-medium">Over budget by {formatCurrency(Math.abs(expenseSummary.budget_remaining ?? 0), expenseSummary.currency)}</p>
+                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200">
+                    <p className="text-xs text-red-700 font-medium">Over budget by {formatCurrency(Math.abs(expenseSummary.budget_remaining ?? 0), expenseSummary.currency)}</p>
                   </div>
                 )}
                 {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) >= 80 && (
-                  <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-800/30">
-                    <p className="text-xs text-amber-400 font-medium">Approaching budget limit</p>
+                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+                    <p className="text-xs text-amber-700 font-medium">Approaching budget limit</p>
                   </div>
                 )}
                 {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) < 80 && (
-                  <div className="p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-800/30">
-                    <p className="text-xs text-emerald-400 font-medium">{formatCurrency(expenseSummary.budget_remaining ?? 0, expenseSummary.currency)} remaining</p>
+                  <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                    <p className="text-xs text-emerald-700 font-medium">{formatCurrency(expenseSummary.budget_remaining ?? 0, expenseSummary.currency)} remaining</p>
                   </div>
                 )}
               </div>

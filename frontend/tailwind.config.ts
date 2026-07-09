@@ -14,6 +14,7 @@ export default {
       },
       fontFamily: {
         sans: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
+        serif: ['Playfair Display', 'Georgia', 'serif'],
       },
       letterSpacing: {
         tighter: '0',
