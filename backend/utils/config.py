@@ -1,12 +1,15 @@
-﻿"""
+"""
 Configuration management with validation
 """
 
 import os
+from pathlib import Path
 from typing import Optional
 from dotenv import load_dotenv
 
-load_dotenv()
+# Always load the .env from the backend directory, regardless of CWD
+_backend_dir = Path(__file__).resolve().parent.parent
+load_dotenv(dotenv_path=_backend_dir / ".env")
 
 
 class Config:
