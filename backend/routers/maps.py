@@ -116,41 +116,96 @@ def _add_unique_point(
     seen.add(key)
     points.append(key)
 
+# Generic words that Nominatim will never resolve to a specific place.
+_GENERIC_ACTIVITY_WORDS = {
+    "explore", "visit", "enjoy", "discover", "check", "walk", "tour",
+    "lunch", "dinner", "breakfast", "morning", "afternoon", "evening",
+    "local", "nearby", "area", "city", "town", "place", "spot", "market",
+    "depart", "arrive", "hotel", "accommodation", "leisure", "activity",
+    "sightseeing", "rest", "relax", "eat", "at", "the", "a", "an", "and", "in", "of"
+}
 
-async def _geocode_with_fallback(name: str) -> tuple[float | None, float | None]:
-    """Try Google geocoding first, then fallback to OpenStreetMap Nominatim."""
+async def _geocode_with_fallback(
+    name: str, context: str = ""
+) -> tuple[float | None, float | None]:
+    """Try Google geocoding first, then fallback to OpenStreetMap Nominatim.
+
+    When *context* (e.g. the trip destination city) is provided and the bare
+    *name* query fails, a second attempt is made with *name + context* appended
+    so that generic place names like 'Charminar' resolve to 'Charminar Hyderabad'.
+    """
     latitude = None
     longitude = None
 
-    try:
-        geo_payload = await google_maps.geocode_address(name)
-        first = (geo_payload.get("results") or [None])[0]
-        if first and first.get("geometry", {}).get("location"):
-            coords = first["geometry"]["location"]
-            latitude = coords.get("lat")
-            longitude = coords.get("lng")
-            if latitude is not None and longitude is not None:
-                return latitude, longitude
-    except Exception as exc:
-        logger.warning(f"[MAPS_GEOCODE] Primary geocode failed for '{name}': {exc}")
+    # Clean the name of generic verbs like "Explore Charminar" -> "Charminar"
+    words = name.split()
+    cleaned_name = " ".join([w for w in words if w.lower() not in _GENERIC_ACTIVITY_WORDS])
+    if not cleaned_name:
+        cleaned_name = name # Fallback if everything was stripped
 
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.get(
-                "https://nominatim.openstreetmap.org/search",
-                params={"q": name, "format": "json", "limit": 1},
-                headers={"User-Agent": "Surfr-Travel-Planner/1.0"},
-            )
-            response.raise_for_status()
-            payload = response.json()
-            first = payload[0] if payload else None
-            if first:
-                latitude = float(first.get("lat")) if first.get("lat") is not None else None
-                longitude = float(first.get("lon")) if first.get("lon") is not None else None
-    except Exception as exc:
-        logger.warning(f"[MAPS_GEOCODE] Fallback geocode failed for '{name}': {exc}")
+    # Build candidate queries
+    candidates = []
+    
+    # Best bet: Cleaned name with context (e.g. "Charminar Hyderabad")
+    if context and context.lower() not in cleaned_name.lower():
+        candidates.append(f"{cleaned_name} {context}")
+    
+    # Cleaned name alone
+    candidates.append(cleaned_name)
+    
+    # Original name
+    candidates.append(name)
+    if context and context.lower() not in name.lower():
+        candidates.append(f"{name} {context}")
+        
+    # Remove duplicates preserving order
+    candidates = list(dict.fromkeys(candidates))
 
-    return latitude, longitude
+    for query in candidates:
+        try:
+            geo_payload = await google_maps.geocode_address(query)
+            first = (geo_payload.get("results") or [None])[0]
+            if first and first.get("geometry", {}).get("location"):
+                coords = first["geometry"]["location"]
+                lat = coords.get("lat")
+                lng = coords.get("lng")
+                if lat is not None and lng is not None:
+                    return lat, lng
+        except Exception as exc:
+            logger.warning(f"[MAPS_GEOCODE] Google geocode failed for '{query}': {exc}")
+
+    for query in candidates:
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={"q": query, "format": "json", "limit": 1},
+                    headers={"User-Agent": "Surfr-Travel-Planner/1.0"},
+                )
+                response.raise_for_status()
+                payload = response.json()
+                first = payload[0] if payload else None
+                if first:
+                    lat = float(first["lat"]) if first.get("lat") else None
+                    lng = float(first["lon"]) if first.get("lon") else None
+                    if lat is not None and lng is not None:
+                        logger.debug(f"[MAPS_GEOCODE] Nominatim resolved '{query}'")
+                        return lat, lng
+        except Exception as exc:
+            logger.warning(f"[MAPS_GEOCODE] Nominatim failed for '{query}': {exc}")
+
+    return None, None
+
+
+
+def _is_geocodable(label: str) -> bool:
+    """Return False for labels that are too generic to geocode usefully."""
+    if not label or len(label) < 4:
+        return False
+    words = {w.lower() for w in label.split()}
+    # If ALL words are generic, skip it.
+    meaningful = words - _GENERIC_ACTIVITY_WORDS
+    return len(meaningful) > 0
 
 
 def _collect_trip_locations(trip: Trip, itinerary: Itinerary | None) -> List[Tuple[str, str, int | None]]:
@@ -292,6 +347,9 @@ async def get_trip_map_locations(
     """Return map-ready locations extracted from trip and latest itinerary."""
     trip = await _get_trip_with_access(trip_id, current_user)
 
+    # Primary destination used as geocoding context for activity names.
+    primary_dest = (trip.destinations or [])[0] if (trip.destinations or []) else ""
+
     itinerary = await Itinerary.find({"trip_id": trip_id}).sort("-version").first_or_none()
     raw_locations = _collect_trip_locations(trip, itinerary)
 
@@ -301,12 +359,19 @@ async def get_trip_map_locations(
     unique_names = list(dict.fromkeys(name for name, _, _ in raw_locations))
     geocode_cache: Dict[str, tuple[float | None, float | None]] = {}
 
-    semaphore = asyncio.Semaphore(6)
+    semaphore = asyncio.Semaphore(4)  # be polite to Nominatim
 
     async def _geocode_name(name: str) -> tuple[str, float | None, float | None]:
         async with semaphore:
-            latitude, longitude = await _geocode_with_fallback(name)
-            return name, latitude, longitude
+            # Destinations geocode by themselves; activities get city context appended.
+            is_destination = any(name == d for d in (trip.destinations or []))
+            ctx = "" if is_destination else primary_dest
+
+            if not _is_geocodable(name):
+                return name, None, None
+
+            lat, lng = await _geocode_with_fallback(name, context=ctx)
+            return name, lat, lng
 
     geocode_results = await asyncio.gather(*[_geocode_name(name) for name in unique_names])
     for name, latitude, longitude in geocode_results:
@@ -330,7 +395,14 @@ async def get_trip_map_locations(
             )
         )
 
-    logger.info(f"[TRIP_MAP_LOCATIONS] trip={trip_id} points={len(locations)} coords={has_coordinates}")
+    # Filter out entries with no coordinates before returning
+    pinned = [loc for loc in locations if loc.latitude is not None]
+    no_coords = [loc for loc in locations if loc.latitude is None]
+
+    logger.info(
+        f"[TRIP_MAP_LOCATIONS] trip={trip_id} total={len(locations)} "
+        f"pinned={len(pinned)} unresolved={len(no_coords)}"
+    )
 
     return TripMapResponse(
         trip_id=trip_id,

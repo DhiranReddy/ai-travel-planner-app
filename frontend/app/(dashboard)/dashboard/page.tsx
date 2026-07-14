@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger';
 import { Sparkles, Search, ChevronRight, Send, Plus, Compass } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import DynamicImage from '@/components/DynamicImage';
 
 interface MockTrip {
   id: string;
@@ -199,12 +200,14 @@ export default function DashboardPage() {
                     className="flex items-center gap-5 bg-white rounded-2xl border border-neutral-100 hover:border-neutral-200 p-4 shadow-[0_4px_20px_rgba(87,72,53,0.02)] hover:shadow-lg transition duration-200 group"
                   >
                     {/* Thumbnail Image on the Left */}
-                    <div className="w-28 h-28 rounded-xl overflow-hidden flex-shrink-0 bg-neutral-100">
-                      <img
-                        src={trip.image}
-                        alt={trip.name}
-                        className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
-                      />
+                    <div className="w-28 h-28 rounded-xl overflow-hidden flex-shrink-0 bg-neutral-100 relative">
+                      <div className="absolute inset-0 transition duration-300 group-hover:scale-105">
+                        <DynamicImage
+                          title={trip.destination}
+                          destination={trip.destination}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                     </div>
 
                     {/* Trip Details on the Right */}

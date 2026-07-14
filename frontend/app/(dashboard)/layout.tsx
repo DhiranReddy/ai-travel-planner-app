@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { authService, User } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import { Settings, LogOut, Menu, X, Compass } from 'lucide-react';
+import { Settings, LogOut, Menu, X, Compass, Stamp } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function DashboardLayout({
@@ -62,9 +62,9 @@ export default function DashboardLayout({
 
   const navigation = [
     { name: 'My Trips', href: '/dashboard' },
-    { name: 'Explore', href: null },
-    { name: 'Discover', href: null },
-    { name: 'Saved', href: null },
+    { name: 'Explore', href: '/explore' },
+    { name: 'Passport', href: '/passport' },
+    { name: 'Saved', href: '/saved' },
   ];
 
   if (!user) {
@@ -106,7 +106,7 @@ export default function DashboardLayout({
                 const isActive =
                   item.name === 'My Trips'
                     ? pathname === '/dashboard' || pathname?.includes('/trips')
-                    : false;
+                    : pathname?.startsWith(item.href!);
 
                 if (!item.href) {
                   return (
@@ -200,7 +200,7 @@ export default function DashboardLayout({
               const isActive =
                 item.name === 'My Trips'
                   ? pathname === '/dashboard' || pathname?.includes('/trips')
-                  : false;
+                  : pathname?.startsWith(item.href!);
 
               if (!item.href) {
                 return (

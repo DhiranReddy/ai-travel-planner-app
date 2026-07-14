@@ -1,0 +1,367 @@
+"""
+Passport router – Digital travel passport with GPS-verified photo stamps.
+Extracts EXIF GPS from uploaded photos, reverse-geocodes locations,
+and maintains an aggregate passport card per user.
+"""
+
+import io
+import os
+import uuid
+from datetime import datetime
+from typing import Optional, List
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, status
+from PIL import Image
+from PIL.ExifTags import TAGS, GPSTAGS
+
+from backend.dependencies.auth import get_current_user
+from backend.models.user import User
+from backend.models.passport import PassportStamp, DigitalPassport
+from backend.utils.logging_config import logger
+
+router = APIRouter()
+
+# ── Upload directory ──────────────────────────────────────────────────────
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads", "stamps")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+
+# ── EXIF helpers ──────────────────────────────────────────────────────────
+
+def _get_exif_data(image: Image.Image) -> dict:
+    """Extract EXIF data from a PIL Image."""
+    exif_data = {}
+    info = image._getexif()
+    if info:
+        for tag_id, value in info.items():
+            tag = TAGS.get(tag_id, tag_id)
+            exif_data[tag] = value
+    return exif_data
+
+
+def _get_gps_info(exif_data: dict) -> dict | None:
+    """Extract GPS info from EXIF data."""
+    gps_info = exif_data.get("GPSInfo")
+    if not gps_info:
+        return None
+    gps = {}
+    for key, val in gps_info.items():
+        tag = GPSTAGS.get(key, key)
+        gps[tag] = val
+    return gps
+
+
+def _convert_to_degrees(value) -> float:
+    """Convert GPS coordinates from EXIF format to decimal degrees."""
+    try:
+        d = float(value[0])
+        m = float(value[1])
+        s = float(value[2])
+        return d + (m / 60.0) + (s / 3600.0)
+    except (TypeError, IndexError, ZeroDivisionError):
+        return 0.0
+
+
+def _extract_gps_coordinates(image: Image.Image) -> tuple[float, float] | None:
+    """Extract latitude and longitude from image EXIF. Returns (lat, lon) or None."""
+    exif = _get_exif_data(image)
+    gps = _get_gps_info(exif)
+    if not gps:
+        return None
+
+    lat_data = gps.get("GPSLatitude")
+    lat_ref = gps.get("GPSLatitudeRef")
+    lon_data = gps.get("GPSLongitude")
+    lon_ref = gps.get("GPSLongitudeRef")
+
+    if not lat_data or not lon_data:
+        return None
+
+    lat = _convert_to_degrees(lat_data)
+    lon = _convert_to_degrees(lon_data)
+
+    if lat_ref == "S":
+        lat = -lat
+    if lon_ref == "W":
+        lon = -lon
+
+    # Sanity check
+    if lat == 0.0 and lon == 0.0:
+        return None
+
+    return (lat, lon)
+
+
+def _extract_date_taken(image: Image.Image) -> datetime | None:
+    """Extract DateTimeOriginal from EXIF."""
+    exif = _get_exif_data(image)
+    date_str = exif.get("DateTimeOriginal") or exif.get("DateTime")
+    if date_str:
+        try:
+            return datetime.strptime(str(date_str), "%Y:%m:%d %H:%M:%S")
+        except (ValueError, TypeError):
+            pass
+    return None
+
+
+# ── Reverse geocoding ────────────────────────────────────────────────────
+
+async def _reverse_geocode(lat: float, lon: float) -> dict:
+    """Reverse-geocode coordinates to city/country using Nominatim."""
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(
+                "https://nominatim.openstreetmap.org/reverse",
+                params={
+                    "lat": lat,
+                    "lon": lon,
+                    "format": "json",
+                    "zoom": 10,
+                    "addressdetails": 1,
+                },
+                headers={"User-Agent": "WandrAI-TravelPlanner/1.0"},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            address = data.get("address", {})
+            city = (
+                address.get("city")
+                or address.get("town")
+                or address.get("village")
+                or address.get("county")
+                or ""
+            )
+            country = address.get("country", "")
+            display = data.get("display_name", "")
+            location_name = f"{city}, {country}" if city else display
+            return {
+                "location_name": location_name,
+                "city": city,
+                "country": country,
+            }
+    except Exception as exc:
+        logger.warning(f"[PASSPORT] Reverse geocode failed: {exc}")
+        return {"location_name": f"{lat:.4f}, {lon:.4f}", "city": "", "country": ""}
+
+
+# ── Passport stats refresh ───────────────────────────────────────────────
+
+async def _refresh_passport(user: User) -> DigitalPassport:
+    """Recalculate aggregate passport stats from all stamps."""
+    stamps = await PassportStamp.find(
+        PassportStamp.user_id == str(user.id)
+    ).to_list()
+
+    countries = list(set(s.country for s in stamps if s.country))
+    cities = list(set(s.city for s in stamps if s.city))
+    trip_ids = list(set(s.trip_id for s in stamps))
+
+    passport = await DigitalPassport.find_one(
+        DigitalPassport.user_id == str(user.id)
+    )
+    if not passport:
+        passport = DigitalPassport(
+            user_id=str(user.id),
+            user_name=user.name,
+            user_avatar=user.avatar_url,
+        )
+
+    passport.user_name = user.name
+    passport.user_avatar = user.avatar_url
+    passport.total_countries = len(countries)
+    passport.total_cities = len(cities)
+    passport.total_trips = len(trip_ids)
+    passport.total_stamps = len(stamps)
+    passport.countries_visited = sorted(countries)
+    passport.cities_visited = sorted(cities)
+    passport.updated_at = datetime.utcnow()
+
+    await passport.save()
+    return passport
+
+
+# ── Endpoints ─────────────────────────────────────────────────────────────
+
+@router.post("/stamp/{trip_id}")
+async def upload_stamp(
+    trip_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Upload a photo, extract EXIF GPS, reverse-geocode, and create a passport stamp.
+    Rejects photos without GPS EXIF data.
+    """
+    logger.info(f"[PASSPORT] Stamp upload from {current_user.email} for trip {trip_id}")
+
+    # Validate file type
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Only image files are accepted")
+
+    # Read file
+    contents = await file.read()
+    if len(contents) > 20 * 1024 * 1024:  # 20 MB limit
+        raise HTTPException(status_code=400, detail="Image too large (max 20 MB)")
+
+    # Parse image and extract GPS
+    try:
+        image = Image.open(io.BytesIO(contents))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not read image file")
+
+    coords = _extract_gps_coordinates(image)
+    if not coords:
+        raise HTTPException(
+            status_code=422,
+            detail="This photo doesn't contain GPS location data. "
+                   "Please upload a photo taken with location services enabled on your camera/phone. "
+                   "Screenshots and edited images won't work.",
+        )
+
+    lat, lon = coords
+    date_taken = _extract_date_taken(image)
+
+    # Save file to disk
+    ext = os.path.splitext(file.filename or "photo.jpg")[1] or ".jpg"
+    saved_filename = f"{uuid.uuid4().hex}{ext}"
+    saved_path = os.path.join(UPLOAD_DIR, saved_filename)
+    with open(saved_path, "wb") as f:
+        f.write(contents)
+
+    # Reverse geocode
+    geo = await _reverse_geocode(lat, lon)
+
+    # Create stamp
+    stamp = PassportStamp(
+        user_id=str(current_user.id),
+        trip_id=trip_id,
+        image_url=f"/uploads/stamps/{saved_filename}",
+        latitude=lat,
+        longitude=lon,
+        location_name=geo["location_name"],
+        city=geo["city"],
+        country=geo["country"],
+        date_taken=date_taken,
+        verified=True,
+    )
+    await stamp.insert()
+
+    # Refresh aggregate passport
+    await _refresh_passport(current_user)
+
+    logger.info(
+        f"[PASSPORT] Stamp created: {stamp.id} at {geo['location_name']} "
+        f"({lat:.4f}, {lon:.4f})"
+    )
+    return stamp.to_dict()
+
+
+@router.get("")
+async def get_passport(
+    current_user: User = Depends(get_current_user),
+):
+    """Get current user's digital passport data."""
+    passport = await DigitalPassport.find_one(
+        DigitalPassport.user_id == str(current_user.id)
+    )
+    if not passport:
+        # Create empty passport
+        passport = await _refresh_passport(current_user)
+
+    return passport.to_dict()
+
+
+@router.get("/card")
+async def get_passport_card(
+    current_user: User = Depends(get_current_user),
+):
+    """Generate passport card data with stats and top stamps for rendering."""
+    passport = await DigitalPassport.find_one(
+        DigitalPassport.user_id == str(current_user.id)
+    )
+    if not passport:
+        passport = await _refresh_passport(current_user)
+
+    # Get the latest 9 stamps for the photo grid
+    stamps = await PassportStamp.find(
+        PassportStamp.user_id == str(current_user.id)
+    ).sort([("created_at", -1)]).limit(9).to_list()
+
+    return {
+        "passport": passport.to_dict(),
+        "stamps": [s.to_dict() for s in stamps],
+        "share_url": f"/passport/share/{str(current_user.id)}",
+    }
+
+
+@router.get("/stamps")
+async def get_stamps(
+    trip_id: Optional[str] = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=50),
+    current_user: User = Depends(get_current_user),
+):
+    """List all stamps for the current user, optionally filtered by trip."""
+    query_filter = {"user_id": str(current_user.id)}
+    if trip_id:
+        query_filter["trip_id"] = trip_id
+
+    skip = (page - 1) * limit
+    stamps = await PassportStamp.find(
+        query_filter
+    ).sort([("created_at", -1)]).skip(skip).limit(limit).to_list()
+
+    total = await PassportStamp.find(query_filter).count()
+
+    return {
+        "items": [s.to_dict() for s in stamps],
+        "total": total,
+        "page": page,
+        "limit": limit,
+    }
+
+
+@router.delete("/stamps/{stamp_id}")
+async def delete_stamp(
+    stamp_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Remove a stamp."""
+    stamp = await PassportStamp.get(stamp_id)
+    if not stamp:
+        raise HTTPException(status_code=404, detail="Stamp not found")
+    if stamp.user_id != str(current_user.id):
+        raise HTTPException(status_code=403, detail="Not your stamp")
+
+    # Delete file if exists
+    file_path = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)),
+        stamp.image_url.lstrip("/"),
+    )
+    if os.path.exists(file_path):
+        os.remove(file_path)
+
+    await stamp.delete()
+    await _refresh_passport(current_user)
+
+    return {"message": "Stamp removed"}
+
+
+@router.get("/share/{user_id}")
+async def get_shared_passport(user_id: str):
+    """Public endpoint – view a user's passport card (no auth required)."""
+    passport = await DigitalPassport.find_one(
+        DigitalPassport.user_id == user_id
+    )
+    if not passport:
+        raise HTTPException(status_code=404, detail="Passport not found")
+
+    stamps = await PassportStamp.find(
+        PassportStamp.user_id == user_id
+    ).sort([("created_at", -1)]).limit(9).to_list()
+
+    return {
+        "passport": passport.to_dict(),
+        "stamps": [s.to_dict() for s in stamps],
+    }

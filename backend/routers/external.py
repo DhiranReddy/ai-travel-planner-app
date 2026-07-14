@@ -2,15 +2,19 @@
 External API router - Provides access to external services
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import date
 import logging
+import re
+import httpx
+import urllib.parse
 
 from backend.services.external_api_service import google_maps, weather_service, pricing_service
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
+from backend.models.image_cache import ImageCache
 
 logger = logging.getLogger(__name__)
 
@@ -357,3 +361,172 @@ async def estimate_car_rental_cost(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to estimate car rental cost: {str(e)}"
         )
+
+
+_GENERIC_VERBS = {
+    "visit", "explore", "discover", "see", "sightseeing", "tour", "go", "trip", "travel",
+    "eat", "lunch", "dinner", "breakfast", "meal", "food", "dine", "drink", "try", "taste",
+    "buy", "shop", "shopping", "get", "purchase", "find", "enjoy",
+    "relax", "rest", "sleep", "stay", "chill", "unwind", "checkin", "checkout", "check"
+}
+
+def _normalise_image_query(q: str) -> str:
+    """Lowercase, strip special chars, collapse whitespace."""
+    q = q.lower().strip()
+    q = re.sub(r"[^a-z0-9 ]", " ", q)
+    return re.sub(r"\s+", " ", q).strip()
+
+def _clean_travel_query(q: str) -> str:
+    """Remove generic travel verbs/words for cleaner image queries."""
+    normalised = _normalise_image_query(q)
+    words = normalised.split()
+    cleaned_words = [w for w in words if w not in _GENERIC_VERBS]
+    if not cleaned_words:
+        return normalised
+    return " ".join(cleaned_words)
+
+
+@router.get("/image")
+async def get_image(
+    q: str = Query(..., description="Search query, e.g. 'Charminar Hyderabad'"),
+    current_user=Depends(get_current_user),
+):
+    """
+    Return a cached image URL for the given search query.
+
+    Flow:
+    1. Normalise and clean the query (removes generic verbs).
+    2. Check `image_cache` collection in MongoDB.
+    3. If valid cache hit → return immediately.
+    4. Try DuckDuckGo Image Search (free, relevant, high-quality travel photos).
+    5. On failure, fall back to Wikimedia Commons search.
+    6. On failure, fall back to a Picsum Photos URL (deterministic fallback).
+    7. Persist the resolved URL in MongoDB (7-day TTL) and return it.
+    """
+    normalised = _normalise_image_query(q)
+    cleaned = _clean_travel_query(q)
+    if not normalised:
+        raise HTTPException(status_code=400, detail="Query must not be empty")
+
+    # ── 1. Cache lookup ──────────────────────────────────────────────────────
+    cached = await ImageCache.find_one({"query": normalised})
+    if cached and not cached.is_expired():
+        logger.debug(f"[IMAGE_CACHE] HIT for '{normalised}'")
+        return {"url": cached.image_url, "cached": True}
+
+    resolved_url: str | None = None
+
+    # ── 2. Try DuckDuckGo Image Search (stunning, relevant photos) ───────────
+    async def _search_duckduckgo(search_term: str) -> str | None:
+        try:
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
+            }
+            # Step 1: Get vqd search token
+            token_url = f"https://duckduckgo.com/?q={urllib.parse.quote(search_term)}&iax=images&ia=images"
+            async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as client:
+                r = await client.get(token_url, headers=headers)
+                m = re.search(r"vqd=([0-9-]+)", r.text)
+                if not m:
+                    m = re.search(r'vqd=["\']([^"\']+)["\']', r.text)
+                if not m:
+                    return None
+                vqd = m.group(1)
+
+                # Step 2: Query JSON API
+                api_url = "https://duckduckgo.com/i.js"
+                params = {
+                    "l": "us-en",
+                    "o": "json",
+                    "q": search_term,
+                    "vqd": vqd,
+                    "f": ",,,",
+                    "p": "1"
+                }
+                r2 = await client.get(api_url, params=params, headers=headers)
+                if r2.status_code == 200:
+                    data = r2.json()
+                    results = data.get("results", [])
+                    # Find first valid image link
+                    for res in results:
+                        img_url = res.get("image")
+                        if img_url and img_url.lower().startswith("http") and not img_url.lower().endswith((".svg", ".pdf", ".gif")):
+                            return img_url
+        except Exception as exc:
+            logger.warning(f"[IMAGE_CACHE] DuckDuckGo failed for '{search_term}': {exc}")
+        return None
+
+    # Try searching with the cleaned query
+    resolved_url = await _search_duckduckgo(cleaned)
+
+    # If the cleaned query failed, try the original query
+    if not resolved_url and cleaned != normalised:
+        resolved_url = await _search_duckduckgo(normalised)
+
+    # ── 3. Try Wikimedia Commons (Secondary Fallback) ────────────────────────
+    async def _search_wikimedia(search_term: str) -> str | None:
+        try:
+            async with httpx.AsyncClient(
+                timeout=6.0,
+                headers={"User-Agent": "Surfr-Travel-Planner/1.0 (travel-planner app)"},
+            ) as client:
+                resp = await client.get(
+                    "https://commons.wikimedia.org/w/api.php",
+                    params={
+                        "action": "query",
+                        "generator": "search",
+                        "gsrnamespace": "6",
+                        "gsrsearch": search_term,
+                        "gsrlimit": "5",
+                        "prop": "imageinfo",
+                        "iiprop": "url|size",
+                        "iiurlwidth": "800",
+                        "format": "json",
+                        "origin": "*",
+                    },
+                )
+                resp.raise_for_status()
+                pages = (resp.json().get("query") or {}).get("pages") or {}
+                for page in pages.values():
+                    info_list = (page.get("imageinfo") or [])
+                    if not info_list: continue
+                    thumb = info_list[0].get("thumburl") or info_list[0].get("url")
+                    if thumb and not thumb.lower().endswith((".svg", ".ogg", ".webm", ".ogv", ".pdf")):
+                        return thumb
+        except Exception as exc:
+            logger.warning(f"[IMAGE_CACHE] Wikimedia failed for '{search_term}': {exc}")
+        return None
+
+    if not resolved_url:
+        logger.debug(f"[IMAGE_CACHE] DDG search failed, attempting Wikimedia for '{cleaned}'")
+        resolved_url = await _search_wikimedia(cleaned)
+
+    # If everything failed, try just the destination word in Wikimedia
+    if not resolved_url:
+        terms = cleaned.split()
+        if len(terms) > 1:
+            fallback_q = terms[-1]
+            logger.debug(f"[IMAGE_CACHE] Retrying Wikimedia with fallback '{fallback_q}'")
+            resolved_url = await _search_wikimedia(fallback_q)
+
+    # ── 4. Picsum fallback (always returns a valid 800×500 photo) ────────────
+    if not resolved_url:
+        seed = abs(hash(normalised)) % 1000
+        resolved_url = f"https://picsum.photos/seed/{seed}/800/500"
+        logger.debug(f"[IMAGE_CACHE] Picsum fallback for '{normalised}' seed={seed}")
+
+    # ── 5. Persist in MongoDB (upsert) ───────────────────────────────────────
+    from datetime import datetime, timedelta
+    try:
+        if cached:
+            cached.image_url = resolved_url
+            cached.created_at = datetime.utcnow()
+            cached.expires_at = datetime.utcnow() + timedelta(days=7)
+            await cached.save()
+        else:
+            await ImageCache(query=normalised, image_url=resolved_url).insert()
+        logger.info(f"[IMAGE_CACHE] STORED '{normalised}'")
+    except Exception as exc:
+        logger.warning(f"[IMAGE_CACHE] Could not persist cache entry: {exc}")
+
+    return {"url": resolved_url, "cached": False}
