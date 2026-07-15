@@ -496,6 +496,43 @@ async def generate_share_link(
         trip.share_settings.update(share_settings)
     
     await trip.save()
+
+    # Automatically publish to Explore if an itinerary exists
+    try:
+        itinerary = await Itinerary.find_one(Itinerary.trip_id == trip_id)
+        if itinerary and itinerary.daily_schedule:
+            from backend.models.explore import PublishedItinerary
+            existing = await PublishedItinerary.find_one(PublishedItinerary.trip_id == trip_id)
+            destination = trip.destinations[0] if trip.destinations else trip.origin
+            if existing:
+                existing.title = trip.name
+                existing.destination = destination
+                existing.destinations = trip.destinations
+                existing.description = trip.description
+                existing.daily_schedule = itinerary.daily_schedule
+                existing.duration_days = len(itinerary.daily_schedule)
+                existing.budget_estimate = trip.budget
+                existing.updated_at = datetime.utcnow()
+                await existing.save()
+                logger.info(f"[EXPLORE] Auto-updated public itinerary for trip {trip_id}")
+            else:
+                pub = PublishedItinerary(
+                    trip_id=trip_id,
+                    user_id=str(current_user.id),
+                    user_name=current_user.name,
+                    user_avatar=current_user.avatar_url,
+                    title=trip.name,
+                    destination=destination,
+                    destinations=trip.destinations,
+                    description=trip.description,
+                    daily_schedule=itinerary.daily_schedule,
+                    duration_days=len(itinerary.daily_schedule),
+                    budget_estimate=trip.budget,
+                )
+                await pub.insert()
+                logger.info(f"[EXPLORE] Auto-published itinerary for trip {trip_id}")
+    except Exception as e:
+        logger.error(f"[EXPLORE] Failed to auto-publish itinerary for trip {trip_id}: {e}")
     
     return {
         "share_token": trip.share_token,
@@ -573,6 +610,17 @@ async def revoke_share_link(
     trip.is_public = False
     trip.share_token = None
     await trip.save()
+
+    # Automatically remove from Explore community feed
+    try:
+        from backend.models.explore import PublishedItinerary, ExploreInteraction
+        pub = await PublishedItinerary.find_one(PublishedItinerary.trip_id == trip_id)
+        if pub:
+            await ExploreInteraction.find(ExploreInteraction.published_itinerary_id == str(pub.id)).delete()
+            await pub.delete()
+            logger.info(f"[EXPLORE] Auto-removed itinerary from community feed for trip {trip_id}")
+    except Exception as e:
+        logger.error(f"[EXPLORE] Failed to auto-unpublish itinerary for trip {trip_id}: {e}")
     
     return {"message": "Share link revoked"}
 

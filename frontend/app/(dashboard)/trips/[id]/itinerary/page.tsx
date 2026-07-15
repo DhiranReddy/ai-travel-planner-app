@@ -3,18 +3,30 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { tripService } from '@/lib/trip-service';
 import { itineraryService } from '@/lib/itinerary-service';
 import { participantService } from '@/lib/participant-service';
+import { mapsService } from '@/lib/maps-service';
+import DynamicImage from '@/components/DynamicImage';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import {
   Compass, Sparkles, MapPin, Users, DollarSign, Calendar, Edit3, Eye,
   Share2, FileText, Download, Star, Map, Cloud, Landmark, Utensils,
-  Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2
+  Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2
 } from 'lucide-react';
 import { format } from 'date-fns';
+
+const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full min-h-[220px] rounded-2xl border border-neutral-200 bg-white flex items-center justify-center text-neutral-500 text-sm">
+      <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading map...
+    </div>
+  ),
+});
 
 // Mock Data for Kyoto Demo Trip to match Screenshots exactly
 const MOCK_ITINERARY_DAYS = [
@@ -118,6 +130,32 @@ const MOCK_ITINERARY_DAYS = [
   },
 ];
 
+/** Fetches live trip locations and renders the real Leaflet map */
+function MapWidget({ tripId }: { tripId: string }) {
+  const { data: mapData, isLoading } = useQuery({
+    queryKey: ['map-locations', tripId],
+    queryFn: () => mapsService.getTripLocations(tripId),
+    enabled: !!tripId,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="w-full h-[260px] rounded-2xl border border-neutral-200 bg-white flex items-center justify-center text-neutral-500 text-sm">
+        <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading map...
+      </div>
+    );
+  }
+
+  const locations = mapData?.locations ?? [];
+
+  return (
+    <div className="w-full h-[260px]">
+      <TripLocationsMap locations={locations} />
+    </div>
+  );
+}
+
 export default function TripItineraryPage() {
   const params = useParams();
   const tripId = params?.id as string;
@@ -166,11 +204,12 @@ export default function TripItineraryPage() {
     },
   });
 
-  // Decide if we are showing the mock Kyoto trip (based on id starting with 'mock' or no active database itineraries)
-  const isMock = tripId?.startsWith('mock') || (itineraries.length === 0 && !isItineraryLoading);
+  // Only treat as mock when the tripId explicitly starts with 'mock'
+  // Real trips with no itinerary yet show the "Generate" empty state
+  const isMock = tripId?.startsWith('mock');
 
-  // Dynamic values or Kyoto mock fallbacks
-  const destination = isMock ? 'Kyoto, Japan' : trip?.destination || 'Your Trip';
+  // Dynamic values
+  const destination = isMock ? 'Kyoto, Japan' : (trip?.destinations?.[0] || trip?.destination || 'Your Trip');
   const durationText = isMock ? '5 Days' : trip ? `${Math.ceil((new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1} Days` : 'Planning';
   const datesText = isMock ? 'Apr 12 — Apr 16, 2026' : trip ? `${format(new Date(trip.start_date), 'MMM d')} — ${format(new Date(trip.end_date), 'MMM d, yyyy')}` : '';
   const travelersCount = isMock ? 2 : (participants.length + 1);
@@ -266,8 +305,8 @@ export default function TripItineraryPage() {
     }
   };
 
-  // Render "No Itinerary yet" state if DB has no data and it's not a mock flow
-  if (!isMock && itineraries.length === 0 && !isItineraryLoading) {
+  // Render "No Itinerary yet" state for real trips with no generated itinerary
+  if (!isMock && !isItineraryLoading && itineraries.length === 0) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-[#FAF6EE]">
         <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-100 p-8 text-center shadow-[0_10px_40px_rgba(87,72,53,0.03)]">
@@ -276,16 +315,32 @@ export default function TripItineraryPage() {
           </div>
           <h3 className="text-xl font-bold text-neutral-900 mb-2">Create your AI Itinerary</h3>
           <p className="text-neutral-500 text-sm mb-6">
-            Let our AI scan your group preferences and craft a fully custom travel schedule.
+            Let our AI scan your group preferences and craft a fully custom travel schedule for{trip ? ` ${destination}` : ' your trip'}.
           </p>
           <button
             onClick={() => generateMutation.mutate()}
             disabled={generateMutation.isPending}
-            className="w-full h-12 bg-[#C05C38] text-neutral-900 hover:bg-[#A84A28] rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg shadow-orange-700/10 transition"
+            className="w-full h-12 bg-[#C05C38] text-white hover:bg-[#A84A28] rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg shadow-orange-700/10 transition"
           >
-            {generateMutation.isPending ? 'Planning itinerary...' : 'Generate Itinerary with AI'}
+            {generateMutation.isPending
+              ? <><Loader2 className="w-4 h-4 animate-spin" /> Planning itinerary...</>
+              : <><Sparkles className="w-4 h-4" /> Generate Itinerary with AI</>}
           </button>
+          {trip && (
+            <p className="text-xs text-neutral-400 mt-4">
+              AI uses your questionnaire responses and group voting results to build a personalised day-by-day plan.
+            </p>
+          )}
         </div>
+      </div>
+    );
+  }
+
+  // Still loading
+  if (!isMock && isItineraryLoading) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center bg-[#FAF6EE]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#C05C38]" />
       </div>
     );
   }
@@ -299,9 +354,9 @@ export default function TripItineraryPage() {
           
           {/* Header Cover Banner */}
           <div className="relative rounded-3xl overflow-hidden min-h-[22rem] bg-white shadow-md">
-            <img
-              src="https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=1600&q=80"
-              alt="Pagoda Temple Banner"
+            <DynamicImage
+              title={destination}
+              destination={destination}
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
@@ -448,11 +503,19 @@ export default function TripItineraryPage() {
 
                         {/* Card Image */}
                         <div className="w-32 h-20 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0">
-                          <img
-                            src={act.image}
-                            alt={act.title}
-                            className="w-full h-full object-cover"
-                          />
+                          {isMock ? (
+                            <img
+                              src={act.image}
+                              alt={act.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <DynamicImage
+                              title={act.title}
+                              destination={destination}
+                              className="w-full h-full"
+                            />
+                          )}
                         </div>
                       </div>
                     ))}
@@ -464,19 +527,23 @@ export default function TripItineraryPage() {
             {/* Right Column: Sticky Maps & Widgets (2 spans) */}
             <div className="lg:col-span-2 space-y-6 sticky top-28">
               
-              {/* Map Graphic Block */}
-              <div className="rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/50 shadow-sm aspect-video relative">
-                <img
-                  src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
-                  alt="Trip map pins"
-                  className="w-full h-full object-cover opacity-80"
-                />
-                <div className="absolute inset-0 bg-white/10" />
-                <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
-                  <Map className="w-3.5 h-3.5 text-[#C05C38]" />
-                  All 5 days - 14 pins
+              {/* Live Map */}
+              {isMock ? (
+                <div className="rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/50 shadow-sm aspect-video relative">
+                  <img
+                    src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
+                    alt="Trip map pins"
+                    className="w-full h-full object-cover opacity-80"
+                  />
+                  <div className="absolute inset-0 bg-white/10" />
+                  <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
+                    <Map className="w-3.5 h-3.5 text-[#C05C38]" />
+                    All 5 days - 14 pins
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <MapWidget tripId={tripId} />
+              )}
 
               {/* Trip Summary Widget */}
               <div className="bg-white rounded-3xl border border-neutral-100 p-6 shadow-[0_10px_40px_rgba(87,72,53,0.02)] space-y-4">
@@ -485,26 +552,51 @@ export default function TripItineraryPage() {
                 </h3>
                 
                 <div className="space-y-3">
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-neutral-500 font-medium">Est. Budget</span>
-                    <span className="font-bold text-neutral-900">$4,850</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-neutral-500 font-medium">Hoshinoya Ryokan</span>
-                    <span className="flex items-center text-amber-500 font-bold gap-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                      ))}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-neutral-500 font-medium">JR Pass + Private Transfers</span>
-                    <span className="font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded text-xs uppercase">
-                      Included
-                    </span>
-                  </div>
+                  {isMock ? (
+                    <>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-neutral-500 font-medium">Est. Budget</span>
+                        <span className="font-bold text-neutral-900">$4,850</span>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-neutral-500 font-medium">Hoshinoya Ryokan</span>
+                        <span className="flex items-center text-amber-500 font-bold gap-0.5">
+                          {[...Array(5)].map((_, i) => (<Star key={i} className="w-3.5 h-3.5 fill-current" />))}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-neutral-500 font-medium">JR Pass + Private Transfers</span>
+                        <span className="font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded text-xs uppercase">Included</span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-neutral-500 font-medium">Destination</span>
+                        <span className="font-bold text-neutral-900">{destination}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-neutral-500 font-medium">Duration</span>
+                        <span className="font-bold text-neutral-900">{durationText}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-neutral-500 font-medium">Travellers</span>
+                        <span className="font-bold text-neutral-900">{travelersCount}</span>
+                      </div>
+                      {trip?.budget && (
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-neutral-500 font-medium">Budget</span>
+                          <span className="font-bold text-neutral-900">${trip.budget.toLocaleString()}</span>
+                        </div>
+                      )}
+                      {activeItinerary && (
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-neutral-500 font-medium">AI Version</span>
+                          <span className="font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded text-xs">v{activeItinerary.version}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -516,12 +608,14 @@ export default function TripItineraryPage() {
                 </div>
 
                 <div className="flex gap-4 bg-white/5 rounded-2xl p-4 border border-white/5">
-                  <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-white/10">
-                    <img
-                      src="https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=150&q=80"
-                      alt="Geisha Performance"
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-white/10 relative">
+                    <div className="absolute inset-0">
+                      <DynamicImage
+                        title="Culture Performance"
+                        destination={destination}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                   </div>
                   
                   <div className="flex-1 min-w-0">
@@ -560,12 +654,14 @@ export default function TripItineraryPage() {
             {/* Trip Details Card */}
             <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-4">
               <div className="flex items-center gap-3">
-                <span className="text-3xl">🇯🇵</span>
+                <div className="w-10 h-10 rounded-xl bg-[#C05C38]/10 flex items-center justify-center flex-shrink-0">
+                  <MapPin className="w-5 h-5 text-[#C05C38]" />
+                </div>
                 <div>
                   <h2 className="font-serif font-bold text-neutral-900 text-xl leading-snug">
                     {destination}
                   </h2>
-                  <p className="text-neutral-500 text-xs font-medium">Spring Itinerary</p>
+                  <p className="text-neutral-500 text-xs font-medium">{durationText}</p>
                 </div>
               </div>
 
@@ -573,9 +669,6 @@ export default function TripItineraryPage() {
                 <span>📅 {datesText}</span>
                 <span>•</span>
                 <span>👥 {travelersCount} Travelers</span>
-                <span className="ml-auto bg-[#C05C38] text-neutral-900 font-bold text-[9px] uppercase px-2 py-0.5 rounded-md">
-                  Luxury
-                </span>
               </div>
             </div>
 
@@ -730,17 +823,23 @@ export default function TripItineraryPage() {
           <div className="lg:col-span-3 space-y-4 flex flex-col justify-start">
             
             {/* Map Area */}
-            <div className="rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/50 shadow-sm flex-1 min-h-[220px] relative">
-              <img
-                src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
-                alt="Map graphics routes"
-                className="absolute inset-0 w-full h-full object-cover opacity-80"
-              />
-              <div className="absolute inset-0 bg-white/5" />
-              <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
-                <Map className="w-3.5 h-3.5 text-[#C05C38]" />
-                Arashiyama Route
-              </div>
+            <div className="rounded-2xl overflow-hidden flex-1 min-h-[220px]">
+              {isMock ? (
+                <div className="relative w-full h-full min-h-[220px] bg-neutral-100 border border-neutral-200/50 rounded-2xl">
+                  <img
+                    src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
+                    alt="Map graphics routes"
+                    className="absolute inset-0 w-full h-full object-cover opacity-80"
+                  />
+                  <div className="absolute inset-0 bg-white/5" />
+                  <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
+                    <Map className="w-3.5 h-3.5 text-[#C05C38]" />
+                    Arashiyama Route
+                  </div>
+                </div>
+              ) : (
+                <MapWidget tripId={tripId} />
+              )}
             </div>
 
             {/* Day Summary statistics card */}

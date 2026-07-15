@@ -144,7 +144,12 @@ export default function ShareDialog({
           <>
             {/* Share Link */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-neutral-900">Share Link</label>
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-neutral-900">Share Link</label>
+                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 uppercase tracking-wider">
+                  Public on Explore
+                </span>
+              </div>
               <div className="flex gap-2">
                 <input
                   value={shareData?.share_url || ''}
@@ -162,8 +167,8 @@ export default function ShareDialog({
                   )}
                 </button>
               </div>
-              <p className="text-xs text-neutral-500">
-                Anyone with this link can access your trip
+              <p className="text-xs text-neutral-500 font-medium">
+                Anyone with this link can view this trip. Leaving it public automatically lists it in the community Explore feed.
               </p>
             </div>
 

@@ -21,6 +21,7 @@ interface ApiError {
 }
 import ShareDialog from './components/ShareDialog';
 import WeatherWidget from '@/components/WeatherWidget';
+import DynamicImage from '@/components/DynamicImage';
 import {
   ArrowLeft,
   MapPin,
@@ -343,38 +344,28 @@ export default function TripDetailPage() {
     <div className="space-y-8 animate-fade-in">
 
       {/* Hero Banner */}
-      {trip.image_url && (
-        <div className="relative h-52 md:h-64 rounded-3xl overflow-hidden -mt-2 shadow-md">
-          <img
-            src={trip.image_url}
-            alt={trip.name}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-          <div className="absolute bottom-5 left-6">
-            <p className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-1">
-              {trip.destinations?.[0] || trip.destination}
-            </p>
-            <h1 className="text-3xl font-bold text-white drop-shadow">{trip.name}</h1>
-          </div>
-          <Link href="/trips" className="absolute top-4 left-4 p-2 bg-black/30 hover:bg-black/50 backdrop-blur-sm rounded-xl transition-colors">
-            <ArrowLeft className="w-5 h-5 text-white" />
-          </Link>
+      <div className="relative h-52 md:h-64 rounded-3xl overflow-hidden -mt-2 shadow-md">
+        <DynamicImage
+          title={trip.destinations?.[0] || trip.destination || trip.name}
+          destination=""
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+        <div className="absolute bottom-5 left-6">
+          <p className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-1">
+            {trip.destinations?.[0] || trip.destination}
+          </p>
+          <h1 className="text-3xl font-bold text-white drop-shadow">{trip.name}</h1>
         </div>
-      )}
+        <Link href="/trips" className="absolute top-4 left-4 p-2 bg-black/30 hover:bg-black/50 backdrop-blur-sm rounded-xl transition-colors">
+          <ArrowLeft className="w-5 h-5 text-white" />
+        </Link>
+      </div>
 
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-4">
-          {!trip.image_url && (
-            <Link href="/trips" className="p-2 hover:bg-white rounded-xl transition-colors">
-              <ArrowLeft className="w-5 h-5 text-neutral-500" />
-            </Link>
-          )}
           <div>
-            {!trip.image_url && (
-              <h1 className="text-3xl font-semibold text-neutral-900">{trip.name}</h1>
-            )}
             <div className="flex items-center gap-2 mt-1">
               {getStatusIcon()}
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor()}`}>
@@ -497,10 +488,10 @@ export default function TripDetailPage() {
           <Link
             key={href}
             href={href}
-            className="flex flex-col min-h-[126px] bg-white border border-neutral-100 shadow-sm rounded-2xl p-5 hover:border-neutral-600 hover:bg-white/60 transition-all group"
+            className="flex flex-col min-h-[130px] bg-white border border-neutral-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)] rounded-3xl p-5 hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:border-neutral-200 hover:-translate-y-1 transition-all duration-300 group"
           >
-            <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mb-4 group-hover:bg-neutral-100 transition-colors flex-shrink-0">
-              <Icon className="w-4 h-4 text-neutral-500" />
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-neutral-50 to-neutral-100 border border-neutral-200/60 flex items-center justify-center mb-4 group-hover:shadow-sm transition-all duration-300 flex-shrink-0">
+              <Icon className="w-4 h-4 text-neutral-600 group-hover:text-[#C05C38] transition-colors" />
             </div>
             <p className="text-sm font-medium text-neutral-900 mb-1 leading-tight">{label}</p>
             <p className="text-xs text-neutral-500 leading-snug">{sub}</p>
@@ -512,12 +503,12 @@ export default function TripDetailPage() {
       <div className="grid md:grid-cols-3 gap-6">
         {/* Main Info */}
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
             <h2 className="text-lg font-semibold text-neutral-900 mb-6">Trip Information</h2>
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="flex items-start">
-                <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mr-3 flex-shrink-0">
-                  <MapPin className="w-4 h-4 text-neutral-500" />
+                <div className="w-10 h-10 rounded-2xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center mr-4 flex-shrink-0">
+                  <MapPin className="w-4 h-4 text-[#C05C38]" />
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500 mb-1">Destination</p>
@@ -525,8 +516,8 @@ export default function TripDetailPage() {
                 </div>
               </div>
               <div className="flex items-start">
-                <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mr-3 flex-shrink-0">
-                  <Calendar className="w-4 h-4 text-neutral-500" />
+                <div className="w-10 h-10 rounded-2xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center mr-4 flex-shrink-0">
+                  <Calendar className="w-4 h-4 text-[#C05C38]" />
                 </div>
                 <div>
                   <p className="text-xs text-neutral-500 mb-1">Dates</p>
@@ -538,8 +529,8 @@ export default function TripDetailPage() {
               </div>
               {trip.budget && (
                 <div className="flex items-start">
-                  <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center mr-3 flex-shrink-0">
-                    <DollarSign className="w-4 h-4 text-neutral-500" />
+                  <div className="w-10 h-10 rounded-2xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center mr-4 flex-shrink-0">
+                    <DollarSign className="w-4 h-4 text-[#C05C38]" />
                   </div>
                   <div>
                     <p className="text-xs text-neutral-500 mb-1">Budget</p>
@@ -548,7 +539,7 @@ export default function TripDetailPage() {
                 </div>
               )}
               {trip.description && (
-                <div className="pt-4 border-t border-neutral-100">
+                <div className="pt-5 border-t border-neutral-100">
                   <p className="text-xs text-neutral-500 mb-2">Description</p>
                   <p className="text-sm text-neutral-600">{trip.description}</p>
                 </div>
@@ -557,7 +548,7 @@ export default function TripDetailPage() {
           </div>
 
           {/* Itinerary Preview */}
-          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-neutral-900">Itinerary</h2>
               <Link
@@ -570,8 +561,8 @@ export default function TripDetailPage() {
 
             {!latestItinerary ? (
               <div className="text-center py-12">
-                <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center mx-auto mb-3">
-                  <Calendar className="w-6 h-6 text-neutral-600" />
+                <div className="w-14 h-14 rounded-2xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center mx-auto mb-4">
+                  <Calendar className="w-6 h-6 text-[#C05C38]" />
                 </div>
                 <p className="text-sm font-medium text-neutral-900 mb-1">No itinerary yet</p>
                 <p className="text-xs text-neutral-500 mb-4">Create a day-by-day plan for your trip</p>
@@ -705,12 +696,12 @@ export default function TripDetailPage() {
             const recent = feed.slice(0, 6);
 
             return (
-              <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
-                <h3 className="text-lg font-semibold text-neutral-900 mb-4">Activity</h3>
-                <div className="space-y-0">
+              <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
+                <h3 className="text-lg font-semibold text-neutral-900 mb-5">Activity</h3>
+                <div className="space-y-1">
                   {recent.map((item, idx) => (
-                    <div key={item.key} className={`flex items-start gap-3 py-3 ${idx < recent.length - 1 ? 'border-b border-neutral-100' : ''}`}>
-                      <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div key={item.key} className={`flex items-start gap-3 py-3 ${idx < recent.length - 1 ? 'border-b border-neutral-50' : ''}`}>
+                      <div className="w-8 h-8 rounded-xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center flex-shrink-0 mt-0.5">
                         {item.icon}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -727,8 +718,8 @@ export default function TripDetailPage() {
           })()}
 
           {/* Questionnaire Status */}
-          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-neutral-100 flex items-center justify-between">
+          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+            <div className="p-6 border-b border-neutral-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <MessageSquareDot className="w-4 h-4 text-neutral-500" />
                 <h3 className="text-base font-semibold text-neutral-900">Questionnaire</h3>
@@ -741,9 +732,9 @@ export default function TripDetailPage() {
             </div>
 
             {!firstQuestionnaire ? (
-              <div className="p-5 text-center">
-                <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center mx-auto mb-3">
-                  <ClipboardList className="w-5 h-5 text-neutral-600" />
+              <div className="p-7 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center mx-auto mb-4">
+                  <ClipboardList className="w-5 h-5 text-[#C05C38]" />
                 </div>
                 <p className="text-xs text-neutral-500 mb-3">No questionnaire found for this trip.</p>
                 <Link
@@ -823,7 +814,7 @@ export default function TripDetailPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Participants */}
-          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-neutral-900">Participants</h2>
               <Link
@@ -834,9 +825,9 @@ export default function TripDetailPage() {
               </Link>
             </div>
             {participants.length === 0 ? (
-              <div className="text-center py-6">
-                <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center mx-auto mb-3">
-                  <Users className="w-5 h-5 text-neutral-600" />
+              <div className="text-center py-8">
+                <div className="w-12 h-12 rounded-2xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center mx-auto mb-4">
+                  <Users className="w-5 h-5 text-[#C05C38]" />
                 </div>
                 <p className="text-sm text-neutral-500 mb-3">No participants yet</p>
                 {isOwner && (
@@ -879,7 +870,7 @@ export default function TripDetailPage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
             <h3 className="text-lg font-semibold text-neutral-900 mb-4">Quick Stats</h3>
             <div className="space-y-1">
               <div className="flex justify-between items-center py-3 border-b border-neutral-100">
@@ -911,7 +902,7 @@ export default function TripDetailPage() {
 
           {/* Budget Summary */}
           {expenseSummary && trip.budget && (
-            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+            <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-neutral-900">Budget</h3>
                 <Link
