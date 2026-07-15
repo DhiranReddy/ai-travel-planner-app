@@ -31,6 +31,9 @@ async def _init_beanie(db) -> None:
     from backend.models.chat_memory import ChatMemory
     from backend.models.settlement_transfer import SettlementTransfer
     from backend.models.group_vote import GroupVote
+    from backend.models.image_cache import ImageCache
+    from backend.models.explore import PublishedItinerary, ExploreInteraction
+    from backend.models.passport import PassportStamp, DigitalPassport
 
     await init_beanie(
         database=db,
@@ -49,6 +52,11 @@ async def _init_beanie(db) -> None:
             ChatMemory,
             SettlementTransfer,
             GroupVote,
+            ImageCache,
+            PublishedItinerary,
+            ExploreInteraction,
+            PassportStamp,
+            DigitalPassport,
         ],
     )
 

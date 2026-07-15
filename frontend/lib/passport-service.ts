@@ -1,0 +1,78 @@
+import apiClient from './api-client';
+
+export interface PassportStamp {
+  id: string;
+  user_id: string;
+  trip_id: string;
+  file_id?: string;
+  image_url: string;
+  latitude: number;
+  longitude: number;
+  location_name?: string;
+  city?: string;
+  country?: string;
+  date_taken?: string;
+  verified: boolean;
+  created_at?: string;
+}
+
+export interface DigitalPassport {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_avatar?: string;
+  total_countries: number;
+  total_cities: number;
+  total_trips: number;
+  total_stamps: number;
+  countries_visited: string[];
+  cities_visited: string[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PassportCardData {
+  passport: DigitalPassport;
+  stamps: PassportStamp[];
+  share_url?: string;
+}
+
+class PassportService {
+  async getPassport(): Promise<DigitalPassport> {
+    const response = await apiClient.get<DigitalPassport>('/passport');
+    return response.data;
+  }
+
+  async getPassportCard(): Promise<PassportCardData> {
+    const response = await apiClient.get<PassportCardData>('/passport/card');
+    return response.data;
+  }
+
+  async uploadStamp(tripId: string, file: File): Promise<PassportStamp> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<PassportStamp>(`/passport/stamp/${tripId}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    });
+    return response.data;
+  }
+
+  async getStamps(tripId?: string, page = 1, limit = 20): Promise<{ items: PassportStamp[]; total: number }> {
+    const params: Record<string, any> = { page, limit };
+    if (tripId) params.trip_id = tripId;
+    const response = await apiClient.get('/passport/stamps', { params });
+    return response.data;
+  }
+
+  async deleteStamp(stampId: string): Promise<void> {
+    await apiClient.delete(`/passport/stamps/${stampId}`);
+  }
+
+  async getSharedPassport(userId: string): Promise<PassportCardData> {
+    const response = await apiClient.get<PassportCardData>(`/passport/share/${userId}`);
+    return response.data;
+  }
+}
+
+export const passportService = new PassportService();
