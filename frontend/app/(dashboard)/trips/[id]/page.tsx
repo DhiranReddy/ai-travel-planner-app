@@ -472,15 +472,15 @@ export default function TripDetailPage() {
         );
       })()}
 
-      {/* Quick Access Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-4 gap-3">
+      {/* Quick Access Tiles */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4 w-full pb-6">
         {[
           { href: `/trips/${tripId}/itinerary`,       icon: Sparkles,     label: 'AI Itinerary',    sub: 'Day-by-day plans'    },
           { href: `/trips/${tripId}/timeline`,        icon: Calendar,     label: 'Timeline',        sub: 'Calendar overview'   },
           { href: `/trips/${tripId}/expenses`,        icon: DollarSign,   label: 'Expenses',        sub: 'Track & view analytics' },
           { href: `/trips/${tripId}/participants`,    icon: Users,        label: 'Participants',     sub: 'Manage members'      },
-          { href: `/trips/${tripId}/voting`,          icon: Activity,     label: 'Group Voting',    sub: 'Vote and auto-pick winners' },
-          { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather, maps & packing' },
+          { href: `/trips/${tripId}/voting`,          icon: Activity,     label: 'Group Voting',    sub: 'Vote & pick winners' },
+          { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather & maps'     },
           { href: `/trips/${tripId}/questionnaires`,  icon: ClipboardList,label: 'Questionnaires',  sub: 'Group preferences'   },
           { href: `/trips/${tripId}/photos`,          icon: ImageIcon,    label: 'Photos',          sub: 'Travel memories'     },
           { href: `/trips/${tripId}/files`,           icon: FileText,     label: 'Files',           sub: 'Docs & bookings'     },
@@ -488,13 +488,22 @@ export default function TripDetailPage() {
           <Link
             key={href}
             href={href}
-            className="flex flex-col min-h-[130px] bg-white border border-neutral-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)] rounded-3xl p-5 hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:border-neutral-200 hover:-translate-y-1 transition-all duration-300 group"
+            className="flex items-center bg-white border border-neutral-100 shadow-[0_4px_12px_rgba(0,0,0,0.02)] rounded-3xl p-4 transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_12px_24px_rgba(192,92,56,0.06)] hover:border-[#C05C38]/20 group"
           >
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-neutral-50 to-neutral-100 border border-neutral-200/60 flex items-center justify-center mb-4 group-hover:shadow-sm transition-all duration-300 flex-shrink-0">
-              <Icon className="w-4 h-4 text-neutral-600 group-hover:text-[#C05C38] transition-colors" />
+            {/* Brand Accent Icon Container */}
+            <div className="w-11 h-11 rounded-2xl bg-[#FAF6EE] border border-neutral-100 flex items-center justify-center flex-shrink-0 group-hover:bg-[#C05C38] transition-all duration-300">
+              <Icon className="w-5 h-5 text-[#C05C38] group-hover:text-white transition-colors duration-300" />
             </div>
-            <p className="text-sm font-medium text-neutral-900 mb-1 leading-tight">{label}</p>
-            <p className="text-xs text-neutral-500 leading-snug">{sub}</p>
+            
+            {/* Label & Description */}
+            <div className="ml-3.5 min-w-0 flex-1">
+              <p className="text-sm font-semibold text-neutral-900 leading-snug group-hover:text-[#C05C38] transition-colors duration-300 truncate">
+                {label}
+              </p>
+              <p className="text-[11px] text-neutral-500 leading-snug truncate mt-0.5">
+                {sub}
+              </p>
+            </div>
           </Link>
         ))}
       </div>

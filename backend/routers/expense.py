@@ -15,6 +15,7 @@ from backend.models.trip import Trip
 from backend.models.participant import Participant
 from backend.models.settlement_transfer import SettlementTransfer, SettlementSplitRef
 from backend.models.user import User
+from backend.services.currency_service import currency_service
 from backend.schemas.expense import (
     CreateExpenseRequest,
     UpdateExpenseRequest,
@@ -205,29 +206,38 @@ async def get_trip_expense_summary(
     
     expenses = await Expense.find({"trip_id": trip_id}).to_list()
     
-    # Calculate totals
-    total_amount = sum(e.amount for e in expenses)
-    currency = expenses[0].currency if expenses else "USD"
+    # Target currency is user's preference or USD
+    target_currency = current_user.currency_preference or "USD"
     
-    # Group by category
+    total_amount = 0.0
     category_summary = defaultdict(lambda: {"total": 0, "count": 0})
-    for expense in expenses:
-        category_summary[expense.category]["total"] += expense.amount
-        category_summary[expense.category]["count"] += 1
+    outstanding = 0.0
     
-    # Calculate outstanding (unpaid splits)
-    outstanding = 0
+    # Calculate totals with proper currency conversion
     for expense in expenses:
+        try:
+            conv = await currency_service.convert(expense.amount, expense.currency, target_currency)
+            converted_amount = conv["converted_amount"]
+            rate = conv["rate"]
+        except Exception as e:
+            logger.warning(f"[GET_EXPENSE_SUMMARY] Currency conversion failed for {expense.currency} to {target_currency}: {e}")
+            converted_amount = expense.amount
+            rate = 1.0
+            
+        total_amount += converted_amount
+        category_summary[expense.category]["total"] += converted_amount
+        category_summary[expense.category]["count"] += 1
+        
         for split in expense.split_between:
             if not split.paid:
-                outstanding += split.amount
-    
+                outstanding += split.amount * rate
+                
     by_category = [
         ExpenseSummary(
             category=cat,
             total=round(data["total"], 2),
             count=data["count"],
-            currency=currency
+            currency=target_currency
         )
         for cat, data in category_summary.items()
     ]
@@ -242,12 +252,12 @@ async def get_trip_expense_summary(
         budget_remaining = round(trip_budget - total_amount, 2)
         budget_utilization = round((total_amount / trip_budget) * 100, 2) if trip_budget > 0 else 0
         over_budget = total_amount > trip_budget
-    
-    logger.info(f"[GET_EXPENSE_SUMMARY] Total: {total_amount}, Outstanding: {outstanding}, Budget: {trip_budget}")
+        
+    logger.info(f"[GET_EXPENSE_SUMMARY] Total: {total_amount}, Outstanding: {outstanding}, Budget: {trip_budget} in {target_currency}")
     
     return TripExpenseSummaryResponse(
         total_expenses=round(total_amount, 2),
-        currency=currency,
+        currency=target_currency,
         by_category=by_category,
         total_count=len(expenses),
         outstanding_amount=round(outstanding, 2),
@@ -286,11 +296,13 @@ async def get_trip_settlement(
     if trip.owner_id and trip.owner_id not in participant_names:
         participant_names[trip.owner_id] = trip.owner_email
     
+    target_currency = current_user.currency_preference or "USD"
+    
     if not expenses:
         return {
             "trip_id": trip_id,
             "trip_name": trip.name,
-            "currency": "USD",
+            "currency": target_currency,
             "settlements": [],
             "balances": {},
             "participant_names": participant_names,
@@ -305,14 +317,20 @@ async def get_trip_settlement(
     # Calculate outstanding balances from unpaid splits only.
     # Positive balance: should receive money. Negative: owes money.
     balances = defaultdict(float)
-    currency = expenses[0].currency
     
     for expense in expenses:
         for split in expense.split_between:
             if split.paid:
                 continue
-            balances[expense.paid_by] += split.amount
-            balances[split.participant_id] -= split.amount
+            try:
+                conv = await currency_service.convert(split.amount, expense.currency, target_currency)
+                converted_split_amount = conv["converted_amount"]
+            except Exception as e:
+                logger.warning(f"[GET_SETTLEMENT] Conversion failed for {expense.currency} to {target_currency}: {e}")
+                converted_split_amount = split.amount
+            
+            balances[expense.paid_by] += converted_split_amount
+            balances[split.participant_id] -= converted_split_amount
     
     # Separate creditors (positive balance) and debtors (negative balance)
     creditors = {k: v for k, v in balances.items() if v > 0.01}  # Small threshold for float precision
@@ -339,8 +357,8 @@ async def get_trip_settlement(
             "from_name": participant_names.get(debtor_id, "Unknown"),
             "to_name": participant_names.get(creditor_id, "Unknown"),
             "amount": round(transfer_amount, 2),
-            "currency": currency,
-            "note": f"{participant_names.get(debtor_id, 'Unknown')} pays {participant_names.get(creditor_id, 'Unknown')} {round(transfer_amount, 2)} {currency}"
+            "currency": target_currency,
+            "note": f"{participant_names.get(debtor_id, 'Unknown')} pays {participant_names.get(creditor_id, 'Unknown')} {round(transfer_amount, 2)} {target_currency}"
         })
         
         # Update balances
@@ -353,7 +371,14 @@ async def get_trip_settlement(
         if debtor_list[0][1] < 0.01:
             debtor_list.pop(0)
     
-    total_expenses = sum(e.amount for e in expenses)
+    total_converted_expenses = 0.0
+    for expense in expenses:
+        try:
+            conv = await currency_service.convert(expense.amount, expense.currency, target_currency)
+            total_converted_expenses += conv["converted_amount"]
+        except Exception:
+            total_converted_expenses += expense.amount
+            
     is_settled = len(settlements) == 0
     
     # Round balances for display
@@ -363,7 +388,7 @@ async def get_trip_settlement(
     if settlements:
         top_transfer = max(settlements, key=lambda x: x["amount"])
         recommendations.append(
-            f"Start with the largest transfer: {top_transfer['from_name']} -> {top_transfer['to_name']} ({top_transfer['amount']} {currency})."
+            f"Start with the largest transfer: {top_transfer['from_name']} -> {top_transfer['to_name']} ({top_transfer['amount']} {target_currency})."
         )
         if len(settlements) > 1:
             recommendations.append(
@@ -385,13 +410,13 @@ async def get_trip_settlement(
     return {
         "trip_id": trip_id,
         "trip_name": trip.name,
-        "currency": currency,
+        "currency": target_currency,
         "settlements": settlements,
         "balances": display_balances,
         "participant_names": participant_names,
         "recommendations": recommendations,
         "summary_text": summary_text,
-        "total_expenses": round(total_expenses, 2),
+        "total_expenses": round(total_converted_expenses, 2),
         "is_settled": is_settled
     }
 
@@ -680,10 +705,12 @@ async def get_trip_expense_analytics(
     
     expenses = await Expense.find({"trip_id": trip_id}).sort("+date").to_list()
     
+    target_currency = current_user.currency_preference or "USD"
+    
     if not expenses:
         return {
             "total_spent": 0,
-            "currency": "USD",
+            "currency": target_currency,
             "budget": trip.budget,
             "by_category": [],
             "daily_spending": [],
@@ -692,14 +719,33 @@ async def get_trip_expense_analytics(
             "days_tracked": 0
         }
     
-    # Calculate totals
-    total_spent = sum(e.amount for e in expenses)
-    currency = expenses[0].currency if expenses else "USD"
-    
-    # Category breakdown for pie chart
+    # Calculate converted totals and breakdown
+    total_spent = 0.0
     category_totals = defaultdict(float)
+    daily_totals = defaultdict(float)
+    converted_expenses_list = []
+    
     for expense in expenses:
-        category_totals[expense.category] += expense.amount
+        try:
+            conv = await currency_service.convert(expense.amount, expense.currency, target_currency)
+            converted_amount = conv["converted_amount"]
+        except Exception as e:
+            logger.warning(f"[EXPENSE_ANALYTICS] Conversion failed for {expense.currency} to {target_currency}: {e}")
+            converted_amount = expense.amount
+            
+        total_spent += converted_amount
+        category_totals[expense.category] += converted_amount
+        
+        date_str = expense.date.strftime("%Y-%m-%d") if expense.date else "Unknown"
+        daily_totals[date_str] += converted_amount
+        
+        converted_expenses_list.append({
+            "id": str(expense.id),
+            "title": expense.title,
+            "amount": round(converted_amount, 2),
+            "category": expense.category,
+            "date": expense.date.isoformat() if expense.date else None
+        })
     
     by_category = [
         {
@@ -710,29 +756,12 @@ async def get_trip_expense_analytics(
         for cat, amount in category_totals.items()
     ]
     
-    # Daily spending for line chart
-    daily_totals = defaultdict(float)
-    for expense in expenses:
-        date_str = expense.date.strftime("%Y-%m-%d") if expense.date else "Unknown"
-        daily_totals[date_str] += expense.amount
-    
     daily_spending = [
         {"date": date, "amount": round(amount, 2)}
         for date, amount in sorted(daily_totals.items())
     ]
     
-    # Top 5 expenses
-    sorted_expenses = sorted(expenses, key=lambda e: e.amount, reverse=True)
-    top_expenses = [
-        {
-            "id": str(e.id),
-            "title": e.title,
-            "amount": round(e.amount, 2),
-            "category": e.category,
-            "date": e.date.isoformat() if e.date else None
-        }
-        for e in sorted_expenses[:5]
-    ]
+    top_expenses = sorted(converted_expenses_list, key=lambda e: e["amount"], reverse=True)[:5]
     
     # Calculate average daily spending
     days_tracked = len(daily_totals)
@@ -742,7 +771,7 @@ async def get_trip_expense_analytics(
     
     return {
         "total_spent": round(total_spent, 2),
-        "currency": currency,
+        "currency": target_currency,
         "budget": trip.budget,
         "by_category": by_category,
         "daily_spending": daily_spending,

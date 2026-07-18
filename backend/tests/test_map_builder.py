@@ -18,7 +18,9 @@ class TestMapBuilderService:
 
     @pytest.fixture
     def service(self):
-        return MapBuilderService()
+        s = MapBuilderService()
+        s.google_maps_key = None
+        return s
 
     # Coordinate tests
     def test_coordinate_creation(self):
@@ -300,6 +302,7 @@ class TestMapBuilderIntegration:
     async def test_end_to_end_route_optimization(self):
         """Test complete route optimization workflow"""
         service = MapBuilderService()
+        service.google_maps_key = None
         
         pois = [
             POI(

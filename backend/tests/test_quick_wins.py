@@ -39,11 +39,11 @@ class TestRequestLoggingMiddleware:
 
     @pytest.fixture
     def client(self, app):
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
 
     def test_successful_request_logging(self, client):
         """Test logging of successful requests"""
-        with patch('utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger') as mock_logger:
             response = client.get("/test")
             
             assert response.status_code == 200
@@ -59,7 +59,7 @@ class TestRequestLoggingMiddleware:
 
     def test_slow_request_warning(self, client):
         """Test that slow requests trigger warnings"""
-        with patch('utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger') as mock_logger:
             with patch('time.time', side_effect=[0, 5.5]):  # 5.5 second request
                 try:
                     client.get("/test")
@@ -73,7 +73,7 @@ class TestRequestLoggingMiddleware:
 
     def test_error_logging(self, client):
         """Test logging of errors"""
-        with patch('utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger') as mock_logger:
             response = client.get("/error")
             
             # Should have error log
@@ -81,7 +81,7 @@ class TestRequestLoggingMiddleware:
 
     def test_different_methods_logged(self, client):
         """Test that different HTTP methods are logged"""
-        with patch('utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger') as mock_logger:
             client.get("/test")
             mock_logger.reset_mock()
             
@@ -250,7 +250,7 @@ class TestMiddlewareIntegration:
 
     def test_logging_order(self, client):
         """Test that logging happens in correct order"""
-        with patch('utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger') as mock_logger:
             client.get("/test")
             
             # Should have logged the request and response
@@ -291,22 +291,22 @@ class TestLoggingEdgeCases:
 
     @pytest.fixture
     def client(self, app):
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
 
     def test_path_parameters_logged(self, client):
         """Test that path parameters are logged correctly"""
-        with patch('utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger') as mock_logger:
             response = client.get("/test/test-value")
             assert response.status_code == 200
 
     def test_query_parameters_logged(self, client):
         """Test that query parameters are logged"""
-        with patch('utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger') as mock_logger:
             response = client.get("/test/test?foo=bar&baz=qux")
             assert response.status_code == 200
 
     def test_missing_client_info(self, client):
         """Test handling when client info is missing"""
-        with patch('utils.logging_middleware.logger'):
+        with patch('backend.utils.logging_middleware.logger'):
             response = client.get("/test/test")
             assert response.status_code == 200

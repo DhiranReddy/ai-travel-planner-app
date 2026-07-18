@@ -126,28 +126,28 @@ export default function TripFilesPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-neutral-900 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-[#C05C38]" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-neutral-900 text-neutral-900">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="space-y-6">
+      <div className="w-full space-y-6">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="flex items-center gap-3">
           <Link
             href={`/trips/${tripId}`}
-            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-white transition-colors flex-shrink-0"
+            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-neutral-50 transition-colors flex-shrink-0"
           >
             <ArrowLeft className="w-4 h-4 text-neutral-500" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-neutral-500" />
-              <h1 className="text-xl font-semibold">Files &amp; Documents</h1>
+              <FileText className="w-5 h-5 text-[#C05C38]" />
+              <h1 className="text-xl font-semibold text-neutral-900">Files &amp; Documents</h1>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">{trip?.name}</p>
           </div>

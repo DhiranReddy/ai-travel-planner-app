@@ -159,7 +159,7 @@ class ExpenseSplitCalculator:
                 for split in item.splits:
                     if split.participant_id in splits:
                         splits[split.participant_id] += (
-                            split.amount_per_unit * split.quantity
+                            split.amount_per_unit * Decimal(str(split.quantity))
                         )
         
         return splits

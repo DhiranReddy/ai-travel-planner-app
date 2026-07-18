@@ -37,13 +37,13 @@ const AI_SUGGESTIONS = [
   },
   {
     title: 'Lisbon',
-    image: 'https://images.unsplash.com/photo-1509840144524-f6790bc57f4b?auto=format&fit=crop&w=150&q=80',
+    image: 'https://images.unsplash.com/photo-1543783207-ec64e4d95325?auto=format&fit=crop&w=150&q=80',
     description: 'Coastal charm on a budget — pairs well with your style.',
   },
 ];
 
 const TRENDING_DESTINATIONS = [
-  { label: 'Amalfi Coast', sub: 'Italy', image: 'https://images.unsplash.com/photo-1486894980609-fcfec3f2430e?auto=format&fit=crop&w=300&q=80' },
+  { label: 'Amalfi Coast', sub: 'Italy', image: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=300&q=80' },
   { label: 'Santorini', sub: 'Greece', image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=300&q=80' },
   { label: 'Kyoto', sub: 'Japan', image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=300&q=80' },
   { label: 'Paris', sub: 'France', image: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=300&q=80' },
