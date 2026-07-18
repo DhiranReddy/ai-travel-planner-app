@@ -31,27 +31,31 @@ export default function DynamicImage({
   const [loading, setLoading] = useState(true);
   const [errored, setErrored] = useState(false);
 
+  const query = imageService.buildQuery(title, destination);
+  const seed = Math.abs(query.split('').reduce((a, b) => { a = ((a << 5) - a) + b.charCodeAt(0); return a & a; }, 0)) % 1000;
+  const fallbackUrl = `https://picsum.photos/seed/${seed}/800/500`;
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setErrored(false);
     setImgUrl(null);
 
-    const query = imageService.buildQuery(title, destination);
-
     imageService
       .getImage(query)
       .then((result) => {
         if (!cancelled) {
-          setImgUrl(result.url);
+          if (result && result.url) {
+            setImgUrl(result.url);
+          } else {
+            setImgUrl(fallbackUrl);
+          }
           setLoading(false);
         }
       })
       .catch(() => {
         if (!cancelled) {
-          // Fallback: use deterministic Picsum seed if backend fails
-          const seed = Math.abs(query.split('').reduce((a,b)=>{a=((a<<5)-a)+b.charCodeAt(0);return a&a},0)) % 1000;
-          setImgUrl(`https://picsum.photos/seed/${seed}/800/500`);
+          setImgUrl(fallbackUrl);
           setLoading(false);
         }
       });
@@ -70,20 +74,18 @@ export default function DynamicImage({
     );
   }
 
-  if (errored || !imgUrl) {
-    return (
-      <div className={`bg-neutral-100 flex items-center justify-center text-neutral-400 text-xs ${className}`}>
-        No image
-      </div>
-    );
-  }
+  const displayUrl = errored || !imgUrl ? fallbackUrl : imgUrl;
 
   return (
     <img
-      src={imgUrl}
+      src={displayUrl}
       alt={alt ?? title}
       className={`object-cover ${className}`}
-      onError={() => setErrored(true)}
+      onError={() => {
+        if (!errored) {
+          setErrored(true);
+        }
+      }}
     />
   );
 }

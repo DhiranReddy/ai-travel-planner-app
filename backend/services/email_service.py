@@ -1,4 +1,4 @@
-﻿"""
+"""
 Email Service for sending emails (invitations, notifications, etc.)
 """
 
@@ -135,38 +135,40 @@ class EmailService:
         <html>
         <head>
             <style>
-                body {{ font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #e2e8f0; background-color: #0a0a0a; margin: 0; padding: 0; }}
-                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-                .header {{ background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid #334155; border-radius: 12px 12px 0 0; padding: 32px 24px; text-align: center; }}
-                .brand {{ font-size: 26px; font-weight: 300; letter-spacing: 2px; color: #ffffff; }}
-                .brand span {{ color: #38bdf8; }}
-                .content {{ background-color: #111827; border: 1px solid #1f2937; border-top: none; padding: 32px 24px; }}
-                h2 {{ color: #f1f5f9; font-weight: 400; margin-top: 0; }}
-                p {{ color: #94a3b8; }}
-                .trip-name {{ color: #38bdf8; font-weight: 600; }}
-                .button {{ display: inline-block; padding: 14px 28px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: white !important; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: 500; letter-spacing: 0.5px; }}
-                .link-box {{ background-color: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 12px 16px; word-break: break-all; font-size: 13px; color: #64748b; }}
-                .footer {{ background-color: #0f172a; border: 1px solid #1f2937; border-top: none; border-radius: 0 0 12px 12px; padding: 20px 24px; text-align: center; font-size: 12px; color: #475569; }}
+                body {{ font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #2e1e12; background-color: #faf6ee; margin: 0; padding: 0; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 40px 20px; }}
+                .header {{ background-color: #2e1e12; border-radius: 24px 24px 0 0; padding: 32px 24px; text-align: center; }}
+                .brand {{ font-size: 26px; font-weight: 700; color: #ffffff; font-family: Georgia, serif; letter-spacing: 0.5px; }}
+                .brand span {{ font-weight: 300; font-family: sans-serif; opacity: 0.9; }}
+                .content {{ background-color: #ffffff; border: 1px solid #e2dcd0; border-top: none; padding: 40px 32px; }}
+                h2 {{ color: #2e1e12; font-family: Georgia, serif; font-weight: 600; margin-top: 0; }}
+                p {{ color: #5a4f43; font-size: 15px; }}
+                .trip-name {{ color: #c05c38; font-weight: 600; }}
+                .button-container {{ text-align: center; margin: 24px 0; }}
+                .button {{ display: inline-block; padding: 14px 32px; background-color: #c05c38; color: #ffffff !important; text-decoration: none; border-radius: 9999px; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(192, 92, 56, 0.15); }}
+                .link-box {{ background-color: #faf6ee; border: 1px solid #e2dcd0; border-radius: 12px; padding: 16px; word-break: break-all; font-size: 13px; color: #7a6e60; margin-top: 16px; }}
+                .footer {{ background-color: #faf6ee; border: 1px solid #e2dcd0; border-top: none; border-radius: 0 0 24px 24px; padding: 24px; text-align: center; font-size: 12px; color: #7a6e60; }}
+                .footer p {{ color: #7a6e60; margin: 4px 0; }}
             </style>
         </head>
         <body>
             <div class="container">
                 <div class="header">
-                    <div class="brand">Surfr</div>
-                    <p style="color: #64748b; margin: 6px 0 0; font-size: 13px; letter-spacing: 1px;">Plan fast. Travel smart. Powered by AI.</p>
+                    <div class="brand">Wandr<span>AI</span></div>
+                    <p style="color: rgba(255, 255, 255, 0.7); margin: 6px 0 0; font-size: 13px; letter-spacing: 1px;">Plan less. Wander more.</p>
                 </div>
                 <div class="content">
                     <h2>Hi {to_name},</h2>
-                    <p><strong style="color: #e2e8f0;">{inviter_name}</strong> has invited you to join the trip: <span class="trip-name">{trip_name}</span></p>
+                    <p><strong style="color: #2e1e12;">{inviter_name}</strong> has invited you to join the trip: <span class="trip-name">{trip_name}</span></p>
                     <p>Click the button below to view the trip details and accept the invitation:</p>
-                    <p style="text-align: center;">
+                    <div class="button-container">
                         <a href="{invitation_url}" class="button">View &amp; Accept Invitation</a>
-                    </p>
-                    <p style="font-size: 13px;">Or copy and paste this link into your browser:</p>
+                    </div>
+                    <p style="font-size: 13px; margin-top: 32px;">Or copy and paste this link into your browser:</p>
                     <div class="link-box">{invitation_url}</div>
                 </div>
                 <div class="footer">
-                    <p>This invitation was sent by Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
+                    <p>This invitation was sent by WandrAI &mdash; Plan less. Wander more.</p>
                     <p>If you didn't expect this invitation, you can safely ignore this email.</p>
                 </div>
             </div>
@@ -182,12 +184,12 @@ class EmailService:
         Click the link below to view the trip details and accept the invitation:
         {invitation_url}
         
-        This invitation was sent by Surfr - Plan fast. Travel smart. Powered by AI.
+        This invitation was sent by WandrAI - Plan less. Wander more.
         If you didn't expect this invitation, you can safely ignore this email.
         """
         
         return self._send_email(to_email, subject, html_content, text_content)
-    
+
     def send_questionnaire_reminder(
         self,
         to_email: str,
@@ -214,30 +216,37 @@ class EmailService:
         <html>
         <head>
             <style>
-                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
-                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-                .header {{ background-color: #FF9800; color: white; padding: 20px; text-align: center; }}
-                .content {{ padding: 20px; background-color: #f9f9f9; }}
-                .button {{ display: inline-block; padding: 12px 24px; background-color: #FF9800; 
-                          color: white; text-decoration: none; border-radius: 4px; margin: 20px 0; }}
-                .footer {{ padding: 20px; text-align: center; font-size: 12px; color: #777; }}
+                body {{ font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #2e1e12; background-color: #faf6ee; margin: 0; padding: 0; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 40px 20px; }}
+                .header {{ background-color: #2e1e12; border-radius: 24px 24px 0 0; padding: 32px 24px; text-align: center; }}
+                .brand {{ font-size: 26px; font-weight: 700; color: #ffffff; font-family: Georgia, serif; letter-spacing: 0.5px; }}
+                .brand span {{ font-weight: 300; font-family: sans-serif; opacity: 0.9; }}
+                .content {{ background-color: #ffffff; border: 1px solid #e2dcd0; border-top: none; padding: 40px 32px; }}
+                h2 {{ color: #2e1e12; font-family: Georgia, serif; font-weight: 600; margin-top: 0; }}
+                p {{ color: #5a4f43; font-size: 15px; }}
+                .trip-name {{ color: #c05c38; font-weight: 600; }}
+                .button-container {{ text-align: center; margin: 24px 0; }}
+                .button {{ display: inline-block; padding: 14px 32px; background-color: #c05c38; color: #ffffff !important; text-decoration: none; border-radius: 9999px; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(192, 92, 56, 0.15); }}
+                .footer {{ background-color: #faf6ee; border: 1px solid #e2dcd0; border-top: none; border-radius: 0 0 24px 24px; padding: 24px; text-align: center; font-size: 12px; color: #7a6e60; }}
+                .footer p {{ color: #7a6e60; margin: 4px 0; }}
             </style>
         </head>
         <body>
             <div class="container">
                 <div class="header">
-                    <h1>Questionnaire Reminder</h1>
+                    <div class="brand">Wandr<span>AI</span></div>
+                    <p style="color: rgba(255, 255, 255, 0.7); margin: 6px 0 0; font-size: 13px; letter-spacing: 1px;">Plan less. Wander more.</p>
                 </div>
                 <div class="content">
                     <h2>Hi {to_name},</h2>
-                    <p>This is a friendly reminder to complete your travel questionnaire for: <strong>{trip_name}</strong></p>
+                    <p>This is a friendly reminder to complete your travel questionnaire for: <strong class="trip-name">{trip_name}</strong></p>
                     <p>Your preferences help us create the perfect itinerary for everyone!</p>
-                    <p style="text-align: center;">
+                    <div class="button-container">
                         <a href="{questionnaire_url}" class="button">Complete Questionnaire</a>
-                    </p>
+                    </div>
                 </div>
                 <div class="footer">
-                    <p>Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
+                    <p>WandrAI &mdash; Plan less. Wander more.</p>
                 </div>
             </div>
         </body>
@@ -253,11 +262,11 @@ class EmailService:
         
         Complete the questionnaire here: {questionnaire_url}
         
-        Surfr
+        WandrAI
         """
         
         return self._send_email(to_email, subject, html_content, text_content)
-    
+
     def send_password_reset_email(
         self,
         to_email: str,
@@ -277,40 +286,46 @@ class EmailService:
         """
         reset_url = f"{self.frontend_url}/reset-password?token={reset_token}"
         
-        subject = "Reset Your Password - Surfr"
+        subject = "Reset Your Password - WandrAI"
         
         html_content = f"""
         <!DOCTYPE html>
         <html>
         <head>
             <style>
-                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
-                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-                .header {{ background-color: #2196F3; color: white; padding: 20px; text-align: center; }}
-                .content {{ padding: 20px; background-color: #f9f9f9; }}
-                .button {{ display: inline-block; padding: 12px 24px; background-color: #2196F3; 
-                          color: white; text-decoration: none; border-radius: 4px; margin: 20px 0; }}
-                .footer {{ padding: 20px; text-align: center; font-size: 12px; color: #777; }}
-                .warning {{ color: #f44336; }}
+                body {{ font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #2e1e12; background-color: #faf6ee; margin: 0; padding: 0; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 40px 20px; }}
+                .header {{ background-color: #2e1e12; border-radius: 24px 24px 0 0; padding: 32px 24px; text-align: center; }}
+                .brand {{ font-size: 26px; font-weight: 700; color: #ffffff; font-family: Georgia, serif; letter-spacing: 0.5px; }}
+                .brand span {{ font-weight: 300; font-family: sans-serif; opacity: 0.9; }}
+                .content {{ background-color: #ffffff; border: 1px solid #e2dcd0; border-top: none; padding: 40px 32px; }}
+                h2 {{ color: #2e1e12; font-family: Georgia, serif; font-weight: 600; margin-top: 0; }}
+                p {{ color: #5a4f43; font-size: 15px; }}
+                .button-container {{ text-align: center; margin: 24px 0; }}
+                .button {{ display: inline-block; padding: 14px 32px; background-color: #c05c38; color: #ffffff !important; text-decoration: none; border-radius: 9999px; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(192, 92, 56, 0.15); }}
+                .warning {{ color: #b91c1c; font-weight: 600; font-size: 14px; }}
+                .footer {{ background-color: #faf6ee; border: 1px solid #e2dcd0; border-top: none; border-radius: 0 0 24px 24px; padding: 24px; text-align: center; font-size: 12px; color: #7a6e60; }}
+                .footer p {{ color: #7a6e60; margin: 4px 0; }}
             </style>
         </head>
         <body>
             <div class="container">
                 <div class="header">
-                    <h1>Password Reset Request</h1>
+                    <div class="brand">Wandr<span>AI</span></div>
+                    <p style="color: rgba(255, 255, 255, 0.7); margin: 6px 0 0; font-size: 13px; letter-spacing: 1px;">Plan less. Wander more.</p>
                 </div>
                 <div class="content">
                     <h2>Hi {to_name},</h2>
-                    <p>We received a request to reset your password for your Surfr account.</p>
+                    <p>We received a request to reset your password for your WandrAI account.</p>
                     <p>Click the button below to reset your password:</p>
-                    <p style="text-align: center;">
+                    <div class="button-container">
                         <a href="{reset_url}" class="button">Reset Password</a>
-                    </p>
+                    </div>
                     <p class="warning">This link will expire in 1 hour.</p>
                     <p>If you didn't request a password reset, please ignore this email or contact support if you have concerns.</p>
                 </div>
                 <div class="footer">
-                    <p>Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
+                    <p>WandrAI &mdash; Plan less. Wander more.</p>
                 </div>
             </div>
         </body>
@@ -320,7 +335,7 @@ class EmailService:
         text_content = f"""
         Hi {to_name},
         
-        We received a request to reset your password for your Surfr account.
+        We received a request to reset your password for your WandrAI account.
         
         Click the link below to reset your password:
         {reset_url}
@@ -329,7 +344,7 @@ class EmailService:
         
         If you didn't request a password reset, please ignore this email or contact support if you have concerns.
         
-        Surfr
+        WandrAI
         """
         
         return self._send_email(to_email, subject, html_content, text_content)
@@ -353,37 +368,43 @@ class EmailService:
         """
         verify_url = f"{self.frontend_url}/verify-email?token={verification_token}"
 
-        subject = "Verify Your Email - Surfr"
+        subject = "Verify Your Email - WandrAI"
 
         html_content = f"""
         <!DOCTYPE html>
         <html>
         <head>
             <style>
-                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
-                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-                .header {{ background-color: #22c55e; color: white; padding: 20px; text-align: center; }}
-                .content {{ padding: 20px; background-color: #f9f9f9; }}
-                .button {{ display: inline-block; padding: 12px 24px; background-color: #22c55e;
-                          color: white; text-decoration: none; border-radius: 4px; margin: 20px 0; }}
-                .footer {{ padding: 20px; text-align: center; font-size: 12px; color: #777; }}
+                body {{ font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #2e1e12; background-color: #faf6ee; margin: 0; padding: 0; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 40px 20px; }}
+                .header {{ background-color: #2e1e12; border-radius: 24px 24px 0 0; padding: 32px 24px; text-align: center; }}
+                .brand {{ font-size: 26px; font-weight: 700; color: #ffffff; font-family: Georgia, serif; letter-spacing: 0.5px; }}
+                .brand span {{ font-weight: 300; font-family: sans-serif; opacity: 0.9; }}
+                .content {{ background-color: #ffffff; border: 1px solid #e2dcd0; border-top: none; padding: 40px 32px; }}
+                h2 {{ color: #2e1e12; font-family: Georgia, serif; font-weight: 600; margin-top: 0; }}
+                p {{ color: #5a4f43; font-size: 15px; }}
+                .button-container {{ text-align: center; margin: 24px 0; }}
+                .button {{ display: inline-block; padding: 14px 32px; background-color: #c05c38; color: #ffffff !important; text-decoration: none; border-radius: 9999px; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(192, 92, 56, 0.15); }}
+                .footer {{ background-color: #faf6ee; border: 1px solid #e2dcd0; border-top: none; border-radius: 0 0 24px 24px; padding: 24px; text-align: center; font-size: 12px; color: #7a6e60; }}
+                .footer p {{ color: #7a6e60; margin: 4px 0; }}
             </style>
         </head>
         <body>
             <div class="container">
                 <div class="header">
-                    <h1>Verify Your Email</h1>
+                    <div class="brand">Wandr<span>AI</span></div>
+                    <p style="color: rgba(255, 255, 255, 0.7); margin: 6px 0 0; font-size: 13px; letter-spacing: 1px;">Plan less. Wander more.</p>
                 </div>
                 <div class="content">
                     <h2>Hi {to_name},</h2>
-                    <p>Please verify your email address to secure your Surfr account and unlock all features.</p>
-                    <p style="text-align: center;">
+                    <p>Please verify your email address to secure your WandrAI account and unlock all features.</p>
+                    <div class="button-container">
                         <a href="{verify_url}" class="button">Verify Email</a>
-                    </p>
+                    </div>
                     <p>This verification link expires in 24 hours.</p>
                 </div>
                 <div class="footer">
-                    <p>Surfr &mdash; Plan fast. Travel smart. Powered by AI.</p>
+                    <p>WandrAI &mdash; Plan less. Wander more.</p>
                 </div>
             </div>
         </body>
@@ -393,13 +414,13 @@ class EmailService:
         text_content = f"""
         Hi {to_name},
 
-        Please verify your email address for your Surfr account.
+        Please verify your email address for your WandrAI account.
 
         Verify here: {verify_url}
 
         This link expires in 24 hours.
 
-        Surfr
+        WandrAI
         """
 
         return self._send_email(to_email, subject, html_content, text_content)

@@ -68,17 +68,17 @@ export default function AnalyticsPage() {
   // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-neutral-900 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-[#C05C38]" />
       </div>
     );
   }
 
   if (!trip || !analytics) {
     return (
-      <div className="min-h-screen bg-neutral-900 flex flex-col items-center justify-center gap-4 text-neutral-500">
-        <AlertCircle className="w-8 h-8" />
-        <p>Failed to load analytics data</p>
+      <div className="flex flex-col items-center justify-center py-12 gap-3 text-neutral-500">
+        <AlertCircle className="w-8 h-8 text-[#C05C38]" />
+        <p className="text-sm font-medium">Failed to load analytics data</p>
       </div>
     );
   }
@@ -98,15 +98,15 @@ export default function AnalyticsPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link
-            href={`/dashboard/trips/${tripId}`}
-            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-white transition-colors"
+            href={`/trips/${tripId}`}
+            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-neutral-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 text-neutral-500" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-neutral-500" />
-              <h1 className="text-xl font-semibold">Budget Analytics</h1>
+              <BarChart3 className="w-5 h-5 text-[#C05C38]" />
+              <h1 className="text-xl font-semibold text-neutral-900">Budget Analytics</h1>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">{trip.name}</p>
           </div>

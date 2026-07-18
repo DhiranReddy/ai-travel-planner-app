@@ -144,26 +144,23 @@ export default function TripParticipantsPage() {
       <div className="mb-6">
         <Link
           href={`/trips/${tripId}`}
-          className="inline-flex items-center text-slate-400 hover:text-neutral-900 mb-4 transition-colors"
+          className="inline-flex items-center gap-2 text-neutral-500 hover:text-neutral-900 mb-4 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 mr-2" />
+          <ArrowLeft className="w-4 h-4" />
           Back to Trip
         </Link>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">Participants</h1>
-            <p className="text-slate-400 mt-1">{trip?.name}</p>
+            <h1 className="text-3xl font-bold text-neutral-900 font-serif">Participants</h1>
+            <p className="text-neutral-500 mt-1">{trip?.name}</p>
           </div>
           {isOwner && (
             <button
               onClick={() => setShowInviteForm(!showInviteForm)}
-              className="inline-flex items-center relative group"
+              className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[#A84A28] shadow-sm transition-colors flex-shrink-0"
             >
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 rounded-lg blur opacity-75 group-hover:opacity-100 transition duration-200"></div>
-              <div className="relative px-4 py-2 bg-slate-900 rounded-lg flex items-center">
-                <UserPlus className="w-4 h-4 mr-2 text-neutral-900" />
-                <span className="text-neutral-900 font-medium">Invite Participant</span>
-              </div>
+              <UserPlus className="w-4 h-4 text-white" />
+              <span>Invite Participant</span>
             </button>
           )}
         </div>
@@ -245,7 +242,7 @@ export default function TripParticipantsPage() {
                 <div className="flex items-center space-x-4 flex-1">
                   <div className="flex-shrink-0">
                     <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg">
-                      <span className="text-neutral-900 font-semibold text-sm">
+                      <span className="text-white font-semibold text-sm">
                         {participant.email.charAt(0).toUpperCase()}
                       </span>
                     </div>
