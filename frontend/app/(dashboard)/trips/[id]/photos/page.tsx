@@ -12,7 +12,7 @@ import AuthenticatedImage from '@/components/AuthenticatedImage';
 import { 
   ArrowLeft, Upload, X, ChevronLeft, ChevronRight, 
   Image as ImageIcon, Edit2, Check, MapPin, Calendar,
-  ZoomIn, Download, Trash2
+  ZoomIn, Download, Trash2, Loader2
 } from 'lucide-react';
 import { format } from 'date-fns';
 

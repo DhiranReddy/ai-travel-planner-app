@@ -117,12 +117,12 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
 
   if (error) {
     return (
-      <div className="bg-red-950/30 border border-red-800/50 rounded-2xl p-6">
+      <div className="bg-red-50 border border-red-100 rounded-2xl p-6">
         <div className="flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-red-500 mt-0.5" />
           <div>
-            <h3 className="text-sm font-medium text-red-200 mb-1">Failed to load settlement</h3>
-            <p className="text-xs text-red-400">
+            <h3 className="text-sm font-medium text-red-800 mb-1">Failed to load settlement</h3>
+            <p className="text-xs text-red-600">
               {(error as Error).message || 'Unable to calculate expense settlement'}
             </p>
           </div>
@@ -153,9 +153,9 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
           </div>
         </div>
         {is_settled && (
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-green-950/30 border border-green-800/50 rounded-full">
-            <CheckCircle className="w-4 h-4 text-green-500" />
-            <span className="text-xs font-medium text-green-400">Settled</span>
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-100 rounded-full">
+            <CheckCircle className="w-4 h-4 text-emerald-500" />
+            <span className="text-xs font-medium text-emerald-700">Settled</span>
           </div>
         )}
       </div>
@@ -269,8 +269,8 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
         </div>
       ) : (
         <div className="text-center py-8">
-          <div className="w-14 h-14 rounded-2xl bg-green-950/30 border border-green-800/50 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-7 h-7 text-green-500" />
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-7 h-7 text-emerald-500" />
           </div>
           <h3 className="text-base font-medium text-neutral-900 mb-2">All Settled!</h3>
           <p className="text-sm text-neutral-500">
@@ -280,14 +280,14 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
       )}
 
       {(settlement.recommendations ?? []).length > 0 && (
-        <div className="mt-6 rounded-xl border border-blue-900/50 bg-blue-950/20 p-4">
+        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Lightbulb className="w-4 h-4 text-blue-400" />
-            <p className="text-sm font-medium text-blue-200">Settlement Assistant</p>
+            <Lightbulb className="w-4 h-4 text-amber-600" />
+            <p className="text-sm font-medium text-amber-800">Settlement Assistant</p>
           </div>
           <div className="space-y-1.5">
             {(settlement.recommendations ?? []).map((item, idx) => (
-              <p key={idx} className="text-xs text-blue-200/90">• {item}</p>
+              <p key={idx} className="text-xs text-amber-700">• {item}</p>
             ))}
           </div>
         </div>

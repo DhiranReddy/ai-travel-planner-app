@@ -174,7 +174,7 @@ export default function TripExpensesPage() {
         <div className="flex items-center gap-3">
           <Link
             href={`/trips/${tripId}/analytics`}
-            className="inline-flex items-center gap-2 bg-white border border-neutral-200 text-neutral-900 px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-100 transition-colors"
+            className="inline-flex items-center gap-2 bg-[#2E1E12] text-[#FAF6EE] px-4 py-2 rounded-full text-sm font-medium hover:bg-[#1A100A] transition-colors shadow-sm"
           >
             <PieChart className="w-4 h-4" />
             View Analytics
@@ -184,7 +184,7 @@ export default function TripExpensesPage() {
               setEditingExpense(null);
               setShowAddForm(true);
             }}
-            className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors"
+            className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-[#A84A28] transition-colors shadow-sm shadow-orange-900/10"
           >
             <Plus className="w-4 h-4" />
             Add Expense
@@ -888,7 +888,7 @@ function ExpenseFormModal({
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className="flex-1 px-4 py-2 rounded-lg bg-white text-neutral-900 border border-neutral-200 font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2 rounded-lg bg-[#C05C38] text-white font-medium hover:bg-[#A84A28] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               {(createMutation.isPending || updateMutation.isPending) ? (
                 <span className="flex items-center justify-center gap-2">

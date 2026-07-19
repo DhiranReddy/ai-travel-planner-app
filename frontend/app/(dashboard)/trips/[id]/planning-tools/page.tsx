@@ -39,6 +39,7 @@ import type { TripMapLocation } from '@/lib/maps-service';
 import { chatbotService, ChatbotMessage, ChatDecisionSummary } from '@/lib/chatbot-service';
 import { expenseService } from '@/lib/expense-service';
 import { packingListService, type PackingItem } from '@/lib/packing-list-service';
+import { itineraryService, type Itinerary } from '@/lib/itinerary-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
@@ -75,11 +76,21 @@ export default function PlanningToolsPage() {
   const [weatherLoading, setWeatherLoading] = useState(false);
 
   // Distance calculator state
+  const [distanceSource, setDistanceSource] = useState<'manual' | 'itinerary'>('manual');
+  const [selectedItineraryDay, setSelectedItineraryDay] = useState<number>(1);
   const [origins, setOrigins] = useState<string[]>(['']);
   const [destinations, setDestinations] = useState<string[]>(['']);
   const [distanceMode, setDistanceMode] = useState<'driving' | 'walking' | 'transit' | 'bicycling'>('driving');
   const [distanceData, setDistanceData] = useState<any>(null);
   const [distanceLoading, setDistanceLoading] = useState(false);
+
+  // Fetch itineraries for distance calculator
+  const { data: itineraries } = useQuery({
+    queryKey: ['trip-itineraries', tripId],
+    queryFn: () => itineraryService.getTripItineraries(tripId),
+    enabled: !!tripId,
+  });
+  const currentItinerary = itineraries?.[0];
 
   // Place search state
   const [placeQuery, setPlaceQuery] = useState('');
@@ -573,8 +584,52 @@ export default function PlanningToolsPage() {
 
   // Distance calculator handlers
   const handleDistanceCalculation = async () => {
-    const validOrigins = origins.filter(o => o.trim());
-    const validDestinations = destinations.filter(d => d.trim());
+    let validOrigins: string[] = [];
+    let validDestinations: string[] = [];
+
+    if (distanceSource === 'manual') {
+      validOrigins = origins.filter(o => o.trim());
+      validDestinations = destinations.filter(d => d.trim());
+    } else {
+      if (!currentItinerary) {
+        logger.warn('No itinerary found for distance calculation');
+        return;
+      }
+      const day = currentItinerary.daily_schedule.find(d => d.day === selectedItineraryDay);
+      if (!day || !day.activities || day.activities.length < 2) {
+        logger.warn('Not enough activities on this day for distance calculation');
+        setDistanceData(null);
+        return;
+      }
+      let locations: string[] = [];
+      
+      // Get accommodation if available
+      const hotel = currentItinerary.accommodations?.[0]?.name || currentItinerary.accommodations?.[0]?.address || 'Hotel';
+      
+      // Combine activities, attractions, and restaurants
+      const activitiesLocations = (day.activities || []).map(a => a.location || a.activity).filter(Boolean);
+      const attractionsLocations = (day.attractions || []).map(a => a.address || a.name).filter(Boolean);
+      const restaurantsLocations = (day.restaurants || []).map(r => r.address || r.name).filter(Boolean);
+      
+      // In many cases the AI generated schedule might just have activities. We combine them all.
+      const rawLocations = [...activitiesLocations, ...attractionsLocations, ...restaurantsLocations];
+      
+      // Remove duplicates
+      const uniqueLocations = Array.from(new Set(rawLocations));
+      
+      if (uniqueLocations.length === 0) {
+        logger.warn('Not enough places on this day for distance calculation');
+        setDistanceData(null);
+        return;
+      }
+
+      locations = [hotel, ...uniqueLocations, hotel];
+
+      if (locations.length < 2) return;
+
+      validOrigins = locations.slice(0, -1);
+      validDestinations = locations.slice(1);
+    }
     
     if (validOrigins.length === 0 || validDestinations.length === 0) return;
 
@@ -585,8 +640,8 @@ export default function PlanningToolsPage() {
         destinations: validDestinations,
         mode: distanceMode
       });
-      setDistanceData(result);
-      logger.info('Distance calculated', { component: 'PlanningTools' });
+      setDistanceData({ ...result, _source: distanceSource, _locations: distanceSource === 'itinerary' ? validOrigins.concat(validDestinations.slice(-1)) : undefined });
+      logger.info('Distance calculated', { component: 'PlanningTools', source: distanceSource });
     } catch (error) {
       logger.error('Failed to calculate distance', { component: 'PlanningTools' }, error);
     } finally {
@@ -704,7 +759,7 @@ export default function PlanningToolsPage() {
     { id: 'pricing',  label: 'Pricing',  sub: 'Estimate travel costs',                  icon: DollarSign, dot: 'bg-amber-500/15 text-amber-400'    },
     { id: 'packing',  label: 'Packing',  sub: 'Build and track your packing checklist', icon: Luggage,    dot: 'bg-indigo-500/15 text-indigo-400'   },
     { id: 'settlement', label: 'Settlement', sub: 'See who owes whom and next actions', icon: HandCoins, dot: 'bg-emerald-500/15 text-emerald-400' },
-    { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-fuchsia-500/15 text-fuchsia-400' },
+    { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-[#C05C38]/10 text-[#C05C38]' },
   ];
 
   return (
@@ -975,26 +1030,89 @@ export default function PlanningToolsPage() {
             <Route className="w-4 h-4 text-emerald-400" /> Distance Calculator
           </h2>
 
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-neutral-500">Starting Points</p>
-              {origins.map((o, i) => (
-                <input key={i} type="text" value={o} placeholder={`Origin ${i + 1}`}
-                  onChange={(e) => { const n = [...origins]; n[i] = e.target.value; setOrigins(n); }}
-                  className={inp} />
-              ))}
-              <button onClick={() => setOrigins([...origins, ''])} className={ghostBtn}>+ Add origin</button>
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-neutral-500">Destinations</p>
-              {destinations.map((d, i) => (
-                <input key={i} type="text" value={d} placeholder={`Destination ${i + 1}`}
-                  onChange={(e) => { const n = [...destinations]; n[i] = e.target.value; setDestinations(n); }}
-                  className={inp} />
-              ))}
-              <button onClick={() => setDestinations([...destinations, ''])} className={ghostBtn}>+ Add destination</button>
-            </div>
+          <div className="flex border border-neutral-200 rounded-lg overflow-hidden w-fit">
+            <button
+              onClick={() => setDistanceSource('manual')}
+              className={`px-4 py-2 text-sm font-medium transition-colors ${distanceSource === 'manual' ? 'bg-emerald-50 text-emerald-700' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
+            >
+              Manual Entry
+            </button>
+            <button
+              onClick={() => setDistanceSource('itinerary')}
+              className={`px-4 py-2 text-sm font-medium border-l border-neutral-200 transition-colors ${distanceSource === 'itinerary' ? 'bg-emerald-50 text-emerald-700' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
+            >
+              From Itinerary
+            </button>
           </div>
+
+          {distanceSource === 'manual' ? (
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-neutral-500">Starting Points</p>
+                {origins.map((o, i) => (
+                  <input key={i} type="text" value={o} placeholder={`Origin ${i + 1}`}
+                    onChange={(e) => { const n = [...origins]; n[i] = e.target.value; setOrigins(n); }}
+                    className={inp} />
+                ))}
+                <button onClick={() => setOrigins([...origins, ''])} className={ghostBtn}>+ Add origin</button>
+              </div>
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-neutral-500">Destinations</p>
+                {destinations.map((d, i) => (
+                  <input key={i} type="text" value={d} placeholder={`Destination ${i + 1}`}
+                    onChange={(e) => { const n = [...destinations]; n[i] = e.target.value; setDestinations(n); }}
+                    className={inp} />
+                ))}
+                <button onClick={() => setDestinations([...destinations, ''])} className={ghostBtn}>+ Add destination</button>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-neutral-50 rounded-xl p-4 border border-neutral-200 space-y-4">
+              {!currentItinerary ? (
+                <p className="text-sm text-neutral-500 text-center py-4">No itinerary generated for this trip yet.</p>
+              ) : (
+                <>
+                  <div>
+                    <p className="text-xs font-medium text-neutral-500 mb-2">Select Day</p>
+                    <div className="flex flex-wrap gap-2">
+                      {currentItinerary.daily_schedule.map((day) => (
+                        <button
+                          key={day.day}
+                          onClick={() => setSelectedItineraryDay(day.day)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                            selectedItineraryDay === day.day
+                              ? 'bg-neutral-900 text-white border-neutral-900'
+                              : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400'
+                          }`}
+                        >
+                          Day {day.day}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {(() => {
+                    const day = currentItinerary.daily_schedule.find(d => d.day === selectedItineraryDay);
+                    if (!day) return null;
+                    
+                    const hotel = currentItinerary.accommodations?.[0]?.name || currentItinerary.accommodations?.[0]?.address || 'Hotel';
+                    const activitiesLocs = (day.activities || []).map(a => a.location || a.activity).filter(Boolean);
+                    const attractionsLocs = (day.attractions || []).map(a => a.address || a.name).filter(Boolean);
+                    const restaurantsLocs = (day.restaurants || []).map(r => r.address || r.name).filter(Boolean);
+                    const uniqueLocs = Array.from(new Set([...activitiesLocs, ...attractionsLocs, ...restaurantsLocs]));
+                    const locations = [hotel, ...uniqueLocs, hotel];
+
+                    return (
+                      <div className="text-xs text-neutral-500">
+                        {locations.length > 2 
+                          ? `Will calculate travel times for ${locations.length} stops: ${locations.join(' → ')}`
+                          : 'Not enough locations on this day.'}
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+            </div>
+          )}
 
           <div className="flex items-center gap-3">
             <select value={distanceMode} onChange={(e) => setDistanceMode(e.target.value as any)}
@@ -1004,15 +1122,76 @@ export default function PlanningToolsPage() {
               <option value="transit">Transit</option>
               <option value="bicycling">Bicycling</option>
             </select>
-            <button onClick={handleDistanceCalculation} disabled={distanceLoading} className={btn}>
+            <button 
+              onClick={handleDistanceCalculation} 
+              disabled={distanceLoading || (distanceSource === 'itinerary' && !currentItinerary)} 
+              className={btn}
+            >
               {distanceLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Calculate'}
             </button>
           </div>
 
           {distanceData && (
-            <div className="bg-white rounded-xl p-4">
-              <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Results</p>
-              <pre className="text-xs text-neutral-600 overflow-auto">{JSON.stringify(distanceData, null, 2)}</pre>
+            <div className="bg-white rounded-xl p-4 border border-neutral-100 shadow-sm">
+              <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-4">Results</p>
+              
+              {distanceData.status && distanceData.status !== 'OK' ? (
+                <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100">
+                  <p className="font-semibold mb-1">API Error: {distanceData.status}</p>
+                  <p>{distanceData.error_message || 'Could not calculate distances due to an API error. Check your API key.'}</p>
+                </div>
+              ) : distanceData._source === 'itinerary' && distanceData._locations ? (
+                <div className="space-y-6">
+                  {distanceData._locations.slice(0, -1).map((loc: string, i: number) => {
+                    const dest = distanceData._locations[i + 1];
+                    const element = distanceData.rows?.[i]?.elements?.[i]; 
+                    const status = element?.status;
+                    const distance = element?.distance?.text;
+                    const duration = element?.duration?.text;
+
+                    return (
+                      <div key={i} className="relative">
+                        <div className="flex items-start gap-4 relative z-10">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-xs mt-1 border-2 border-white shadow-sm">
+                            {i + 1}
+                          </div>
+                          <div className="flex-1 bg-neutral-50 rounded-xl p-3 border border-neutral-100">
+                            <div className="flex justify-between items-start mb-2">
+                              <p className="text-sm font-semibold text-neutral-900">{loc}</p>
+                            </div>
+                            <div className="flex items-center gap-3 text-xs text-neutral-500 font-medium bg-white rounded-lg p-2 border border-neutral-200/60 shadow-sm w-fit">
+                              <span className="flex items-center gap-1.5">
+                                {distanceMode === 'driving' && <Car className="w-3.5 h-3.5 text-neutral-400" />}
+                                {distanceMode === 'walking' && <MapPin className="w-3.5 h-3.5 text-neutral-400" />}
+                                {distanceMode === 'transit' && <MapPin className="w-3.5 h-3.5 text-neutral-400" />}
+                                {distanceMode === 'bicycling' && <MapPin className="w-3.5 h-3.5 text-neutral-400" />}
+                                {status === 'OK' ? distance : 'N/A'}
+                              </span>
+                              <span className="text-neutral-300">|</span>
+                              <span className="text-neutral-700">{status === 'OK' ? duration : 'Route not found'}</span>
+                            </div>
+                          </div>
+                        </div>
+                        {/* Connecting line */}
+                        <div className="absolute left-4 top-8 bottom-[-24px] w-0.5 bg-neutral-200 z-0"></div>
+                      </div>
+                    );
+                  })}
+                  
+                  {/* Final Destination */}
+                  <div className="flex items-start gap-4 relative z-10 pt-2">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-neutral-800 text-white flex items-center justify-center font-bold text-xs border-2 border-white shadow-sm">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 bg-white rounded-xl p-3 border border-neutral-100">
+                      <p className="text-sm font-semibold text-neutral-900">{distanceData._locations[distanceData._locations.length - 1]}</p>
+                      <p className="text-xs text-neutral-500">End of day route</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <pre className="text-xs text-neutral-600 overflow-auto">{JSON.stringify(distanceData, null, 2)}</pre>
+              )}
             </div>
           )}
         </div>
@@ -1156,16 +1335,16 @@ export default function PlanningToolsPage() {
 
       {/* ── AI Chatbot ───────────────────────────────────────────────────── */}
       {activeTool === 'chatbot' && (
-        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
+        <div className="bg-white border border-neutral-100 rounded-3xl p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-fuchsia-400" /> AI Travel Assistant
+                <MessageCircle className="w-4 h-4 text-[#C05C38]" /> AI Travel Assistant
               </h2>
               <p className="text-xs text-neutral-500 mt-1">Ask for itinerary ideas, budget tuning, local food picks, and packing suggestions.</p>
             </div>
             <div className="flex items-center gap-3 self-start sm:self-auto">
-              <div className="text-[11px] px-2.5 py-1 rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200">
+              <div className="text-[11px] px-2.5 py-1 rounded-full border border-[#C05C38]/20 bg-[#FAF6EE] text-[#C05C38] font-medium">
                 Trip-aware
               </div>
               <button
@@ -1195,7 +1374,7 @@ export default function PlanningToolsPage() {
                   disabled={chatLoading || chatBootstrapping}
                   className="px-3 py-1.5 rounded-full text-xs font-medium border border-neutral-200 text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors disabled:opacity-40"
                 >
-                  <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3 h-3" /> {suggestion}</span>
+                  <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-[#C05C38]" /> {suggestion}</span>
                 </button>
               ))}
             </div>
@@ -1204,28 +1383,28 @@ export default function PlanningToolsPage() {
           {decisionSummary && (
             <div className="flex flex-wrap gap-2">
               {decisionSummary.budget_notes && (
-                <span className="text-[11px] px-2 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-200">
+                <span className="text-[11px] px-2 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-600 font-medium">
                   Budget noted
                 </span>
               )}
               {(decisionSummary.must_visit || []).slice(0, 3).map((item) => (
-                <span key={`must-${item}`} className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-200">
+                <span key={`must-${item}`} className="text-[11px] px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-600 font-medium">
                   Must visit: {item}
                 </span>
               ))}
               {(decisionSummary.avoid || []).slice(0, 2).map((item) => (
-                <span key={`avoid-${item}`} className="text-[11px] px-2 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-200">
+                <span key={`avoid-${item}`} className="text-[11px] px-2 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-600 font-medium">
                   Avoid: {item}
                 </span>
               ))}
             </div>
           )}
 
-          <div className="bg-[#FAF6EE]/60 border border-neutral-100 rounded-2xl h-[420px] overflow-y-auto p-4 space-y-3">
+          <div className="bg-[#FAF6EE]/60 border border-neutral-100 rounded-3xl h-[420px] overflow-y-auto p-4 space-y-3">
             {chatBootstrapping && (
               <div className="flex justify-start">
                 <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3 text-sm text-neutral-600 inline-flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Loading memory...
+                  <Loader2 className="w-4 h-4 animate-spin text-[#C05C38]" /> Loading memory...
                 </div>
               </div>
             )}
@@ -1246,8 +1425,8 @@ export default function PlanningToolsPage() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-white text-neutral-900 border border-neutral-200'
-                        : 'bg-white border border-neutral-200 text-neutral-100'
+                        ? 'bg-[#C05C38] text-white rounded-tr-none shadow-sm'
+                        : 'bg-white border border-neutral-200/80 text-neutral-800 rounded-tl-none shadow-[0_2px_8px_rgba(0,0,0,0.01)]'
                     }`}
                   >
                     {msg.content}
@@ -1259,7 +1438,7 @@ export default function PlanningToolsPage() {
             {chatLoading && (
               <div className="flex justify-start">
                 <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3 text-sm text-neutral-600 inline-flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Thinking...
+                  <Loader2 className="w-4 h-4 animate-spin text-[#C05C38]" /> Thinking...
                 </div>
               </div>
             )}
@@ -1276,8 +1455,12 @@ export default function PlanningToolsPage() {
               className={inp}
               disabled={chatLoading || chatBootstrapping}
             />
-            <button onClick={() => handleChatSend()} disabled={chatLoading || chatBootstrapping || !chatInput.trim()} className={btn}>
-              {chatLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            <button
+              onClick={() => handleChatSend()}
+              disabled={chatLoading || chatBootstrapping || !chatInput.trim()}
+              className="inline-flex items-center justify-center w-11 h-11 bg-[#C05C38] text-white rounded-xl hover:bg-[#A84A28] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
+            >
+              {chatLoading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Send className="w-4 h-4 text-white" />}
             </button>
           </div>
         </div>

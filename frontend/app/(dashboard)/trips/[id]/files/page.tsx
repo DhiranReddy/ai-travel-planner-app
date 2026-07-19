@@ -8,7 +8,7 @@ import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Download, Trash2, FileText, Image as ImageIcon, File } from 'lucide-react';
+import { ArrowLeft, Upload, Download, Trash2, FileText, Image as ImageIcon, File, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function TripFilesPage() {

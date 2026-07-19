@@ -14,17 +14,17 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
   
   if (!hasBudget) {
     return (
-      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+      <div className="bg-[#2E1E12] rounded-xl p-6">
         <div className="flex items-center gap-3 mb-4">
-          <DollarSign className="w-5 h-5 text-neutral-400" />
-          <h3 className="text-lg font-semibold text-white">Budget Tracking</h3>
+          <DollarSign className="w-5 h-5 text-[#FAF6EE]/70" />
+          <h3 className="text-lg font-semibold text-[#FAF6EE]">Budget Tracking</h3>
         </div>
         <div className="text-center py-8">
-          <div className="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center mx-auto mb-3">
-            <TrendingUp className="w-6 h-6 text-neutral-600" />
+          <div className="w-12 h-12 rounded-full bg-[#FAF6EE]/10 flex items-center justify-center mx-auto mb-3">
+            <TrendingUp className="w-6 h-6 text-[#FAF6EE]/50" />
           </div>
-          <p className="text-sm text-neutral-400 mb-1">No budget set for this trip</p>
-          <p className="text-xs text-neutral-500">Set a budget to track your spending</p>
+          <p className="text-sm text-[#FAF6EE]/70 mb-1">No budget set for this trip</p>
+          <p className="text-xs text-[#FAF6EE]/50">Set a budget to track your spending</p>
         </div>
       </div>
     );
@@ -62,11 +62,11 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
   };
 
   return (
-    <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6">
+    <div className="bg-[#2E1E12] rounded-xl p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <DollarSign className="w-5 h-5 text-white" />
-          <h3 className="text-lg font-semibold text-white">Budget Tracking</h3>
+          <DollarSign className="w-5 h-5 text-[#FAF6EE]" />
+          <h3 className="text-lg font-semibold text-[#FAF6EE]">Budget Tracking</h3>
         </div>
         <div className="flex items-center gap-2">
           {getStatusIcon()}
@@ -79,19 +79,19 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       {/* Budget Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div>
-          <p className="text-xs text-neutral-500 mb-1">Total Budget</p>
-          <p className="text-xl font-bold text-white">
+          <p className="text-xs text-[#FAF6EE]/50 mb-1">Total Budget</p>
+          <p className="text-xl font-bold text-[#FAF6EE]">
             {formatCurrency(summary.trip_budget || 0, summary.currency)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-neutral-500 mb-1">Spent</p>
-          <p className={`text-xl font-bold ${isOverBudget ? 'text-red-400' : 'text-white'}`}>
+          <p className="text-xs text-[#FAF6EE]/50 mb-1">Spent</p>
+          <p className={`text-xl font-bold ${isOverBudget ? 'text-red-400' : 'text-[#FAF6EE]'}`}>
             {formatCurrency(summary.total_expenses, summary.currency)}
           </p>
         </div>
         <div>
-          <p className="text-xs text-neutral-500 mb-1">Remaining</p>
+          <p className="text-xs text-[#FAF6EE]/50 mb-1">Remaining</p>
           <p className={`text-xl font-bold ${isOverBudget ? 'text-red-400' : isNearLimit ? 'text-amber-400' : 'text-emerald-400'}`}>
             {formatCurrency(Math.abs(remaining), summary.currency)}
             {isOverBudget && ' over'}
@@ -102,12 +102,12 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       {/* Progress Bar */}
       <div className="mb-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-neutral-400">Budget Utilization</span>
+          <span className="text-xs text-[#FAF6EE]/70">Budget Utilization</span>
           <span className={`text-sm font-semibold ${getStatusColor()}`}>
             {utilizationPercent.toFixed(1)}%
           </span>
         </div>
-        <div className="w-full h-3 bg-neutral-800 rounded-full overflow-hidden">
+        <div className="w-full h-3 bg-[#FAF6EE]/10 rounded-full overflow-hidden">
           <div
             className={`h-full ${getProgressColor()} transition-all duration-500 rounded-full`}
             style={{ width: `${Math.min(utilizationPercent, 100)}%` }}
