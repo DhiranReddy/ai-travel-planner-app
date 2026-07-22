@@ -7,20 +7,12 @@ import { useQuery } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import { Sparkles, Search, ChevronRight, Send, Plus, Compass } from 'lucide-react';
-import { format } from 'date-fns';
+import { Sparkles, Search, Send, Plus, Compass } from 'lucide-react';
 import { toast } from 'sonner';
 import DynamicImage from '@/components/DynamicImage';
+import { TripCard } from '@/components/TripCard';
 
-interface MockTrip {
-  id: string;
-  name: string;
-  destination: string;
-  start_date: string;
-  end_date: string;
-  progress: number;
-  image: string;
-}
+
 
 
 
@@ -79,29 +71,7 @@ export default function DashboardPage() {
     }
   };
 
-  // Calculate trip progress based on actual status
-  const getTripProgress = (status: string) => {
-    const progressMap: Record<string, number> = {
-      draft: 15,
-      planning: 25,
-      collecting_responses: 50,
-      generating_itinerary: 75,
-      confirmed: 90,
-      completed: 100,
-    };
-    return progressMap[status] ?? 20;
-  };
-
-  // Process database trips for display
-  const activeDbTrips = dbTrips.filter(t => t.status !== 'cancelled').map(t => ({
-    id: t.id,
-    name: t.name,
-    destination: t.destinations?.[0] || t.destination || 'Destination',
-    start_date: t.start_date,
-    end_date: t.end_date,
-    progress: getTripProgress(t.status),
-    image: t.image_url || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80',
-  }));
+  const activeDbTrips = dbTrips.filter(t => t.status !== 'cancelled');
 
   return (
     <div className="space-y-10 text-neutral-900 pb-12">
@@ -168,84 +138,43 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          {/* Trips Cards List */}
-          <div className="space-y-4">
-            {activeDbTrips.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-neutral-100 p-10 text-center shadow-[0_4px_20px_rgba(87,72,53,0.02)]">
-                <div className="w-16 h-16 bg-neutral-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Compass className="w-8 h-8 text-neutral-300" />
+          {/* Trips Cards Grid */}
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="bg-white rounded-2xl border border-neutral-100 overflow-hidden animate-pulse">
+                  <div className="h-40 bg-neutral-200" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-5 bg-neutral-200 rounded w-3/4" />
+                    <div className="h-4 bg-neutral-100 rounded w-1/2" />
+                  </div>
                 </div>
-                <h3 className="text-lg font-bold text-neutral-900 mb-2">No trips yet</h3>
-                <p className="text-neutral-500 text-sm mb-6 max-w-sm mx-auto">
-                  You haven&apos;t planned any trips. Get started by creating your first adventure!
-                </p>
-                <Link
-                  href="/trips/new"
-                  className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-[#A84A28] shadow-md transition"
-                >
-                  <Plus className="w-4 h-4" />
-                  Create Your First Trip
-                </Link>
+              ))}
+            </div>
+          ) : activeDbTrips.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-neutral-100 p-10 text-center shadow-[0_4px_20px_rgba(87,72,53,0.02)]">
+              <div className="w-16 h-16 bg-neutral-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Compass className="w-8 h-8 text-neutral-300" />
               </div>
-            ) : (
-              activeDbTrips.map((trip, idx) => {
-                const start = new Date(trip.start_date);
-                const end = new Date(trip.end_date);
-                const duration = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-
-                return (
-                  <Link
-                    key={`${trip.id}-${idx}`}
-                    href={`/trips/${trip.id}`}
-                    className="flex items-center gap-5 bg-white rounded-2xl border border-neutral-100 hover:border-neutral-200 p-4 shadow-[0_4px_20px_rgba(87,72,53,0.02)] hover:shadow-lg transition duration-200 group"
-                  >
-                    {/* Thumbnail Image on the Left */}
-                    <div className="w-28 h-28 rounded-xl overflow-hidden flex-shrink-0 bg-neutral-100 relative">
-                      <div className="absolute inset-0 transition duration-300 group-hover:scale-105">
-                        <DynamicImage
-                          title={trip.destination}
-                          destination={trip.destination}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Trip Details on the Right */}
-                    <div className="flex-1 min-w-0 pr-2">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-neutral-400 text-xs font-semibold">
-                          {format(start, 'MMM d')} – {format(end, 'MMM d, yyyy')} • {duration} days
-                        </span>
-                        <span className="text-neutral-400 text-[10px] font-bold uppercase bg-neutral-100 px-2 py-0.5 rounded-md">
-                          {trip.progress}% ready
-                        </span>
-                      </div>
-                      
-                      <h3 className="text-lg font-bold text-neutral-950 mt-1 truncate">
-                        {trip.name}
-                      </h3>
-                      
-                      {/* View Itinerary Link */}
-                      <div className="mt-4 flex items-center justify-between">
-                        <span className="text-[#C05C38] text-sm font-semibold hover:underline flex items-center gap-1">
-                          View Itinerary
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </span>
-                        
-                        {/* Simple progress bar */}
-                        <div className="w-28 h-1.5 rounded-full bg-neutral-100 overflow-hidden">
-                          <div
-                            className="h-full bg-[#C05C38] rounded-full"
-                            style={{ width: `${trip.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })
-            )}
-          </div>
+              <h3 className="text-lg font-bold text-neutral-900 mb-2">No trips yet</h3>
+              <p className="text-neutral-500 text-sm mb-6 max-w-sm mx-auto">
+                You haven&apos;t planned any trips. Get started by creating your first adventure!
+              </p>
+              <Link
+                href="/trips/new"
+                className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-[#A84A28] shadow-md transition"
+              >
+                <Plus className="w-4 h-4" />
+                Create Your First Trip
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {activeDbTrips.map((trip, idx) => (
+                <TripCard key={`${trip.id}-${idx}`} trip={trip} />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right Column - AI Suggestions */}

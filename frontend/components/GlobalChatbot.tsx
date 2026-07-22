@@ -270,10 +270,17 @@ export default function GlobalChatbot() {
 
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="fixed bottom-6 right-4 sm:right-6 z-50 w-14 h-14 rounded-full bg-white text-black border border-neutral-300 shadow-xl hover:scale-[1.03] transition-transform flex items-center justify-center"
+        className="fixed bottom-6 right-4 sm:right-6 z-50 w-14 h-14 rounded-full bg-white text-black border border-neutral-300 shadow-xl hover:scale-[1.03] transition-transform flex items-center justify-center relative"
         aria-label="Toggle AI chatbot"
       >
         <MessageCircle className="w-6 h-6" />
+        {/* Pulsing orange indicator when a session is in progress */}
+        {chatMessages.length > 1 && !isOpen && (
+          <span className="absolute top-1 right-1 flex h-3 w-3">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C05C38] opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-[#C05C38]" />
+          </span>
+        )}
       </button>
     </>
   );

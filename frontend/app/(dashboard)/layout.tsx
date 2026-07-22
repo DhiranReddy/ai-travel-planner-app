@@ -5,8 +5,87 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { authService, User } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
-import { Settings, LogOut, Menu, X, Compass, Stamp } from 'lucide-react';
+import {
+  Settings, LogOut, Menu, X, Compass, Stamp, Map, Globe, Bookmark, Bell,
+  Plane, ReceiptText, CheckCircle2, ChevronRight,
+} from 'lucide-react';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
+
+// ── Notification helpers ────────────────────────────────────────────────────
+
+interface Notification {
+  id: string;
+  type: 'invite' | 'expense' | 'stamp' | 'itinerary';
+  title: string;
+  body: string;
+  time: Date;
+  read: boolean;
+  href?: string;
+}
+
+const SAMPLE_NOTIFICATIONS: Notification[] = [
+  {
+    id: '1',
+    type: 'invite',
+    title: 'Trip Invitation',
+    body: 'Alex invited you to "Dubai Weekend Escape"',
+    time: new Date(Date.now() - 1000 * 60 * 12),
+    read: false,
+    href: '/dashboard',
+  },
+  {
+    id: '2',
+    type: 'expense',
+    title: 'New Expense Added',
+    body: 'Sara added ₹2,400 • Dinner at Spice Route',
+    time: new Date(Date.now() - 1000 * 60 * 60 * 2),
+    read: false,
+    href: '/dashboard',
+  },
+  {
+    id: '3',
+    type: 'stamp',
+    title: 'Passport Stamp Verified',
+    body: 'Your Dubai stamp has been GPS-verified!',
+    time: new Date(Date.now() - 1000 * 60 * 60 * 5),
+    read: true,
+    href: '/passport',
+  },
+  {
+    id: '4',
+    type: 'itinerary',
+    title: 'Itinerary Ready',
+    body: '"Bali Wellness Escape" itinerary was generated',
+    time: new Date(Date.now() - 1000 * 60 * 60 * 24),
+    read: true,
+    href: '/dashboard',
+  },
+];
+
+const notifIcons: Record<string, React.ElementType> = {
+  invite: Plane,
+  expense: ReceiptText,
+  stamp: Stamp,
+  itinerary: CheckCircle2,
+};
+
+const notifColors: Record<string, string> = {
+  invite: 'bg-[#C05C38]/10 text-[#C05C38]',
+  expense: 'bg-amber-50 text-amber-600',
+  stamp: 'bg-emerald-50 text-emerald-600',
+  itinerary: 'bg-sky-50 text-sky-600',
+};
+
+function timeAgo(date: Date) {
+  const diff = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diff < 60) return 'Just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return format(date, 'MMM d');
+}
+
+// ── Layout ──────────────────────────────────────────────────────────────────
 
 export default function DashboardLayout({
   children,
@@ -18,7 +97,12 @@ export default function DashboardLayout({
   const [user, setUser] = useState<User | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<Notification[]>(SAMPLE_NOTIFICATIONS);
   const profileRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (!authService.isAuthenticated()) {
@@ -45,6 +129,9 @@ export default function DashboardLayout({
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setIsProfileOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setIsNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -60,11 +147,15 @@ export default function DashboardLayout({
     router.push('/login');
   };
 
+  const markAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
   const navigation = [
-    { name: 'My Trips', href: '/dashboard' },
-    { name: 'Explore', href: '/explore' },
-    { name: 'Passport', href: '/passport' },
-    { name: 'Saved', href: '/saved' },
+    { name: 'My Trips', href: '/dashboard', icon: Map },
+    { name: 'Explore', href: '/explore', icon: Globe },
+    { name: 'Passport', href: '/passport', icon: Stamp },
+    { name: 'Saved', href: '/saved', icon: Bookmark },
   ];
 
   if (!user) {
@@ -101,35 +192,25 @@ export default function DashboardLayout({
               </span>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-8 h-full">
+            <nav className="hidden md:flex items-center gap-1 h-full">
               {navigation.map((item) => {
                 const isActive =
                   item.name === 'My Trips'
                     ? pathname === '/dashboard' || pathname?.includes('/trips')
                     : pathname?.startsWith(item.href!);
-
-                if (!item.href) {
-                  return (
-                    <span
-                      key={item.name}
-                      title="Coming soon"
-                      className="h-16 flex items-center px-1 text-sm font-medium text-[#FAF6EE]/40 cursor-not-allowed select-none"
-                    >
-                      {item.name}
-                    </span>
-                  );
-                }
+                const Icon = item.icon;
 
                 return (
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`h-16 flex items-center px-1 text-sm font-medium transition-all ${
+                    className={`h-16 flex items-center gap-2 px-3.5 text-sm font-medium transition-all rounded-none border-b-2 ${
                       isActive
-                        ? 'text-white border-b-2 border-[#C05C38] font-semibold'
-                        : 'text-[#FAF6EE]/80 hover:text-white'
+                        ? 'text-white border-[#C05C38] font-semibold'
+                        : 'text-[#FAF6EE]/70 border-transparent hover:text-white hover:border-white/20'
                     }`}
                   >
+                    <Icon className="w-4 h-4 flex-shrink-0" />
                     {item.name}
                   </Link>
                 );
@@ -137,7 +218,7 @@ export default function DashboardLayout({
             </nav>
 
             {/* Right side buttons */}
-            <div className="flex items-center gap-4 text-white/80">
+            <div className="flex items-center gap-3 text-white/80">
               
               <Link 
                 href="/trips/new"
@@ -146,9 +227,93 @@ export default function DashboardLayout({
                 <span className="text-lg leading-none mb-[2px]">+</span> New Trip
               </Link>
 
+              {/* Notification Bell */}
+              <div className="relative" ref={notifRef}>
+                <button
+                  onClick={() => { setIsNotifOpen((v) => !v); setIsProfileOpen(false); }}
+                  className="relative p-2 rounded-xl hover:bg-white/10 transition-colors"
+                  aria-label="Notifications"
+                >
+                  <Bell className="w-5 h-5 text-white/80" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#C05C38] text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {isNotifOpen && (
+                  <div className="absolute right-0 mt-3 w-80 rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden z-50">
+                    {/* Panel Header */}
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-100">
+                      <div>
+                        <p className="text-sm font-bold text-neutral-900">Notifications</p>
+                        {unreadCount > 0 && (
+                          <p className="text-[11px] text-neutral-400 mt-0.5">{unreadCount} unread</p>
+                        )}
+                      </div>
+                      {unreadCount > 0 && (
+                        <button
+                          onClick={markAllRead}
+                          className="text-[11px] font-semibold text-[#C05C38] hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Notification Items */}
+                    <div className="max-h-80 overflow-y-auto divide-y divide-neutral-50">
+                      {notifications.map((n) => {
+                        const Icon = notifIcons[n.type] || Bell;
+                        return (
+                          <Link
+                            key={n.id}
+                            href={n.href || '#'}
+                            onClick={() => {
+                              setNotifications((prev) =>
+                                prev.map((item) => item.id === n.id ? { ...item, read: true } : item)
+                              );
+                              setIsNotifOpen(false);
+                            }}
+                            className={`flex items-start gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors group ${
+                              !n.read ? 'bg-[#FFF8F5]' : ''
+                            }`}
+                          >
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${notifColors[n.type]}`}>
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-1">
+                                <p className={`text-xs font-semibold leading-tight ${!n.read ? 'text-neutral-900' : 'text-neutral-700'}`}>
+                                  {n.title}
+                                </p>
+                                {!n.read && (
+                                  <span className="w-2 h-2 rounded-full bg-[#C05C38] flex-shrink-0 mt-1" />
+                                )}
+                              </div>
+                              <p className="text-[11px] text-neutral-500 mt-0.5 leading-snug line-clamp-2">{n.body}</p>
+                              <p className="text-[10px] text-neutral-400 mt-1 font-medium">{timeAgo(n.time)}</p>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    {/* Footer */}
+                    <div className="px-4 py-2.5 border-t border-neutral-100 bg-neutral-50">
+                      <button className="text-[11px] font-semibold text-neutral-500 hover:text-neutral-800 transition w-full text-center flex items-center justify-center gap-1">
+                        View all notifications <ChevronRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Profile Button */}
               <div className="relative" ref={profileRef}>
                 <button
-                  onClick={() => setIsProfileOpen((v) => !v)}
+                  onClick={() => { setIsProfileOpen((v) => !v); setIsNotifOpen(false); }}
                   className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#C05C38] bg-[#C05C38]/20 shadow-sm font-semibold text-white text-sm"
                   aria-label="Open profile menu"
                 >
@@ -201,30 +366,20 @@ export default function DashboardLayout({
                 item.name === 'My Trips'
                   ? pathname === '/dashboard' || pathname?.includes('/trips')
                   : pathname?.startsWith(item.href!);
-
-              if (!item.href) {
-                return (
-                  <span
-                    key={item.name}
-                    className="flex items-center rounded-xl px-4 py-3 text-sm font-medium text-white/30 cursor-not-allowed"
-                  >
-                    {item.name}
-                    <span className="ml-2 text-[10px] uppercase tracking-wider bg-white/10 px-1.5 py-0.5 rounded-full">Soon</span>
-                  </span>
-                );
-              }
+              const Icon = item.icon;
 
               return (
                 <Link
                   key={item.name}
                   href={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center rounded-xl px-4 py-3 text-sm font-medium ${
+                  className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium ${
                     isActive
                       ? 'bg-[#C05C38] text-white'
                       : 'text-white/80 hover:bg-white/5 hover:text-white'
                   }`}
                 >
+                  <Icon className="w-4 h-4" />
                   {item.name}
                 </Link>
               );
