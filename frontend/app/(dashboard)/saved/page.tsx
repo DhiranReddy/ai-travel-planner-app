@@ -56,18 +56,41 @@ export default function SavedPage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-3xl border border-neutral-100">
-          <Bookmark className="w-12 h-12 text-neutral-300 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-neutral-900 mb-2">Nothing saved yet</h3>
-          <p className="text-sm text-neutral-500 mb-4">
-            Browse the Explore feed and bookmark itineraries you love.
-          </p>
-          <Link
-            href="/explore"
-            className="inline-flex items-center gap-1.5 bg-[#C05C38] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#A84A28] transition"
-          >
-            Explore Itineraries
-          </Link>
+        <div className="text-center py-24 bg-white rounded-3xl border border-neutral-100 relative overflow-hidden">
+          {/* Soft pulsing glow backdrop */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="w-64 h-64 rounded-full bg-[#C05C38]/5 animate-ping" style={{ animationDuration: '3s' }} />
+          </div>
+          {/* Animated floating bookmark */}
+          <div className="relative z-10 flex flex-col items-center">
+            <div className="relative mb-6">
+              <div
+                className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#C05C38]/10 to-amber-100 flex items-center justify-center shadow-sm"
+                style={{ animation: 'float 3s ease-in-out infinite' }}
+              >
+                <Bookmark className="w-10 h-10 text-[#C05C38]" />
+              </div>
+              {/* Orbiting sparkle dots */}
+              <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: '0.2s' }} />
+              <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-[#C05C38]/60 animate-bounce" style={{ animationDelay: '0.5s' }} />
+            </div>
+            <h3 className="text-xl font-bold text-neutral-900 mb-2">Nothing saved yet</h3>
+            <p className="text-sm text-neutral-500 mb-6 max-w-xs mx-auto leading-relaxed">
+              Browse the Explore feed and bookmark itineraries you love. They&apos;ll appear here.
+            </p>
+            <Link
+              href="/explore"
+              className="inline-flex items-center gap-1.5 bg-[#C05C38] text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#A84A28] shadow-md hover:shadow-lg shadow-[#C05C38]/20 transition active:scale-95"
+            >
+              Explore Itineraries
+            </Link>
+          </div>
+          <style jsx>{`
+            @keyframes float {
+              0%, 100% { transform: translateY(0px); }
+              50% { transform: translateY(-10px); }
+            }
+          `}</style>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

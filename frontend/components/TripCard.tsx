@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { MapPin, Calendar, Crown, Users } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { MapPin, Calendar, Crown, Users, PartyPopper } from 'lucide-react';
 import { format } from 'date-fns';
 import { Trip } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
@@ -64,6 +65,24 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
   const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
   const countdown = getCountdown(trip.start_date, trip.end_date);
   const heroImage = (trip as any).image_url || FALLBACK_IMAGE;
+  const confettiFired = useRef(false);
+
+  // Fire confetti once when a completed trip card mounts
+  useEffect(() => {
+    if (trip.status === 'completed' && !confettiFired.current) {
+      confettiFired.current = true;
+      import('canvas-confetti').then(({ default: confetti }) => {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#C05C38', '#E9C38B', '#2E1E12', '#ffffff', '#F5A623'],
+          scalar: 0.9,
+          gravity: 1.1,
+        });
+      });
+    }
+  }, [trip.status]);
 
   return (
     <Link
@@ -88,6 +107,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
         {/* Status badge */}
         <div className="absolute top-3 right-3">
           <span className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border ${statusColors[trip.status] ?? 'bg-neutral-100 text-neutral-600 border-neutral-200'}`}>
+            {trip.status === 'completed' && <PartyPopper className="inline w-3 h-3 mr-1 -mt-0.5" />}
             {statusLabel(trip.status)}
           </span>
         </div>
