@@ -21,6 +21,7 @@ import {
   Target,
   Wallet,
   Receipt,
+  Loader2,
 } from 'lucide-react';
 
 // Category colors for consistent theming

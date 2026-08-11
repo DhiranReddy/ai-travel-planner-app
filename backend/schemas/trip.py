@@ -80,6 +80,7 @@ class UpdateTripRequest(BaseModel):
     description: Optional[str] = None
     budget: Optional[float] = None
     constraints: Optional[TripConstraints] = None
+    is_public: Optional[bool] = None
 
 
 class TripResponse(BaseModel):
@@ -96,6 +97,7 @@ class TripResponse(BaseModel):
     owner_id: str
     owner_email: str
     status: TripStatus
+    is_public: bool
     created_at: str
     updated_at: str
 

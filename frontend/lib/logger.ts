@@ -88,7 +88,7 @@ class Logger {
 
     if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView(data)) {
       const ctor = data?.constructor?.name || 'TypedArray';
-      const length = (data as ArrayLike<unknown>).length ?? 'unknown';
+      const length = (data as unknown as ArrayLike<unknown>).length ?? 'unknown';
       return `[${ctor} length=${length}]`;
     }
 

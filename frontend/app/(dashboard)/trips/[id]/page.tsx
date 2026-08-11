@@ -51,6 +51,8 @@ import {
   Activity,
   Image as ImageIcon,
   Share2,
+  Globe,
+  Lock,
 } from 'lucide-react';
 
 function getCountdownInfo(startDate: string, endDate: string) {
@@ -386,6 +388,31 @@ export default function TripDetailPage() {
 
         {isOwner && (
           <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={() => {
+                const newIsPublic = !trip.is_public;
+                toast.promise(
+                  tripService.updateTrip(tripId, { is_public: newIsPublic }),
+                  {
+                    loading: newIsPublic ? 'Publishing to Explore...' : 'Making trip private...',
+                    success: () => {
+                      queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
+                      return newIsPublic ? 'Trip published to Explore!' : 'Trip is now private.';
+                    },
+                    error: (err) => err.response?.data?.detail || 'Failed to update visibility',
+                  }
+                );
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 border ${
+                trip.is_public 
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'
+                  : 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300'
+              }`}
+              title={trip.is_public ? 'Public on Explore page' : 'Private to you and members'}
+            >
+              {trip.is_public ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+              <span className="hidden md:inline">{trip.is_public ? 'Public' : 'Private'}</span>
+            </button>
             <button
               onClick={() => setShareDialogOpen(true)}
               className="inline-flex items-center gap-2 px-3 md:px-4 py-2 border border-neutral-200 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:border-neutral-400 transition-colors"

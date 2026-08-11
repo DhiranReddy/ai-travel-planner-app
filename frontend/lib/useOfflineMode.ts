@@ -54,12 +54,12 @@ export const useOfflineMode = () => {
   }, []);
 
   // Queue an update for offline sync
-  const queueOfflineUpdate = (url, method = 'POST', body) => {
+  const queueOfflineUpdate = (url: string, method = 'POST', body?: unknown) => {
     if ('indexedDB' in window) {
       const request = indexedDB.open('surfr-offline', 1);
 
       request.onsuccess = (event) => {
-        const db = event.target.result;
+        const db = (event.target as IDBOpenDBRequest).result;
         const transaction = db.transaction('pending-updates', 'readwrite');
         const store = transaction.objectStore('pending-updates');
 

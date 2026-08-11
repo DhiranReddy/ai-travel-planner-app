@@ -34,6 +34,7 @@ export interface CreateTripData {
   end_date: string;
   description?: string;
   budget?: number;
+  is_public?: boolean;
 }
 
 class TripService {

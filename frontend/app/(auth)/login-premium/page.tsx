@@ -184,7 +184,7 @@ export default function PremiumLoginPage() {
           </div>
 
           <p className="text-center text-neutral-600 text-sm mt-6">
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/register" className="font-semibold text-neutral-900 hover:underline">
               Create one
             </Link>

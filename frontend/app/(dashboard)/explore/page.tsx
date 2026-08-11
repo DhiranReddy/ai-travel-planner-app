@@ -29,19 +29,24 @@ export default function ExplorePage() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeDestination, setActiveDestination] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<ExploreFilters['sort_by']>('trending');
   const [page, setPage] = useState(1);
 
-  const filters: ExploreFilters = {
+  const feedFilters: ExploreFilters = {
     destination: activeDestination || searchQuery || undefined,
-    sort_by: sortBy,
+    sort_by: 'newest',
     page,
     limit: 12,
   };
 
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['explore-feed', filters],
-    queryFn: () => exploreService.getFeed(filters),
+  const { data: trendingData, isLoading: isTrendingLoading } = useQuery({
+    queryKey: ['explore-feed', 'trending'],
+    queryFn: () => exploreService.getFeed({ sort_by: 'trending', limit: 4 }),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { data: feedData, isLoading: isFeedLoading } = useQuery({
+    queryKey: ['explore-feed', feedFilters],
+    queryFn: () => exploreService.getFeed(feedFilters),
     placeholderData: (prev) => prev,
   });
 
@@ -81,8 +86,9 @@ export default function ExplorePage() {
     setPage(1);
   };
 
-  const items = data?.items || [];
-  const totalPages = data?.total_pages || 1;
+  const items = feedData?.items || [];
+  const totalPages = feedData?.total_pages || 1;
+  const trendingItems = trendingData?.items || [];
 
   return (
     <div className="space-y-8">
@@ -139,66 +145,43 @@ export default function ExplorePage() {
         </div>
       </div>
 
-      {/* Trending Destinations Section */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Compass className="w-5 h-5 text-[#C05C38]" />
-          <h2 className="text-xl font-serif font-bold text-neutral-900">Trending Destinations</h2>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-          {POPULAR_DESTINATIONS.slice(0, 6).map((dest) => (
-            <button
-              key={dest}
-              onClick={() => handleDestinationClick(dest)}
-              className={`group relative aspect-[4/5] rounded-3xl overflow-hidden text-left border border-neutral-100 hover:border-[#C05C38] hover:shadow-md transition-all duration-300 ${
-                activeDestination === dest ? 'ring-2 ring-[#C05C38]' : ''
-              }`}
-            >
-              <div className="absolute inset-0 z-0">
-                <DynamicImage
-                  title={dest}
-                  destination={dest}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+      {/* Trending Trips Section */}
+      {!searchQuery && trendingItems.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-[#C05C38]" />
+            <h2 className="text-xl font-serif font-bold text-neutral-900">Trending Trips</h2>
+          </div>
+          <div className="flex overflow-x-auto pb-6 -mx-4 px-4 snap-x snap-mandatory hide-scrollbar gap-4">
+            {trendingItems.map((item) => (
+              <div key={item.id} className="min-w-[280px] md:min-w-[320px] max-w-[320px] snap-center shrink-0">
+                <ItineraryCard
+                  item={item}
+                  onLike={() => likeMutation.mutate(item.id)}
+                  onSave={() => saveMutation.mutate(item.id)}
+                  onClone={() => cloneMutation.mutate(item.id)}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
               </div>
-              <div className="absolute bottom-4 left-4 right-4 z-10">
-                <span className="text-[9px] font-bold text-[#C05C38] bg-white/95 px-2 py-0.5 rounded-full uppercase tracking-wider mb-1 inline-block">
-                  Trending
-                </span>
-                <h3 className="font-bold text-white text-sm line-clamp-1">{dest}</h3>
-              </div>
-            </button>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="flex items-center justify-between">
+      )}
+
+      {/* Feed Section Header */}
+      <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
         <div className="flex items-center gap-2">
-          {SORT_OPTIONS.map((opt) => {
-            const Icon = opt.icon;
-            return (
-              <button
-                key={opt.value}
-                onClick={() => { setSortBy(opt.value as any); setPage(1); }}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  sortBy === opt.value
-                    ? 'bg-neutral-900 text-white shadow-sm'
-                    : 'bg-white border border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {opt.label}
-              </button>
-            );
-          })}
+          <Clock className="w-5 h-5 text-[#C05C38]" />
+          <h2 className="text-xl font-serif font-bold text-neutral-900">
+            {searchQuery || activeDestination ? 'Search Results' : 'Recent Feed'}
+          </h2>
         </div>
         <p className="text-xs text-neutral-500 font-medium">
-          {data?.total ?? 0} itineraries
+          {feedData?.total ?? 0} trips
         </p>
       </div>
 
       {/* Feed Grid */}
-      {isLoading ? (
+      {isFeedLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="bg-white rounded-3xl border border-neutral-100 overflow-hidden animate-pulse">

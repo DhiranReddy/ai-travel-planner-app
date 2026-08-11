@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
             </div>
             <h2 className="text-xl font-serif font-semibold text-neutral-900 mb-2">Check your email</h2>
             <p className="text-neutral-500 text-sm mb-2">
-              If <span className="text-neutral-900 font-medium">{getValues('email')}</span> is registered, you'll receive a reset link shortly.
+              If <span className="text-neutral-900 font-medium">{getValues('email')}</span> is registered, you&apos;ll receive a reset link shortly.
             </p>
             <p className="text-neutral-400 text-xs mb-8">The link expires in 1 hour.</p>
             <Link
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
           <div className="bg-white border border-neutral-200 rounded-2xl p-8 shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
             <div className="mb-6">
               <h2 className="text-xl font-serif font-semibold text-neutral-900 mb-1">Forgot your password?</h2>
-              <p className="text-neutral-500 text-sm">Enter your email and we'll send you a reset link.</p>
+              <p className="text-neutral-500 text-sm">Enter your email and we&apos;ll send you a reset link.</p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

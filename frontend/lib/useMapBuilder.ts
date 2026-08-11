@@ -3,7 +3,7 @@
  */
 
 import { useState, useCallback } from 'react';
-import { apiClient } from './api-client';
+import apiClient from './api-client';
 
 export interface Coordinate {
   latitude: number;
