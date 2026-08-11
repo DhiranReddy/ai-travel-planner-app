@@ -145,6 +145,7 @@ async def get_explore_feed(
             {"$or": [
                 {"destination": {"$regex": destination, "$options": "i"}},
                 {"destinations": {"$regex": destination, "$options": "i"}},
+                {"title": {"$regex": destination, "$options": "i"}},
             ]}
         )
     if min_budget is not None:

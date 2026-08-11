@@ -6,9 +6,10 @@ from typing import Any, Dict, Optional
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from backend.dependencies.auth import get_current_user
+from backend.utils.rate_limiter import limiter, get_rate_limit
 from backend.models.chat_memory import ChatMemory, ChatMemoryMessage
 from backend.models.participant import Participant
 from backend.models.trip import Trip
@@ -174,7 +175,9 @@ async def clear_chat_history(
 
 
 @router.post("/message", response_model=ChatResponse)
+@limiter.limit(get_rate_limit("ai"))
 async def send_chat_message(
+    request: Request,
     payload: ChatRequest,
     current_user: User = Depends(get_current_user),
 ):

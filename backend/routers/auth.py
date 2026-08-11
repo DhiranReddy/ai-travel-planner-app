@@ -2,9 +2,11 @@
 Auth router - handles authentication endpoints (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from datetime import datetime
 from bson import ObjectId
+
+from backend.utils.rate_limiter import limiter, get_rate_limit
 
 from backend.models.user import User
 from backend.schemas.user import (
@@ -24,7 +26,8 @@ router = APIRouter()
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-async def register(user_data: UserCreate):
+@limiter.limit(get_rate_limit("auth"))
+async def register(request: Request, user_data: UserCreate):
     """
     Register a new user account.
     
@@ -97,7 +100,8 @@ async def register(user_data: UserCreate):
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(credentials: UserLogin):
+@limiter.limit(get_rate_limit("auth"))
+async def login(request: Request, credentials: UserLogin):
     """
     Login with email and password.
     
@@ -304,7 +308,8 @@ async def change_password(
 
 
 @router.post("/forgot-password")
-async def forgot_password(request: PasswordResetRequest):
+@limiter.limit(get_rate_limit("auth"))
+async def forgot_password(request: Request, reset_request: PasswordResetRequest):
     """
     Request password reset token.
     
@@ -312,13 +317,13 @@ async def forgot_password(request: PasswordResetRequest):
     
     Sends a password reset link via email.
     """
-    logger.info(f"[FORGOT_PASSWORD] Password reset requested for: {request.email}")
+    logger.info(f"[FORGOT_PASSWORD] Password reset requested for: {reset_request.email}")
     # Find user
-    user = await User.find_one(User.email == request.email)
+    user = await User.find_one(User.email == reset_request.email)
     
     # Don't reveal if user exists or not (security best practice)
     if not user:
-        logger.info(f"[FORGOT_PASSWORD] User not found (not logged for security): {request.email}")
+        logger.info(f"[FORGOT_PASSWORD] User not found (not logged for security): {reset_request.email}")
         return {"message": "If the email exists, a reset link has been sent"}
     
     # Create reset token
@@ -400,7 +405,8 @@ async def verify_email(token: str):
 
 
 @router.post("/reset-password")
-async def reset_password(reset_data: PasswordReset):
+@limiter.limit(get_rate_limit("auth"))
+async def reset_password(request: Request, reset_data: PasswordReset):
     """
     Reset password using reset token.
     

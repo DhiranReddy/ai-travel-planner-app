@@ -20,9 +20,15 @@ class HFClient:
     
     def __init__(self):
         self.model = os.getenv("HF_MODEL", "Qwen/Qwen2.5-7B-Instruct")
-        self.token = os.getenv("HF_API_TOKEN", "")
-        
-        # Initialize InferenceClient
+        # Never hardcode credentials. Token is loaded from the environment only.
+        self.token = os.getenv("HF_API_TOKEN") or None
+        if not self.token:
+            print(
+                "⚠ HF_API_TOKEN is not set. Falling back to unauthenticated inference, "
+                "which is heavily rate-limited and may fail. Set HF_API_TOKEN in your environment."
+            )
+
+        # Initialize InferenceClient (token=None uses anonymous access)
         self.client = InferenceClient(
             model=self.model,
             token=self.token

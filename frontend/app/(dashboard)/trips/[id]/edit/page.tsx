@@ -58,7 +58,13 @@ export default function EditTripPage() {
         end_date: trip.end_date.split('T')[0],
         description: trip.description || '',
         budget: trip.budget,
-        status: trip.status,
+        // The edit form only supports these workflow statuses; other trip
+        // states (draft, collecting_responses, ...) fall back to "planning".
+        status: (['planning', 'confirmed', 'completed', 'cancelled'] as const).includes(
+          trip.status as TripFormData['status']
+        )
+          ? (trip.status as TripFormData['status'])
+          : 'planning',
       });
     }
   }, [trip, reset]);

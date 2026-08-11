@@ -18,6 +18,7 @@ from backend.routers import trip, participant, questionnaire, itinerary, auth, i
 from backend.utils.config import config
 from backend.utils.logging_config import logger
 from backend.utils.responses import error_response
+from backend.utils.rate_limiter import limiter, RateLimitExceeded
 
 
 @asynccontextmanager
@@ -41,6 +42,24 @@ app = FastAPI(
     redoc_url="/redoc",
     lifespan=lifespan
 )
+
+# Register rate limiter (used via @limiter.limit(...) decorators on routers)
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    """Return a consistent JSON error when a rate limit is exceeded."""
+    request_id = getattr(request.state, "request_id", "unknown")
+    logger.warning(f"[{request_id}] Rate limit exceeded: {exc.detail} on {request.url.path}")
+    return JSONResponse(
+        status_code=429,
+        content=error_response(
+            error="Too Many Requests",
+            detail=f"Rate limit exceeded: {exc.detail}. Please slow down and try again."
+        ),
+    )
+
 
 # Configure CORS
 app.add_middleware(

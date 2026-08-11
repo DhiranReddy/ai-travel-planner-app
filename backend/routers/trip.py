@@ -12,6 +12,7 @@ from backend.models.user import User
 from backend.models.participant import Participant
 from backend.models.itinerary import Itinerary
 from backend.models.expense import Expense
+from backend.models.explore import PublishedItinerary
 from backend.schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
 from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
@@ -239,9 +240,49 @@ async def update_trip(
                     detail="End date must be after start date"
                 )
         
+        is_public_changed = "is_public" in update_data and update_data["is_public"] != trip.is_public
+        
         logger.debug(f"[UPDATE_TRIP] Updating trip fields: {', '.join(update_data.keys())}")
         for key, value in update_data.items():
             setattr(trip, key, value)
+            
+        if is_public_changed:
+            if trip.is_public:
+                existing = await PublishedItinerary.find_one(
+                    PublishedItinerary.trip_id == trip_id,
+                    PublishedItinerary.user_id == str(current_user.id),
+                )
+                if not existing:
+                    itinerary = await Itinerary.find_one(Itinerary.trip_id == trip_id)
+                    if not itinerary or not itinerary.daily_schedule:
+                        # Revert if no itinerary
+                        trip.is_public = False
+                        raise HTTPException(status_code=400, detail="Trip must have an AI generated itinerary before it can be made public.")
+                    
+                    destination = trip.destinations[0] if trip.destinations else trip.origin
+                    duration = len(itinerary.daily_schedule)
+
+                    pub = PublishedItinerary(
+                        trip_id=trip_id,
+                        user_id=str(current_user.id),
+                        user_name=current_user.name,
+                        user_avatar=current_user.avatar_url,
+                        title=trip.name,
+                        destination=destination,
+                        destinations=trip.destinations,
+                        cover_image_url=None, 
+                        description=trip.description,
+                        daily_schedule=itinerary.daily_schedule,
+                        duration_days=duration,
+                        budget_estimate=trip.budget,
+                        currency="USD",
+                        tags=[],
+                    )
+                    await pub.insert()
+            else:
+                await PublishedItinerary.find(
+                    PublishedItinerary.trip_id == trip_id
+                ).delete()
         
         await trip.save()
         logger.info(f"[UPDATE_TRIP] OK Trip updated successfully: {trip.id} by {current_user.email}")

@@ -138,6 +138,7 @@ export interface CompleteSettlementTransferResponse {
   requested_amount: number;
   marked_amount: number;
   marked_splits: number;
+  currency?: string;
 }
 
 export interface SettlementHistoryItem {

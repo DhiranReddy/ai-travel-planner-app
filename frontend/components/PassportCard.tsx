@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { format } from 'date-fns';
 import { type DigitalPassport, type PassportStamp } from '@/lib/passport-service';
 import { Globe, MapPin, Stamp, Plane, ShieldCheck, FileText, Calendar, BookOpen, Lock } from 'lucide-react';
 

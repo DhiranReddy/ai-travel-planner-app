@@ -264,7 +264,7 @@ export function AnalyticsDashboard({
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ category, percentage }) => `${category} ${percentage}%`}
+                  label={({ category, percentage }: { category: string; percentage: number }) => `${category} ${percentage}%`}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="amount"

@@ -95,7 +95,7 @@ export function AdvancedExpenseBuilder({
       items.map((item) => {
         if (item.item_id === itemId) {
           const existingSplitIndex = item.splits.findIndex(
-            (s) => s.participant_id === participantId
+            (s: { participant_id: string }) => s.participant_id === participantId
           );
 
           let newSplits = [...item.splits];

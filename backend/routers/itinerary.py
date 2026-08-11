@@ -2,7 +2,9 @@
 Itinerary router - handles all itinerary-related endpoints (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Body
+from fastapi import APIRouter, Depends, HTTPException, status, Body, Request
+
+from backend.utils.rate_limiter import limiter, get_rate_limit
 from typing import List, Optional, Dict, Any
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -278,9 +280,11 @@ async def get_itinerary(
 
 
 @router.post("/generate/{trip_id}", status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit(get_rate_limit("ai"))
 async def generate_itinerary(
+    request: Request,
     trip_id: str,
-    request: Optional[GenerateItineraryRequest] = Body(default=None),
+    payload: Optional[GenerateItineraryRequest] = Body(default=None),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -349,8 +353,8 @@ async def generate_itinerary(
         ai_result = await ai_client.generate_itinerary(
             trip=trip_data,
             responses=responses_data,
-            optimization_criteria=request.optimization_criteria if request else None,
-            additional_instructions=request.additional_instructions if request else None
+            optimization_criteria=payload.optimization_criteria if payload else None,
+            additional_instructions=payload.additional_instructions if payload else None
         )
         
         # Get the latest version number
