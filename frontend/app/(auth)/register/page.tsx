@@ -46,10 +46,6 @@ export default function RegisterPage() {
     try {
       const { confirmPassword, ...registerData } = data;
       const response = await authService.register(registerData);
-      const token = localStorage.getItem('auth_token');
-      if (!token) {
-        throw new Error('Authentication token not stored');
-      }
       toast.success('Account created successfully! Logging you in...');
       logger.success('User registered successfully', {
         component: 'RegisterPage',
@@ -71,7 +67,7 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen bg-white text-neutral-950 font-sans">
       {/* Left side - Hero image */}
-      <div className="relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
+      <div className="auth-visual relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
         <img
           src="https://images.unsplash.com/photo-1506929562872-bb421503ef21?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=1200&q=80"
           alt="Tropical beach destination"
@@ -123,7 +119,7 @@ export default function RegisterPage() {
       </div>
 
       {/* Right side - Form */}
-      <div className="flex-1 flex items-center justify-center p-8 sm:p-12 bg-[#FAF6EE]">
+      <div className="auth-page-panel flex-1 flex items-center justify-center p-6 sm:p-12 bg-[#FAF6EE]">
         <div className="w-full max-w-sm">
           {/* Header */}
           <div className="mb-10">

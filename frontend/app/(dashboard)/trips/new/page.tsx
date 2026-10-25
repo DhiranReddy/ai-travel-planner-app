@@ -18,19 +18,24 @@ const tripSchema = z.object({
   start_date: z.string().min(1, 'Start date is required'),
   end_date: z.string().min(1, 'End date is required'),
   description: z.string().optional(),
-  budget: z.number().min(0).optional(),
+  budget: z.preprocess(
+    (value) => value === '' || (typeof value === 'number' && Number.isNaN(value)) ? undefined : value,
+    z.number().min(0).optional(),
+  ),
 }).refine((data) => new Date(data.end_date) >= new Date(data.start_date), {
   message: 'End date must be after start date',
   path: ['end_date'],
 });
 
 type TripFormData = z.infer<typeof tripSchema>;
+const TRIP_DRAFT_KEY = 'wandrai_new_trip_draft_v1';
 
 export default function NewTripPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userCurrency, setUserCurrency] = useState('USD');
+  const [draftRestored, setDraftRestored] = useState(false);
 
   // Get user's currency preference
   useEffect(() => {
@@ -46,10 +51,32 @@ export default function NewTripPage() {
     register,
     handleSubmit,
     setValue,
+    reset,
+    watch,
     formState: { errors },
   } = useForm<TripFormData>({
     resolver: zodResolver(tripSchema),
   });
+
+  // Restore unfinished input after app restarts/background eviction.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(TRIP_DRAFT_KEY);
+      if (!saved) return;
+      reset(JSON.parse(saved));
+      setDraftRestored(true);
+    } catch {
+      localStorage.removeItem(TRIP_DRAFT_KEY);
+    }
+  }, [reset]);
+
+  useEffect(() => {
+    const subscription = watch((value) => {
+      const hasContent = Object.values(value).some((entry) => entry !== undefined && entry !== '');
+      if (hasContent) localStorage.setItem(TRIP_DRAFT_KEY, JSON.stringify(value));
+    });
+    return () => subscription.unsubscribe();
+  }, [watch]);
 
   // Prefill form from URL search params (dashboard interactions)
   useEffect(() => {
@@ -81,6 +108,7 @@ export default function NewTripPage() {
 
     try {
       const trip = await tripService.createTrip(data);
+      localStorage.removeItem(TRIP_DRAFT_KEY);
       toast.success('Trip created successfully!');
       logger.success('Trip created', { component: 'NewTripPage', tripId: trip.id });
       
@@ -111,6 +139,11 @@ export default function NewTripPage() {
         <div>
           <h1 className="text-2xl font-serif font-bold text-neutral-900">Create New Trip</h1>
           <p className="text-sm text-neutral-500 mt-0.5">Plan your next adventure</p>
+          {draftRestored && (
+            <p className="mt-1 text-xs font-medium text-emerald-700" role="status">
+              Your unfinished trip was restored.
+            </p>
+          )}
         </div>
       </div>
 

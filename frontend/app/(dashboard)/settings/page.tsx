@@ -8,7 +8,7 @@ import { CURRENCIES } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, Send } from 'lucide-react';
+import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, Send, MonitorSmartphone, Trash2 } from 'lucide-react';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -91,6 +91,20 @@ export default function SettingsPage() {
       const msg = error.response?.data?.detail || 'Failed to send verification email';
       toast.error(msg);
     },
+  });
+
+  const { data: sessions = [], isLoading: sessionsLoading } = useQuery({
+    queryKey: ['auth-sessions'],
+    queryFn: () => authService.getSessions(),
+  });
+
+  const revokeSessionMutation = useMutation({
+    mutationFn: (sessionId: string) => authService.revokeSession(sessionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['auth-sessions'] });
+      toast.success('Device session revoked');
+    },
+    onError: () => toast.error('Failed to revoke device session'),
   });
 
   const handleProfileSave = (e: React.FormEvent) => {
@@ -401,7 +415,7 @@ export default function SettingsPage() {
                 required
                 className="corporate-input w-full pr-10"
               />
-              <button type="button" onClick={() => setShowCurrent((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
+              <button type="button" onClick={() => setShowCurrent((v) => !v)} aria-label={showCurrent ? 'Hide current password' : 'Show current password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
                 {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
@@ -418,7 +432,7 @@ export default function SettingsPage() {
                   required
                   className="corporate-input w-full pr-10"
                 />
-                <button type="button" onClick={() => setShowNew((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
+                <button type="button" onClick={() => setShowNew((v) => !v)} aria-label={showNew ? 'Hide new password' : 'Show new password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
@@ -436,7 +450,7 @@ export default function SettingsPage() {
                     confirmPassword && confirmPassword !== newPassword ? 'border-red-800' : ''
                   }`}
                 />
-                <button type="button" onClick={() => setShowConfirm((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
+                <button type="button" onClick={() => setShowConfirm((v) => !v)} aria-label={showConfirm ? 'Hide confirmed password' : 'Show confirmed password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
@@ -457,6 +471,43 @@ export default function SettingsPage() {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Active sessions */}
+      <div className="bg-[#fbf7ef] rounded-2xl border border-stone-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+        <div className="p-6 border-b border-stone-200 flex items-center gap-3">
+          <MonitorSmartphone className="w-5 h-5 text-stone-500" />
+          <div>
+            <h2 className="text-base font-semibold text-stone-950">Signed-in Devices</h2>
+            <p className="text-xs text-stone-500 mt-0.5">Review and revoke active browser or mobile sessions.</p>
+          </div>
+        </div>
+        <div className="divide-y divide-stone-200">
+          {sessionsLoading && <p className="p-6 text-sm text-stone-500">Loading sessions…</p>}
+          {!sessionsLoading && sessions.length === 0 && <p className="p-6 text-sm text-stone-500">No active sessions found.</p>}
+          {sessions.map((session) => (
+            <div key={session.id} className="flex items-start justify-between gap-4 p-5 sm:p-6">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-medium text-stone-900">{session.user_agent || 'Unknown device'}</p>
+                  {session.current && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Current</span>}
+                </div>
+                <p className="mt-1 text-xs text-stone-500">
+                  {session.ip_address || 'Unknown IP'} · Signed in {format(new Date(session.created_at), 'MMM d, yyyy')}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={revokeSessionMutation.isPending}
+                onClick={() => revokeSessionMutation.mutate(session.id)}
+                className="inline-flex min-h-10 flex-shrink-0 items-center gap-1.5 rounded-full border border-stone-300 px-3 text-xs font-semibold text-stone-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                aria-label="Revoke this device session"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Revoke
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Sign Out */}

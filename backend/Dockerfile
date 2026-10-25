@@ -11,19 +11,26 @@ RUN apt-get update \
        libmagic-dev \
        libcairo2 \
        libpango-1.0-0 \
-       libgdk-pixbuf2.0-0 \
+       libgdk-pixbuf-2.0-0 \
        libffi-dev \
        shared-mime-info \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY requirements.txt ./
+COPY backend/requirements.txt ./
 RUN pip install --upgrade pip
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . /app
+COPY backend ./backend
+
+RUN groupadd --system --gid 1001 app \
+    && useradd --system --uid 1001 --gid app app \
+    && mkdir -p /app/uploads \
+    && chown -R app:app /app
+
+USER app
 
 EXPOSE 8000
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

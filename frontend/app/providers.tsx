@@ -4,8 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { useEffect, useState } from 'react';
 import { logger } from '@/lib/logger';
+import { useOfflineMode } from '@/lib/useOfflineMode';
+import { NativeAppBridge } from '@/components/NativeAppBridge';
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  useOfflineMode();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -129,6 +132,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <NativeAppBridge />
       {children}
       <Toaster position="top-right" />
     </QueryClientProvider>

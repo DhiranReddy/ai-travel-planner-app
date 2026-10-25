@@ -8,6 +8,7 @@ from typing import List, Optional, Dict
 from pydantic import BaseModel, Field
 from enum import Enum
 from decimal import Decimal
+from beanie import Document
 
 
 class PaymentMethod(str, Enum):
@@ -73,9 +74,8 @@ class SettlementTransfer(BaseModel):
     settled: bool = False
 
 
-class AdvancedExpense(BaseModel):
+class AdvancedExpense(Document):
     """Advanced expense with itemized splits"""
-    id: Optional[str] = None
     trip_id: str
     created_by: str
     
@@ -100,11 +100,20 @@ class AdvancedExpense(BaseModel):
     # Metadata
     receipt_url: Optional[str] = None
     tags: List[str] = []
+    settled: bool = False
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
     
     class Config:
         use_enum_values = True
+
+    class Settings:
+        name = "advanced_expenses"
+
+    def to_dict(self) -> dict:
+        data = self.model_dump(exclude={"id"}, mode="json")
+        data["id"] = str(self.id)
+        return data
 
 
 class ExpenseSplitCalculator:
@@ -217,6 +226,29 @@ class ExpenseSplitCalculator:
                     
                     remaining -= transfer_amount
         
+        return settlements
+
+    @staticmethod
+    def settle_balances(balances: Dict[str, Decimal]) -> List[Dict]:
+        """Minimize transfers for aggregate participant balances."""
+        creditors = [[pid, amount] for pid, amount in balances.items() if amount > 0]
+        debtors = [[pid, -amount] for pid, amount in balances.items() if amount < 0]
+        settlements = []
+        creditor_index = debtor_index = 0
+
+        while creditor_index < len(creditors) and debtor_index < len(debtors):
+            creditor_id, credit = creditors[creditor_index]
+            debtor_id, debt = debtors[debtor_index]
+            amount = min(credit, debt)
+            if amount > 0:
+                settlements.append({"from": debtor_id, "to": creditor_id, "amount": amount})
+            creditors[creditor_index][1] -= amount
+            debtors[debtor_index][1] -= amount
+            if creditors[creditor_index][1] <= Decimal("0.01"):
+                creditor_index += 1
+            if debtors[debtor_index][1] <= Decimal("0.01"):
+                debtor_index += 1
+
         return settlements
     
     @staticmethod

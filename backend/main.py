@@ -12,6 +12,8 @@ import uvicorn
 import uuid
 import time
 import os
+import httpx
+import secrets
 
 from backend.database import connect_to_mongo, close_mongo_connection, check_db_connected
 from backend.routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot, group_voting, collaboration, calendar_export, advanced_expense, analytics, map_builder, explore, passport
@@ -19,6 +21,7 @@ from backend.utils.config import config
 from backend.utils.logging_config import logger
 from backend.utils.responses import error_response
 from backend.utils.rate_limiter import limiter, RateLimitExceeded
+from backend.services.file_storage_service import file_storage
 
 
 @asynccontextmanager
@@ -47,6 +50,20 @@ app = FastAPI(
 app.state.limiter = limiter
 
 
+@app.middleware("http")
+async def csrf_protection(request: Request, call_next):
+    """Double-submit protection for state changes authenticated by cookies."""
+    exempt = {"/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email"}
+    uses_cookie_auth = bool(request.cookies.get("access_token") or request.cookies.get("refresh_token"))
+    uses_bearer = request.headers.get("authorization", "").lower().startswith("bearer ")
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path not in exempt and uses_cookie_auth and not uses_bearer:
+        cookie_token = request.cookies.get("csrf_token")
+        header_token = request.headers.get("x-csrf-token")
+        if not cookie_token or not header_token or not secrets.compare_digest(cookie_token, header_token):
+            return JSONResponse(status_code=403, content={"detail": "Invalid CSRF token"})
+    return await call_next(request)
+
+
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     """Return a consistent JSON error when a rate limit is exceeded."""
@@ -70,6 +87,9 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3001",
         "http://127.0.0.1:3001",
+        "capacitor://localhost",
+        "http://localhost",
+        "https://localhost",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -79,13 +99,26 @@ app.add_middleware(
 @app.middleware("http")
 async def db_connection_middleware(request: Request, call_next):
     """Ensure database is connected for API routes."""
-    if request.url.path not in ["/health", "/docs", "/redoc", "/openapi.json", "/"]:
+    if not request.url.path.startswith("/health") and request.url.path not in ["/docs", "/redoc", "/openapi.json", "/"]:
         if not check_db_connected():
             return JSONResponse(
                 status_code=503,
                 content={"detail": "Service unavailable: Database connection is not established."}
             )
     return await call_next(request)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Apply safe browser defaults to every API response."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if config.is_production():
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
 
 
 # Request ID and logging middleware
@@ -184,8 +217,36 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
-    return {"status": "healthy"}
+    """Backward-compatible process liveness endpoint."""
+    return {"status": "healthy", "service": "api"}
+
+
+@app.get("/health/live")
+async def liveness_check():
+    """Report whether the API process can serve requests."""
+    return {"status": "healthy", "service": "api"}
+
+
+@app.get("/health/ready")
+async def readiness_check():
+    """Verify critical dependencies before accepting production traffic."""
+    dependencies = {"mongodb": "healthy" if check_db_connected() else "unavailable"}
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(f"{config.AI_MODEL_URL}/health")
+            response.raise_for_status()
+        dependencies["ai_service"] = "healthy"
+    except Exception:
+        dependencies["ai_service"] = "unavailable"
+
+    dependencies["storage"] = "healthy" if await file_storage.healthcheck() else "unavailable"
+
+    ready = all(value == "healthy" for value in dependencies.values())
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={"status": "ready" if ready else "not_ready", "dependencies": dependencies},
+    )
 
 
 if __name__ == "__main__":

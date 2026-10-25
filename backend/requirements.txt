@@ -33,6 +33,7 @@ email-validator==2.1.0
 python-magic-bin==0.4.14; platform_system == "Windows"
 python-magic==0.4.27; platform_system != "Windows"
 aiofiles==23.2.1
+boto3>=1.35.0,<2.0.0
 
 # PDF Generation (for exports)
 reportlab==4.0.9

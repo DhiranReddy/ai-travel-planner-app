@@ -2,21 +2,25 @@
 Auth router - handles authentication endpoints (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from datetime import datetime
 from bson import ObjectId
 
 from backend.utils.rate_limiter import limiter, get_rate_limit
 
 from backend.models.user import User
+from backend.models.auth_session import AuthSession
 from backend.schemas.user import (
     UserCreate, UserLogin, UserResponse, UserUpdate,
-    TokenResponse, ChangePassword, PasswordResetRequest, PasswordReset
+    TokenResponse, ChangePassword, PasswordResetRequest, PasswordReset, RefreshRequest,
+    AuthSessionResponse,
 )
 from backend.services.auth_service import (
-    verify_password, get_password_hash, create_access_token,
+    verify_password, get_password_hash,
     create_reset_token, verify_reset_token,
-    create_email_verification_token, verify_email_verification_token
+    create_email_verification_token, verify_email_verification_token,
+    issue_session, set_auth_cookies, clear_auth_cookies, rotate_session,
+    revoke_refresh_token, revoke_user_sessions, REFRESH_COOKIE,
 )
 from backend.services.email_service import email_service
 from backend.dependencies.auth import get_current_user, get_current_active_user
@@ -25,9 +29,19 @@ from backend.utils.logging_config import logger
 router = APIRouter()
 
 
+def _is_native_request(request: Request) -> bool:
+    platform = request.headers.get("x-client-platform", "").lower()
+    return platform in {"native", "android", "ios"}
+
+
+def _native_token(token: str, request: Request) -> str | None:
+    """Only explicit native clients receive credentials in response bodies."""
+    return token if _is_native_request(request) else None
+
+
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 @limiter.limit(get_rate_limit("auth"))
-async def register(request: Request, user_data: UserCreate):
+async def register(request: Request, response: Response, user_data: UserCreate):
     """
     Register a new user account.
     
@@ -67,7 +81,9 @@ async def register(request: Request, user_data: UserCreate):
         
         # Create access token
         logger.debug(f"[REGISTER] Creating access token for: {new_user.email}")
-        access_token = create_access_token(data={"sub": str(new_user.id), "email": new_user.email})
+        access_token, refresh_token, csrf_token = await issue_session(new_user, request)
+        if not _is_native_request(request):
+            set_auth_cookies(response, access_token, refresh_token, csrf_token)
         
         # Prepare user response
         user_response = UserResponse(
@@ -85,7 +101,8 @@ async def register(request: Request, user_data: UserCreate):
         
         logger.info(f"[REGISTER] [OK] Registration completed for: {new_user.email}")
         return TokenResponse(
-            access_token=access_token,
+            access_token=_native_token(access_token, request),
+            refresh_token=_native_token(refresh_token, request),
             token_type="bearer",
             user=user_response
         )
@@ -101,7 +118,7 @@ async def register(request: Request, user_data: UserCreate):
 
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit(get_rate_limit("auth"))
-async def login(request: Request, credentials: UserLogin):
+async def login(request: Request, response: Response, credentials: UserLogin):
     """
     Login with email and password.
     
@@ -151,7 +168,9 @@ async def login(request: Request, credentials: UserLogin):
         
         # Create access token
         logger.debug(f"[LOGIN] Creating access token for: {user.email}")
-        access_token = create_access_token(data={"sub": str(user.id), "email": user.email})
+        access_token, refresh_token, csrf_token = await issue_session(user, request)
+        if not _is_native_request(request):
+            set_auth_cookies(response, access_token, refresh_token, csrf_token)
         
         # Prepare user response
         user_response = UserResponse(
@@ -169,7 +188,8 @@ async def login(request: Request, credentials: UserLogin):
         
         logger.info(f"[LOGIN] [OK] Login completed for: {user.email}")
         return TokenResponse(
-            access_token=access_token,
+            access_token=_native_token(access_token, request),
+            refresh_token=_native_token(refresh_token, request),
             token_type="bearer",
             user=user_response
         )
@@ -294,6 +314,7 @@ async def change_password(
         current_user.hashed_password = get_password_hash(password_data.new_password)
         current_user.updated_at = datetime.utcnow()
         await current_user.save()
+        await revoke_user_sessions(str(current_user.id))
         
         logger.info(f"[CHANGE_PASSWORD] [OK] Password changed successfully: {current_user.email}")
         return {"message": "Password changed successfully"}
@@ -440,6 +461,7 @@ async def reset_password(request: Request, reset_data: PasswordReset):
         user.hashed_password = get_password_hash(reset_data.new_password)
         user.updated_at = datetime.utcnow()
         await user.save()
+        await revoke_user_sessions(str(user.id))
         
         logger.info(f"[RESET_PASSWORD] [OK] Password reset successful for: {user.email}")
         return {"message": "Password reset successfully"}
@@ -454,12 +476,81 @@ async def reset_password(request: Request, reset_data: PasswordReset):
 
 
 
+def _user_response(user: User) -> UserResponse:
+    return UserResponse(
+        id=str(user.id), email=user.email, name=user.name, phone=user.phone,
+        avatar_url=user.avatar_url, currency_preference=user.currency_preference,
+        is_active=user.is_active, is_verified=user.is_verified,
+        created_at=user.created_at.isoformat(),
+        last_login=user.last_login.isoformat() if user.last_login else None,
+    )
+
+
+@router.post("/refresh", response_model=TokenResponse)
+@limiter.limit(get_rate_limit("auth"))
+async def refresh(request: Request, response: Response, refresh_data: RefreshRequest | None = None):
+    raw_token = (refresh_data.refresh_token if refresh_data else None) or request.cookies.get(REFRESH_COOKIE)
+    if not raw_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token required")
+    rotated = await rotate_session(raw_token, request)
+    if not rotated:
+        clear_auth_cookies(response)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
+    user, access_token, refresh_token, csrf_token = rotated
+    if not _is_native_request(request):
+        set_auth_cookies(response, access_token, refresh_token, csrf_token)
+    return TokenResponse(
+        access_token=_native_token(access_token, request),
+        refresh_token=_native_token(refresh_token, request),
+        token_type="bearer",
+        user=_user_response(user),
+    )
+
+
 @router.post("/logout")
-async def logout(current_user: User = Depends(get_current_active_user)):
+async def logout(request: Request, response: Response, logout_data: RefreshRequest | None = None):
     """
     Logout current user.
     
-    Note: With JWT, logout is handled client-side by removing the token.
-    This endpoint is provided for consistency and can be extended for token blacklisting.
+    Revokes the current refresh session and clears browser credentials.
     """
+    raw_token = (logout_data.refresh_token if logout_data else None) or request.cookies.get(REFRESH_COOKIE)
+    await revoke_refresh_token(raw_token)
+    clear_auth_cookies(response)
     return {"message": "Logout successful"}
+
+
+@router.get("/sessions", response_model=list[AuthSessionResponse])
+async def list_sessions(request: Request, current_user: User = Depends(get_current_active_user)):
+    from backend.services.auth_service import hash_refresh_token
+
+    raw_refresh = request.cookies.get(REFRESH_COOKIE)
+    current_hash = hash_refresh_token(raw_refresh) if raw_refresh else None
+    sessions = await AuthSession.find(
+        AuthSession.user_id == str(current_user.id),
+        AuthSession.revoked_at == None,  # noqa: E711
+    ).sort(-AuthSession.created_at).to_list()
+    return [
+        AuthSessionResponse(
+            id=str(session.id),
+            created_at=session.created_at.isoformat(),
+            expires_at=session.expires_at.isoformat(),
+            user_agent=session.user_agent,
+            ip_address=session.ip_address,
+            current=session.token_hash == current_hash,
+        )
+        for session in sessions
+    ]
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_session(session_id: str, current_user: User = Depends(get_current_active_user)):
+    try:
+        session = await AuthSession.get(ObjectId(session_id))
+    except Exception:
+        session = None
+    if not session or session.user_id != str(current_user.id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    if not session.revoked_at:
+        session.revoked_at = datetime.utcnow()
+        await session.save()

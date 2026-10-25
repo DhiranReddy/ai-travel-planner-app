@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { ArrowRight, Apple, Mail, Lock, Compass } from 'lucide-react';
+import { ArrowRight, Mail, Lock, Compass } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 
@@ -54,7 +54,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen bg-white text-neutral-950 font-sans">
       {/* Left side - Hero image */}
-      <div className="relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
+      <div className="auth-visual relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
         <img
           src="https://images.unsplash.com/photo-1759077801196-7d7c56c9fb8b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=1200&q=80"
           alt="Coastal destination"
@@ -91,7 +91,7 @@ export default function LoginPage() {
       </div>
 
       {/* Right side - Form */}
-      <div className="flex-1 flex items-center justify-center p-8 sm:p-12 bg-[#FAF6EE]">
+      <div className="auth-page-panel flex-1 flex items-center justify-center p-6 sm:p-12 bg-[#FAF6EE]">
         <div className="w-full max-w-sm">
           {/* Header */}
           <div className="mb-10">
@@ -162,27 +162,6 @@ export default function LoginPage() {
               {!isLoading && <ArrowRight className="w-5 h-5" />}
             </button>
           </form>
-
-          {/* Divider */}
-          <div className="flex items-center gap-4 my-6">
-            <div className="flex-1 h-px bg-neutral-200" />
-            <span className="text-neutral-400 font-medium text-xs tracking-wider uppercase">or continue with</span>
-            <div className="flex-1 h-px bg-neutral-200" />
-          </div>
-
-          {/* Social Logins */}
-          <div className="flex gap-4">
-            <button className="flex-1 h-12 rounded-2xl bg-black/5 hover:bg-black/10 font-semibold text-sm text-neutral-900 flex items-center justify-center gap-2 transition">
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.9 2.3 2.8 6.4 2.8 11.5S6.9 20.7 12 20.7c5.2 0 8.6-3.6 8.6-8.7 0-.6-.1-1-.2-1.5H12z" fill="#EA4335"/>
-              </svg>
-              Google
-            </button>
-            <button className="flex-1 h-12 rounded-2xl bg-black/5 hover:bg-black/10 font-semibold text-sm text-neutral-900 flex items-center justify-center gap-2 transition">
-              <Apple className="w-5 h-5 text-black" />
-              Apple
-            </button>
-          </div>
 
           {/* Signup Link */}
           <p className="mt-8 text-center text-sm text-neutral-600">

@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 
 interface CollaborationPanelProps {
   itineraryId: string;
-  userToken: string;
+  userToken?: string;
   onUpdate?: (data: any) => void;
 }
 

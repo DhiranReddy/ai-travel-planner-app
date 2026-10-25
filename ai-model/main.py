@@ -1,10 +1,13 @@
 ﻿from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import uvicorn
 from dotenv import load_dotenv
 import os
+import secrets
 
 from services.itinerary_generator import ItineraryGenerator
 from services.data_preprocessor import DataPreprocessor
@@ -34,6 +37,17 @@ itinerary_generator = ItineraryGenerator()
 data_preprocessor = DataPreprocessor()
 recommendation_engine = RecommendationEngine()
 hf_client = get_hf_client()
+
+
+@app.middleware("http")
+async def require_service_token(request: Request, call_next):
+    """Keep expensive AI endpoints private to trusted backend callers."""
+    if request.url.path.startswith("/api/"):
+        expected = os.getenv("AI_SERVICE_TOKEN", "")
+        supplied = request.headers.get("X-Service-Token", "")
+        if not expected or not secrets.compare_digest(supplied, expected):
+            return JSONResponse(status_code=401, content={"detail": "Invalid service credentials"})
+    return await call_next(request)
 
 
 # Request/Response Models

@@ -3,6 +3,7 @@ Database configuration and MongoDB connection
 """
 
 import asyncio
+from urllib.parse import parse_qs, urlparse
 from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
 from backend.utils.config import config
@@ -14,6 +15,23 @@ client = None
 database = None
 is_connected = False
 _retry_task = None
+
+
+def _mongo_client_options(url: str) -> dict:
+    """Use the system CA bundle only for Mongo connections that enable TLS."""
+    parsed = urlparse(url)
+    query = {key.lower(): values for key, values in parse_qs(parsed.query).items()}
+    tls_requested = parsed.scheme == "mongodb+srv" or any(
+        value.lower() == "true"
+        for key in ("tls", "ssl")
+        for value in query.get(key, [])
+    )
+    if not tls_requested:
+        return {}
+
+    import certifi
+
+    return {"tlsCAFile": certifi.where()}
 
 
 async def _init_beanie(db) -> None:
@@ -34,6 +52,8 @@ async def _init_beanie(db) -> None:
     from backend.models.image_cache import ImageCache
     from backend.models.explore import PublishedItinerary, ExploreInteraction
     from backend.models.passport import PassportStamp, DigitalPassport
+    from backend.models.advanced_expense import AdvancedExpense
+    from backend.models.auth_session import AuthSession
 
     await init_beanie(
         database=db,
@@ -57,6 +77,8 @@ async def _init_beanie(db) -> None:
             ExploreInteraction,
             PassportStamp,
             DigitalPassport,
+            AdvancedExpense,
+            AuthSession,
         ],
     )
 
@@ -65,11 +87,10 @@ async def _try_connect() -> bool:
     """Attempt one connection. Returns True on success."""
     global client, database, is_connected
     try:
-        import certifi
         c = AsyncIOMotorClient(
             config.MONGODB_URL,
             serverSelectionTimeoutMS=20_000,
-            tlsCAFile=certifi.where(),
+            **_mongo_client_options(config.MONGODB_URL),
         )
         db = c[config.MONGODB_DB_NAME]
         await _init_beanie(db)

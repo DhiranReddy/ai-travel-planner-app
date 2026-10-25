@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, AlertTriangle, Info, TrendingUp, DollarSign } from 'lucide-react'
 import { tripService } from '@/lib/trip-service'
 import { formatCurrency } from '@/lib/currency'
@@ -35,11 +35,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetchAlerts()
-  }, [tripId])
-
-  const fetchAlerts = async () => {
+  const fetchAlerts = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
@@ -50,7 +46,11 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
     } finally {
       setLoading(false)
     }
-  }
+  }, [tripId])
+
+  useEffect(() => {
+    void fetchAlerts()
+  }, [fetchAlerts])
 
   const getAlertIcon = (level: string) => {
     switch (level) {
