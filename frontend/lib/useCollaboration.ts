@@ -18,7 +18,7 @@ interface ActiveUser {
   connected_at: string;
 }
 
-export const useCollaboration = (itineraryId: string, token: string) => {
+export const useCollaboration = (itineraryId: string, token?: string) => {
   const ws = useRef<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [activeUsers, setActiveUsers] = useState<ActiveUser[]>([]);
@@ -30,10 +30,13 @@ export const useCollaboration = (itineraryId: string, token: string) => {
 
   // Connect to WebSocket
   useEffect(() => {
-    if (!itineraryId || !token) return;
+    if (!itineraryId) return;
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/itinerary/${itineraryId}?token=${token}`;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const wsProtocol = apiUrl.startsWith('https') ? 'wss:' : 'ws:';
+    const wsHost = apiUrl.replace(/^https?:\/\//, '');
+    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : '';
+    const wsUrl = `${wsProtocol}//${wsHost}/collaboration/ws/itinerary/${itineraryId}${tokenQuery}`;
 
     try {
       ws.current = new WebSocket(wsUrl);

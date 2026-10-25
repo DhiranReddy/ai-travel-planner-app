@@ -4,9 +4,12 @@ Authentication service for JWT token management and password hashing
 
 from datetime import datetime, timedelta
 from typing import Optional
+import secrets
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 import hashlib
+from fastapi import Request, Response
+from backend.models.auth_session import AuthSession
 from backend.utils.config import config
 from backend.utils.logging_config import logger
 
@@ -18,6 +21,10 @@ pwd_context = CryptContext(schemes=["pbkdf2_sha256", "bcrypt"], deprecated="auto
 SECRET_KEY = config.JWT_SECRET_KEY
 ALGORITHM = config.JWT_ALGORITHM
 ACCESS_TOKEN_EXPIRE_MINUTES = config.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+REFRESH_TOKEN_EXPIRE_DAYS = config.JWT_REFRESH_TOKEN_EXPIRE_DAYS
+ACCESS_COOKIE = "access_token"
+REFRESH_COOKIE = "refresh_token"
+CSRF_COOKIE = "csrf_token"
 
 
 def _normalize_password(password: str) -> str:
@@ -105,6 +112,84 @@ def decode_access_token(token: str) -> Optional[dict]:
     except JWTError as e:
         logger.warning(f"JWT decode error: {str(e)}")
         return None
+
+
+def hash_refresh_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+async def issue_session(user, request: Request) -> tuple[str, str, str]:
+    """Create an access token and a server-revocable opaque refresh token."""
+    refresh_token = secrets.token_urlsafe(48)
+    csrf_token = secrets.token_urlsafe(32)
+    session = AuthSession(
+        user_id=str(user.id),
+        token_hash=hash_refresh_token(refresh_token),
+        expires_at=datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+        user_agent=request.headers.get("user-agent"),
+        ip_address=request.client.host if request.client else None,
+    )
+    await session.insert()
+    access_token = create_access_token({
+        "sub": str(user.id),
+        "email": user.email,
+        "sid": str(session.id),
+    })
+    return access_token, refresh_token, csrf_token
+
+
+def set_auth_cookies(response: Response, access_token: str, refresh_token: str, csrf_token: str) -> None:
+    common = {"secure": config.is_production(), "samesite": "lax", "domain": config.COOKIE_DOMAIN}
+    response.set_cookie(ACCESS_COOKIE, access_token, httponly=True, path="/", max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60, **common)
+    response.set_cookie(REFRESH_COOKIE, refresh_token, httponly=True, path="/auth", max_age=REFRESH_TOKEN_EXPIRE_DAYS * 86400, **common)
+    response.set_cookie(CSRF_COOKIE, csrf_token, httponly=False, path="/", max_age=REFRESH_TOKEN_EXPIRE_DAYS * 86400, **common)
+
+
+def clear_auth_cookies(response: Response) -> None:
+    for name, path in ((ACCESS_COOKIE, "/"), (REFRESH_COOKIE, "/auth"), (CSRF_COOKIE, "/")):
+        response.delete_cookie(name, path=path, domain=config.COOKIE_DOMAIN, secure=config.is_production(), samesite="lax")
+
+
+async def rotate_session(refresh_token: str, request: Request) -> tuple[object, str, str, str] | None:
+    session = await AuthSession.find_one(AuthSession.token_hash == hash_refresh_token(refresh_token))
+    if not session:
+        return None
+    if session.revoked_at:
+        if session.replaced_by:
+            await revoke_user_sessions(session.user_id)
+        return None
+    if session.expires_at <= datetime.utcnow():
+        return None
+    from backend.models.user import User
+    from bson import ObjectId
+    user = await User.get(ObjectId(session.user_id))
+    if not user or not user.is_active:
+        return None
+    access, replacement, csrf = await issue_session(user, request)
+    session.revoked_at = datetime.utcnow()
+    session.replaced_by = hash_refresh_token(replacement)
+    await session.save()
+    return user, access, replacement, csrf
+
+
+async def revoke_refresh_token(refresh_token: Optional[str]) -> None:
+    if not refresh_token:
+        return
+    session = await AuthSession.find_one(AuthSession.token_hash == hash_refresh_token(refresh_token))
+    if session and not session.revoked_at:
+        session.revoked_at = datetime.utcnow()
+        await session.save()
+
+
+async def revoke_user_sessions(user_id: str) -> None:
+    sessions = await AuthSession.find(
+        AuthSession.user_id == user_id,
+        AuthSession.revoked_at == None,  # noqa: E711
+    ).to_list()
+    now = datetime.utcnow()
+    for session in sessions:
+        session.revoked_at = now
+        await session.save()
 
 
 def create_reset_token(email: str) -> str:

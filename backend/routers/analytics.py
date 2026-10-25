@@ -9,17 +9,57 @@ import logging
 
 from backend.dependencies.auth import get_current_user
 from backend.models.trip import Trip
+from backend.models.user import User
+from backend.models.participant import Participant, ParticipantStatus
+from backend.models.expense import Expense
 from backend.services.analytics_service import AnalyticsService, TimeRange
 from backend.utils.exceptions import TripNotFound
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/analytics", tags=["analytics"])
+router = APIRouter()
+
+
+async def _load_analytics_context(trip_id: str, current_user: User):
+    """Load an authorized trip, participants, and normalized persisted expenses."""
+    trip = await Trip.get(ObjectId(trip_id))
+    if not trip:
+        raise TripNotFound(f"Trip {trip_id} not found")
+
+    participant_docs = await Participant.find({"trip_id": trip_id}).to_list()
+    is_participant = any(
+        participant.user_id == str(current_user.id)
+        and participant.status == ParticipantStatus.ACCEPTED
+        for participant in participant_docs
+    )
+    if trip.owner_id != str(current_user.id) and not is_participant:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to view trip analytics")
+
+    expense_docs = await Expense.find({"trip_id": trip_id}).to_list()
+    expenses = []
+    for expense in expense_docs:
+        expenses.append({
+            **expense.to_dict(),
+            "category": expense.category.value,
+            "participants": {
+                split.participant_id: {"owes_amount": split.amount}
+                for split in expense.split_between
+            },
+        })
+
+    participants = [
+        {"id": participant.user_id or str(participant.id), "name": participant.name}
+        for participant in participant_docs
+    ]
+    if not any(item["id"] == str(current_user.id) for item in participants) and trip.owner_id == str(current_user.id):
+        participants.append({"id": str(current_user.id), "name": current_user.name})
+
+    return trip, participants, expenses
 
 
 @router.get("/trips/{trip_id}/overview")
 async def get_analytics_overview(
     trip_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get spending overview for a trip.
@@ -32,36 +72,13 @@ async def get_analytics_overview(
         Overview with total spending, daily average, per-person breakdown
     """
     try:
-        # Verify trip exists
-        trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFound(f"Trip {trip_id} not found")
-        
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(str(p.user_id) == str(user_id) for p in trip.participants)
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to view trip analytics"
-            )
-        
-        # Get expenses (placeholder - would fetch from database)
-        expenses = []  # Would fetch from Expense model
+        trip, participants, expenses = await _load_analytics_context(trip_id, current_user)
         
         # Get trip duration
         trip_duration = 1
         if trip.start_date and trip.end_date:
             trip_duration = (trip.end_date - trip.start_date).days + 1
         
-        # Build participant list
-        participants = [
-            {
-                "id": str(p.user_id),
-                "name": p.user.username if hasattr(p, "user") else f"Participant {i}",
-            }
-            for i, p in enumerate(trip.participants)
-        ]
         
         # Calculate analytics
         avg_spending = AnalyticsService.calculate_average_spending(expenses, trip_duration)
@@ -107,7 +124,7 @@ async def get_analytics_overview(
 @router.get("/trips/{trip_id}/spending-by-category")
 async def get_spending_by_category(
     trip_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get spending breakdown by expense category.
@@ -120,23 +137,7 @@ async def get_spending_by_category(
         Category breakdown with top categories
     """
     try:
-        # Verify trip exists
-        trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFound(f"Trip {trip_id} not found")
-        
-        # Verify authorization
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(str(p.user_id) == str(user_id) for p in trip.participants)
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to view trip analytics"
-            )
-        
-        # Get expenses (placeholder)
-        expenses = []  # Would fetch from database
+        _, _, expenses = await _load_analytics_context(trip_id, current_user)
         
         # Calculate category breakdown
         category_breakdown = AnalyticsService.calculate_spending_by_category(expenses)
@@ -179,7 +180,7 @@ async def get_spending_by_category(
 @router.get("/trips/{trip_id}/spending-by-person")
 async def get_spending_by_person(
     trip_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get per-person spending breakdown.
@@ -192,32 +193,7 @@ async def get_spending_by_person(
         Per-person spending with paid amounts and balances
     """
     try:
-        # Verify trip exists
-        trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFound(f"Trip {trip_id} not found")
-        
-        # Verify authorization
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(str(p.user_id) == str(user_id) for p in trip.participants)
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to view trip analytics"
-            )
-        
-        # Get expenses (placeholder)
-        expenses = []  # Would fetch from database
-        
-        # Build participant list
-        participants = [
-            {
-                "id": str(p.user_id),
-                "name": p.user.username if hasattr(p, "user") else f"Participant {i}",
-            }
-            for i, p in enumerate(trip.participants)
-        ]
+        _, participants, expenses = await _load_analytics_context(trip_id, current_user)
         
         # Calculate person breakdown
         person_breakdown = AnalyticsService.calculate_spending_by_person(expenses, participants)
@@ -262,7 +238,7 @@ async def get_spending_by_person(
 async def get_budget_status(
     trip_id: str,
     budget_limit: float = Query(None, gt=0, description="Budget limit in USD"),
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get budget status for a trip.
@@ -276,25 +252,10 @@ async def get_budget_status(
         Budget status with spending vs limit
     """
     try:
-        # Verify trip exists
-        trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFound(f"Trip {trip_id} not found")
+        trip, _, expenses = await _load_analytics_context(trip_id, current_user)
         
-        # Verify authorization
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(str(p.user_id) == str(user_id) for p in trip.participants)
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to view trip analytics"
-            )
-        
-        # Get expenses (placeholder)
-        expenses = []  # Would fetch from database
-        
-        if not budget_limit:
+        effective_budget = budget_limit or trip.budget
+        if not effective_budget:
             return {
                 "trip_id": trip_id,
                 "has_budget": False,
@@ -302,7 +263,7 @@ async def get_budget_status(
             }
         
         # Calculate budget status
-        budget_decimal = Decimal(str(budget_limit))
+        budget_decimal = Decimal(str(effective_budget))
         budget_status = AnalyticsService.calculate_budget_status(expenses, budget_decimal)
         
         logger.info(f"Retrieved budget status for trip {trip_id}")
@@ -340,7 +301,7 @@ async def get_budget_status(
 @router.get("/trips/{trip_id}/settlements-summary")
 async def get_settlements_summary(
     trip_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get summary of settlement status.
@@ -353,32 +314,7 @@ async def get_settlements_summary(
         Settlement summary with who owes whom
     """
     try:
-        # Verify trip exists
-        trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFound(f"Trip {trip_id} not found")
-        
-        # Verify authorization
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(str(p.user_id) == str(user_id) for p in trip.participants)
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to view trip analytics"
-            )
-        
-        # Get expenses (placeholder)
-        expenses = []  # Would fetch from database
-        
-        # Build participant list
-        participants = [
-            {
-                "id": str(p.user_id),
-                "name": p.user.username if hasattr(p, "user") else f"Participant {i}",
-            }
-            for i, p in enumerate(trip.participants)
-        ]
+        _, participants, expenses = await _load_analytics_context(trip_id, current_user)
         
         # Calculate settlements
         settlement_summary = AnalyticsService.calculate_settlement_summary(expenses, participants)
@@ -425,7 +361,7 @@ async def get_settlements_summary(
 async def get_full_analytics_report(
     trip_id: str,
     budget_limit: float = Query(None, gt=0),
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get comprehensive analytics report for trip.
@@ -439,40 +375,16 @@ async def get_full_analytics_report(
         Full analytics report
     """
     try:
-        # Verify trip exists
-        trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFound(f"Trip {trip_id} not found")
-        
-        # Verify authorization
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(str(p.user_id) == str(user_id) for p in trip.participants)
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to view trip analytics"
-            )
-        
-        # Get expenses (placeholder)
-        expenses = []  # Would fetch from database
+        trip, participants, expenses = await _load_analytics_context(trip_id, current_user)
         
         # Get trip duration
         trip_duration = 1
         if trip.start_date and trip.end_date:
             trip_duration = (trip.end_date - trip.start_date).days + 1
         
-        # Build participant list
-        participants = [
-            {
-                "id": str(p.user_id),
-                "name": p.user.username if hasattr(p, "user") else f"Participant {i}",
-            }
-            for i, p in enumerate(trip.participants)
-        ]
-        
         # Generate full report
-        budget_decimal = Decimal(str(budget_limit)) if budget_limit else None
+        effective_budget = budget_limit or trip.budget
+        budget_decimal = Decimal(str(effective_budget)) if effective_budget else None
         report = AnalyticsService.generate_full_report(
             trip_id=trip_id,
             trip_name=trip.name,

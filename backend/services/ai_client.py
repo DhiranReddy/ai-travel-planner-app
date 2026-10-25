@@ -9,8 +9,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-AI_MODEL_URL = os.getenv("AI_MODEL_URL", "http://localhost:8000")
-TIMEOUT = 120.0  # 2 minutes for AI generation
+AI_MODEL_URL = os.getenv("AI_MODEL_URL", "http://localhost:8001")
+TIMEOUT = float(os.getenv("AI_MODEL_TIMEOUT", "120"))
+AI_SERVICE_TOKEN = os.getenv("AI_SERVICE_TOKEN", "")
 
 
 class AIModelClient:
@@ -19,6 +20,10 @@ class AIModelClient:
     def __init__(self):
         self.base_url = AI_MODEL_URL
         self.timeout = TIMEOUT
+
+    @property
+    def headers(self) -> Dict[str, str]:
+        return {"X-Service-Token": AI_SERVICE_TOKEN} if AI_SERVICE_TOKEN else {}
     
     async def generate_itinerary(
         self,
@@ -43,6 +48,7 @@ class AIModelClient:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(
                     f"{self.base_url}/api/generate-itinerary",
+                    headers=self.headers,
                     json={
                         "trip": trip,
                         "responses": responses,
@@ -72,6 +78,7 @@ class AIModelClient:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
                 f"{self.base_url}/api/preprocess",
+                headers=self.headers,
                 json={"responses": responses}
             )
             response.raise_for_status()
@@ -97,6 +104,7 @@ class AIModelClient:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
                 f"{self.base_url}/api/recommendations",
+                headers=self.headers,
                 json={
                     "preferences": preferences,
                     "location": location,
@@ -126,6 +134,7 @@ class AIModelClient:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
                 f"{self.base_url}/api/optimize-itinerary",
+                headers=self.headers,
                 json={
                     "currentItinerary": current_itinerary,
                     "feedback": feedback,
@@ -154,6 +163,7 @@ class AIModelClient:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(
                     f"{self.base_url}/api/packing-list",
+                    headers=self.headers,
                     json={
                         "trip": trip_data,
                         "itinerary": itinerary_data
@@ -198,6 +208,7 @@ class AIModelClient:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(
                     f"{self.base_url}/api/chat",
+                    headers=self.headers,
                     json=payload,
                 )
                 response.raise_for_status()

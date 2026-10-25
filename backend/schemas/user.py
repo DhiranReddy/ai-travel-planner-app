@@ -86,9 +86,24 @@ class UserResponse(UserBase):
 
 class TokenResponse(BaseModel):
     """Schema for token response"""
-    access_token: str
+    access_token: Optional[str] = None
     token_type: str = "bearer"
+    refresh_token: Optional[str] = None
     user: UserResponse
+
+
+class RefreshRequest(BaseModel):
+    """Native clients send the refresh token in the body; browsers use its cookie."""
+    refresh_token: Optional[str] = None
+
+
+class AuthSessionResponse(BaseModel):
+    id: str
+    created_at: str
+    expires_at: str
+    user_agent: Optional[str] = None
+    ip_address: Optional[str] = None
+    current: bool = False
 
 
 class TokenData(BaseModel):

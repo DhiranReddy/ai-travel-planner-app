@@ -3,7 +3,6 @@ File router - handles file upload, download, and management (MongoDB/Beanie)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File as FastAPIFile
-from fastapi.responses import FileResponse
 from typing import List, Optional
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -14,6 +13,7 @@ import re
 from backend.models.file import File
 from backend.models.trip import Trip
 from backend.models.user import User
+from backend.models.participant import Participant, ParticipantStatus
 from backend.schemas.file import FileUploadResponse, FileListResponse, FileUpdateRequest, FileCaptionUpdateRequest
 from backend.services.file_storage_service import file_storage
 from backend.dependencies.auth import get_current_user
@@ -23,6 +23,42 @@ router = APIRouter()
 
 MAX_PHOTOS_PER_TRIP = 5
 MAX_PHOTOS_PER_USER = 50
+
+
+async def _get_trip_with_file_access(trip_id: str, current_user: User) -> Trip:
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id == str(current_user.id):
+        return trip
+    participant = await Participant.find_one(
+        Participant.trip_id == trip_id,
+        Participant.user_id == str(current_user.id),
+        Participant.status == ParticipantStatus.ACCEPTED,
+    )
+    if not participant:
+        raise HTTPException(status_code=403, detail="You do not have access to this trip")
+    return trip
+
+
+async def _get_authorized_file(file_id: str, current_user: User) -> File:
+    try:
+        db_file = await File.get(ObjectId(file_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid file ID format") from exc
+    if not db_file:
+        raise HTTPException(status_code=404, detail="File not found")
+    await _get_trip_with_file_access(db_file.trip_id, current_user)
+    return db_file
+
+
+async def _require_file_manager(db_file: File, current_user: User) -> None:
+    trip = await _get_trip_with_file_access(db_file.trip_id, current_user)
+    if db_file.uploaded_by != str(current_user.id) and trip.owner_id != str(current_user.id):
+        raise HTTPException(status_code=403, detail="Only the uploader or trip owner can modify this file")
 
 
 @router.post("/upload/{trip_id}", response_model=FileUploadResponse, status_code=status.HTTP_201_CREATED)
@@ -128,7 +164,14 @@ async def upload_file(
             is_public=is_public
         )
         
-        await db_file.insert()
+        try:
+            await db_file.insert()
+        except Exception:
+            # Avoid orphaning an object if metadata persistence fails.
+            cleaned_up = await file_storage.delete_file(file_path)
+            if not cleaned_up:
+                logger.error("[UPLOAD_FILE] Failed to clean up orphaned object: %s", file_path)
+            raise
         
         return db_file.to_dict()
     except HTTPException:
@@ -152,34 +195,17 @@ async def download_file(
     - **file_id**: ID of the file to download
     """
     # Get file record
+    db_file = await _get_authorized_file(file_id, current_user)
+    
     try:
-        db_file = await File.get(ObjectId(file_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file ID format"
+        return await file_storage.download_response(
+            db_file.file_path, db_file.original_filename, db_file.mime_type
         )
-    
-    if not db_file:
+    except FileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found"
+            detail="Stored file not found"
         )
-    
-    # Check if file exists on disk
-    file_path = file_storage.get_file_path(db_file.file_path)
-    if not file_path.exists():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found on disk"
-        )
-    
-    # Return file
-    return FileResponse(
-        path=file_path,
-        filename=db_file.original_filename,
-        media_type=db_file.mime_type
-    )
 
 
 @router.get("/trip/{trip_id}", response_model=List[FileListResponse])
@@ -194,20 +220,7 @@ async def get_trip_files(
     - **trip_id**: ID of the trip
     - **category**: Optional filter by category
     """
-    # Verify trip exists
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    await _get_trip_with_file_access(trip_id, current_user)
     
     # Query files
     if category:
@@ -231,20 +244,7 @@ async def get_file_details(
     
     - **file_id**: ID of the file
     """
-    try:
-        db_file = await File.get(ObjectId(file_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file ID format"
-        )
-    
-    if not db_file:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found"
-        )
-    
+    db_file = await _get_authorized_file(file_id, current_user)
     return db_file.to_dict()
 
 
@@ -262,19 +262,8 @@ async def update_file_metadata(
     - **category**: New category
     - **is_public**: New visibility setting
     """
-    try:
-        db_file = await File.get(ObjectId(file_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file ID format"
-        )
-    
-    if not db_file:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found"
-        )
+    db_file = await _get_authorized_file(file_id, current_user)
+    await _require_file_manager(db_file, current_user)
     
     # Update fields if provided
     if file_update.description is not None:
@@ -299,22 +288,12 @@ async def delete_file(
     
     - **file_id**: ID of the file to delete
     """
-    try:
-        db_file = await File.get(ObjectId(file_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file ID format"
-        )
+    db_file = await _get_authorized_file(file_id, current_user)
+    await _require_file_manager(db_file, current_user)
     
-    if not db_file:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found"
-        )
-    
-    # Delete file from disk
-    file_storage.delete_file(db_file.file_path)
+    deleted = await file_storage.delete_file(db_file.file_path)
+    if not deleted:
+        raise HTTPException(status_code=503, detail="Storage deletion failed; file record was preserved")
     
     # Delete database record
     await db_file.delete()
@@ -346,20 +325,15 @@ async def get_shared_file(file_id: str):
             detail="Public file not found"
         )
     
-    # Check if file exists on disk
-    file_path = file_storage.get_file_path(db_file.file_path)
-    if not file_path.exists():
+    try:
+        return await file_storage.download_response(
+            db_file.file_path, db_file.original_filename, db_file.mime_type
+        )
+    except FileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found on disk"
+            detail="Stored file not found"
         )
-    
-    # Return file
-    return FileResponse(
-        path=file_path,
-        filename=db_file.original_filename,
-        media_type=db_file.mime_type
-    )
 
 
 @router.get("/trip/{trip_id}/photos", response_model=List[FileListResponse])
@@ -372,19 +346,7 @@ async def get_trip_photos(
     """
     logger.info(f"[GET_PHOTOS] Fetching photos for trip {trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
+    await _get_trip_with_file_access(trip_id, current_user)
     
     # Query only image files
     photos = await File.find(
@@ -404,19 +366,8 @@ async def update_photo_caption(
     """
     Update photo caption and location.
     """
-    try:
-        db_file = await File.get(ObjectId(file_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file ID format"
-        )
-    
-    if not db_file:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found"
-        )
+    db_file = await _get_authorized_file(file_id, current_user)
+    await _require_file_manager(db_file, current_user)
     
     # Update photo metadata
     db_file.caption = caption_data.caption

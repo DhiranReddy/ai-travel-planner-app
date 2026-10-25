@@ -12,8 +12,12 @@ from datetime import datetime
 from bson import ObjectId
 
 from backend.models.itinerary import Itinerary
+from backend.models.trip import Trip
+from backend.models.participant import Participant, ParticipantStatus
 from backend.models.user import User
+from backend.models.auth_session import AuthSession
 from backend.dependencies.auth import get_current_user
+from backend.services.auth_service import decode_access_token
 from backend.database import get_database
 
 logger = logging.getLogger(__name__)
@@ -112,14 +116,47 @@ async def websocket_itinerary_endpoint(websocket: WebSocket, itinerary_id: str, 
     }
     """
     
-    # Note: In production, validate token properly
-    # For now, we'll extract user_id from a simple token
+    token = token or websocket.cookies.get("access_token")
     if not token:
         await websocket.close(code=4001, reason="Token required")
         return
-    
-    # Simple token validation (in production, use JWT decode)
-    user_id = token.split("_")[0] if "_" in token else "anonymous"
+
+    payload = decode_access_token(token)
+    user_id = payload.get("sub") if payload else None
+    if not user_id:
+        await websocket.close(code=4001, reason="Invalid token")
+        return
+
+    session_id = payload.get("sid") if payload else None
+    if session_id:
+        try:
+            session = await AuthSession.get(ObjectId(session_id))
+        except Exception:
+            session = None
+        if not session or session.user_id != user_id or session.revoked_at or session.expires_at <= datetime.utcnow():
+            await websocket.close(code=4001, reason="Session revoked")
+            return
+
+    try:
+        user = await User.get(ObjectId(user_id))
+        itinerary = await Itinerary.get(ObjectId(itinerary_id))
+        trip = await Trip.get(ObjectId(itinerary.trip_id)) if itinerary else None
+    except Exception:
+        await websocket.close(code=4004, reason="Itinerary not found")
+        return
+
+    if not user or not user.is_active or not itinerary or not trip:
+        await websocket.close(code=4003, reason="Access denied")
+        return
+
+    participant = await Participant.find_one(
+        Participant.trip_id == itinerary.trip_id,
+        Participant.user_id == str(user_id),
+        Participant.status == ParticipantStatus.ACCEPTED,
+    )
+    if trip.owner_id != str(user_id) and participant is None:
+        await websocket.close(code=4003, reason="Access denied")
+        return
     
     try:
         # Connect and broadcast presence

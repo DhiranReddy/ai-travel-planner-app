@@ -1,11 +1,43 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { logger } from './logger';
+import {
+  clearNativeTokens,
+  getNativeAccessToken,
+  getNativeRefreshToken,
+  isNativeApp,
+  storeNativeTokens,
+} from './native-auth';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+let refreshPromise: Promise<void> | null = null;
+
+const refreshSession = async (): Promise<void> => {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const nativeRefreshToken = await getNativeRefreshToken();
+      const refreshResponse = await apiClient.post(
+        '/auth/refresh',
+        nativeRefreshToken ? { refresh_token: nativeRefreshToken } : undefined,
+        { skipAuthRefresh: true },
+      );
+      await storeNativeTokens(refreshResponse.data.access_token, refreshResponse.data.refresh_token);
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+};
+
+const readCookie = (name: string): string | null => {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.split('; ').find((item) => item.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.substring(name.length + 1)) : null;
+};
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
@@ -14,18 +46,19 @@ const apiClient: AxiosInstance = axios.create({
 
 // Request interceptor - adds auth token and logs requests
 apiClient.interceptors.request.use(
-  (config) => {
+  async (config) => {
     const startTime = Date.now();
     config.metadata = { startTime };
 
-    // Add auth token if available
-    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-      logger.debug('Added auth token to request', {
-        component: 'ApiClient',
-        action: 'AUTH_TOKEN_ADDED',
-      });
+    // Browser sessions use HttpOnly cookies. Native clients may provide a bearer token.
+    const csrfToken = readCookie('csrf_token');
+    if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase() || '')) {
+      config.headers['X-CSRF-Token'] = csrfToken;
+    }
+    if (isNativeApp()) {
+      config.headers['X-Client-Platform'] = CapacitorPlatform();
+      const accessToken = await getNativeAccessToken();
+      if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
     }
 
     // Log request
@@ -82,7 +115,7 @@ apiClient.interceptors.response.use(
 
     return response;
   },
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     const { config, response } = error;
     const duration = config?.metadata?.startTime 
       ? Date.now() - config.metadata.startTime 
@@ -111,16 +144,26 @@ apiClient.interceptors.response.use(
       });
 
       // Handle specific error codes
+      if (status === 401 && config && !config._retry && !config.skipAuthRefresh && config.url !== '/auth/refresh') {
+        config._retry = true;
+        try {
+          await refreshSession();
+          return apiClient(config);
+        } catch {
+          // Refresh failure is handled below.
+        }
+      }
+
       if (status === 401) {
-        logger.warn('Unauthorized - clearing auth token', {
+        logger.warn('Unauthorized - clearing local user cache', {
           component: 'ApiClient',
           action: 'UNAUTHORIZED',
         });
         
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('auth_token');
           localStorage.removeItem('user');
-          window.location.href = '/login';
+          await clearNativeTokens();
+          if (!window.location.pathname.startsWith('/login')) window.location.href = '/login';
         }
       }
     } else if (error.request) {
@@ -164,11 +207,18 @@ export const handleApiError = (error: any, context?: string) => {
 
 export default apiClient;
 
+function CapacitorPlatform(): string {
+  if (!isNativeApp()) return 'web';
+  return navigator.userAgent.toLowerCase().includes('android') ? 'android' : 'ios';
+}
+
 // Type augmentation for metadata
 declare module 'axios' {
   export interface AxiosRequestConfig {
     metadata?: {
       startTime?: number;
     };
+    _retry?: boolean;
+    skipAuthRefresh?: boolean;
   }
 }

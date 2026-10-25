@@ -55,6 +55,20 @@ class TestExpenseSplitCalculator:
         splits = ExpenseSplitCalculator.calculate_equal_split(total, participants)
         
         assert splits == {}
+
+    def test_settle_aggregate_balances(self):
+        balances = {
+            "payer": Decimal("75.00"),
+            "traveler-a": Decimal("-25.00"),
+            "traveler-b": Decimal("-50.00"),
+        }
+
+        settlements = ExpenseSplitCalculator.settle_balances(balances)
+
+        assert settlements == [
+            {"from": "traveler-a", "to": "payer", "amount": Decimal("25.00")},
+            {"from": "traveler-b", "to": "payer", "amount": Decimal("50.00")},
+        ]
     
     def test_calculate_itemized_split_no_explicit_splits(self):
         """Test itemized split with no explicit item splits (should equal split)"""

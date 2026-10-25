@@ -15,7 +15,7 @@ from backend.services.calendar_export_service import CalendarExportService
 from backend.utils.exceptions import TripNotFound, ItineraryNotFound
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/calendar-export", tags=["calendar-export"])
+router = APIRouter()
 
 
 @router.get("/itineraries/{itinerary_id}/ical")

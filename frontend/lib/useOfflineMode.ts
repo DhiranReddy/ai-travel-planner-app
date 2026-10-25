@@ -3,55 +3,64 @@
  * Registers service worker and tracks online/offline status
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+
+const subscribeToNetwork = (callback: () => void) => {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+};
+
+const getOnlineSnapshot = () => navigator.onLine;
+const getOnlineServerSnapshot = () => true;
 
 export const useOfflineMode = () => {
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = useSyncExternalStore(subscribeToNetwork, getOnlineSnapshot, getOnlineServerSnapshot);
   const [swRegistered, setSwRegistered] = useState(false);
   const [pendingUpdates, setPendingUpdates] = useState(0);
 
+  const syncOfflineUpdates = useCallback(() => {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'SYNC_OFFLINE_UPDATES' });
+      setPendingUpdates(0);
+    }
+  }, []);
+
   // Register service worker and set up offline detection
   useEffect(() => {
-    // Set initial online status
-    setIsOnline(navigator.onLine);
-
     // Register service worker if supported
-    if ('serviceWorker' in navigator) {
+    let updateInterval: ReturnType<typeof setInterval> | undefined;
+    let cancelled = false;
+
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
       navigator.serviceWorker
         .register('/service-worker.js', { scope: '/' })
         .then((registration) => {
-          console.log('✓ Service Worker registered:', registration.scope);
+          if (cancelled) return;
           setSwRegistered(true);
 
           // Check for updates periodically
-          const interval = setInterval(() => {
+          updateInterval = setInterval(() => {
             registration.update();
-          }, 60000); // Check every minute
-
-          return () => clearInterval(interval);
+          }, 60 * 60 * 1000);
         })
         .catch((error) => {
-          console.warn('✗ Service Worker registration failed:', error);
+          if (process.env.NODE_ENV === 'development') console.warn('Service worker registration failed', error);
         });
     }
 
-    // Listen for online/offline events
-    window.addEventListener('online', () => {
-      console.log('✓ Coming online');
-      setIsOnline(true);
-      syncOfflineUpdates();
-    });
-
-    window.addEventListener('offline', () => {
-      console.log('✗ Going offline');
-      setIsOnline(false);
-    });
+    const handleOnline = () => syncOfflineUpdates();
+    window.addEventListener('online', handleOnline);
 
     return () => {
-      window.removeEventListener('online', () => {});
-      window.removeEventListener('offline', () => {});
+      cancelled = true;
+      if (updateInterval) clearInterval(updateInterval);
+      window.removeEventListener('online', handleOnline);
     };
-  }, []);
+  }, [syncOfflineUpdates]);
 
   // Queue an update for offline sync
   const queueOfflineUpdate = (url: string, method = 'POST', body?: unknown) => {
@@ -78,16 +87,6 @@ export const useOfflineMode = () => {
       request.onerror = () => {
         console.error('Failed to queue offline update');
       };
-    }
-  };
-
-  // Trigger sync of offline updates
-  const syncOfflineUpdates = () => {
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({
-        type: 'SYNC_OFFLINE_UPDATES',
-      });
-      setPendingUpdates(0);
     }
   };
 

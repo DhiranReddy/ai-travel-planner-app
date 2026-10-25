@@ -1,5 +1,6 @@
 import apiClient, { handleApiError } from './api-client';
 import { logger } from './logger';
+import { clearNativeTokens, getNativeRefreshToken, isNativeApp, storeNativeTokens } from './native-auth';
 
 export interface RegisterData {
   email: string;
@@ -26,9 +27,19 @@ export interface User {
 }
 
 export interface AuthResponse {
-  access_token: string;
+  access_token?: string;
+  refresh_token?: string;
   token_type: string;
   user: User;
+}
+
+export interface AuthSession {
+  id: string;
+  created_at: string;
+  expires_at: string;
+  user_agent?: string;
+  ip_address?: string;
+  current: boolean;
 }
 
 class AuthService {
@@ -37,10 +48,10 @@ class AuthService {
     
     try {
       const response = await apiClient.post<AuthResponse>('/auth/register', data);
-      const { access_token, user } = response.data;
+      const { user } = response.data;
+      await storeNativeTokens(response.data.access_token, response.data.refresh_token);
       
-      // Store token and user
-      localStorage.setItem('auth_token', access_token);
+      // The browser credential is an HttpOnly cookie; only cache display data here.
       localStorage.setItem('user', JSON.stringify(user));
       
       logger.success('Registration successful', { component: 'AuthService', userId: user.id });
@@ -56,10 +67,10 @@ class AuthService {
     
     try {
       const response = await apiClient.post<AuthResponse>('/auth/login', data);
-      const { access_token, user } = response.data;
+      const { user } = response.data;
+      await storeNativeTokens(response.data.access_token, response.data.refresh_token);
       
-      // Store token and user
-      localStorage.setItem('auth_token', access_token);
+      // The browser credential is an HttpOnly cookie; only cache display data here.
       localStorage.setItem('user', JSON.stringify(user));
       
       logger.success('Login successful', { component: 'AuthService', userId: user.id });
@@ -73,8 +84,13 @@ class AuthService {
   async logout(): Promise<void> {
     logger.info('Logging out user', { component: 'AuthService', action: 'LOGOUT' });
     
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('user');
+    try {
+      const refreshToken = isNativeApp() ? await getNativeRefreshToken() : null;
+      await apiClient.post('/auth/logout', refreshToken ? { refresh_token: refreshToken } : undefined);
+    } finally {
+      await clearNativeTokens();
+      localStorage.removeItem('user');
+    }
     
     logger.success('Logout successful', { component: 'AuthService' });
   }
@@ -157,7 +173,17 @@ class AuthService {
     }
   }
 
+  async getSessions(): Promise<AuthSession[]> {
+    const response = await apiClient.get<AuthSession[]>('/auth/sessions');
+    return response.data;
+  }
+
+  async revokeSession(sessionId: string): Promise<void> {
+    await apiClient.delete(`/auth/sessions/${sessionId}`);
+  }
+
   getStoredUser(): User | null {
+    if (typeof window === 'undefined') return null;
     const userStr = localStorage.getItem('user');
     if (userStr) {
       try {
@@ -171,7 +197,8 @@ class AuthService {
   }
 
   isAuthenticated(): boolean {
-    return !!localStorage.getItem('auth_token');
+    // This is only an optimistic UI hint; /auth/me remains authoritative.
+    return typeof window !== 'undefined' && !!localStorage.getItem('user');
   }
 }
 
