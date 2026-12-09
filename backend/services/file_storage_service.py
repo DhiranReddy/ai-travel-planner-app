@@ -66,7 +66,16 @@ class FileStorageService:
             import magic
             return magic.from_buffer(data[:8192], mime=True)
         except Exception:
-            return declared or "application/octet-stream"
+            pass
+        # libmagic missing (e.g. a dev machine): never trust the client's type for images.
+        if (declared or "").startswith("image/"):
+            try:
+                from PIL import Image
+                with Image.open(io.BytesIO(data)) as image:
+                    return Image.MIME.get(image.format or "", "application/octet-stream")
+            except Exception:
+                return "application/octet-stream"
+        return declared or "application/octet-stream"
 
     @staticmethod
     def _mime_allowed(extension: str, detected: str) -> bool:

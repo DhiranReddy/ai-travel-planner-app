@@ -61,9 +61,9 @@ class AIModelClient:
         except httpx.TimeoutException:
             raise ValueError("AI service timeout - itinerary generation took too long")
         except httpx.HTTPError as e:
-            raise ValueError(f"AI service error: {str(e)}")
+            raise ValueError("AI service error") from e
         except Exception as e:
-            raise ValueError(f"Failed to generate itinerary: {str(e)}")
+            raise ValueError("Failed to generate itinerary") from e
     
     async def preprocess_responses(self, responses: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
@@ -174,9 +174,9 @@ class AIModelClient:
         except httpx.TimeoutException:
             raise ValueError("AI service timeout — packing list generation took too long")
         except httpx.HTTPError as e:
-            raise ValueError(f"AI service error: {str(e)}")
+            raise ValueError("AI service error") from e
         except Exception as e:
-            raise ValueError(f"Failed to generate packing list: {str(e)}")
+            raise ValueError("Failed to generate packing list") from e
 
     async def chat(
         self,
@@ -216,9 +216,9 @@ class AIModelClient:
         except httpx.TimeoutException:
             raise ValueError("AI service timeout - chat response took too long")
         except httpx.HTTPError as e:
-            raise ValueError(f"AI service error: {str(e)}")
+            raise ValueError("AI service error") from e
         except Exception as e:
-            raise ValueError(f"Failed to process chat message: {str(e)}")
+            raise ValueError("Failed to process chat message") from e
 
 
 # Create a singleton instance

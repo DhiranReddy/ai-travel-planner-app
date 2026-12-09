@@ -42,7 +42,7 @@ The frontend's `NEXT_PUBLIC_API_URL` is embedded at build time. Rebuild the fron
 | `COOKIE_DOMAIN` | Backend auth cookies | empty | Parent domain shared by web app and API, e.g. `.yourdomain.com` |
 | `JWT_SECRET_KEY` | Backend session signing | `backend/.env` | Secret manager; random, unique, rotated with an explicit session invalidation plan |
 | `AI_SERVICE_TOKEN` | Backend ↔ AI service | same local random value in backend and AI env files; Compose override | Secret manager injection into both services; unique per environment |
-| `HF_API_TOKEN`, `HF_MODEL` | AI service | `ai-model/.env` | Provider credential and an approved, deployable model/provider |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (or `HF_API_TOKEN`, `HF_MODEL`) | AI service | `ai-model/.env` | Provider credential and an approved, deployable model/provider |
 | `GOOGLE_MAPS_API_KEY`, weather credentials | Backend provider clients | `backend/.env` | Restricted provider keys, budgets/quotas, rotation and alerts |
 | SMTP settings | Backend email | `backend/.env` | Production mail provider credentials, verified sender/domain, delivery monitoring |
 | S3 settings / `STORAGE_BACKEND` | Backend file service | local filesystem by default | Managed object storage, private bucket, encryption, lifecycle and CORS policy |

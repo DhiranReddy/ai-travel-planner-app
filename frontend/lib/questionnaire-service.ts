@@ -18,6 +18,8 @@ export interface QuestionnaireResponse {
   answers: Record<string, any>;
   completed_at?: string;
   updated_at?: string;
+  /** True for the signed-in user's own response. */
+  is_mine?: boolean;
 }
 
 export interface Questionnaire {

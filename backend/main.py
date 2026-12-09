@@ -145,6 +145,16 @@ async def add_request_id_and_logging(request: Request, call_next):
         raise
 
 # Global exception handlers
+def _readable_validation_errors(errors) -> str:
+    """'password: Password must contain a digit; name: ...' for display in the UI."""
+    parts = []
+    for err in errors:
+        field = ".".join(str(x) for x in err.get("loc", ()) if x not in ("body", "query", "path"))
+        msg = str(err.get("msg", "Invalid value")).removeprefix("Value error, ")
+        parts.append(f"{field}: {msg}" if field else msg)
+    return "; ".join(parts) or "Invalid request data"
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     """Handle validation errors with detailed response"""
@@ -155,7 +165,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         status_code=422,
         content=error_response(
             error="Validation Error",
-            detail=str(exc.errors()) if config.NODE_ENV == "development" else "Invalid request data"
+            detail=_readable_validation_errors(exc.errors()),
         )
     )
 

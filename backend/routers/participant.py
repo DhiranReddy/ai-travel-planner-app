@@ -136,7 +136,9 @@ async def get_trip_participants(
             owner_name = trip.owner_email
         now_iso = datetime.utcnow().isoformat()
         result.insert(0, {
-            "id": f"owner-{trip.owner_id}",
+            # The owner has no participant record; their user id is their trip identity
+            # (the same id expenses and questionnaires use).
+            "id": trip.owner_id,
             "name": owner_name,
             "email": trip.owner_email,
             "trip_id": trip_id,

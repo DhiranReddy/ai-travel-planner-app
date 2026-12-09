@@ -192,38 +192,35 @@ async def revoke_user_sessions(user_id: str) -> None:
         await session.save()
 
 
-def create_reset_token(email: str) -> str:
+def _password_fingerprint(password_hash: str) -> str:
+    return hashlib.sha256(password_hash.encode()).hexdigest()[:32]
+
+
+def create_reset_token(email: str, password_hash: str) -> str:
     """
-    Create a password reset token.
-    
-    Args:
-        email: User email address
-    
-    Returns:
-        Encoded reset token (valid for 1 hour)
+    Create a password reset token, valid for 1 hour.
+
+    The token carries a fingerprint of the current password hash, so it stops
+    working as soon as the password changes: each reset link is single-use.
     """
     expire = datetime.utcnow() + timedelta(hours=1)
-    data = {"email": email, "exp": expire, "type": "reset"}
+    data = {"email": email, "exp": expire, "type": "reset", "pwd": _password_fingerprint(password_hash)}
     return jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def verify_reset_token(token: str) -> Optional[str]:
-    """
-    Verify a password reset token.
-    
-    Args:
-        token: Reset token to verify
-    
-    Returns:
-        Email address if token is valid, None otherwise
-    """
+def verify_reset_token(token: str) -> Optional[dict]:
+    """Return the token's claims if it is a valid, unexpired reset token."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         if payload.get("type") != "reset":
             return None
-        return payload.get("email")
+        return payload
     except JWTError:
         return None
+
+
+def reset_token_matches_password(claims: dict, password_hash: str) -> bool:
+    return secrets.compare_digest(str(claims.get("pwd", "")), _password_fingerprint(password_hash))
 
 
 def create_email_verification_token(email: str) -> str:

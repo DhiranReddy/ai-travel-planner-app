@@ -93,7 +93,7 @@ async def test_questionnaire_with_deleted_trip_fails_closed():
 
 
 @pytest.mark.asyncio
-async def test_questionnaire_submission_rejects_non_owner():
+async def test_questionnaire_submission_rejects_non_member():
     q_id = ObjectId()
     trip_id = ObjectId()
     q_doc = SimpleNamespace(id=q_id, trip_id=str(trip_id), is_active=True)
@@ -103,8 +103,9 @@ async def test_questionnaire_submission_rejects_non_owner():
 
     with patch.object(questionnaire.Questionnaire, "get", new=AsyncMock(return_value=q_doc)):
         with patch.object(questionnaire.Trip, "get", new=AsyncMock(return_value=trip)):
-            with pytest.raises(HTTPException) as denied:
-                await questionnaire.submit_questionnaire_response(payload, user)
+            with patch.object(questionnaire.Participant, "find_one", new=AsyncMock(return_value=None)):
+                with pytest.raises(HTTPException) as denied:
+                    await questionnaire.submit_questionnaire_response(payload, user)
 
     assert denied.value.status_code == 403
 
@@ -124,7 +125,7 @@ async def test_closed_questionnaire_rejects_new_response():
 
 
 @pytest.mark.asyncio
-async def test_questionnaire_response_update_rejects_non_owner():
+async def test_questionnaire_response_update_rejects_non_member():
     response_id = ObjectId()
     q_id = ObjectId()
     trip_id = ObjectId()
@@ -137,8 +138,29 @@ async def test_questionnaire_response_update_rejects_non_owner():
     with patch.object(questionnaire.QuestionnaireResponseModel, "get", new=AsyncMock(return_value=response)):
         with patch.object(questionnaire.Questionnaire, "get", new=AsyncMock(return_value=q_doc)):
             with patch.object(questionnaire.Trip, "get", new=AsyncMock(return_value=trip)):
-                with pytest.raises(HTTPException) as denied:
-                    await questionnaire.update_questionnaire_response(str(response_id), payload, user)
+                with patch.object(questionnaire.Participant, "find_one", new=AsyncMock(return_value=None)):
+                    with pytest.raises(HTTPException) as denied:
+                        await questionnaire.update_questionnaire_response(str(response_id), payload, user)
+
+    assert denied.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_member_cannot_edit_another_members_answers():
+    q_id, trip_id = ObjectId(), ObjectId()
+    response = SimpleNamespace(id=ObjectId(), questionnaire_id=str(q_id), participant_id="someone-else")
+    q_doc = SimpleNamespace(id=q_id, trip_id=str(trip_id))
+    trip = SimpleNamespace(id=trip_id, owner_id="trip-owner")
+    member = SimpleNamespace(id=ObjectId())
+
+    with patch.object(questionnaire.QuestionnaireResponseModel, "get", new=AsyncMock(return_value=response)):
+        with patch.object(questionnaire.Questionnaire, "get", new=AsyncMock(return_value=q_doc)):
+            with patch.object(questionnaire.Trip, "get", new=AsyncMock(return_value=trip)):
+                with patch.object(questionnaire.Participant, "find_one", new=AsyncMock(return_value=member)):
+                    with pytest.raises(HTTPException) as denied:
+                        await questionnaire.update_questionnaire_response(
+                            str(response.id), SimpleNamespace(answers={"q1": "x"}), SimpleNamespace(id="member-user")
+                        )
 
     assert denied.value.status_code == 403
 

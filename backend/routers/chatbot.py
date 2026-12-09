@@ -241,10 +241,10 @@ async def send_chat_message(
             decision_summary=memory.decision_summary.model_dump() if memory.decision_summary else {},
         )
     except ValueError as exc:
-        logger.error(f"[CHATBOT] AI service error: {exc}")
+        logger.error(f"[CHATBOT] AI service error: {exc!r} caused by {exc.__cause__!r}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
+            detail="The AI assistant is unavailable right now. Please try again in a minute.",
         )
     except Exception as exc:
         logger.error(f"[CHATBOT] Unexpected error: {exc}")

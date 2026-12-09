@@ -577,7 +577,8 @@ function ExpenseFormModal({
     currency: editingExpense?.currency,
     category: editingExpense?.category || 'other',
     date: editingExpense?.date || format(new Date(), 'yyyy-MM-dd'),
-    paid_by: editingExpense?.paid_by || currentUserId || '',
+    // Default to the user's own trip identity so the select shows what will be saved.
+    paid_by: editingExpense?.paid_by || participants.find((p) => p.user_id === currentUserId)?.id || currentUserId || '',
     split_between: editingExpense?.split_between.map(s => ({ participant_id: s.participant_id, amount: s.amount })) || [],
     notes: editingExpense?.notes || '',
     location: editingExpense?.location || '',

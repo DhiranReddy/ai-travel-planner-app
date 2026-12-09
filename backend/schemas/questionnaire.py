@@ -67,3 +67,4 @@ class QuestionnaireParticipantResponse(BaseModel):
     answers: Dict[str, Any]
     completed_at: Optional[str] = None
     updated_at: Optional[str] = None
+    is_mine: bool = False

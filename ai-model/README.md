@@ -14,8 +14,8 @@ Local health endpoint: <http://localhost:8001/health>. `/api/*` requests require
 
 ## Configuration
 
-- `HF_API_TOKEN`: provider credential. Anonymous inference may be rate-limited or unavailable; it is not a production reliability guarantee.
-- `HF_MODEL`: configured inference model. Confirm that the provider currently serves it before release.
+- `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`: any OpenAI-compatible chat endpoint (default: NVIDIA API catalog, `https://integrate.api.nvidia.com/v1`, key `nvapi-…`). Confirm the provider still serves `LLM_MODEL` before release.
+- `HF_API_TOKEN`, `HF_MODEL`: used only when `LLM_BASE_URL` is empty (Hugging Face Inference Providers, which need paid credits).
 - `AI_SERVICE_TOKEN`: environment-specific high-entropy secret shared only with the backend.
 - `BACKEND_URL`: expected backend origin for local CORS configuration.
 

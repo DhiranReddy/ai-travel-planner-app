@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { questionnaireService, type Questionnaire } from '@/lib/questionnaire-service';
 import { tripService } from '@/lib/trip-service';
+import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -19,7 +20,8 @@ function QuestionnaireCard({
 }: {
   questionnaire: Questionnaire;
   tripId: string;
-  onDelete: (id: string, title: string) => void;
+  /** Only the trip owner may delete; omitted for members. */
+  onDelete?: (id: string, title: string) => void;
   isDeleting: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -45,9 +47,11 @@ function QuestionnaireCard({
     refetchOnMount: 'always',
   });
 
-  const isAnswered = existingResponses.length > 0;
-  const savedAnswers = isAnswered ? existingResponses[0].answers : null;
-  const responseId = isAnswered && existingResponses[0].id ? existingResponses[0].id : null;
+  // The owner receives everyone's responses; only the user's own counts as "answered".
+  const myResponse = existingResponses.find((r) => r.is_mine);
+  const isAnswered = Boolean(myResponse);
+  const savedAnswers = myResponse?.answers ?? null;
+  const responseId = myResponse?.id ?? null;
 
   // Check if all required questions are answered (handle arrays for multi_select)
   const allRequired = questionnaire.questions.every((q, idx) => {
@@ -143,14 +147,16 @@ function QuestionnaireCard({
             >
               {linkCopied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
             </button>
-            <button
-              onClick={() => onDelete(questionnaire.id, questionnaire.title)}
-              disabled={isDeleting}
-              className="p-2 text-neutral-600 hover:text-red-600 hover:bg-white rounded-xl transition-colors disabled:opacity-40"
-              title="Delete questionnaire"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+            {onDelete && (
+              <button
+                onClick={() => onDelete(questionnaire.id, questionnaire.title)}
+                disabled={isDeleting}
+                className="p-2 text-neutral-600 hover:text-red-600 hover:bg-white rounded-xl transition-colors disabled:opacity-40"
+                title="Delete questionnaire"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={() => setExpanded((v) => !v)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium border border-neutral-200 text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors"
@@ -424,6 +430,9 @@ export default function TripQuestionnairesPage() {
     enabled: !!tripId,
   });
 
+  const [currentUserId] = useState(() => authService.getStoredUser()?.id);
+  const isOwner = Boolean(trip && trip.owner_id === currentUserId);
+
   const { data: allQuestionnaires = [], isLoading } = useQuery({
     queryKey: ['questionnaires', tripId],
     queryFn: () => questionnaireService.getTripQuestionnaires(tripId),
@@ -488,7 +497,7 @@ export default function TripQuestionnairesPage() {
               key={questionnaire.id}
               questionnaire={questionnaire}
               tripId={tripId}
-              onDelete={handleDelete}
+              onDelete={isOwner ? handleDelete : undefined}
               isDeleting={deleteMutation.isPending}
             />
           ))}

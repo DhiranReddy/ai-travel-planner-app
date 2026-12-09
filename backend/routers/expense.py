@@ -74,15 +74,27 @@ async def _get_trip_with_access(trip_id: str, current_user: User) -> Trip:
     return trip
 
 
-async def _get_trip_participant_ids(trip: Trip) -> set[str]:
-    """Return owner and accepted participant identifiers for validating expense rows."""
-    ids = {str(trip.owner_id)}
+async def _trip_identity_map(trip: Trip) -> dict[str, str]:
+    """Map every id a client may send for a person to that person's one canonical id.
+
+    The owner is identified by their user id; members by their participant record id.
+    Without this, one person could appear under two ids and "owe themselves".
+    """
+    owner = str(trip.owner_id)
+    ids = {owner: owner, f"owner-{owner}": owner}
     participants = await Participant.find({"trip_id": str(trip.id), "status": "accepted"}).to_list()
     for participant in participants:
-        ids.add(str(participant.id))
+        is_owner = participant.user_id and str(participant.user_id) == owner
+        canonical = owner if is_owner else str(participant.id)
+        ids[str(participant.id)] = canonical
         if participant.user_id:
-            ids.add(str(participant.user_id))
+            ids[str(participant.user_id)] = canonical
     return ids
+
+
+async def _get_trip_participant_ids(trip: Trip) -> set[str]:
+    """Return owner and accepted participant identifiers for validating expense rows."""
+    return set(await _trip_identity_map(trip))
 
 
 def _require_expense_manager(expense: Expense, trip: Trip, current_user: User) -> None:
@@ -107,11 +119,14 @@ def _ensure_split_matches_amount(amount: float, split_between) -> None:
         )
 
 
-async def _validate_expense_references(trip: Trip, paid_by: str, split_between, receipt_file_id: Optional[str]) -> None:
-    participant_ids = await _get_trip_participant_ids(trip)
+async def _validate_expense_references(trip: Trip, paid_by: str, split_between, receipt_file_id: Optional[str]) -> str:
+    """Validate references and rewrite split ids to canonical form; returns the canonical payer id."""
+    identity = await _trip_identity_map(trip)
     references = {paid_by, *(split.participant_id for split in split_between)}
-    if not references.issubset(participant_ids):
+    if not references.issubset(identity):
         raise HTTPException(status_code=400, detail="Expense payer and splits must belong to this trip")
+    for split in split_between:
+        split.participant_id = identity[split.participant_id]
     if receipt_file_id:
         try:
             receipt = await File.get(ObjectId(receipt_file_id))
@@ -119,6 +134,7 @@ async def _validate_expense_references(trip: Trip, paid_by: str, split_between, 
             raise HTTPException(status_code=400, detail="Invalid receipt file ID") from exc
         if not receipt or receipt.trip_id != str(trip.id):
             raise HTTPException(status_code=400, detail="Receipt file must belong to this trip")
+    return identity[paid_by]
 
 
 async def _mark_transfer_splits_paid(
@@ -199,7 +215,7 @@ async def create_expense(
     
     trip = await _get_trip_with_access(expense_data.trip_id, current_user)
     _ensure_split_matches_amount(expense_data.amount, expense_data.split_between)
-    await _validate_expense_references(
+    expense_data.paid_by = await _validate_expense_references(
         trip,
         expense_data.paid_by,
         expense_data.split_between,
@@ -349,7 +365,8 @@ async def get_trip_settlement(
 
     # Add owner fallback if owner is not in participant table
     if trip.owner_id and trip.owner_id not in participant_names:
-        participant_names[trip.owner_id] = trip.owner_email
+        owner = current_user if str(current_user.id) == trip.owner_id else await User.get(ObjectId(trip.owner_id))
+        participant_names[trip.owner_id] = (owner.name if owner else None) or trip.owner_email
     
     target_currency = current_user.currency_preference or "USD"
     
@@ -709,12 +726,17 @@ async def update_expense(
             update_data.get("amount", expense.amount),
             expense_data.split_between if expense_data.split_between is not None else expense.split_between,
         )
-    await _validate_expense_references(
+    splits = expense_data.split_between if expense_data.split_between is not None else expense.split_between
+    paid_by = await _validate_expense_references(
         trip,
         update_data.get("paid_by", expense.paid_by),
-        expense_data.split_between if expense_data.split_between is not None else expense.split_between,
+        splits,
         update_data.get("receipt_file_id", expense.receipt_file_id),
     )
+    if "paid_by" in update_data:
+        update_data["paid_by"] = paid_by
+    if "split_between" in update_data:
+        update_data["split_between"] = [split.model_dump() for split in splits]
     
     for field, value in update_data.items():
         setattr(expense, field, value)

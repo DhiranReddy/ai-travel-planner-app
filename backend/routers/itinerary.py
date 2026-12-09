@@ -395,7 +395,7 @@ async def generate_itinerary(
         }
     except ValueError as e:
         # AI service specific errors
-        logger.error(f"AI service error: {str(e)}")
+        logger.error(f"AI service error: {e!r} caused by {e.__cause__!r}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="The AI planner is unavailable right now. Please try again in a minute."

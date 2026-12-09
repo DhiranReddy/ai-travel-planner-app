@@ -709,7 +709,7 @@ export default function TripDetailPage() {
             feed.push({ key: 'trip-created', icon: <MapPin className="w-3.5 h-3.5 text-neutral-500" />, text: 'Trip created', ts: new Date(trip.created_at) });
 
             rawParticipants
-              .filter((p) => p.status === 'accepted' && !p.id.startsWith('owner-'))
+              .filter((p) => p.status === 'accepted' && p.role !== 'owner')
               .forEach((p) => {
                 feed.push({
                   key: `joined-${p.id}`,

@@ -44,3 +44,15 @@ def test_development_cors_allows_local_clients(monkeypatch):
     monkeypatch.setattr(Config, "NODE_ENV", "development")
     monkeypatch.setattr(Config, "CORS_ORIGINS", [])
     assert "http://localhost:3001" in Config.cors_origins()
+
+
+
+def test_validation_errors_are_readable():
+    from backend.main import _readable_validation_errors
+    errors = [
+        {"loc": ("body", "password"), "msg": "Value error, Password must contain a digit"},
+        {"loc": ("body", "name"), "msg": "String should have at least 2 characters"},
+    ]
+    assert _readable_validation_errors(errors) == (
+        "password: Password must contain a digit; name: String should have at least 2 characters"
+    )

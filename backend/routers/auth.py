@@ -19,7 +19,7 @@ from backend.schemas.user import (
 )
 from backend.services.auth_service import (
     verify_password, get_password_hash,
-    create_reset_token, verify_reset_token,
+    create_reset_token, verify_reset_token, reset_token_matches_password,
     create_email_verification_token, verify_email_verification_token,
     issue_session, set_auth_cookies, clear_auth_cookies, rotate_session,
     revoke_refresh_token, revoke_user_sessions, REFRESH_COOKIE,
@@ -283,6 +283,8 @@ async def update_profile(
 
 @router.post("/change-password")
 async def change_password(
+    request: Request,
+    response: Response,
     password_data: ChangePassword,
     current_user: User = Depends(get_current_active_user)
 ):
@@ -316,10 +318,18 @@ async def change_password(
         current_user.hashed_password = get_password_hash(password_data.new_password)
         current_user.updated_at = datetime.utcnow()
         await current_user.save()
+        # Sign out every other device, but keep this one signed in with a fresh session.
         await revoke_user_sessions(str(current_user.id))
-        
+        access_token, refresh_token, csrf_token = await issue_session(current_user, request)
+        if not _is_native_request(request):
+            set_auth_cookies(response, access_token, refresh_token, csrf_token)
+
         logger.info(f"[CHANGE_PASSWORD] [OK] Password changed successfully: {current_user.email}")
-        return {"message": "Password changed successfully"}
+        return {
+            "message": "Password changed successfully",
+            "access_token": _native_token(access_token, request),
+            "refresh_token": _native_token(refresh_token, request),
+        }
     except HTTPException:
         raise
     except Exception as e:
@@ -351,7 +361,7 @@ async def forgot_password(request: Request, reset_request: PasswordResetRequest)
     
     # Create reset token
     logger.debug(f"[FORGOT_PASSWORD] Creating reset token for: {user.email}")
-    reset_token = create_reset_token(user.email)
+    reset_token = create_reset_token(user.email, user.hashed_password)
     
     # Send password reset email
     try:
@@ -442,7 +452,8 @@ async def reset_password(request: Request, reset_data: PasswordReset):
     try:
         # Verify reset token
         logger.debug(f"[RESET_PASSWORD] Verifying reset token")
-        email = verify_reset_token(reset_data.token)
+        claims = verify_reset_token(reset_data.token)
+        email = claims.get("email") if claims else None
         if not email:
             logger.warning(f"[RESET_PASSWORD] [ERROR] Invalid or expired token")
             raise HTTPException(
@@ -453,11 +464,12 @@ async def reset_password(request: Request, reset_data: PasswordReset):
         # Find user
         logger.debug(f"[RESET_PASSWORD] Looking up user: {email}")
         user = await User.find_one(User.email == email)
-        if not user:
-            logger.warning(f"[RESET_PASSWORD] [ERROR] User not found: {email}")
+        # Unknown user and already-used link get the same answer as a bad token.
+        if not user or not reset_token_matches_password(claims, user.hashed_password):
+            logger.warning("[RESET_PASSWORD] [ERROR] Reset link already used or user missing")
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or expired reset token"
             )
         
         # Hash and update password

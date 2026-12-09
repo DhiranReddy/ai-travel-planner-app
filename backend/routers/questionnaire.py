@@ -38,6 +38,38 @@ async def _require_questionnaire_owner(questionnaire: Questionnaire, current_use
     return trip
 
 
+async def _member_access(trip: Trip, current_user: User) -> tuple[bool, str | None]:
+    """(is_owner, caller's participant id) for the trip owner or an accepted member; else 403."""
+    is_owner = trip.owner_id == str(current_user.id)
+    participant = await Participant.find_one(
+        {"trip_id": str(trip.id), "user_id": str(current_user.id), "status": "accepted"}
+    )
+    if not is_owner and not participant:
+        raise HTTPException(status_code=403, detail="You do not have access to this trip's questionnaires")
+    return is_owner, str(participant.id) if participant else None
+
+
+async def _questionnaire_trip(questionnaire: Questionnaire) -> Trip:
+    try:
+        trip = await Trip.get(ObjectId(questionnaire.trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=404, detail="Questionnaire trip not found") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Questionnaire trip not found")
+    return trip
+
+
+def _response_payload(r, my_participant_id: str | None) -> dict:
+    return {
+        "id": str(r.id),
+        "participant_id": r.participant_id,
+        "answers": r.answers,
+        "completed_at": r.created_at.isoformat() if r.created_at else None,
+        "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+        "is_mine": bool(my_participant_id) and r.participant_id == my_participant_id,
+    }
+
+
 @router.post("", response_model=QuestionnaireResponse, status_code=status.HTTP_201_CREATED)
 async def create_questionnaire(
     questionnaire_data: CreateQuestionnaireRequest,
@@ -116,12 +148,8 @@ async def get_trip_questionnaires(
             detail="Trip not found"
         )
     
-    if trip.owner_id != str(current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to view questionnaires for this trip"
-        )
-    
+    is_owner, my_participant_id = await _member_access(trip, current_user)
+
     questionnaires = await Questionnaire.find({"trip_id": trip_id}).to_list()
     result = []
     for q in questionnaires:
@@ -130,12 +158,9 @@ async def get_trip_questionnaires(
             QuestionnaireResponseModel.questionnaire_id == str(q.id)
         ).to_list()
         q_dict["responses"] = [
-            {
-                "answers": r.answers,
-                "participant_id": r.participant_id,
-                "completed_at": r.created_at.isoformat() if r.created_at else None,
-            }
+            _response_payload(r, my_participant_id)
             for r in responses
+            if is_owner or r.participant_id == my_participant_id
         ]
         result.append(q_dict)
     return result
@@ -163,8 +188,8 @@ async def get_questionnaire(
             detail=f"Questionnaire with ID {questionnaire_id} not found"
         )
     
-    await _require_questionnaire_owner(questionnaire, current_user)
-    
+    await _member_access(await _questionnaire_trip(questionnaire), current_user)
+
     logger.info(f"[GET_QUESTIONNAIRE] OK Successfully retrieved questionnaire")
     return questionnaire.to_dict()
 
@@ -194,31 +219,29 @@ async def submit_questionnaire_response(
 
     if not questionnaire.is_active:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Questionnaire is closed")
-    trip = await _require_questionnaire_owner(questionnaire, current_user)
-    if response_data.participant_id:
-        try:
-            participant = await Participant.get(ObjectId(response_data.participant_id))
-        except InvalidId as exc:
-            raise HTTPException(status_code=400, detail="Invalid participant ID format") from exc
-        if not participant or participant.trip_id != str(trip.id):
-            raise HTTPException(status_code=400, detail="Participant does not belong to this trip")
-    
-    response = QuestionnaireResponseModel(
-        questionnaire_id=str(response_data.questionnaire_id),
-        participant_id=response_data.participant_id,
-        answers=response_data.answers,
+    trip = await _questionnaire_trip(questionnaire)
+    _, my_participant_id = await _member_access(trip, current_user)
+    if not my_participant_id:
+        raise HTTPException(status_code=403, detail="Only trip participants can answer questionnaires")
+    # Responses are always the caller's own; a second submit edits the first.
+    response = await QuestionnaireResponseModel.find_one(
+        {"questionnaire_id": str(questionnaire.id), "participant_id": my_participant_id}
     )
-    await response.insert()
+    if response:
+        response.answers = response_data.answers
+        response.updated_at = datetime.utcnow()
+        await response.save()
+    else:
+        response = QuestionnaireResponseModel(
+            questionnaire_id=str(response_data.questionnaire_id),
+            participant_id=my_participant_id,
+            answers=response_data.answers,
+        )
+        await response.insert()
     logger.info(f"[SUBMIT_RESPONSE] ✅ Response saved: {response.id} for questionnaire {response_data.questionnaire_id}")
     logger.info(f"[SUBMIT_RESPONSE] Stored questionnaire_id (string): '{str(response_data.questionnaire_id)}'")
     logger.debug(f"[SUBMIT_RESPONSE] Response data: participant_id={response_data.participant_id}, answers_count={len(response_data.answers)}")
-    return {
-        "id": str(response.id),
-        "participant_id": response.participant_id,
-        "answers": response.answers,
-        "completed_at": response.created_at.isoformat() if response.created_at else None,
-        "updated_at": response.updated_at.isoformat() if response.updated_at else None,
-    }
+    return _response_payload(response, my_participant_id)
 
 
 @router.put("/responses/{response_id}", response_model=QuestionnaireParticipantResponse, status_code=status.HTTP_200_OK)
@@ -252,7 +275,9 @@ async def update_questionnaire_response(
         raise HTTPException(status_code=404, detail="Response questionnaire not found") from exc
     if not questionnaire:
         raise HTTPException(status_code=404, detail="Response questionnaire not found")
-    await _require_questionnaire_owner(questionnaire, current_user)
+    is_owner, my_participant_id = await _member_access(await _questionnaire_trip(questionnaire), current_user)
+    if not is_owner and response.participant_id != my_participant_id:
+        raise HTTPException(status_code=403, detail="You can only edit your own answers")
     
     # Update answers and timestamp
     response.answers = update_data.answers
@@ -261,13 +286,7 @@ async def update_questionnaire_response(
     
     logger.info(f"[UPDATE_RESPONSE] ✅ Response updated: {response.id}")
     logger.debug(f"[UPDATE_RESPONSE] Updated answers_count={len(update_data.answers)}")
-    return {
-        "id": str(response.id),
-        "participant_id": response.participant_id,
-        "answers": response.answers,
-        "completed_at": response.created_at.isoformat() if response.created_at else None,
-        "updated_at": response.updated_at.isoformat() if response.updated_at else None,
-    }
+    return _response_payload(response, my_participant_id)
 
 
 @router.get("/{questionnaire_id}/responses", response_model=List[QuestionnaireParticipantResponse])
@@ -291,33 +310,13 @@ async def get_questionnaire_responses(
             detail="Questionnaire not found"
         )
     
-    await _require_questionnaire_owner(questionnaire, current_user)
-    
-    logger.info(f"[GET_RESPONSES] Searching for responses with questionnaire_id: '{questionnaire_id}'")
+    is_owner, my_participant_id = await _member_access(await _questionnaire_trip(questionnaire), current_user)
     responses = await QuestionnaireResponseModel.find({"questionnaire_id": questionnaire_id}).to_list()
-    logger.info(f"[GET_RESPONSES] Found {len(responses)} responses for questionnaire {questionnaire_id}")
-    if responses:
-        logger.debug(f"[GET_RESPONSES] Response IDs: {[str(r.id) for r in responses]}")
-        logger.debug(f"[GET_RESPONSES] First response questionnaire_id: '{responses[0].questionnaire_id}'")
-    else:
-        logger.warning(f"[GET_RESPONSES] No responses found. Checking all responses in collection...")
-        all_responses = await QuestionnaireResponseModel.find_all().to_list()
-        logger.warning(f"[GET_RESPONSES] Total responses in DB: {len(all_responses)}")
-        if all_responses:
-            logger.warning(f"[GET_RESPONSES] Sample questionnaire_ids in DB: {[r.questionnaire_id for r in all_responses[:5]]}")
-    
-    # Format responses to match frontend interface
-    formatted_responses = [
-        {
-            "id": str(r.id),
-            "participant_id": r.participant_id,
-            "answers": r.answers,
-            "completed_at": r.created_at.isoformat() if r.created_at else None,
-            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
-        }
+    return [
+        _response_payload(r, my_participant_id)
         for r in responses
+        if is_owner or r.participant_id == my_participant_id
     ]
-    return formatted_responses
 
 
 @router.delete("/{questionnaire_id}", status_code=status.HTTP_204_NO_CONTENT)

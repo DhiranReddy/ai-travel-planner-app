@@ -127,7 +127,9 @@ class AuthService {
     logger.info('Changing password', { component: 'AuthService', action: 'CHANGE_PASSWORD' });
 
     try {
-      await apiClient.post('/auth/change-password', data);
+      const response = await apiClient.post('/auth/change-password', data);
+      // Native apps get a fresh session in the body; browsers get new cookies.
+      await storeNativeTokens(response.data?.access_token, response.data?.refresh_token);
       logger.success('Password changed', { component: 'AuthService' });
     } catch (error: any) {
       logger.error('Failed to change password', { component: 'AuthService' }, error);

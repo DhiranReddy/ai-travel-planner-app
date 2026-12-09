@@ -19,19 +19,26 @@ class HFClient:
     """
     
     def __init__(self):
-        self.model = os.getenv("HF_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+        # Any OpenAI-compatible chat endpoint (e.g. NVIDIA: https://integrate.api.nvidia.com/v1).
+        # Without LLM_BASE_URL, requests go to Hugging Face Inference Providers.
+        self.base_url = os.getenv("LLM_BASE_URL") or None
+        self.model = os.getenv("LLM_MODEL") or os.getenv("HF_MODEL", "meta-llama/Llama-3.3-70B-Instruct")
         # Never hardcode credentials. Token is loaded from the environment only.
-        self.token = os.getenv("HF_API_TOKEN") or None
+        self.token = os.getenv("LLM_API_KEY") or os.getenv("HF_API_TOKEN") or None
         if not self.token:
-            print(
-                "⚠ HF_API_TOKEN is not set. Falling back to unauthenticated inference, "
-                "which is heavily rate-limited and may fail. Set HF_API_TOKEN in your environment."
-            )
+            print("⚠ No LLM_API_KEY / HF_API_TOKEN set; model calls will fail or be heavily rate-limited.")
 
-        # Initialize InferenceClient (token=None uses anonymous access)
-        self.client = InferenceClient(
-            model=self.model,
-            token=self.token
+        # Reasoning models (e.g. NVIDIA Nemotron) otherwise spend the whole token budget
+        # on hidden "thinking" and return an empty answer.
+        disable_thinking = os.getenv("LLM_DISABLE_THINKING", "true").lower() == "true"
+        self.extra_body = (
+            {"chat_template_kwargs": {"enable_thinking": False}} if self.base_url and disable_thinking else None
+        )
+
+        self.client = (
+            InferenceClient(base_url=self.base_url, api_key=self.token)
+            if self.base_url
+            else InferenceClient(model=self.model, token=self.token)
         )
     
     async def generate_text(
@@ -62,6 +69,8 @@ class HFClient:
                 None,
                 lambda: self.client.chat_completion(
                     messages=messages,
+                    model=self.model,
+                    extra_body=self.extra_body,
                     max_tokens=max_new_tokens,
                     temperature=temperature,
                     top_p=top_p,
