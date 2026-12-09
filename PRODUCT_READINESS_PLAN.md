@@ -182,7 +182,7 @@ This is an ordered plan, not a promise that the full product can be made launch-
 
 - Choose the delivery model explicitly: PWA plus Capacitor remote web app is the current setup; decide whether that is acceptable for v1 or whether locally bundled web assets are required.
 - Verify iOS Universal Links/Android App Links, OAuth/email links, logout, token refresh, secure storage, app resume, back behavior, file/photo access, camera permissions, keyboard, status bar, and offline/error fallback.
-- Ensure native app config colors, app names, identifiers, icons, splash assets, permissions, and links match current brand and release environment (legacy colors remain in several native config files).
+- Ensure native app config colors, app names, identifiers, icons, splash assets, permissions, and links match current brand and release environment (config colors now use the ink/fog palette; splash and icon image assets still need a brand review).
 - Add signed Android release build, iOS archive/TestFlight build, store metadata/privacy labels, signing-key custody, versioning, crash reporting, and upgrade testing.
 - Test PWA install/update behavior and service-worker cache versioning. Verify that private authenticated data and stale session pages are never served from shared caches.
 
@@ -253,7 +253,7 @@ These are the best next increments to execute one by one:
 - `docker-compose.yml` remains a local stack, not a complete production deployment definition. It uses local service env files and now requires an explicit service token instead of a development fallback. Production still needs managed secrets, HTTPS, and managed data services.
 - `.github/workflows/ci.yml` has a frontend lint/typecheck/test/build lane and native build checks. The AI lane installs dependencies and import-checks the service; add behavior/contract tests. Ensure the test lane runs on a clean checkout and has no hidden state dependency.
 - Frontend last lint snapshot: 26 warnings, zero errors. Warnings include effect-driven form/data state, missing dependencies, a React Hook Form compiler warning, and internal navigation via `window.location.href`. Resolve by fixing behavior; do not hide them by weakening lint rules.
-- Native config (`frontend/capacitor.config.ts`, `frontend/mobile/index.html`, and generated platform config) still contains old palette values and instructions that the user must set a hosted URL. Reconcile app branding and produce a reproducible release setup.
+- Native config colors (`frontend/capacitor.config.ts`, `frontend/mobile/*.html`, manifest, status bar) now use the ink/fog palette; regenerate platform config with `npm run mobile:sync`. `frontend/mobile/index.html` still tells the user to set a hosted URL, and splash/icon images need a brand review. Produce a reproducible release setup.
 - `backend/database.py` retries MongoDB startup in the background. Decide whether production should fail startup or remain live-but-not-ready; ensure the orchestrator behavior and alerting match that decision.
 - Keep share tokens out of collaborator responses, never return share passwords or password hashes, and preserve explicit confirmation when changing Explore visibility.
 - AI fallbacks and external API mocks should be environment-gated, observable, and impossible to mistake for provider-confirmed results.

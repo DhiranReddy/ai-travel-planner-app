@@ -16,21 +16,21 @@ const config: CapacitorConfig = {
     : undefined,
   ios: {
     contentInset: 'automatic',
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#f8f8f8',
   },
   android: {
-    backgroundColor: '#FAF6EE',
+    backgroundColor: '#f8f8f8',
     allowMixedContent: false,
   },
   plugins: {
     SplashScreen: {
       launchShowDuration: 1200,
-      backgroundColor: '#2E1E12',
+      backgroundColor: '#292928',
       showSpinner: false,
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#2E1E12',
+      backgroundColor: '#292928',
     },
   },
 };

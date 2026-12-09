@@ -12,7 +12,7 @@ export function NativeAppBridge() {
     if (!Capacitor.isNativePlatform()) return;
 
     void StatusBar.setStyle({ style: Style.Dark });
-    void StatusBar.setBackgroundColor({ color: '#2E1E12' });
+    void StatusBar.setBackgroundColor({ color: '#292928' });
     void SplashScreen.hide();
 
     const backListener = App.addListener('backButton', ({ canGoBack }) => {
