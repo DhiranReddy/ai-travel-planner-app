@@ -166,7 +166,7 @@ export default function PassportPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-100 pb-6">
         <div>
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-signal to-signal flex items-center justify-center shadow-md">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-mint to-mint flex items-center justify-center shadow-md">
               <Stamp className="w-4.5 h-4.5 text-white" />
             </div>
             <h1 className="text-3xl font-serif font-black text-neutral-900 tracking-tight">Digital Passport</h1>
@@ -198,7 +198,7 @@ export default function PassportPage() {
           </button>
           <button
             onClick={() => setUploadModalOpen(true)}
-            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-signal text-ink text-sm font-bold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
+            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-signal text-white text-sm font-bold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
           >
             <Plus className="w-4.5 h-4.5" /> Add Stamp
           </button>
@@ -211,7 +211,7 @@ export default function PassportPage() {
         <div className="absolute top-12 left-1/4 w-80 h-80 rounded-full bg-signal/10 blur-[100px] pointer-events-none" />
         <div className="absolute bottom-12 right-1/4 w-80 h-80 rounded-full bg-amber-500/5 blur-[100px] pointer-events-none" />
         
-        <p className="text-[10px] font-bold text-signal/60 tracking-[6px] uppercase mb-4 z-10">TRAVELER DESK WORKSPACE</p>
+        <p className="text-[10px] font-bold text-mint/60 tracking-[6px] uppercase mb-4 z-10">TRAVELER DESK WORKSPACE</p>
         
         <div ref={passportCardRef} className="w-full flex justify-center z-10">
           <PassportCard
@@ -296,7 +296,7 @@ export default function PassportPage() {
               </p>
               <button
                 onClick={() => setUploadModalOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-signal text-ink px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md transition"
+                className="inline-flex items-center gap-1.5 bg-signal text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md transition"
               >
                 <Plus className="w-4 h-4" /> Add Your First Stamp
               </button>

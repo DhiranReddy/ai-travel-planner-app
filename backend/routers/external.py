@@ -302,7 +302,8 @@ def _clean_travel_query(q: str) -> str:
 
 
 @router.get("/image")
-@external_rate_limit
+# Own bucket: one itinerary page shows dozens of images and most are served from the cache.
+@limiter.limit("120/minute", key_func=get_user_identifier)
 async def get_image(
     request: Request,
     q: str = Query(..., min_length=1, max_length=200, description="Search query, e.g. 'Charminar Hyderabad'"),

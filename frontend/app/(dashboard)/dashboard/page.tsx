@@ -1,123 +1,250 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { differenceInCalendarDays, format, isBefore, parseISO } from 'date-fns';
-import { ArrowRight, CalendarDays, ChevronDown, CircleDollarSign, Compass, MoreVertical, Plus, Search, Send, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
+import { ArrowRight, CalendarDays, ChevronDown, Clock, Loader2, MapPin, Plus, Sparkles, UserPlus, Users, Wallet } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { Trip, tripService } from '@/lib/trip-service';
-import { TravelWorkspaceMap } from '@/components/dashboard/TravelWorkspaceMap';
+import { itineraryService } from '@/lib/itinerary-service';
+import { mapsService } from '@/lib/maps-service';
+import { participantService } from '@/lib/participant-service';
+import { AssistantPanel } from '@/components/dashboard/AssistantPanel';
+import { MapBackdrop } from '@/components/MapBackdrop';
+import DynamicImage from '@/components/DynamicImage';
 
-function destinationOf(trip?: Trip) {
-  return trip?.destinations?.[0] || trip?.destination || 'Somewhere new';
+const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), { ssr: false });
+
+const destinationOf = (trip?: Trip) => trip?.destinations?.[0] || trip?.destination || '';
+const tripTitle = (trip: Trip) => trip.name || destinationOf(trip) || 'Untitled trip';
+
+function safeDate(value?: string) {
+  try { return value ? parseISO(value) : null; } catch { return null; }
 }
 
 function dateRange(trip: Trip) {
-  try { return `${format(parseISO(trip.start_date), 'MMM d')} – ${format(parseISO(trip.end_date), 'MMM d, yyyy')}`; }
-  catch { return 'Dates to be decided'; }
+  const start = safeDate(trip.start_date);
+  const end = safeDate(trip.end_date);
+  if (!start || !end) return 'Dates not set';
+  return start.getMonth() === end.getMonth() ? `${format(start, 'MMM d')} – ${format(end, 'd')}` : `${format(start, 'MMM d')} – ${format(end, 'MMM d')}`;
 }
 
-function TripRow({ trip, selected, onSelect }: { trip: Trip; selected: boolean; onSelect: () => void }) {
-  const destination = destinationOf(trip);
-  const days = Math.max(1, differenceInCalendarDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1);
-  return (
-    <button onClick={onSelect} className={`w-full rounded-[20px] p-4 text-left transition ${selected ? 'border-[1.5px] border-ink bg-white' : 'border border-transparent bg-fog hover:border-black/10'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[15px] font-semibold tracking-[-.015em]">{trip.origin || 'Home'} <ArrowRight className="mx-1 inline h-3.5 w-3.5" /> {destination}</p>
-          <p className="mt-1 text-xs text-muted">{dateRange(trip)}</p>
-        </div>
-        <span className={`shrink-0 rounded-lg px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide ${trip.status === 'completed' ? 'bg-white text-muted' : 'bg-signal text-ink'}`}>{trip.status.replaceAll('_', ' ')}</span>
+function isPast(trip: Trip) {
+  const end = safeDate(trip.end_date);
+  return trip.status === 'completed' || (end ? isBefore(end, new Date()) : false);
+}
+
+function Chip({ icon: Icon, children }: { icon: typeof MapPin; children: React.ReactNode }) {
+  return <span className="flex shrink-0 items-center gap-1.5 px-3 py-1.5"><Icon className="h-3.5 w-3.5 text-muted" />{children}</span>;
+}
+
+function TripPicker({ trips, selectedId, onSelect }: { trips: Trip[]; selectedId?: string; onSelect: (id: string) => void }) {
+  const upcoming = trips.filter((t) => !isPast(t));
+  const past = trips.filter(isPast);
+  const group = (label: string, list: Trip[]) => list.length > 0 && (
+    <div>
+      <p className="mb-2 text-xs text-muted">{label}</p>
+      <div className="space-y-1.5">
+        {list.map((trip) => (
+          <button key={trip.id} type="button" onClick={() => onSelect(trip.id)}
+            className={`w-full rounded-xl border p-3 text-left transition ${trip.id === selectedId ? 'border-ink bg-white' : 'border-line hover:bg-fog'}`}>
+            <p className="truncate text-sm font-medium">{tripTitle(trip)}</p>
+            <p className="mt-0.5 truncate text-xs text-muted">{destinationOf(trip) || 'No destination yet'}, {dateRange(trip)}</p>
+          </button>
+        ))}
       </div>
-      {selected && <div className="mt-4 border-t border-black/10 pt-4">
-        <div className="grid grid-cols-3 gap-3">
-          <div><p className="text-[10px] text-muted">Duration</p><p className="mt-1 text-xs font-semibold">{days} days</p></div>
-          <div><p className="text-[10px] text-muted">Budget</p><p className="mt-1 text-xs font-semibold">{trip.budget ? `₹${trip.budget.toLocaleString()}` : 'Flexible'}</p></div>
-          <div><p className="text-[10px] text-muted">Stops</p><p className="mt-1 text-xs font-semibold">{Math.max(1, trip.destinations?.length || 1)}</p></div>
-        </div>
-        <div className="mt-4 h-1 overflow-hidden rounded-full border border-line bg-white"><div className="h-full w-[58%] rounded-full bg-signal" /></div>
-        <div className="mt-3 flex items-center justify-between"><span className="text-[11px] font-medium text-muted">Trip plan and details</span><ChevronDown className="h-4 w-4" /></div>
-      </div>}
-    </button>
+    </div>
+  );
+  return (
+    <div className="space-y-5">
+      {group('Upcoming', upcoming)}
+      {group('Past', past)}
+      <Link href="/trips/new" className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-line p-3 text-sm text-muted hover:border-ink hover:text-ink"><Plus className="h-4 w-4" /> Plan a new trip</Link>
+    </div>
+  );
+}
+
+function PlanPanel({ trip }: { trip: Trip }) {
+  const queryClient = useQueryClient();
+  const destination = destinationOf(trip);
+  const { data: itineraries, isLoading } = useQuery({
+    queryKey: ['itineraries', trip.id],
+    queryFn: () => itineraryService.getTripItineraries(trip.id),
+  });
+  const latest = useMemo(() => [...(itineraries ?? [])].sort((a, b) => b.version - a.version)[0], [itineraries]);
+
+  const generate = useMutation({
+    mutationFn: () => itineraryService.generateItinerary(trip.id),
+    onSuccess: () => {
+      toast.success('Your itinerary is ready');
+      queryClient.invalidateQueries({ queryKey: ['itineraries', trip.id] });
+      queryClient.invalidateQueries({ queryKey: ['map-locations', trip.id] });
+    },
+    onError: (err: any) => toast.error(err.response?.data?.detail || 'Could not generate the itinerary. Try again in a minute.'),
+  });
+
+  const days = latest?.daily_schedule ?? [];
+  const firstDate = safeDate(days[0]?.date) ?? safeDate(trip.start_date);
+
+  return (
+    <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Trip plan">
+      <div className="px-4 pt-4">
+        <p className="flex items-center gap-1.5 text-sm font-medium"><Sparkles className="h-4 w-4 text-signal" /> AI recommendation</p>
+        <h2 className="mt-3 text-lg font-medium leading-snug">{latest ? `${days.length}-day plan for ${destination || tripTitle(trip)}` : tripTitle(trip)}</h2>
+        <p className="mt-1 text-sm leading-6 text-muted">{trip.description || (destination ? `Places, food and timings for your trip to ${destination}.` : 'Add a destination to get a plan.')}</p>
+      </div>
+
+      <div className="mt-3 min-h-0 flex-1 overflow-y-auto border-t border-line px-4 pb-4 pt-3">
+        {isLoading ? (
+          <div className="space-y-3">{[1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-fog" />)}</div>
+        ) : latest ? (
+          <>
+            {firstDate && <p className="mb-3 flex items-center gap-1.5 text-sm text-muted"><Clock className="h-4 w-4" /> {format(firstDate, 'MMMM d, yyyy')}</p>}
+            <div className="space-y-3">
+              {days.map((day, dayIndex) => (
+                <div key={day.day} className="rounded-xl border border-line p-3">
+                  <p className="text-sm font-medium">Day {day.day}</p>
+                  {day.theme && <p className="text-xs text-muted">{day.theme}</p>}
+                  <div className="mt-3 space-y-3">
+                    {day.activities.slice(0, dayIndex < 2 ? 4 : 3).map((a, i) => (
+                      <div key={`${a.time}-${i}`} className="flex gap-3">
+                        {dayIndex < 2
+                          ? <DynamicImage title={a.activity} destination={destination} className="h-12 w-14 shrink-0 rounded-lg" />
+                          : <span className="grid h-12 w-14 shrink-0 place-items-center rounded-lg bg-fog text-xs text-muted">{a.time}</span>}
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium leading-snug">{a.activity}</p>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">{[a.time, a.location, a.cost].filter(Boolean).join(', ')}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Link href={`/trips/${trip.id}/itinerary`} className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-sm font-medium hover:bg-fog">Open full itinerary <ArrowRight className="h-4 w-4" /></Link>
+          </>
+        ) : (
+          <div className="flex flex-col items-center px-2 py-8 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-xl bg-mint-soft text-signal"><Sparkles className="h-6 w-6" /></span>
+            <p className="mt-4 font-medium">No itinerary yet</p>
+            <p className="mt-1 max-w-[260px] text-sm leading-6 text-muted">Generate a day-by-day plan from your dates, destination and preferences.</p>
+            <button type="button" onClick={() => generate.mutate()} disabled={generate.isPending || !destination}
+              className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-hover disabled:opacity-60">
+              {generate.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Writing your plan…</> : <><Sparkles className="h-4 w-4" /> Generate itinerary</>}
+            </button>
+            {generate.isPending && <p className="mt-2 text-xs text-muted">This usually takes about 30 seconds.</p>}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
 export default function DashboardPage() {
-  const router = useRouter();
-  const [userName] = useState(() => authService.getStoredUser()?.name?.split(' ')[0] || 'Traveller');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [user] = useState(() => authService.getStoredUser());
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
-  const [actionsOpen, setActionsOpen] = useState(false);
 
   useEffect(() => {
     logger.componentMount('DashboardPage');
     return () => logger.componentUnmount('DashboardPage');
   }, []);
 
-  const { data: trips = [], isLoading } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips() });
-  const visibleTrips = useMemo(() => trips.filter((trip) => {
-    if (trip.status === 'cancelled') return false;
-    let ended = false;
-    try { ended = isBefore(parseISO(trip.end_date), new Date()); } catch { ended = trip.status === 'completed'; }
-    return tab === 'past' ? ended || trip.status === 'completed' : !ended && trip.status !== 'completed';
-  }), [trips, tab]);
-  const selected = trips.find((trip) => trip.id === selectedId) || visibleTrips[0] || trips[0];
-  const destination = destinationOf(selected);
+  const { data: allTrips = [], isLoading } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips() });
+  const trips = useMemo(() => allTrips.filter((t) => t.status !== 'cancelled'), [allTrips]);
+  const selected = trips.find((t) => t.id === selectedId) || trips.find((t) => !isPast(t)) || trips[0];
 
-  const planFromPrompt = () => {
-    if (searchQuery.trim()) router.push(`/trips/new?prompt=${encodeURIComponent(searchQuery.trim())}`);
+  const { data: participants } = useQuery({
+    queryKey: ['participants', selected?.id],
+    queryFn: () => participantService.getTripParticipants(selected!.id),
+    enabled: !!selected,
+  });
+  const { data: mapData } = useQuery({
+    queryKey: ['map-locations', selected?.id],
+    queryFn: () => mapsService.getTripLocations(selected!.id),
+    enabled: !!selected,
+  });
+
+  const initials = (user?.name || user?.email || 'You').split(' ').map((p) => p[0]).join('').toUpperCase().slice(0, 2);
+  const money = (amount: number) => {
+    try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: user?.currency_preference || 'USD', maximumFractionDigits: 0 }).format(amount); }
+    catch { return amount.toLocaleString(); }
   };
+  const days = selected ? Math.max(1, differenceInCalendarDays(safeDate(selected.end_date) ?? new Date(), safeDate(selected.start_date) ?? new Date()) + 1) : 0;
+  const travelers = participants?.length || 1;
+  const mappable = (mapData?.locations ?? []).filter((l) => typeof l.latitude === 'number' && typeof l.longitude === 'number');
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] overflow-hidden bg-white pb-24 md:h-[calc(100vh-1.5rem)] md:min-h-[650px] md:rounded-[24px] md:pb-0">
-      <div className="grid h-full md:grid-cols-[410px_minmax(0,1fr)] xl:grid-cols-[470px_minmax(0,1fr)]">
-        <section className="relative z-10 flex min-h-0 flex-col border-r border-black/10 bg-white">
-          <div className="px-5 pb-4 pt-6 sm:px-7">
-            <div className="flex items-center justify-between">
-              <div><p className="text-[11px] font-semibold uppercase tracking-[.15em] text-muted">Welcome, {userName}</p><h1 className="mt-1 text-2xl font-semibold tracking-[-.035em]">Trips</h1></div>
-              <div className="relative">
-                <button onClick={() => setActionsOpen((open) => !open)} className="grid h-10 w-10 place-items-center rounded-2xl border border-black/10" aria-label="Trip options" aria-expanded={actionsOpen}><MoreVertical className="h-[18px] w-[18px]" /></button>
-                {actionsOpen && <div className="absolute right-0 top-12 z-30 w-44 rounded-2xl border border-black/10 bg-white p-1.5 shadow-xl">
-                  <Link href="/trips/new" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold hover:bg-fog"><Plus className="h-4 w-4" /> New trip</Link>
-                  <Link href="/explore" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold hover:bg-fog"><Compass className="h-4 w-4" /> Explore ideas</Link>
-                </div>}
-              </div>
-            </div>
-            <div className="mt-5 flex rounded-[18px] bg-fog p-1">
-              {(['upcoming', 'past'] as const).map((value) => <button key={value} onClick={() => setTab(value)} className={`flex-1 rounded-[15px] px-3 py-3 text-xs font-semibold capitalize transition ${tab === value ? 'bg-ink text-white' : 'text-muted'}`}>{value}</button>)}
-            </div>
-          </div>
+    <div className="flex min-h-[calc(100vh-3.5rem)] flex-col md:h-screen md:min-h-[640px]">
+      {/* Trip bar */}
+      <div className="border-b border-line bg-white">
+        <div className="flex h-14 items-center gap-3 px-4 md:px-5">
+          {selected ? (
+            <label className="relative flex min-w-0 items-center">
+              <span className="sr-only">Current trip</span>
+              <select value={selected.id} onChange={(e) => setSelectedId(e.target.value)} className="max-w-[220px] cursor-pointer appearance-none truncate bg-transparent pr-6 text-[15px] font-medium outline-none focus:ring-0 sm:max-w-[320px]">
+                {trips.map((t) => <option key={t.id} value={t.id}>{tripTitle(t)}</option>)}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-0 h-4 w-4" />
+            </label>
+          ) : <p className="text-[15px] font-medium">{isLoading ? 'Loading trips…' : 'Travel assistant'}</p>}
 
-          <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-5 pb-5 sm:px-7">
-            {isLoading ? [1, 2, 3].map((item) => <div key={item} className="h-20 animate-pulse rounded-[20px] bg-fog" />) : visibleTrips.length ? visibleTrips.map((trip) => <TripRow key={trip.id} trip={trip} selected={selected?.id === trip.id} onSelect={() => setSelectedId(trip.id)} />) : <div className="rounded-[22px] border border-dashed border-black/15 p-7 text-center"><Sparkles className="mx-auto h-6 w-6 text-ink" /><p className="mt-3 text-sm font-semibold">No {tab} trips</p><p className="mt-1 text-xs leading-5 text-muted">Start with a place, a feeling, or a budget. WandrAI will shape the rest.</p></div>}
-          </div>
-
-          <div className="border-t border-black/10 bg-white p-5 sm:px-7">
-            <div className="flex items-center rounded-2xl bg-fog p-1.5">
-              <Search className="ml-3 h-4 w-4 shrink-0 text-muted" />
-              <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && planFromPrompt()} placeholder="Ask AI to plan a trip…" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs outline-none placeholder:text-muted" />
-              <button onClick={planFromPrompt} disabled={!searchQuery.trim()} className="grid h-9 w-9 place-items-center rounded-xl bg-signal text-ink disabled:opacity-45" aria-label="Plan trip"><Send className="h-3.5 w-3.5" /></button>
+          {selected && (
+            <div className="mx-auto hidden items-center divide-x divide-line rounded-[10px] border border-line text-sm xl:flex">
+              <Chip icon={MapPin}>{destinationOf(selected) || 'No destination'}</Chip>
+              <Chip icon={CalendarDays}>{dateRange(selected)}</Chip>
+              <Chip icon={Users}>{travelers} {travelers === 1 ? 'traveler' : 'travelers'}</Chip>
+              <Chip icon={Wallet}>{selected.budget ? money(selected.budget) : 'No budget'}</Chip>
             </div>
-          </div>
-        </section>
+          )}
 
-        <section className="relative min-h-[540px] md:min-h-0">
-          <TravelWorkspaceMap origin={selected?.origin || 'Your city'} destination={destination} />
-          <div className="absolute bottom-4 left-4 right-4 rounded-[22px] border border-black/5 bg-white/95 p-4 shadow-xl backdrop-blur md:bottom-5 md:left-5 md:right-5 md:p-5">
-            {selected ? <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div className="min-w-0"><p className="truncate text-base font-semibold">{selected.name || `${selected.origin} to ${destination}`}</p><p className="mt-1 text-xs text-muted">{selected.origin} <ArrowRight className="mx-1 inline h-3 w-3" /> {destination}</p></div>
-              <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center sm:gap-7">
-                <div><p className="flex items-center gap-1 text-[10px] text-muted"><CalendarDays className="h-3 w-3" /> Travel dates</p><p className="mt-1 text-xs font-semibold">{dateRange(selected)}</p></div>
-                <div><p className="flex items-center gap-1 text-[10px] text-muted"><CircleDollarSign className="h-3 w-3" /> Budget</p><p className="mt-1 text-xs font-semibold">{selected.budget ? `₹${selected.budget.toLocaleString()}` : 'Flexible'}</p></div>
-                <Link href={`/trips/${selected.id}`} className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-black/15 bg-white px-4 py-3 text-xs font-semibold text-ink">Open trip <ArrowRight className="h-3.5 w-3.5" /></Link>
-              </div>
-            </div> : <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">Map out your next story</p><p className="mt-1 text-xs text-muted">Build a complete, personal itinerary with WandrAI.</p></div><Link href="/trips/new" className="inline-flex items-center justify-center gap-2 rounded-xl bg-signal px-5 py-3 text-xs font-semibold text-ink"><Plus className="h-4 w-4" /> Plan a trip</Link></div>}
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
+            {selected && <Link href={`/trips/${selected.id}/participants`} className="hidden items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm hover:bg-fog sm:flex"><UserPlus className="h-4 w-4" /> Invite</Link>}
+            {selected && <Link href={`/trips/${selected.id}`} className="hidden items-center rounded-[10px] px-3 py-2 text-sm hover:bg-fog sm:flex">Open trip</Link>}
+            <Link href="/trips/new" className="flex items-center gap-1.5 rounded-[10px] bg-signal px-3.5 py-2 text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Create a trip</span><span className="sm:hidden">New</span></Link>
           </div>
-        </section>
+        </div>
+        {selected && (
+          <div className="flex items-center divide-x divide-line overflow-x-auto border-t border-line text-xs xl:hidden">
+            <Chip icon={MapPin}>{destinationOf(selected) || 'No destination'}</Chip>
+            <Chip icon={CalendarDays}>{dateRange(selected)}, {days} {days === 1 ? 'day' : 'days'}</Chip>
+            <Chip icon={Users}>{travelers}</Chip>
+            <Chip icon={Wallet}>{selected.budget ? money(selected.budget) : 'No budget'}</Chip>
+          </div>
+        )}
+      </div>
+
+      {/* Workspace */}
+      <div className="relative flex-1 md:min-h-0">
+        <div className="absolute inset-0 hidden md:block">
+          {mappable.length > 0 ? <TripLocationsMap locations={mappable} fill /> : <MapBackdrop />}
+        </div>
+        <div className="relative z-10 grid gap-4 p-4 pb-24 md:absolute md:inset-0 md:grid-cols-2 md:p-5 lg:right-auto lg:w-[min(820px,calc(100%-180px))] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="h-[560px] md:h-auto md:min-h-0">
+            <AssistantPanel
+              key={selected?.id ?? 'general'}
+              tripId={selected?.id}
+              tripName={selected ? tripTitle(selected) : undefined}
+              userInitials={initials}
+              tripsTab={<TripPicker trips={trips} selectedId={selected?.id} onSelect={setSelectedId} />}
+            />
+          </div>
+          <div className="md:min-h-0">
+            {selected ? <PlanPanel key={selected.id} trip={selected} /> : (
+              <section className="flex h-full flex-col items-center justify-center rounded-2xl bg-white p-8 text-center shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]">
+                <span className="grid h-12 w-12 place-items-center rounded-xl bg-mint-soft text-signal"><Sparkles className="h-6 w-6" /></span>
+                <h2 className="mt-4 text-lg font-medium">{isLoading ? 'Loading your trips…' : 'Plan your first trip'}</h2>
+                {!isLoading && <>
+                  <p className="mt-1 max-w-xs text-sm leading-6 text-muted">Tell WandrAI where and when, and get a day-by-day plan you can share with your group.</p>
+                  <Link href="/trips/new" className="mt-5 inline-flex items-center gap-1.5 rounded-[10px] bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" /> Create a trip</Link>
+                </>}
+              </section>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

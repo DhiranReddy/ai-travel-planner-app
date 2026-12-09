@@ -7,9 +7,11 @@ import L from 'leaflet';
 
 interface TripLocationsMapProps {
   locations: TripMapLocation[];
+  /** Fill the positioned parent edge to edge (no frame, no legend). */
+  fill?: boolean;
 }
 
-function FitBounds({ locations }: { locations: TripMapLocation[] }) {
+function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[]; reserveLeft?: number }) {
   const map = useMap();
 
   useEffect(() => {
@@ -22,14 +24,17 @@ function FitBounds({ locations }: { locations: TripMapLocation[] }) {
       return;
     }
 
+    // reserveLeft: share of the width covered by panels; keep markers in the visible part.
+    const left = Math.round(map.getSize().x * reserveLeft);
     if (points.length === 1) {
       map.setView(points[0], 12);
+      if (left) map.panBy([-left / 2, 0], { animate: false });
       return;
     }
 
     const bounds = L.latLngBounds(points);
-    map.fitBounds(bounds, { padding: [24, 24] });
-  }, [locations, map]);
+    map.fitBounds(bounds, { paddingTopLeft: [24 + left, 24], paddingBottomRight: [24, 24] });
+  }, [locations, map, reserveLeft]);
 
   return null;
 }
@@ -52,7 +57,7 @@ const getMarkerColor = (kind?: string) => {
   }
 };
 
-export default function TripLocationsMap({ locations }: TripLocationsMapProps) {
+export default function TripLocationsMap({ locations, fill = false }: TripLocationsMapProps) {
   const markerLocations = locations.filter(
     (loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
   );
@@ -61,13 +66,13 @@ export default function TripLocationsMap({ locations }: TripLocationsMapProps) {
   const coordCounts: Record<string, number> = {};
 
   return (
-    <div className="relative w-full h-[420px] rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50 shadow-sm">
-      <MapContainer center={[20, 0]} zoom={2} className="h-full w-full" scrollWheelZoom>
+    <div className={fill ? 'absolute inset-0 z-0 bg-[#eef0ec]' : 'relative w-full h-[420px] rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50 shadow-sm'}>
+      <MapContainer center={[20, 0]} zoom={2} className="h-full w-full" scrollWheelZoom={!fill} zoomControl={!fill}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FitBounds locations={markerLocations} />
+        <FitBounds locations={markerLocations} reserveLeft={fill ? 0.6 : 0} />
 
         {markerLocations.map((loc, idx) => {
           const lat = loc.latitude as number;
@@ -117,7 +122,7 @@ export default function TripLocationsMap({ locations }: TripLocationsMapProps) {
       </MapContainer>
 
       {/* Floating Legend Overlay */}
-      <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/80 shadow-md flex gap-4 text-[10px] font-bold text-neutral-700 pointer-events-auto select-none">
+      {!fill && <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/80 shadow-md flex gap-4 text-[10px] font-bold text-neutral-700 pointer-events-auto select-none">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] border border-white shadow-sm" />
           Stay / Base
@@ -130,7 +135,7 @@ export default function TripLocationsMap({ locations }: TripLocationsMapProps) {
           <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] border border-white shadow-sm" />
           Dining
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

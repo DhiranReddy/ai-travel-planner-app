@@ -7,12 +7,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { ArrowRight, Mail, Lock, Compass } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
+import { AuthShell, authError, authInput, authLabel, authPrimary } from '@/components/AuthShell';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.string().email('Enter a valid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
@@ -21,30 +22,22 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormData>({
+  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
 
   const onSubmit = async (data: LoginFormData) => {
     logger.formSubmit('LoginForm', data, { component: 'LoginPage' });
     setIsLoading(true);
-
     try {
       const response = await authService.login(data);
       toast.success('Welcome back!');
-      logger.success('User logged in successfully', {
-        component: 'LoginPage',
-        userId: response.user.id,
-      });
+      logger.success('User logged in successfully', { component: 'LoginPage', userId: response.user.id });
       router.push('/dashboard');
     } catch (error: any) {
-      const errorMessage = error.response?.data?.detail || error.message || 'Login failed';
-      toast.error(errorMessage);
+      toast.error(error.response?.data?.detail || error.message || 'Sign in failed. Check your email and password.');
       logger.error('Login submission failed', { component: 'LoginPage' }, error);
     } finally {
       setIsLoading(false);
@@ -52,121 +45,37 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-white text-neutral-950 font-sans">
-      {/* Left side - Hero image */}
-      <div className="auth-visual relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
-        <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-transparent" />
-        <div className="relative z-10 flex flex-col justify-between h-full p-12">
-          {/* Brand Logo */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-signal text-ink shadow-lg rounded-full flex justify-center items-center">
-              <Compass className="w-5 h-5" />
-            </div>
-            <span className="text-white font-serif font-semibold text-2xl tracking-wide">
-              Wandr <span className="font-sans font-light text-white/90">AI</span>
-            </span>
-          </div>
-
-          {/* Heading Content */}
-          <div className="flex flex-col gap-4 max-w-lg mb-4">
-            <h2 className="text-white font-serif font-medium text-5xl leading-[3.75rem] tracking-tight">
-              Your world,<br />intelligently planned.
-            </h2>
-            <p className="text-white/85 text-base leading-7">
-              Curated journeys, crafted by AI and tailored to the way you love to travel.
-            </p>
-            {/* Pagination Dots */}
-            <div className="flex gap-2 items-center mt-4">
-              <div className="w-8 h-1.5 rounded-full bg-signal" />
-              <div className="w-2 h-1.5 rounded-full bg-white/50" />
-              <div className="w-2 h-1.5 rounded-full bg-white/50" />
-            </div>
-          </div>
+    <AuthShell
+      title="Welcome back"
+      subtitle="Sign in to pick up your trips where you left off."
+      headerAction={{ label: 'Sign up', href: '/register' }}
+      footer={<>Don&apos;t have an account? <Link href="/register" className="font-medium text-ink hover:underline">Create one</Link></>}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <div>
+          <label htmlFor="email" className={authLabel}>Email</label>
+          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="you@example.com" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
+          {errors.email && <p className={authError}>{errors.email.message}</p>}
         </div>
-      </div>
 
-      {/* Right side - Form */}
-      <div className="auth-page-panel flex-1 flex items-center justify-center p-6 sm:p-12 bg-fog">
-        <div className="w-full max-w-sm">
-          {/* Header */}
-          <div className="mb-10">
-            <h1 className="font-serif font-semibold text-neutral-900 text-4xl leading-tight tracking-tight mb-2">
-              Welcome back
-            </h1>
-            <p className="text-neutral-600 text-sm">
-              Sign in to continue planning your next adventure.
-            </p>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="password" className="text-sm font-medium">Password</label>
+            <Link href="/forgot-password" className="text-sm text-muted hover:text-ink">Forgot password?</Link>
           </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            <div className="space-y-2">
-              <label htmlFor="email" className="block text-sm font-medium text-neutral-800">
-                Email
-              </label>
-              <div className="relative shadow-sm rounded-2xl bg-white">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                <input
-                  {...register('email')}
-                  type="email"
-                  id="email"
-                  placeholder="you@example.com"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.email && (
-                <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label htmlFor="password" className="text-sm font-medium text-neutral-800">
-                  Password
-                </label>
-                <Link
-                  href="/forgot-password"
-                  className="text-sm font-semibold text-ink hover:text-ink hover:underline"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative shadow-sm rounded-2xl bg-white">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                <input
-                  {...register('password')}
-                  type="password"
-                  id="password"
-                  placeholder="••••••••"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.password && (
-                <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="flex w-full h-14 items-center justify-center gap-2 rounded-2xl bg-signal text-ink font-semibold text-lg shadow-lg transition hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {isLoading ? 'Signing in...' : 'Sign In'}
-              {!isLoading && <ArrowRight className="w-5 h-5" />}
+          <div className="relative">
+            <input {...register('password')} id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" className={`${authInput} pr-11`} disabled={isLoading} aria-invalid={!!errors.password} />
+            <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-ink">
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-          </form>
-
-          {/* Signup Link */}
-          <p className="mt-8 text-center text-sm text-neutral-600">
-            Don&apos;t have an account?{' '}
-            <Link href="/register" className="font-bold text-neutral-950 hover:underline">
-              Create one
-            </Link>
-          </p>
+          </div>
+          {errors.password && <p className={authError}>{errors.password.message}</p>}
         </div>
-      </div>
-    </div>
+
+        <button type="submit" disabled={isLoading} className={authPrimary}>
+          {isLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in…</> : 'Sign in'}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

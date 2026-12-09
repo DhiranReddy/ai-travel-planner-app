@@ -13,7 +13,7 @@ import { logger } from '@/lib/logger';
 import { authService } from '@/lib/auth-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { format, formatDistanceToNow } from 'date-fns';
+import { differenceInCalendarDays, format, formatDistanceToNow, parseISO } from 'date-fns';
 
 interface ApiError {
   response?: { data?: { detail?: string } };
@@ -55,15 +55,18 @@ import {
   Lock,
 } from 'lucide-react';
 
+function tripLength(startDate: string, endDate: string) {
+  return differenceInCalendarDays(parseISO(endDate), parseISO(startDate)) + 1;
+}
+
 function getCountdownInfo(startDate: string, endDate: string) {
+  // Calendar days in local time: Mar 10 – Mar 13 is a 4-day trip.
   const today = new Date();
-  const start = new Date(startDate);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(endDate);
-  end.setHours(23, 59, 59, 999);
-  const daysUntil = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  const tripLen   = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  if (today > end)    return null;
+  const start = parseISO(startDate);
+  const end = parseISO(endDate);
+  const daysUntil = differenceInCalendarDays(start, today);
+  const tripLen = tripLength(startDate, endDate);
+  if (differenceInCalendarDays(today, end) > 0) return null;
   if (daysUntil <= 0) return { days: null, label: 'Currently underway', sub: `${tripLen} day trip`, kind: 'active' as const };
   if (daysUntil === 1) return { days: 1, label: 'day until departure', sub: 'Tomorrow!', kind: 'urgent' as const };
   return { days: daysUntil, label: daysUntil === 1 ? 'day until departure' : 'days until departure', sub: `${tripLen} day trip`, kind: daysUntil <= 7 ? 'urgent' as const : 'normal' as const };
@@ -536,7 +539,7 @@ export default function TripDetailPage() {
       </div>
 
       {/* Trip Details */}
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-3 gap-6">
         {/* Main Info */}
         <div className="md:col-span-2 space-y-6">
           <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
@@ -570,7 +573,7 @@ export default function TripDetailPage() {
                   </div>
                   <div>
                     <p className="text-xs text-neutral-500 mb-1">Budget</p>
-                    <p className="text-base font-medium text-neutral-900">{formatCurrency(trip.budget, expenseSummary?.currency || 'USD')}</p>
+                    <p className="text-base font-medium text-neutral-900">{formatCurrency(trip.budget, expenseSummary?.currency || storedUser?.currency_preference || 'USD')}</p>
                   </div>
                 </div>
               )}
@@ -672,7 +675,7 @@ export default function TripDetailPage() {
                         {day.estimatedBudget && (
                           <span className="flex items-center gap-1 text-[10px] text-neutral-500">
                             <DollarSign className="w-3 h-3" />
-                            ~{formatCurrency(Number(day.estimatedBudget), expenseSummary?.currency || 'USD')}
+                            ~{formatCurrency(Number(day.estimatedBudget), expenseSummary?.currency || storedUser?.currency_preference || 'USD')}
                           </span>
                         )}
                       </div>
@@ -912,11 +915,7 @@ export default function TripDetailPage() {
               <div className="flex justify-between items-center py-3 border-b border-neutral-100">
                 <span className="text-sm text-neutral-500">Duration</span>
                 <span className="text-sm font-medium text-neutral-900">
-                  {Math.ceil(
-                    (new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) /
-                      (1000 * 60 * 60 * 24)
-                  )}{' '}
-                  days
+                  {tripLength(trip.start_date, trip.end_date)} days
                 </span>
               </div>
               <div className="flex justify-between items-center py-3 border-b border-neutral-100">

@@ -1,16 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bookmark, Compass, Globe2, LogOut, Map, Plus, Settings, Stamp } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Bookmark, ChevronDown, Globe2, LogOut, Map, MessageCircle, PanelLeft, Plus, Search, Settings, Stamp } from 'lucide-react';
 import { toast } from 'sonner';
 import { authService, User } from '@/lib/auth-service';
+import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
+import { Logo, LogoMark } from '@/components/Logo';
 
 const navigation = [
-  { name: 'My trips', href: '/dashboard', icon: Map, matches: (path: string) => path === '/dashboard' || path.includes('/trips') },
+  { name: 'Travel assistant', href: '/dashboard', icon: MessageCircle, matches: (path: string) => path === '/dashboard' },
+  { name: 'My trips', href: '/trips', icon: Map, matches: (path: string) => path.startsWith('/trips') || path.startsWith('/itineraries') || path.startsWith('/participants'), count: true },
   { name: 'Explore', href: '/explore', icon: Globe2, matches: (path: string) => path.startsWith('/explore') },
   { name: 'Passport', href: '/passport', icon: Stamp, matches: (path: string) => path.startsWith('/passport') },
   { name: 'Saved', href: '/saved', icon: Bookmark, matches: (path: string) => path.startsWith('/saved') },
@@ -19,12 +23,19 @@ const navigation = [
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || '';
-  const [user, setUser] = useState<User | null>(() => authService.getStoredUser());
+  // Start empty so the server and first client render match; fill from storage after mount.
+  const [user, setUser] = useState<User | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(true);
+  const [search, setSearch] = useState('');
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
+    const stored = authService.getStoredUser();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the cached profile after hydration
+    if (stored) setUser(stored);
     authService.getCurrentUser().then((current) => {
       if (!active) return;
       setUser(current);
@@ -41,47 +52,113 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
+  const { data: trips = [] } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips(), enabled: !!user });
+  const recentTrips = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return [...trips]
+      .filter((t) => t.status !== 'cancelled')
+      .filter((t) => !q || `${t.name} ${t.destinations?.join(' ')} ${t.destination ?? ''}`.toLowerCase().includes(q))
+      .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''))
+      .slice(0, q ? 12 : 6);
+  }, [trips, search]);
+
   const handleLogout = async () => {
-    logger.userAction('Logout clicked', 'Dashboard rail', { component: 'DashboardLayout', action: 'LOGOUT' });
+    logger.userAction('Logout clicked', 'Sidebar', { component: 'DashboardLayout', action: 'LOGOUT' });
     await authService.logout();
-    toast.success('Logged out successfully');
+    toast.success('Signed out');
     router.push('/login');
   };
 
-  if (!user) return <div className="grid min-h-screen place-items-center bg-fog"><div className="text-center"><Compass className="mx-auto h-9 w-9 animate-pulse text-ink" /><p className="mt-3 text-sm text-muted">Opening your journeys…</p></div></div>;
+  if (!user) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-white" role="status">
+        <div className="text-center"><span className="inline-block animate-pulse"><LogoMark /></span><p className="mt-3 text-sm text-muted">Opening your trips…</p></div>
+      </div>
+    );
+  }
 
   const initials = user.name ? user.name.split(' ').map((part) => part[0]).join('').toUpperCase().slice(0, 2) : user.email.slice(0, 2).toUpperCase();
-  const isMapWorkspace = pathname === '/dashboard';
+  const isWorkspace = pathname === '/dashboard';
 
   return (
-    <div className="min-h-screen bg-fog font-sans text-ink md:flex">
-      <aside className="sticky top-0 z-40 hidden h-screen w-[78px] shrink-0 flex-col items-center border-r border-black/10 bg-white py-5 md:flex">
-        <Link href="/dashboard" aria-label="WandrAI home" className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink bg-white text-ink"><Compass className="h-5 w-5" /></Link>
-        <nav className="mt-16 flex flex-1 flex-col items-center gap-3" aria-label="Main navigation">
-          {navigation.map(({ name, href, icon: Icon, matches }) => {
+    <div className="min-h-screen bg-white font-sans text-ink md:flex">
+      <aside className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
+        <div className={`flex items-center ${collapsed ? 'flex-col gap-4' : 'justify-between'}`}>
+          {collapsed ? <Link href="/dashboard" aria-label="WandrAI home"><LogoMark size="sm" /></Link> : <Logo href="/dashboard" size="sm" />}
+          <button type="button" onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-fog hover:text-ink">
+            <PanelLeft className="h-[18px] w-[18px]" />
+          </button>
+        </div>
+
+        {collapsed ? (
+          <Link href="/trips/new" aria-label="New trip" title="New trip" className="mt-5 grid h-10 w-10 place-items-center rounded-[10px] bg-signal text-white hover:bg-signal-hover"><Plus className="h-[18px] w-[18px]" /></Link>
+        ) : (
+          <>
+            <label className="mt-5 flex items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-sm text-muted focus-within:border-ink">
+              <Search className="h-4 w-4 shrink-0" />
+              <input value={search} onChange={(e) => { setSearch(e.target.value); setRecentOpen(true); }} placeholder="Search trips…" aria-label="Search trips" className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted focus:ring-0" />
+            </label>
+            <Link href="/trips/new" className="mt-3 flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-signal text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" /> New trip</Link>
+          </>
+        )}
+
+        {!collapsed && <p className="mt-6 px-2 text-[11px] font-medium tracking-wide text-muted">NAVIGATION</p>}
+        <nav className={`flex flex-col gap-0.5 ${collapsed ? 'mt-5 items-center' : 'mt-2'}`} aria-label="Main navigation">
+          {navigation.map(({ name, href, icon: Icon, matches, count }) => {
             const active = matches(pathname);
-            return <Link key={name} href={href} title={name} aria-label={name} aria-current={active ? 'page' : undefined} className={`grid h-11 w-11 place-items-center rounded-[15px] transition ${active ? 'bg-fog text-ink' : 'text-neutral-400 hover:bg-fog hover:text-ink'}`}><Icon className="h-[19px] w-[19px]" strokeWidth={1.8} /></Link>;
+            return (
+              <Link key={name} href={href} title={collapsed ? name : undefined} aria-label={collapsed ? name : undefined} aria-current={active ? 'page' : undefined}
+                className={`flex items-center rounded-[10px] text-sm transition ${collapsed ? 'h-10 w-10 justify-center' : 'gap-2.5 px-2.5 py-2'} ${active ? 'bg-mint-soft font-medium text-ink' : 'text-ink/70 hover:bg-fog hover:text-ink'}`}>
+                <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
+                {!collapsed && <>{name}{count && trips.length > 0 && <span className={`ml-auto rounded-md px-1.5 text-xs ${active ? 'bg-signal text-white' : 'text-muted'}`}>{trips.length}</span>}</>}
+              </Link>
+            );
           })}
-          <Link href="/trips/new" title="Plan a new trip" aria-label="Plan a new trip" className="mt-3 grid h-11 w-11 place-items-center rounded-[15px] bg-signal text-ink transition hover:bg-signal-hover"><Plus className="h-5 w-5" /></Link>
         </nav>
-        <div className="flex flex-col items-center gap-3" ref={profileRef}>
-          <Link href="/settings" title="Settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-[15px] text-neutral-400 hover:bg-fog hover:text-ink"><Settings className="h-[19px] w-[19px]" strokeWidth={1.8} /></Link>
-          <button onClick={() => setIsProfileOpen((open) => !open)} aria-label="Open profile menu" className="grid h-10 w-10 place-items-center rounded-full bg-ink text-xs font-semibold text-white">{initials}</button>
-          {isProfileOpen && <div className="absolute bottom-5 left-[66px] z-50 w-64 rounded-2xl border border-black/10 bg-white p-2 shadow-2xl">
-            <div className="border-b border-black/5 px-3 py-3"><p className="truncate text-sm font-semibold">{user.name}</p><p className="mt-1 truncate text-xs text-muted">{user.email}</p></div>
-            <Link href="/settings" onClick={() => setIsProfileOpen(false)} className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm hover:bg-fog"><Settings className="h-4 w-4" /> Account settings</Link>
-            <button onClick={handleLogout} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-red-700 hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
-          </div>}
+
+        {!collapsed && (
+          <div className="mt-5 min-h-0 flex-1 border-t border-line pt-4">
+            <button type="button" onClick={() => setRecentOpen((v) => !v)} aria-expanded={recentOpen} className="flex w-full items-center justify-between px-2 text-[11px] font-medium tracking-wide text-muted hover:text-ink">
+              {search ? 'SEARCH RESULTS' : 'RECENT TRIPS'} <ChevronDown className={`h-3.5 w-3.5 transition ${recentOpen ? '' : '-rotate-90'}`} />
+            </button>
+            {recentOpen && (
+              <div className="mt-2 max-h-full space-y-0.5 overflow-y-auto pb-2">
+                {recentTrips.length ? recentTrips.map((trip) => (
+                  <Link key={trip.id} href={`/trips/${trip.id}`} className={`block truncate rounded-lg px-2 py-1.5 text-sm ${pathname.startsWith(`/trips/${trip.id}`) ? 'bg-fog text-ink' : 'text-muted hover:bg-fog hover:text-ink'}`}>
+                    {trip.name || trip.destinations?.[0] || 'Untitled trip'}
+                  </Link>
+                )) : <p className="px-2 py-1.5 text-sm text-muted">{search ? 'No trips match your search.' : 'Your trips will show up here.'}</p>}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className={`relative ${collapsed ? 'mt-auto' : 'mt-auto border-t border-line pt-3'}`} ref={profileRef}>
+          <button type="button" onClick={() => setIsProfileOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={isProfileOpen} className={`flex w-full items-center gap-2.5 rounded-[10px] text-left hover:bg-fog ${collapsed ? 'justify-center p-1' : 'p-1.5'}`}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-medium text-white">{initials}</span>
+            {!collapsed && <span className="min-w-0"><span className="block truncate text-sm font-medium">{user.name}</span><span className="block truncate text-xs text-muted">{user.email}</span></span>}
+          </button>
+          {isProfileOpen && (
+            <div className={`absolute bottom-full z-50 mb-2 w-60 rounded-xl border border-line bg-white p-1.5 shadow-xl ${collapsed ? 'left-0' : 'left-0 right-0 w-auto'}`}>
+              <Link href="/settings" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-fog"><Settings className="h-4 w-4" /> Account settings</Link>
+              <button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-700 hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
+            </div>
+          )}
         </div>
       </aside>
+
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-black/10 bg-white/95 px-4 backdrop-blur md:hidden">
-          <Link href="/dashboard" className="flex items-center gap-2.5 font-semibold"><span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white"><Compass className="h-[18px] w-[18px]" /></span><span>WandrAI</span></Link>
-          <div className="flex items-center gap-2"><Link href="/trips/new" className="grid h-9 w-9 place-items-center rounded-full bg-signal text-ink" aria-label="Plan a new trip"><Plus className="h-[18px] w-[18px]" /></Link><Link href="/settings" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white" aria-label="Account settings">{initials}</Link></div>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur md:hidden">
+          <Logo href="/dashboard" size="sm" />
+          <div className="flex items-center gap-2">
+            <Link href="/saved" className="grid h-9 w-9 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>
+            <Link href="/trips/new" className="grid h-9 w-9 place-items-center rounded-[10px] bg-signal text-white" aria-label="Plan a new trip"><Plus className="h-[18px] w-[18px]" /></Link>
+            <Link href="/settings" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-[11px] font-medium text-white" aria-label="Account settings">{initials}</Link>
+          </div>
         </header>
-        <main className="min-h-[calc(100vh-4rem)] md:min-h-screen md:p-3">
-          {isMapWorkspace ? children : (
-            <div className="min-h-[calc(100vh-4rem)] bg-white px-4 py-6 pb-24 sm:px-6 md:min-h-[calc(100vh-1.5rem)] md:rounded-[24px] md:px-8 md:py-8 md:pb-8">
+        <main className="min-h-[calc(100vh-3.5rem)] md:min-h-screen">
+          {isWorkspace ? children : (
+            <div className="px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-10">
               <div className="mx-auto w-full max-w-7xl">{children}</div>
             </div>
           )}

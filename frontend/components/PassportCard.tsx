@@ -93,10 +93,10 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
 
             {/* Cover header */}
             <div className="flex justify-between items-center z-10">
-              <span className="bg-gradient-to-r from-signal to-signal bg-clip-text text-transparent text-[10px] font-extrabold tracking-[4px] uppercase">
+              <span className="bg-gradient-to-r from-mint to-mint bg-clip-text text-transparent text-[10px] font-extrabold tracking-[4px] uppercase">
                 WandrAI
               </span>
-              <span className="text-signal/50 text-[8px] font-mono tracking-widest uppercase">
+              <span className="text-mint/50 text-[8px] font-mono tracking-widest uppercase">
                 Global Card
               </span>
             </div>
@@ -105,13 +105,13 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
             <div className="flex flex-col items-center justify-center my-auto gap-4 z-10">
               <div className="relative w-24 h-24 flex items-center justify-center border border-line/30 rounded-full p-4">
                 <div className="absolute inset-1.5 rounded-full border border-dashed border-line/30" />
-                <Globe className="w-14 h-14 text-signal animate-[spin_60s_linear_infinite]" />
+                <Globe className="w-14 h-14 text-mint animate-[spin_60s_linear_infinite]" />
               </div>
               <div>
-                <h1 className="font-serif text-signal text-2xl font-bold tracking-[8px] uppercase">
+                <h1 className="font-serif text-mint text-2xl font-bold tracking-[8px] uppercase">
                   PASSPORT
                 </h1>
-                <p className="text-signal/40 text-[9px] font-mono tracking-[4px] uppercase mt-2">
+                <p className="text-mint/40 text-[9px] font-mono tracking-[4px] uppercase mt-2">
                   Digital Traveler Booklet
                 </p>
               </div>

@@ -17,3 +17,11 @@ describe('native deep links', () => {
     expect(routeFromDeepLink('not a url')).toBeNull();
   });
 });
+
+describe('isPublicPath', () => {
+  const { isPublicPath } = require('@/lib/api-client');
+  it('keeps signed-out visitors on public pages and sends app pages to login', () => {
+    expect(['/', '/register', '/login', '/verify-email', '/shared/abc', '/invitations/t1'].every(isPublicPath)).toBe(true);
+    expect(['/dashboard', '/trips/1', '/settings'].some(isPublicPath)).toBe(false);
+  });
+});

@@ -12,15 +12,22 @@ export default {
         background: "var(--background)",
         foreground: "var(--foreground)",
         // WandrAI palette. Use these instead of raw hex values.
-        ink: { DEFAULT: "#292928", soft: "#3d3d3b" },
-        signal: { DEFAULT: "#c3f832", hover: "#b5eb20" },
-        fog: "#f8f8f8",
-        line: "#e5e5e3",
-        muted: "#777773",
+        // signal = brand green (primary buttons, white text on it); mint = check marks and soft tints.
+        ink: { DEFAULT: "#121212", soft: "#2b2b2b" },
+        signal: { DEFAULT: "#0f5246", hover: "#0b4037" },
+        mint: { DEFAULT: "#46c98a", soft: "#e8f6ef" },
+        fog: "#f6f7f6",
+        line: "#ebebeb",
+        muted: "#737373",
       },
       fontFamily: {
-        sans: ['DM Sans', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
-        serif: ['DM Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-inter)', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        serif: ['var(--font-inter)', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
+      // Lighter type across the app, as in the reference design.
+      fontWeight: {
+        semibold: '500',
+        bold: '600',
       },
       letterSpacing: {
         tighter: '0',

@@ -280,7 +280,7 @@ export default function TripVotingPage() {
         <button
           onClick={handleCreatePoll}
           disabled={createPollMutation.isPending}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-semibold text-ink hover:bg-signal-hover shadow-sm transition-colors disabled:opacity-60"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-semibold text-white hover:bg-signal-hover shadow-sm transition-colors disabled:opacity-60"
         >
           {createPollMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Create poll

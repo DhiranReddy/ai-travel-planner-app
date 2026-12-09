@@ -129,7 +129,7 @@ async def publish_itinerary(
         daily_schedule=itinerary.daily_schedule,
         duration_days=duration,
         budget_estimate=trip.budget,
-        currency="USD",
+        currency=(current_user.currency_preference or "USD").upper(),  # trip budgets are in the owner's currency
         tags=body.tags,
     )
     await pub.insert()

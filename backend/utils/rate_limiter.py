@@ -18,7 +18,8 @@ limiter = Limiter(
 
 # Rate limit configurations for different endpoint types
 RATE_LIMITS = {
-    "auth": "5/minute",      # Login/Register
+    "auth": "5/minute",      # Login/Register/password reset
+    "refresh": "30/minute",  # Session refresh: called automatically, must not share the login bucket
     "api": "60/minute",      # General API calls
     "ai": "10/minute",       # AI generation (expensive)
     "upload": "20/minute",   # File uploads

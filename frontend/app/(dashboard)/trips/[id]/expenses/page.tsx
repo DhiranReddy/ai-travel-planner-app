@@ -168,7 +168,7 @@ export default function TripExpensesPage() {
               setEditingExpense(null);
               setShowAddForm(true);
             }}
-            className="inline-flex items-center gap-2 bg-signal text-ink px-4 py-2 rounded-full text-sm font-medium hover:bg-signal-hover transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 bg-signal text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-signal-hover transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4" />
             Add Expense
@@ -866,7 +866,7 @@ function ExpenseFormModal({
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className="flex-1 px-4 py-2 rounded-lg bg-signal text-ink font-medium hover:bg-signal-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              className="flex-1 px-4 py-2 rounded-lg bg-signal text-white font-medium hover:bg-signal-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               {(createMutation.isPending || updateMutation.isPending) ? (
                 <span className="flex items-center justify-center gap-2">

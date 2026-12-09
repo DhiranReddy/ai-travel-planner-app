@@ -134,48 +134,38 @@ async def get_converted_trip_summary(
             "by_category": {},
         }
 
-    source_currency = expenses[0].currency.upper()
+    # Expenses can be in different currencies: convert each one with its own rate.
     target_currency = target_currency.upper()
+    base_currency = (current_user.currency_preference or "USD").upper()
+    rates: dict[str, float] = {target_currency: 1.0}
 
-    if source_currency == target_currency:
-        category_totals = defaultdict(float)
-        outstanding = 0.0
-        total_expenses = 0.0
-        for expense in expenses:
-            total_expenses += expense.amount
-            category_totals[expense.category] += expense.amount
-            for split in expense.split_between:
-                if not split.paid:
-                    outstanding += split.amount
-        return {
-            "trip_id": trip_id,
-            "from_currency": source_currency,
-            "to_currency": target_currency,
-            "rate": 1.0,
-            "total_expenses": round(total_expenses, 2),
-            "outstanding_amount": round(outstanding, 2),
-            "by_category": {k: round(v, 2) for k, v in category_totals.items()},
-        }
-
-    conversion = await currency_service.convert(1.0, source_currency, target_currency)
-    rate = conversion["rate"]
+    async def rate_to_target(currency: str) -> float:
+        currency = (currency or base_currency).upper()
+        if currency not in rates:
+            rates[currency] = (await currency_service.convert(1.0, currency, target_currency))["rate"]
+        return rates[currency]
 
     category_totals = defaultdict(float)
     outstanding = 0.0
     total_expenses = 0.0
-
-    for expense in expenses:
-        total_expenses += expense.amount * rate
-        category_totals[expense.category] += expense.amount * rate
-        for split in expense.split_between:
-            if not split.paid:
-                outstanding += split.amount * rate
+    try:
+        for expense in expenses:
+            rate = await rate_to_target(expense.currency)
+            total_expenses += expense.amount * rate
+            category_totals[expense.category] += expense.amount * rate
+            for split in expense.split_between:
+                if not split.paid:
+                    outstanding += split.amount * rate
+        base_rate = await rate_to_target(base_currency)
+    except Exception as e:
+        logger.error(f"Trip summary conversion failed: {e!r}")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Unable to convert currency right now")
 
     return {
         "trip_id": trip_id,
-        "from_currency": source_currency,
+        "from_currency": base_currency,
         "to_currency": target_currency,
-        "rate": rate,
+        "rate": base_rate,
         "total_expenses": round(total_expenses, 2),
         "outstanding_amount": round(outstanding, 2),
         "by_category": {k: round(v, 2) for k, v in category_totals.items()},

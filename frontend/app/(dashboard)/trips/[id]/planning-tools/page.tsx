@@ -1,5 +1,6 @@
 'use client';
 
+import { ChatMarkdown } from '@/components/ChatMarkdown';
 import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -1234,11 +1235,11 @@ export default function PlanningToolsPage() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-signal text-ink rounded-tr-none shadow-sm'
+                        ? 'bg-signal text-white rounded-tr-none shadow-sm'
                         : 'bg-white border border-neutral-200/80 text-neutral-800 rounded-tl-none shadow-[0_2px_8px_rgba(0,0,0,0.01)]'
                     }`}
                   >
-                    {msg.content}
+                    {msg.role === 'user' ? msg.content : <ChatMarkdown text={msg.content} />}
                   </div>
                 </div>
               ))
@@ -1267,7 +1268,7 @@ export default function PlanningToolsPage() {
             <button
               onClick={() => handleChatSend()}
               disabled={chatLoading || chatBootstrapping || !chatInput.trim()}
-              className="inline-flex items-center justify-center w-11 h-11 bg-signal text-ink rounded-xl hover:bg-signal-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
+              className="inline-flex items-center justify-center w-11 h-11 bg-signal text-white rounded-xl hover:bg-signal-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
             >
               {chatLoading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Send className="w-4 h-4 text-white" />}
             </button>

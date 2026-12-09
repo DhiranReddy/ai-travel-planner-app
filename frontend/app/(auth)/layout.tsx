@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 
@@ -11,9 +11,13 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const [checkingSession, setCheckingSession] = useState(true);
+  const pathname = usePathname() || '';
+  // Email links must work while signed in (registration signs you in straight away).
+  const allowSignedIn = pathname.startsWith('/verify-email') || pathname.startsWith('/reset-password');
+  const [checkingSession, setCheckingSession] = useState(!allowSignedIn);
 
   useEffect(() => {
+    if (allowSignedIn) return;
     let active = true;
     authService.getCurrentUser()
       .then(() => {
@@ -28,11 +32,11 @@ export default function AuthLayout({
         if (active) setCheckingSession(false);
       });
     return () => { active = false; };
-  }, [router]);
+  }, [router, allowSignedIn]);
 
   if (checkingSession) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-fog" role="status" aria-label="Checking session">
+      <div className="landing-sky flex min-h-screen items-center justify-center" role="status" aria-label="Checking session">
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-neutral-200 border-t-ink" />
       </div>
     );

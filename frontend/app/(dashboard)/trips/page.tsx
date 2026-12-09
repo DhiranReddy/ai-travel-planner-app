@@ -70,7 +70,7 @@ export default function TripsPage() {
         </div>
         <Link
           href="/trips/new"
-          className="inline-flex items-center gap-2 bg-signal text-ink px-6 py-3 rounded-full text-sm font-semibold hover:bg-signal-hover transition-all shadow-sm"
+          className="inline-flex items-center gap-2 bg-signal text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-signal-hover transition-all shadow-sm"
         >
           <Plus className="w-4 h-4" />
           New Trip
@@ -100,7 +100,7 @@ export default function TripsPage() {
                 onClick={() => setFilterStatus(status)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors capitalize ${
                   filterStatus === status
-                    ? 'bg-signal text-ink'
+                    ? 'bg-signal text-white'
                     : 'bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950'
                 }`}
               >

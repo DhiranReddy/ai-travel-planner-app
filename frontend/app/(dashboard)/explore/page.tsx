@@ -6,7 +6,8 @@ import { exploreService, type PublishedItinerary, type ExploreFilters } from '@/
 import { toast } from 'sonner';
 import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
-import { Search, Heart, Bookmark, MapPin, Calendar, DollarSign, TrendingUp, Clock, Compass, Globe, Eye, Copy } from 'lucide-react';
+import { formatCurrencyCompact } from '@/lib/currency';
+import { Search, Heart, Bookmark, MapPin, Calendar, TrendingUp, Clock, Compass, Globe, Eye, Copy } from 'lucide-react';
 import Pagination from '@/components/Pagination';
 
 const POPULAR_DESTINATIONS = [
@@ -89,8 +90,8 @@ export default function ExplorePage() {
         </div>
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-3">
-            <Globe className="w-5 h-5 text-signal" />
-            <span className="text-sm font-semibold text-signal tracking-wider uppercase">Community</span>
+            <Globe className="w-5 h-5 text-mint" />
+            <span className="text-sm font-semibold text-mint tracking-wider uppercase">Community</span>
           </div>
           <h1 className="text-3xl md:text-4xl font-serif font-bold text-white mb-3">
             Explore Itineraries
@@ -122,7 +123,7 @@ export default function ExplorePage() {
                   onClick={() => handleDestinationClick(dest)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     activeDestination === dest
-                      ? 'bg-signal text-ink shadow-lg'
+                      ? 'bg-signal text-white shadow-lg'
                       : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
                   }`}
                 >
@@ -244,9 +245,8 @@ function ItineraryCard({
 
         {/* Budget badge */}
         {item.budget_estimate && (
-          <div className="absolute top-3 right-3 flex items-center gap-1 bg-signal/90 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] font-bold text-ink">
-            <DollarSign className="w-3 h-3" />
-            {Math.round(item.budget_estimate).toLocaleString()}
+          <div className="absolute top-3 right-3 flex items-center gap-1 bg-signal/90 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] font-bold text-white">
+            {formatCurrencyCompact(item.budget_estimate, item.currency || 'USD')}
           </div>
         )}
 

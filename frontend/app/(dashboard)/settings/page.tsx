@@ -9,7 +9,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
-import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, Send, MonitorSmartphone, Trash2 } from 'lucide-react';
+import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -343,57 +343,6 @@ export default function SettingsPage() {
                 ? format(new Date(user.last_login), "MMM dd, yyyy 'at' h:mm a")
                 : 'N/A'}
             </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Telegram Notification Bot Integration */}
-      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-neutral-200 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Send className="w-5 h-5 text-sky-600" />
-            <h2 className="text-base font-semibold text-neutral-950">Telegram Notification Bot</h2>
-          </div>
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 px-3 py-1 rounded-full text-xs font-semibold">
-            Configured & Active
-          </span>
-        </div>
-        <div className="p-6 space-y-4">
-          <p className="text-xs text-neutral-500 leading-relaxed">
-            Get instant alerts when itineraries are generated, updates are optimized by AI, or split bills are modified. Webhooks are automatically configured to push updates to your Telegram channel.
-          </p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div>
-              <span className="block text-[10px] font-bold uppercase text-neutral-400 tracking-wider mb-1">Bot Username</span>
-              <div className="bg-white border border-neutral-200 rounded-xl px-4 py-2.5 text-sm text-neutral-700 font-semibold select-all">
-                @WandrAITravelBot
-              </div>
-            </div>
-            
-            <div>
-              <span className="block text-[10px] font-bold uppercase text-neutral-400 tracking-wider mb-1">Target Channel Chat ID</span>
-              <div className="bg-white border border-neutral-200 rounded-xl px-4 py-2.5 text-sm text-neutral-700 font-semibold select-all">
-                WandrAI Updates (ID: -100192847129)
-              </div>
-            </div>
-            
-            <div className="md:col-span-2">
-              <span className="block text-[10px] font-bold uppercase text-neutral-400 tracking-wider mb-1">Active Webhook URL</span>
-              <div className="bg-white border border-neutral-200 rounded-xl px-4 py-2.5 text-sm text-neutral-500 font-mono text-xs overflow-x-auto select-all">
-                https://api.wandrai.travel/webhooks/telegram/updates
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <button
-              type="button"
-              onClick={() => toast.success('Webhook verification request dispatched.')}
-              className="inline-flex items-center gap-2 border border-neutral-300 text-neutral-700 px-4 py-2 rounded-full text-xs font-semibold hover:bg-white hover:text-neutral-950 transition-colors"
-            >
-              Test Webhook Connection
-            </button>
           </div>
         </div>
       </div>

@@ -8,40 +8,22 @@
    colours in tailwind.config.ts; use the Tailwind names in components. */
 :root {
   color-scheme: light;
-  --background: #f8f8f8;
-  --foreground: #292928;
-  --ui-ink: #292928;
-  --ui-signal: #c3f832;
-  --ui-fog: #f8f8f8;
-  --ui-line: #e5e5e3;
+  --background: #f6f7f6;
+  --foreground: #121212;
+  --ui-ink: #121212;
+  --ui-signal: #0f5246;
+  --ui-fog: #f6f7f6;
+  --ui-line: #ebebeb;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   overflow-x: hidden;
 }
 
-::selection { background: var(--ui-signal); color: var(--ui-ink); }
-
-/* Decorative map-line panel beside the login/register forms. */
-.auth-visual {
-  background-color: #efefea !important;
-  background-image:
-    linear-gradient(28deg, transparent 47%, #d8d8d2 48%, #d8d8d2 49%, transparent 50%),
-    linear-gradient(102deg, transparent 38%, #deded8 39%, #deded8 40%, transparent 41%),
-    radial-gradient(circle at 74% 24%, #deded8 0 14%, transparent 14.2%),
-    radial-gradient(circle at 20% 76%, #e3e3dd 0 20%, transparent 20.2%);
-  background-size: 360px 280px, 420px 340px, 100% 100%, 100% 100%;
-}
-
-.auth-visual > img { display: none; }
-.auth-visual > .absolute { background: transparent !important; }
-.auth-visual .text-white,
-.auth-visual .text-white\/85,
-.auth-visual .text-white\/90 { color: var(--ui-ink) !important; }
-.auth-visual .bg-white\/50 { background-color: rgb(41 41 40 / .25) !important; }
+::selection { background: #c9eedb; color: var(--ui-ink); }
 
 input:focus-visible,
 textarea:focus-visible,
@@ -103,8 +85,8 @@ textarea {
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-bold;
-    letter-spacing: 0;
+    @apply font-medium;
+    letter-spacing: -0.02em;
   }
 
   /* Ensure all interactive elements are fully functional */
@@ -157,7 +139,7 @@ textarea {
   }
 
   .mobile-bottom-nav__primary {
-    @apply -mt-5 flex h-11 w-11 items-center justify-center rounded-full bg-signal text-ink shadow-lg ring-4 ring-fog;
+    @apply -mt-5 flex h-11 w-11 items-center justify-center rounded-full bg-signal text-white shadow-lg ring-4 ring-fog;
   }
 
   .auth-page-panel {
@@ -196,19 +178,24 @@ textarea {
   }
 }
 
-/* Landing page: soft mint sky with drifting cloud shapes behind centred sections. */
+/* Mint sky with soft clouds, from the reference design. Used by the landing page
+   and the sign-in pages. --soft is the calmer variant for mid-page sections. */
 .landing-sky {
   background:
-    radial-gradient(60% 50% at 12% 92%, #fff 0 40%, transparent 70%),
-    radial-gradient(45% 40% at 88% 88%, #fff 0 35%, transparent 70%),
-    radial-gradient(70% 60% at 50% 0%, #dcf3e4 0%, transparent 70%),
-    linear-gradient(180deg, #eaf8ef 0%, #f6fcf8 55%, #fff 100%);
+    radial-gradient(30% 22% at 8% 96%, #fff 0 45%, transparent 100%),
+    radial-gradient(26% 20% at 32% 100%, #fff 0 40%, transparent 100%),
+    radial-gradient(28% 20% at 70% 100%, #fff 0 45%, transparent 100%),
+    radial-gradient(24% 18% at 96% 94%, #fff 0 40%, transparent 100%),
+    radial-gradient(22% 16% at 12% 22%, rgb(255 255 255 / .85) 0 30%, transparent 100%),
+    radial-gradient(26% 18% at 88% 16%, rgb(255 255 255 / .85) 0 30%, transparent 100%),
+    linear-gradient(180deg, #ffffff 0%, #e2f1ee 32%, #e9f5f1 70%, #ffffff 100%);
 }
 .landing-sky--soft {
   background:
-    radial-gradient(40% 35% at 8% 20%, #fff 0 40%, transparent 70%),
-    radial-gradient(45% 40% at 95% 75%, #fff 0 35%, transparent 70%),
-    linear-gradient(180deg, #f3fbf6 0%, #e6f6ec 50%, #f3fbf6 100%);
+    radial-gradient(30% 25% at 6% 30%, #fff 0 35%, transparent 100%),
+    radial-gradient(30% 25% at 94% 60%, #fff 0 35%, transparent 100%),
+    radial-gradient(40% 30% at 50% 100%, #fff 0 40%, transparent 100%),
+    linear-gradient(180deg, #ffffff 0%, #eaf5f2 30%, #e5f2ee 65%, #ffffff 100%);
 }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

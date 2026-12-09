@@ -1,94 +1,59 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
-import { toast } from 'sonner';
-import { Compass, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { AuthShell, authPrimary, authSecondary } from '@/components/AuthShell';
 
-export default function VerifyEmailPage() {
-  const searchParams = useSearchParams();
-  const token = useMemo(() => searchParams.get('token') || '', [searchParams]);
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+function VerifyEmail() {
+  const token = useSearchParams()?.get('token') || '';
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>(token ? 'loading' : 'error');
 
   useEffect(() => {
-    const runVerification = async () => {
-      if (!token) {
-        setStatus('error');
-        return;
-      }
-
-      try {
-        await authService.verifyEmail(token);
-        setStatus('success');
-        toast.success('Email verified successfully');
-      } catch (error: any) {
-        setStatus('error');
-        const msg = error.response?.data?.detail || 'Verification link is invalid or expired';
-        toast.error(msg);
-      }
-    };
-
-    runVerification();
+    if (!token) return;
+    authService.verifyEmail(token).then(() => setStatus('success')).catch(() => setStatus('error'));
   }, [token]);
 
+  if (status === 'loading') {
+    return (
+      <AuthShell title="Verifying your email">
+        <div className="flex flex-col items-center gap-3 py-2 text-muted" role="status">
+          <Loader2 className="h-7 w-7 animate-spin text-ink" />
+          <p className="text-sm">This only takes a moment.</p>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (status === 'success') {
+    return (
+      <AuthShell title="Email verified">
+        <div className="text-center">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-mint-soft text-signal"><CheckCircle2 className="h-6 w-6" /></span>
+          <p className="mt-4 text-[15px] leading-6 text-muted">Your email address is confirmed. You’re all set.</p>
+          <Link href="/dashboard" className={`${authPrimary} mt-6`}>Go to my trips</Link>
+        </div>
+      </AuthShell>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-fog flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-10">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-signal text-ink shadow-lg rounded-full flex justify-center items-center">
-              <Compass className="w-5 h-5" />
-            </div>
-            <span className="font-serif font-semibold text-2xl tracking-wide text-neutral-900">
-              Wandr <span className="font-sans font-light text-neutral-600">AI</span>
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-white border border-neutral-200 rounded-2xl p-8 text-center shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-          <h1 className="text-xl font-serif font-semibold text-neutral-900 mb-4">Email Verification</h1>
-
-          {status === 'loading' && (
-            <div className="flex flex-col items-center gap-3">
-              <Loader2 className="w-8 h-8 text-ink animate-spin" />
-              <p className="text-sm text-neutral-500">Verifying your email…</p>
-            </div>
-          )}
-
-          {status === 'success' && (
-            <>
-              <div className="w-14 h-14 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
-                <CheckCircle className="w-7 h-7 text-emerald-600" />
-              </div>
-              <p className="text-sm text-emerald-700 mb-6">Your email has been verified successfully.</p>
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 bg-signal text-ink px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-signal-hover transition-all shadow-lg"
-              >
-                Continue to Login
-              </Link>
-            </>
-          )}
-
-          {status === 'error' && (
-            <>
-              <div className="w-14 h-14 bg-red-50 border border-red-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
-                <XCircle className="w-7 h-7 text-red-500" />
-              </div>
-              <p className="text-sm text-red-600 mb-6">Could not verify email. The link may be invalid or expired.</p>
-              <Link
-                href="/settings"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
-              >
-                Back to Settings
-              </Link>
-            </>
-          )}
-        </div>
+    <AuthShell title="We couldn’t verify your email">
+      <div className="text-center">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-red-50 text-red-600"><XCircle className="h-6 w-6" /></span>
+        <p className="mt-4 text-[15px] leading-6 text-muted">The link is invalid or has expired. Send a new one from your account settings.</p>
+        <Link href="/settings" className={`${authSecondary} mt-6 w-full`}>Open settings</Link>
       </div>
-    </div>
+    </AuthShell>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense fallback={null}>
+      <VerifyEmail />
+    </Suspense>
   );
 }

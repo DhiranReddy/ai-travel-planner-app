@@ -4,7 +4,7 @@ Auth router - handles authentication endpoints (MongoDB/Beanie)
 
 import asyncio
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Request, Response
 from datetime import datetime
 from bson import ObjectId
 
@@ -41,9 +41,18 @@ def _native_token(token: str, request: Request) -> str | None:
     return token if _is_native_request(request) else None
 
 
+def _send_signup_verification(email: str, name: str) -> None:
+    try:
+        token = create_email_verification_token(email)
+        if not email_service.send_verification_email(to_email=email, to_name=name, verification_token=token):
+            logger.warning(f"[REGISTER] Verification email not sent to {email}")
+    except Exception as e:
+        logger.error(f"[REGISTER] Verification email failed for {email}: {e!r}")
+
+
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 @limiter.limit(get_rate_limit("auth"))
-async def register(request: Request, response: Response, user_data: UserCreate):
+async def register(request: Request, response: Response, user_data: UserCreate, background_tasks: BackgroundTasks):
     """
     Register a new user account.
     
@@ -80,6 +89,8 @@ async def register(request: Request, response: Response, user_data: UserCreate):
         logger.debug(f"[REGISTER] Inserting user into database: {user_data.email}")
         await new_user.insert()
         logger.info(f"[REGISTER] [OK] New user registered successfully: {new_user.email} (ID: {new_user.id})")
+        # Verification email goes out after the response; a mail failure must not fail sign-up.
+        background_tasks.add_task(_send_signup_verification, new_user.email, new_user.name)
         
         # Create access token
         logger.debug(f"[REGISTER] Creating access token for: {new_user.email}")
@@ -503,7 +514,7 @@ def _user_response(user: User) -> UserResponse:
 
 
 @router.post("/refresh", response_model=TokenResponse)
-@limiter.limit(get_rate_limit("auth"))
+@limiter.limit(get_rate_limit("refresh"))
 async def refresh(request: Request, response: Response, refresh_data: RefreshRequest | None = None):
     raw_token = (refresh_data.refresh_token if refresh_data else None) or request.cookies.get(REFRESH_COOKIE)
     if not raw_token:

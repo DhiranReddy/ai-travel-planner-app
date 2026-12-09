@@ -6,6 +6,10 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 // AI-backed endpoints wait on model inference (backend allows 120s).
 export const AI_REQUEST_TIMEOUT_MS = 150_000;
 
+// Pages a signed-out visitor may stay on when a request comes back 401.
+const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/shared/', '/invitations/'];
+export const isPublicPath = (path: string) => path === '/' || PUBLIC_PATHS.some((p) => path.startsWith(p));
+
 let refreshPromise: Promise<void> | null = null;
 
 const refreshSession = async (): Promise<void> => {
@@ -161,7 +165,7 @@ apiClient.interceptors.response.use(
           localStorage.removeItem('user');
           await clearNativeTokens();
           // Full reload on purpose: drops all in-memory state of the signed-out session.
-          if (!window.location.pathname.startsWith('/login')) window.location.assign(new URL('/login', window.location.origin).href);
+          if (!isPublicPath(window.location.pathname)) window.location.assign(new URL('/login', window.location.origin).href);
         }
       }
     } else if (error.request) {

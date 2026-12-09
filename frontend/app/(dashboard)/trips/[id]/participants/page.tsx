@@ -157,7 +157,7 @@ export default function TripParticipantsPage() {
           {isOwner && (
             <button
               onClick={() => setShowInviteForm(!showInviteForm)}
-              className="inline-flex items-center gap-2 bg-signal text-ink px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-signal-hover shadow-sm transition-colors flex-shrink-0"
+              className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-signal-hover shadow-sm transition-colors flex-shrink-0"
             >
               <UserPlus className="w-4 h-4 text-white" />
               <span>Invite Participant</span>

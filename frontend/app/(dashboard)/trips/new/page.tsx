@@ -242,7 +242,7 @@ export default function NewTripPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex items-center justify-center gap-2 bg-signal text-ink px-8 py-3 rounded-2xl text-base font-semibold hover:bg-signal-hover transition-colors disabled:opacity-70 disabled:cursor-not-allowed shadow-lg"
+              className="inline-flex items-center justify-center gap-2 bg-signal text-white px-8 py-3 rounded-2xl text-base font-semibold hover:bg-signal-hover transition-colors disabled:opacity-70 disabled:cursor-not-allowed shadow-lg"
             >
               {isLoading ? 'Creating…' : 'Create Trip'}
               {!isLoading && <ArrowRight className="w-4 h-4" />}

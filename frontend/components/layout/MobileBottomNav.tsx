@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bookmark, Globe, Map, Plus, Stamp } from 'lucide-react';
+import { Globe, Map, MessageCircle, Plus, Stamp } from 'lucide-react';
 
 const items = [
-  { name: 'Trips', href: '/dashboard', icon: Map, matches: (path: string) => path === '/dashboard' || path.includes('/trips') },
-  { name: 'Explore', href: '/explore', icon: Globe, matches: (path: string) => path.startsWith('/explore') },
+  { name: 'Assistant', href: '/dashboard', icon: MessageCircle, matches: (path: string) => path === '/dashboard' },
+  { name: 'Trips', href: '/trips', icon: Map, matches: (path: string) => path.startsWith('/trips') && path !== '/trips/new' },
   { name: 'Create', href: '/trips/new', icon: Plus, primary: true, matches: (path: string) => path === '/trips/new' },
+  { name: 'Explore', href: '/explore', icon: Globe, matches: (path: string) => path.startsWith('/explore') },
   { name: 'Passport', href: '/passport', icon: Stamp, matches: (path: string) => path.startsWith('/passport') },
-  { name: 'Saved', href: '/saved', icon: Bookmark, matches: (path: string) => path.startsWith('/saved') },
 ];
 
 export function MobileBottomNav() {

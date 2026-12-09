@@ -64,7 +64,7 @@ export default function SavedPage() {
           <div className="relative z-10 flex flex-col items-center">
             <div className="relative mb-6">
               <div
-                className="w-20 h-20 rounded-2xl bg-gradient-to-br from-signal/10 to-amber-100 flex items-center justify-center shadow-sm"
+                className="w-20 h-20 rounded-2xl bg-gradient-to-br from-mint/10 to-amber-100 flex items-center justify-center shadow-sm"
                 style={{ animation: 'float 3s ease-in-out infinite' }}
               >
                 <Bookmark className="w-10 h-10 text-ink" />
@@ -79,7 +79,7 @@ export default function SavedPage() {
             </p>
             <Link
               href="/explore"
-              className="inline-flex items-center gap-1.5 bg-signal text-ink px-6 py-3 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
+              className="inline-flex items-center gap-1.5 bg-signal text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
             >
               Explore Itineraries
             </Link>

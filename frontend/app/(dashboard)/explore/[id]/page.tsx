@@ -6,7 +6,8 @@ import { exploreService } from '@/lib/explore-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
-import { ArrowLeft, Heart, Bookmark, MapPin, Calendar, DollarSign, Clock, Eye, Copy } from 'lucide-react';
+import { ArrowLeft, Heart, Bookmark, MapPin, Calendar, Wallet, Clock, Eye, Copy } from 'lucide-react';
+import { formatCurrencyCompact } from '@/lib/currency';
 
 export default function ExploreDetailPage() {
   const params = useParams();
@@ -116,8 +117,8 @@ export default function ExploreDetailPage() {
             </div>
             {item.budget_estimate && (
               <div className="flex items-center gap-1.5 text-neutral-600">
-                <DollarSign className="w-4 h-4 text-neutral-400" />
-                <span className="text-sm font-medium">${Math.round(item.budget_estimate).toLocaleString()}</span>
+                <Wallet className="w-4 h-4 text-neutral-400" />
+                <span className="text-sm font-medium">{formatCurrencyCompact(item.budget_estimate, item.currency || 'USD')}</span>
               </div>
             )}
             <div className="flex items-center gap-1.5 text-neutral-600">
@@ -153,7 +154,7 @@ export default function ExploreDetailPage() {
             <button
               onClick={() => cloneMutation.mutate()}
               disabled={cloneMutation.isPending}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-signal text-ink hover:bg-signal-hover transition-all shadow-md disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-signal text-white hover:bg-signal-hover transition-all shadow-md disabled:opacity-50"
             >
               <Copy className="w-4 h-4" />
               {cloneMutation.isPending ? 'Cloning...' : 'Clone Trip'}
@@ -187,7 +188,7 @@ export default function ExploreDetailPage() {
             <div key={idx} className="relative">
               {/* Day Header */}
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-8 h-8 rounded-full bg-signal text-ink font-bold text-sm flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-signal text-white font-bold text-sm flex items-center justify-center flex-shrink-0">
                   {day.day || idx + 1}
                 </div>
                 <h3 className="font-bold text-neutral-900">

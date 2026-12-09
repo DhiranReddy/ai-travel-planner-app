@@ -3,25 +3,33 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { ArrowRight, Mail, Lock, User, Compass } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
+import { AuthShell, authError, authInput, authLabel, authPrimary } from '@/components/AuthShell';
+
+const passwordRules = [
+  { label: '8 or more characters', test: (v: string) => v.length >= 8 },
+  { label: 'An uppercase letter', test: (v: string) => /[A-Z]/.test(v) },
+  { label: 'A lowercase letter', test: (v: string) => /[a-z]/.test(v) },
+  { label: 'A number', test: (v: string) => /[0-9]/.test(v) },
+];
 
 const registerSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+  email: z.string().email('Enter a valid email address'),
   password: z.string()
     .min(8, 'Password must be at least 8 characters')
-    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-    .regex(/[0-9]/, 'Password must contain at least one digit'),
+    .regex(/[A-Z]/, 'Password must contain an uppercase letter')
+    .regex(/[a-z]/, 'Password must contain a lowercase letter')
+    .regex(/[0-9]/, 'Password must contain a number'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don&apos;t match",
+  message: 'Passwords don’t match',
   path: ['confirmPassword'],
 });
 
@@ -30,34 +38,24 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<RegisterFormData>({
+  const { register, handleSubmit, control, formState: { errors } } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
   });
+  const password = useWatch({ control, name: 'password' }) || '';
 
   const onSubmit = async (data: RegisterFormData) => {
     logger.formSubmit('RegisterForm', data, { component: 'RegisterPage' });
     setIsLoading(true);
-
     try {
-      const { confirmPassword, ...registerData } = data;
+      const { confirmPassword: _confirm, ...registerData } = data;
       const response = await authService.register(registerData);
-      toast.success('Account created successfully! Logging you in...');
-      logger.success('User registered successfully', {
-        component: 'RegisterPage',
-        userId: response.user.id,
-        autoLogin: true,
-      });
-      setTimeout(() => {
-        router.push('/dashboard');
-      }, 500);
+      toast.success('Account created. Check your inbox to verify your email.');
+      logger.success('User registered successfully', { component: 'RegisterPage', userId: response.user.id, autoLogin: true });
+      router.push('/dashboard');
     } catch (error: any) {
-      const errorMessage = error.response?.data?.detail || error.message || 'Registration failed';
-      toast.error(errorMessage);
+      toast.error(error.response?.data?.detail || error.message || 'Could not create your account. Try again.');
       logger.error('Registration submission failed', { component: 'RegisterPage' }, error);
     } finally {
       setIsLoading(false);
@@ -65,172 +63,57 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-white text-neutral-950 font-sans">
-      {/* Left side - Hero image */}
-      <div className="auth-visual relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
-        <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-transparent" />
-        <div className="relative z-10 flex flex-col justify-between h-full p-12">
-          {/* Brand Logo */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-signal text-ink shadow-lg rounded-full flex justify-center items-center">
-              <Compass className="w-5 h-5" />
-            </div>
-            <span className="text-white font-serif font-semibold text-2xl tracking-wide">
-              Wandr <span className="font-sans font-light text-white/90">AI</span>
-            </span>
-          </div>
-
-          {/* Heading Content */}
-          <div className="flex flex-col gap-4 max-w-lg mb-4">
-            <h2 className="text-white font-serif font-medium text-5xl leading-[3.75rem] tracking-tight">
-              Start your next<br />adventure today.
-            </h2>
-            <p className="text-white/85 text-base leading-7">
-              Join thousands of travelers planning smarter trips with AI-powered itineraries.
-            </p>
-            {/* Feature highlights */}
-            <div className="flex gap-6 mt-4">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-signal/30 border border-ink/50 flex items-center justify-center">
-                  <span className="text-white text-xs">✓</span>
-                </div>
-                <span className="text-white/80 text-sm">AI Planning</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-signal/30 border border-ink/50 flex items-center justify-center">
-                  <span className="text-white text-xs">✓</span>
-                </div>
-                <span className="text-white/80 text-sm">Collaborate</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-signal/30 border border-ink/50 flex items-center justify-center">
-                  <span className="text-white text-xs">✓</span>
-                </div>
-                <span className="text-white/80 text-sm">Free to use</span>
-              </div>
-            </div>
-          </div>
+    <AuthShell
+      title="Create your account"
+      subtitle="Plan your first trip in minutes. Free to start."
+      headerAction={{ label: 'Sign in', href: '/login' }}
+      footer={<>Already have an account? <Link href="/login" className="font-medium text-ink hover:underline">Sign in</Link></>}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <div>
+          <label htmlFor="name" className={authLabel}>Full name</label>
+          <input {...register('name')} id="name" type="text" autoComplete="name" placeholder="Alex Morgan" className={authInput} disabled={isLoading} aria-invalid={!!errors.name} />
+          {errors.name && <p className={authError}>{errors.name.message}</p>}
         </div>
-      </div>
 
-      {/* Right side - Form */}
-      <div className="auth-page-panel flex-1 flex items-center justify-center p-6 sm:p-12 bg-fog">
-        <div className="w-full max-w-sm">
-          {/* Header */}
-          <div className="mb-10">
-            <h1 className="font-serif font-semibold text-neutral-900 text-4xl leading-tight tracking-tight mb-2">
-              Create account
-            </h1>
-            <p className="text-neutral-600 text-sm">
-              Already have an account?{' '}
-              <Link href="/login" className="font-bold text-neutral-950 hover:underline">
-                Sign in
-              </Link>
-            </p>
-          </div>
+        <div>
+          <label htmlFor="email" className={authLabel}>Email</label>
+          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="you@example.com" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
+          {errors.email && <p className={authError}>{errors.email.message}</p>}
+        </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <div className="space-y-2">
-              <label htmlFor="name" className="block text-sm font-medium text-neutral-800">
-                Full Name
-              </label>
-              <div className="relative shadow-sm rounded-2xl bg-white">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                <input
-                  {...register('name')}
-                  type="text"
-                  id="name"
-                  placeholder="John Doe"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.name && (
-                <p className="text-xs text-red-500 mt-1">{errors.name.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="email" className="block text-sm font-medium text-neutral-800">
-                Email
-              </label>
-              <div className="relative shadow-sm rounded-2xl bg-white">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                <input
-                  {...register('email')}
-                  type="email"
-                  id="email"
-                  placeholder="you@example.com"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.email && (
-                <p className="text-xs text-red-500 mt-1">{errors.email.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="password" className="block text-sm font-medium text-neutral-800">
-                Password
-              </label>
-              <div className="relative shadow-sm rounded-2xl bg-white">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                <input
-                  {...register('password')}
-                  type="password"
-                  id="password"
-                  placeholder="••••••••"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.password && (
-                <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>
-              )}
-              <p className="text-xs text-neutral-400">Min 8 chars, 1 uppercase, 1 lowercase, 1 digit</p>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-neutral-800">
-                Confirm Password
-              </label>
-              <div className="relative shadow-sm rounded-2xl bg-white">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
-                <input
-                  {...register('confirmPassword')}
-                  type="password"
-                  id="confirmPassword"
-                  placeholder="••••••••"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.confirmPassword && (
-                <p className="text-xs text-red-500 mt-1">{errors.confirmPassword.message}</p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="flex w-full h-14 items-center justify-center gap-2 rounded-2xl bg-signal text-ink font-semibold text-lg shadow-lg transition hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {isLoading ? 'Creating account...' : 'Create Account'}
-              {!isLoading && <ArrowRight className="w-5 h-5" />}
+        <div>
+          <label htmlFor="password" className={authLabel}>Password</label>
+          <div className="relative">
+            <input {...register('password')} id="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Create a password" className={`${authInput} pr-11`} disabled={isLoading} aria-invalid={!!errors.password} aria-describedby="password-rules" />
+            <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-ink">
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
-          </form>
-
-          {/* Terms */}
-          <p className="mt-6 text-center text-xs text-neutral-500">
-            By creating an account, you agree to our{' '}
-            <Link href="/terms" className="text-neutral-700 hover:underline">Terms of Service</Link>
-            {' '}and{' '}
-            <Link href="/privacy" className="text-neutral-700 hover:underline">Privacy Policy</Link>.
-          </p>
+          </div>
+          <ul id="password-rules" className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+            {passwordRules.map((rule) => {
+              const ok = rule.test(password);
+              return (
+                <li key={rule.label} className={`flex items-center gap-1.5 text-xs ${ok ? 'text-ink' : 'text-muted'}`}>
+                  <span className={`grid h-3.5 w-3.5 place-items-center rounded-full ${ok ? 'bg-mint text-white' : 'border border-line'}`}>{ok && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}</span>
+                  {rule.label}
+                </li>
+              );
+            })}
+          </ul>
+          {errors.password && <p className={authError}>{errors.password.message}</p>}
         </div>
-      </div>
-    </div>
+
+        <div>
+          <label htmlFor="confirmPassword" className={authLabel}>Confirm password</label>
+          <input {...register('confirmPassword')} id="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Repeat your password" className={authInput} disabled={isLoading} aria-invalid={!!errors.confirmPassword} />
+          {errors.confirmPassword && <p className={authError}>{errors.confirmPassword.message}</p>}
+        </div>
+
+        <button type="submit" disabled={isLoading} className={authPrimary}>
+          {isLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating account…</> : 'Create account'}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

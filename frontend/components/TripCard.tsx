@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { MapPin, Calendar, Crown, Users, PartyPopper } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { Trip } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 import { authService } from '@/lib/auth-service';
@@ -41,9 +41,9 @@ const statusColors: Record<string, string> = {
 function getCountdown(startDate: string, endDate: string) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const start = new Date(startDate);
+  const start = parseISO(startDate);
   start.setHours(0, 0, 0, 0);
-  const end = new Date(endDate);
+  const end = parseISO(endDate);
   end.setHours(23, 59, 59, 999);
   const daysUntil = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
   if (today > end)         return null;

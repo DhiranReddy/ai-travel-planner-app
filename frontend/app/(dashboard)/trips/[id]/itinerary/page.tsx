@@ -230,7 +230,7 @@ export default function TripItineraryPage() {
             <button
               onClick={() => generateMutation.mutate()}
               disabled={generateMutation.isPending}
-              className="w-full h-12 bg-signal text-ink hover:bg-signal-hover rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg transition"
+              className="w-full h-12 bg-signal text-white hover:bg-signal-hover rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg transition"
             >
               {generateMutation.isPending
                 ? <><Loader2 className="w-4 h-4 animate-spin" /> Planning itinerary...</>
@@ -282,7 +282,7 @@ export default function TripItineraryPage() {
             {/* Header Overlays */}
             <div className="absolute inset-0 flex flex-col justify-between p-8">
               <div className="flex gap-2">
-                <span className="bg-signal text-ink font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
+                <span className="bg-signal text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
                   AI Curated
                 </span>
                 <span className="bg-white/20 backdrop-blur border border-white/20 text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
@@ -327,7 +327,7 @@ export default function TripItineraryPage() {
                   </button>
                   <button
                     onClick={() => setLayoutMode('builder')}
-                    className="h-10 px-5 rounded-xl bg-signal text-ink text-xs font-semibold hover:bg-signal-hover shadow-md transition flex items-center gap-2"
+                    className="h-10 px-5 rounded-xl bg-signal text-white text-xs font-semibold hover:bg-signal-hover shadow-md transition flex items-center gap-2"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     Edit Trip
@@ -347,7 +347,7 @@ export default function TripItineraryPage() {
                   onClick={() => scrollToDaySection(day.day)}
                   className={`h-9 px-4 rounded-full text-xs font-semibold transition ${
                     selectedDay === day.day
-                      ? 'bg-signal text-ink shadow-md'
+                      ? 'bg-signal text-white shadow-md'
                       : 'bg-white hover:bg-neutral-100 text-neutral-600 border border-neutral-200/40'
                   }`}
                 >
@@ -371,7 +371,7 @@ export default function TripItineraryPage() {
                 >
                   {/* Day Divider Head */}
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-signal text-ink font-bold text-base flex items-center justify-center flex-shrink-0 shadow-md">
+                    <div className="w-10 h-10 rounded-full bg-signal text-white font-bold text-base flex items-center justify-center flex-shrink-0 shadow-md">
                       {day.day}
                     </div>
                     <div>
@@ -529,7 +529,7 @@ export default function TripItineraryPage() {
                       onClick={() => setSelectedDay(day.day)}
                       className={`w-full rounded-xl p-3 text-left transition flex items-center justify-between border ${
                         isActive
-                          ? 'bg-signal border-ink text-ink shadow-md'
+                          ? 'bg-signal border-ink text-white shadow-md'
                           : 'bg-white hover:bg-neutral-50 border-neutral-100 text-neutral-700'
                       }`}
                     >
@@ -654,7 +654,7 @@ export default function TripItineraryPage() {
               <button
                 type="submit"
                 disabled={isSubmittingPrompt || !aiPrompt.trim()}
-                className="w-12 h-12 rounded-xl bg-signal hover:bg-signal-hover text-ink flex items-center justify-center flex-shrink-0 transition shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-12 h-12 rounded-xl bg-signal hover:bg-signal-hover text-white flex items-center justify-center flex-shrink-0 transition shadow-md disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
               </button>
