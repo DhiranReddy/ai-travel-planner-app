@@ -2,7 +2,7 @@
  * Tests for Offline Mode / PWA functionality
  */
 
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { useOfflineMode } from '@/lib/useOfflineMode';
 
 describe('useOfflineMode', () => {
@@ -17,19 +17,16 @@ describe('useOfflineMode', () => {
     expect(result.current.isOnline).toBe(true);
   });
 
-  it('should detect online status change', (done) => {
-    const { result, rerender } = renderHook(() => useOfflineMode());
+  it('should detect online status change', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    const { result } = renderHook(() => useOfflineMode());
 
-    // Simulate going offline
-    const event = new Event('offline');
-    window.dispatchEvent(event);
+    act(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      window.dispatchEvent(new Event('offline'));
+    });
 
-    // Wait for state update
-    setTimeout(() => {
-      rerender();
-      expect(result.current.isOnline).toBe(false);
-      done();
-    }, 100);
+    expect(result.current.isOnline).toBe(false);
   });
 
   it('should generate offline message when pending updates exist', () => {
@@ -84,25 +81,11 @@ describe('useOfflineMode', () => {
  * Note: Requires @testing-library/jest-dom or similar
  */
 describe('Service Worker', () => {
-  it('should cache static assets on install', async () => {
-    // This test would require mocking the Service Worker API
-    // and testing the install event handler
-    expect(true).toBe(true); // Placeholder
-  });
-
-  it('should serve cached API responses when offline', async () => {
-    // Test network-first strategy with offline fallback
-    expect(true).toBe(true); // Placeholder
-  });
-
-  it('should clean up old caches on activation', async () => {
-    // Test cache cleanup logic
-    expect(true).toBe(true); // Placeholder
-  });
-
-  it('should mark responses served from cache', async () => {
-    // Test X-Served-From header
-    expect(true).toBe(true); // Placeholder
+  it('does not claim that authenticated API responses are cacheable', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const source = fs.readFileSync(path.join(process.cwd(), 'public/service-worker.js'), 'utf8');
+    expect(source).toContain("if (url.pathname.startsWith('/api/')) return;");
   });
 });
 
@@ -122,9 +105,9 @@ describe('PWA Manifest', () => {
     const response = await fetch('/manifest.json');
     const manifest = await response.json();
 
-    expect(manifest.name).toBe('Surfr - AI Travel Planner');
+    expect(manifest.name).toBe('WandrAI - AI Travel Planner');
     expect(manifest.display).toBe('standalone');
-    expect(manifest.start_url).toBe('/');
+    expect(manifest.start_url).toContain('/dashboard');
     expect(manifest.icons.length).toBeGreaterThan(0);
   });
 

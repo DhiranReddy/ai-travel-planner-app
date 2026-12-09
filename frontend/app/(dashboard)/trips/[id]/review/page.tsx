@@ -26,6 +26,7 @@ import { tripService } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
+import Image from 'next/image';
 
 export default function TripReviewPage() {
   const params = useParams();
@@ -80,13 +81,17 @@ export default function TripReviewPage() {
           <div className="w-8 h-8 rounded-full bg-amber-700 flex justify-center items-center">
             <Compass className="w-5 h-5" />
           </div>
-          <span className="font-semibold text-lg">Surfr<span className="text-amber-700">AI</span></span>
+          <span className="font-semibold text-lg">WandrAI</span>
         </div>
         <div className="flex items-center gap-4">
           <Bell className="w-5 h-5 text-neutral-900/70" />
-          <img
+          <Image
             src="https://images.unsplash.com/photo-1740252117070-7aa2955b25f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=100&q=80"
             alt="User"
+            width={36}
+            height={36}
+            unoptimized
+            loading="lazy"
             className="w-9 h-9 rounded-full ring-2 ring-amber-700 object-cover"
           />
         </div>
@@ -159,9 +164,13 @@ export default function TripReviewPage() {
               </CardHeader>
               <CardContent className="pt-4">
                 <div className="flex gap-4">
-                  <img
+                  <Image
                     src="https://images.unsplash.com/photo-1590490360182-c33d57733427?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=200&q=80"
                     alt="Hotel"
+                    width={96}
+                    height={96}
+                    unoptimized
+                    loading="lazy"
                     className="w-24 h-24 rounded-xl object-cover"
                   />
                   <div className="flex-1 space-y-2">
@@ -323,7 +332,7 @@ export default function TripReviewPage() {
             </Card>
 
             <div className="text-amber-700/70 text-xs flex justify-center items-center gap-1.5">
-              <span>✨ Powered by Surfr AI</span>
+              <span>✨ Powered by WandrAI</span>
             </div>
           </div>
         </div>

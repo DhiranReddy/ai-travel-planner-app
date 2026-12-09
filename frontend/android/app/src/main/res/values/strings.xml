@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WandrAI</string>
+    <string name="title_activity_main">WandrAI</string>
+    <string name="package_name">com.wandrai.travel</string>
+    <string name="custom_url_scheme">com.wandrai.travel</string>
+</resources>

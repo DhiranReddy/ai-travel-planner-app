@@ -98,6 +98,8 @@ class TripResponse(BaseModel):
     owner_email: str
     status: TripStatus
     is_public: bool
+    share_token: Optional[str] = None
+    share_settings: Optional[dict] = None
     created_at: str
     updated_at: str
 

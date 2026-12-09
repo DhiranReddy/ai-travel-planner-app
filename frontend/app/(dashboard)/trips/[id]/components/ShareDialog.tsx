@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
-import { Copy, Check, Share2, Lock, Eye, Download } from 'lucide-react'
+import { Copy, Check, Share2, Lock, Eye } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface ShareDialogProps {
@@ -12,7 +12,7 @@ interface ShareDialogProps {
   shareData?: {
     share_token: string
     share_url: string
-    is_public: boolean
+    is_active: boolean
     share_settings: {
       allow_viewing: boolean
       allow_downloading: boolean
@@ -40,14 +40,12 @@ export default function ShareDialog({
   
   // Local settings state
   const [allowViewing, setAllowViewing] = useState(shareData?.share_settings?.allow_viewing ?? true)
-  const [allowDownloading, setAllowDownloading] = useState(shareData?.share_settings?.allow_downloading ?? false)
   const [requiresPassword, setRequiresPassword] = useState(shareData?.share_settings?.requires_password ?? false)
   const [password, setPassword] = useState(shareData?.share_settings?.password ?? '')
 
   useEffect(() => {
     if (shareData) {
       setAllowViewing(shareData.share_settings?.allow_viewing ?? true)
-      setAllowDownloading(shareData.share_settings?.allow_downloading ?? false)
       setRequiresPassword(shareData.share_settings?.requires_password ?? false)
       setPassword(shareData.share_settings?.password ?? '')
     }
@@ -85,9 +83,8 @@ export default function ShareDialog({
     try {
       await onUpdateSettings({
         allow_viewing: allowViewing,
-        allow_downloading: allowDownloading,
         requires_password: requiresPassword,
-        password: requiresPassword ? password : undefined
+        password: requiresPassword && password.trim() ? password : undefined
       })
     } catch (error) {
       // Error handled by parent
@@ -119,18 +116,18 @@ export default function ShareDialog({
             Share Trip: {tripName}
           </h2>
           <p className="text-sm text-neutral-500">
-            Create a public link to share your trip with others
+            Create an unlisted link to share your trip with selected people
           </p>
         </div>
 
-        {!shareData?.is_public ? (
+        {!shareData?.is_active ? (
           <div className="text-center py-8">
             <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
               <Share2 className="h-6 w-6 text-blue-400" />
             </div>
             <h3 className="text-lg font-semibold mb-2 text-neutral-900">Share Your Trip</h3>
             <p className="text-sm text-neutral-500 mb-6">
-              Generate a public link that others can use to view your trip details
+                Generate an unlisted link. Only people who have the link can open it.
             </p>
             <button
               onClick={handleGenerateLink}
@@ -147,7 +144,7 @@ export default function ShareDialog({
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-neutral-900">Share Link</label>
                 <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 uppercase tracking-wider">
-                  Public on Explore
+                  Link active
                 </span>
               </div>
               <div className="flex gap-2">
@@ -168,7 +165,7 @@ export default function ShareDialog({
                 </button>
               </div>
               <p className="text-xs text-neutral-500 font-medium">
-                Anyone with this link can view this trip. Leaving it public automatically lists it in the community Explore feed.
+                Anyone with this link can view the trip. This does not publish it to Explore.
               </p>
             </div>
 
@@ -191,19 +188,6 @@ export default function ShareDialog({
 
               <label className="flex items-center justify-between cursor-pointer">
                 <div className="flex items-center gap-2">
-                  <Download className="h-4 w-4 text-neutral-500" />
-                  <span className="text-sm text-neutral-900">Allow downloading photos</span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={allowDownloading}
-                  onChange={(e) => setAllowDownloading(e.target.checked)}
-                  className="w-10 h-5 appearance-none bg-neutral-100 rounded-full relative cursor-pointer transition-colors checked:bg-white before:content-[''] before:absolute before:w-4 before:h-4 before:rounded-full before:bg-white before:top-0.5 before:left-0.5 before:transition-all checked:before:left-5"
-                />
-              </label>
-
-              <label className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-2">
                   <Lock className="h-4 w-4 text-neutral-500" />
                   <span className="text-sm text-neutral-900">Require password</span>
                 </div>
@@ -217,12 +201,14 @@ export default function ShareDialog({
 
               {requiresPassword && (
                 <div className="ml-6 space-y-2">
-                  <label className="text-sm font-medium text-neutral-900">Password</label>
+                  <label htmlFor="share-password" className="text-sm font-medium text-neutral-900">Password</label>
                   <input
+                    id="share-password"
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter password"
+                    autoComplete="new-password"
+                    placeholder="Set an 8+ character password"
                     className="w-full bg-white border border-neutral-200 rounded-lg px-3 py-2 text-sm text-neutral-900"
                   />
                 </div>

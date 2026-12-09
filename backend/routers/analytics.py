@@ -25,7 +25,10 @@ async def _load_analytics_context(trip_id: str, current_user: User):
     if not trip:
         raise TripNotFound(f"Trip {trip_id} not found")
 
-    participant_docs = await Participant.find({"trip_id": trip_id}).to_list()
+    participant_docs = await Participant.find({
+        "trip_id": str(trip.id),
+        "status": ParticipantStatus.ACCEPTED.value,
+    }).to_list()
     is_participant = any(
         participant.user_id == str(current_user.id)
         and participant.status == ParticipantStatus.ACCEPTED
@@ -34,7 +37,7 @@ async def _load_analytics_context(trip_id: str, current_user: User):
     if trip.owner_id != str(current_user.id) and not is_participant:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to view trip analytics")
 
-    expense_docs = await Expense.find({"trip_id": trip_id}).to_list()
+    expense_docs = await Expense.find({"trip_id": str(trip.id)}).to_list()
     expenses = []
     for expense in expense_docs:
         expenses.append({

@@ -211,7 +211,7 @@ class TestCalendarExportService:
         
         assert "BEGIN:VCALENDAR" in ical
         assert "END:VCALENDAR" in ical
-        assert "-//Surfr//AI Travel Planner//EN" in ical
+        assert "-//WandrAI//Travel Planner//EN" in ical
     
     def test_generate_ical_special_characters(self):
         """Test iCal generation with special characters"""
@@ -384,7 +384,7 @@ class TestCalendarExportIntegration:
         cal = Calendar.from_ical(ical_content)
         
         # Verify essential properties are preserved
-        assert cal['prodid'].to_ical().decode() == '-//Surfr//AI Travel Planner//EN'
+        assert cal['prodid'].to_ical().decode() == '-//WandrAI//Travel Planner//EN'
         assert cal['version'].to_ical().decode() == '2.0'
         
         # Verify events were created

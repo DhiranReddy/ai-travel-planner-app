@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import Image from 'next/image';
 import { imageService } from '@/lib/image-service';
 
 interface DynamicImageProps {
@@ -27,45 +28,24 @@ export default function DynamicImage({
   className = '',
   size = '400x300',
 }: DynamicImageProps) {
-  const [imgUrl, setImgUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [errored, setErrored] = useState(false);
-
   const query = imageService.buildQuery(title, destination);
   const seed = Math.abs(query.split('').reduce((a, b) => { a = ((a << 5) - a) + b.charCodeAt(0); return a & a; }, 0)) % 1000;
   const fallbackUrl = `https://picsum.photos/seed/${seed}/800/500`;
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setErrored(false);
-    setImgUrl(null);
+  const { data: imgUrl, isLoading } = useQuery({
+    queryKey: ['external-image', query],
+    queryFn: async () => {
+      try {
+        return (await imageService.getImage(query))?.url || fallbackUrl;
+      } catch {
+        return fallbackUrl;
+      }
+    },
+    staleTime: 7 * 24 * 60 * 60 * 1000,
+    gcTime: 7 * 24 * 60 * 60 * 1000,
+  });
 
-    imageService
-      .getImage(query)
-      .then((result) => {
-        if (!cancelled) {
-          if (result && result.url) {
-            setImgUrl(result.url);
-          } else {
-            setImgUrl(fallbackUrl);
-          }
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setImgUrl(fallbackUrl);
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [title, destination, size]);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div
         className={`animate-pulse bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 bg-[length:200%_100%] ${className}`}
@@ -74,18 +54,16 @@ export default function DynamicImage({
     );
   }
 
-  const displayUrl = errored || !imgUrl ? fallbackUrl : imgUrl;
-
   return (
-    <img
-      src={displayUrl}
+    <Image
+      src={imgUrl || fallbackUrl}
       alt={alt ?? title}
+      width={800}
+      height={500}
+      unoptimized
+      loading="lazy"
+      decoding="async"
       className={`object-cover ${className}`}
-      onError={() => {
-        if (!errored) {
-          setErrored(true);
-        }
-      }}
     />
   );
 }

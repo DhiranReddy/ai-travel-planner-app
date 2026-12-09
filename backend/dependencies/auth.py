@@ -73,6 +73,7 @@ async def get_current_user(
         logger.error(f"Error fetching user: {str(e)}")
         raise credentials_exception
     
+    request.state.user = user
     return user
 
 

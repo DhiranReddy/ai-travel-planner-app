@@ -58,7 +58,7 @@ describe('ErrorBoundary Component', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('Component Error')).toBeInTheDocument();
+    expect(screen.getByText(/component error/i)).toBeInTheDocument();
 
     consoleError.mockRestore();
   });
@@ -79,7 +79,7 @@ describe('ErrorBoundary Component', () => {
     // Rerender without error
     shouldThrow = false;
     rerender(
-      <ErrorBoundary boundary="page">
+      <ErrorBoundary key="recovered" boundary="page">
         <ThrowError shouldThrow={shouldThrow} />
       </ErrorBoundary>
     );

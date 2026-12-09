@@ -59,6 +59,7 @@ class DigitalPassport(Document):
     user_id: str
     user_name: str
     user_avatar: Optional[str] = None
+    share_token: Optional[str] = None
 
     # Stats
     total_countries: int = 0

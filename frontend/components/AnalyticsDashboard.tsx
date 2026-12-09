@@ -82,7 +82,7 @@ export function AnalyticsDashboard({
     };
 
     loadAnalytics();
-  }, [tripId, budgetLimit]);
+  }, [tripId, budgetLimit, getOverview, getSpendingByCategory, getSpendingByPerson, getBudgetStatus, getSettlementsSummary]);
 
   if (loading && !overview) {
     return (

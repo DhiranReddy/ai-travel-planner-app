@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useRef } from 'react';
 import { MapPin, Calendar, Crown, Users, PartyPopper } from 'lucide-react';
 import { format } from 'date-fns';
@@ -91,9 +92,14 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
     >
       {/* Thumbnail */}
       <div className="relative h-40 overflow-hidden bg-neutral-100">
-        <img
+        <Image
           src={heroImage}
           alt={trip.name}
+          width={800}
+          height={400}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          unoptimized
+          loading="lazy"
           className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />

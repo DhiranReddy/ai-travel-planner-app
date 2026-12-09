@@ -5,19 +5,19 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/30 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#292928]/30 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-stone-950 text-[#fbf7ef] hover:bg-stone-800",
+        default: "bg-[#292928] text-white hover:bg-black",
         destructive:
           "bg-red-500 text-white hover:bg-red-600",
         outline:
-          "border border-stone-300 bg-transparent text-stone-700 hover:bg-white hover:text-stone-950",
+          "border border-black/15 bg-white text-[#292928] hover:bg-[#f8f8f8]",
         secondary:
-          "bg-[#fbf7ef] text-stone-800 hover:bg-white border border-stone-200",
-        ghost: "text-stone-700 hover:bg-stone-100 hover:text-stone-950",
-        link: "text-amber-800 underline-offset-4 hover:underline",
+          "bg-[#c3f832] text-[#292928] hover:bg-[#b5eb20]",
+        ghost: "text-[#555] hover:bg-[#f8f8f8] hover:text-[#292928]",
+        link: "text-[#292928] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 px-4 py-2",

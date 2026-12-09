@@ -29,7 +29,7 @@ class CalendarExportService:
             iCal (.ics) string
         """
         cal = Calendar()
-        cal.add('prodid', '-//Surfr//AI Travel Planner//EN')
+        cal.add('prodid', '-//WandrAI//Travel Planner//EN')
         cal.add('version', '2.0')
         cal.add('calscale', 'GREGORIAN')
         cal.add('method', 'PUBLISH')
@@ -216,7 +216,7 @@ class CalendarExportService:
         params = {
             'text': trip_name,
             'dates': f"{start_date.replace('-', '')}/{end_date.replace('-', '')}",
-            'details': description or "Plan this trip with Surfr AI Travel Planner",
+            'details': description or "Plan this trip with WandrAI",
         }
         
         query_string = '&'.join(f"{k}={quote(str(v))}" for k, v in params.items())

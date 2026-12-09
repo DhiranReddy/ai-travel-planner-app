@@ -5,12 +5,14 @@ Calendar export router - endpoints for exporting itineraries to iCal format.
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from bson import ObjectId
-from io import BytesIO
+from bson.errors import InvalidId
 import logging
 
 from backend.dependencies.auth import get_current_user
 from backend.models.trip import Trip
 from backend.models.itinerary import Itinerary
+from backend.models.participant import Participant, ParticipantStatus
+from backend.models.user import User
 from backend.services.calendar_export_service import CalendarExportService
 from backend.utils.exceptions import TripNotFound, ItineraryNotFound
 
@@ -18,10 +20,33 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+async def _get_authorized_trip(trip_id: str, current_user: User) -> Trip:
+    """Load a trip only for its owner or an accepted participant."""
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    user_id = str(current_user.id)
+    if trip.owner_id == user_id:
+        return trip
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "user_id": user_id,
+            "status": ParticipantStatus.ACCEPTED.value,
+        }
+    )
+    if not participant:
+        raise HTTPException(status_code=403, detail="Not authorized to access this trip")
+    return trip
+
+
 @router.get("/itineraries/{itinerary_id}/ical")
 async def export_itinerary_ical(
     itinerary_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Export itinerary as iCal (.ics) file for import into calendar applications.
@@ -43,29 +68,14 @@ async def export_itinerary_ical(
         if not itinerary:
             raise ItineraryNotFound(f"Itinerary {itinerary_id} not found")
         
-        # Check authorization - user must be trip participant
-        trip = await Trip.get(itinerary.trip_id)
-        if not trip:
-            raise TripNotFound(f"Trip not found for itinerary {itinerary_id}")
-        
-        # Verify user is participant
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(
-            str(p.user_id) == str(user_id) for p in trip.participants
-        )
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to export this itinerary"
-            )
+        trip = await _get_authorized_trip(itinerary.trip_id, current_user)
         
         # Generate iCal content
         try:
             ical_content = CalendarExportService.generate_ical(
                 trip_name=trip.name,
                 itinerary=itinerary.dict(),
-                user_email=current_user.get("email", "user@surfr.travel")
+                user_email=current_user.email or "user@wandrai.travel"
             )
         except Exception as e:
             logger.error(f"Failed to generate iCal for itinerary {itinerary_id}: {str(e)}")
@@ -85,6 +95,8 @@ async def export_itinerary_ical(
             }
         )
     
+    except HTTPException:
+        raise
     except (ItineraryNotFound, TripNotFound) as e:
         logger.warning(f"Resource not found: {str(e)}")
         raise HTTPException(
@@ -108,7 +120,7 @@ async def export_itinerary_ical(
 @router.post("/trips/{trip_id}/google-calendar")
 async def create_google_calendar_event(
     trip_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate Google Calendar creation link for a trip.
@@ -123,22 +135,7 @@ async def create_google_calendar_event(
         Google Calendar creation URL
     """
     try:
-        # Fetch trip
-        trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFound(f"Trip {trip_id} not found")
-        
-        # Verify user is creator or participant
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(
-            str(p.user_id) == str(user_id) for p in trip.participants
-        )
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to access this trip"
-            )
+        trip = await _get_authorized_trip(trip_id, current_user)
         
         # Generate Google Calendar link
         start_date = trip.start_date.strftime("%Y-%m-%d") if trip.start_date else ""
@@ -154,17 +151,19 @@ async def create_google_calendar_event(
             trip_name=trip.name,
             start_date=start_date,
             end_date=end_date,
-            description=f"Trip to {trip.destination} - Planned with Surfr AI Travel Planner"
+            description=f"Trip to {', '.join(trip.destinations)} - Planned with WandrAI"
         )
         
         return {
             "google_calendar_url": google_url,
             "trip_name": trip.name,
-            "destination": trip.destination,
+            "destinations": trip.destinations,
             "start_date": start_date,
             "end_date": end_date
         }
     
+    except HTTPException:
+        raise
     except TripNotFound:
         logger.warning(f"Trip not found: {trip_id}")
         raise HTTPException(
@@ -188,7 +187,7 @@ async def create_google_calendar_event(
 @router.get("/itineraries/{itinerary_id}/export-formats")
 async def get_export_formats(
     itinerary_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Get available export formats for an itinerary.
@@ -200,19 +199,7 @@ async def get_export_formats(
         if not itinerary:
             raise ItineraryNotFound(f"Itinerary {itinerary_id} not found")
         
-        trip = await Trip.get(itinerary.trip_id)
-        if not trip:
-            raise TripNotFound(f"Trip not found for itinerary {itinerary_id}")
-        
-        # Verify authorization
-        user_id = ObjectId(current_user["sub"])
-        is_participant = any(str(p.user_id) == str(user_id) for p in trip.participants)
-        
-        if not is_participant and str(trip.created_by) != str(user_id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to access this itinerary"
-            )
+        trip = await _get_authorized_trip(itinerary.trip_id, current_user)
         
         return {
             "formats": [
@@ -236,8 +223,10 @@ async def get_export_formats(
             "trip_name": trip.name
         }
     
+    except HTTPException:
+        raise
     except (ItineraryNotFound, TripNotFound):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
     except ValueError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

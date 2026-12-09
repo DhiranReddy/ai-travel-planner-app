@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, AlertTriangle, Info, TrendingUp, DollarSign } from 'lucide-react'
 import { tripService } from '@/lib/trip-service'
 import { formatCurrency } from '@/lib/currency'
@@ -31,26 +31,14 @@ interface BudgetAlertsProps {
 }
 
 export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
-  const [alertsData, setAlertsData] = useState<BudgetAlertsData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  const fetchAlerts = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await tripService.getBudgetAlerts(tripId)
-      setAlertsData(response)
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to load budget alerts')
-    } finally {
-      setLoading(false)
-    }
-  }, [tripId])
-
-  useEffect(() => {
-    void fetchAlerts()
-  }, [fetchAlerts])
+  const { data: alertsData, isLoading: loading, error: queryError } = useQuery<BudgetAlertsData>({
+    queryKey: ['budget-alerts', tripId],
+    queryFn: () => tripService.getBudgetAlerts(tripId),
+    enabled: Boolean(tripId),
+  })
+  const error = queryError
+    ? (queryError as any).response?.data?.detail || queryError.message || 'Failed to load budget alerts'
+    : null
 
   const getAlertIcon = (level: string) => {
     switch (level) {

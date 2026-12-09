@@ -81,8 +81,7 @@ async def _get_trip_context(trip_id: Optional[str], current_user: User) -> Optio
 
 async def _find_memory(user_id: str, trip_id: Optional[str]) -> Optional[ChatMemory]:
     return await ChatMemory.find_one(
-        ChatMemory.user_id == user_id,
-        ChatMemory.trip_id == trip_id,
+        {"user_id": user_id, "trip_id": trip_id}
     )
 
 

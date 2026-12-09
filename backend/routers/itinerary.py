@@ -14,6 +14,7 @@ import re
 
 from backend.models.itinerary import Itinerary
 from backend.models.trip import Trip
+from backend.models.participant import Participant, ParticipantStatus
 from backend.models.group_vote import GroupVote
 from backend.models.questionnaire import QuestionnaireResponse, Questionnaire
 from backend.schemas.itinerary import ItineraryResponse
@@ -27,13 +28,44 @@ router = APIRouter()
 MAX_ITINERARY_VERSIONS_PER_DAY = 2
 
 
+async def _get_trip_with_access(trip_id: str, user: User, owner_only: bool = False) -> Trip:
+    """Load the trip after checking owner or accepted collaborator access."""
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id == str(user.id):
+        return trip
+    if not owner_only:
+        participant = await Participant.find_one({
+            "trip_id": str(trip.id),
+            "user_id": str(user.id),
+            "status": ParticipantStatus.ACCEPTED.value,
+        })
+        if participant:
+            return trip
+    raise HTTPException(status_code=403, detail="You do not have access to this trip")
+
+
+async def _get_itinerary_with_access(itinerary_id: str, user: User, owner_only: bool = False):
+    try:
+        itinerary = await Itinerary.get(ObjectId(itinerary_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid itinerary ID format") from exc
+    if not itinerary:
+        raise HTTPException(status_code=404, detail="Itinerary not found")
+    trip = await _get_trip_with_access(itinerary.trip_id, user, owner_only=owner_only)
+    return itinerary, trip
+
+
 async def _enforce_daily_itinerary_version_limit(trip_id: str) -> None:
     """Limit new itinerary versions per trip to a fixed number each UTC day."""
     now_utc = datetime.utcnow()
     day_start = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
     count_today = await Itinerary.find(
-        Itinerary.trip_id == trip_id,
-        Itinerary.created_at >= day_start,
+        {"trip_id": trip_id, "created_at": {"$gte": day_start}},
     ).count()
 
     if count_today >= MAX_ITINERARY_VERSIONS_PER_DAY:
@@ -45,7 +77,7 @@ async def _enforce_daily_itinerary_version_limit(trip_id: str) -> None:
 
 async def _build_group_voting_context(trip_id: str) -> Dict[str, Any]:
     """Collect poll winners and poll breakdown to guide AI itinerary generation."""
-    polls = await GroupVote.find(GroupVote.trip_id == trip_id).sort("-created_at").to_list()
+    polls = await GroupVote.find({"trip_id": trip_id}).sort("-created_at").to_list()
 
     winners_by_category: Dict[str, Dict[str, Any]] = {}
     poll_summaries: List[Dict[str, Any]] = []
@@ -233,23 +265,9 @@ async def get_trip_itineraries(
 ):
     """Get all itineraries for a trip"""
     logger.info(f"[GET_ITINERARIES] Fetching itineraries for trip {trip_id} by {current_user.email}")
-    # Verify trip exists
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        logger.warning(f"[GET_ITINERARIES] X Invalid trip ID format: {trip_id}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
+    await _get_trip_with_access(trip_id, current_user)
     
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Trip with ID {trip_id} not found"
-        )
-    
-    itineraries = await Itinerary.find(Itinerary.trip_id == trip_id).to_list()
+    itineraries = await Itinerary.find({"trip_id": trip_id}).to_list()
     logger.info(f"[GET_ITINERARIES] OK Found {len(itineraries)} itineraries for trip {trip_id}")
     return [i.to_dict() for i in itineraries]
 
@@ -261,20 +279,7 @@ async def get_itinerary(
 ):
     """Get an itinerary by ID"""
     logger.info(f"[GET_ITINERARY] Request for {itinerary_id} by {current_user.email}")
-    try:
-        itinerary = await Itinerary.get(ObjectId(itinerary_id))
-    except InvalidId:
-        logger.warning(f"[GET_ITINERARY] X Invalid itinerary ID format: {itinerary_id}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid itinerary ID format"
-        )
-    
-    if not itinerary:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Itinerary with ID {itinerary_id} not found"
-        )
+    itinerary, _ = await _get_itinerary_with_access(itinerary_id, current_user)
     logger.info(f"[GET_ITINERARY] OK Successfully retrieved itinerary")
     return itinerary.to_dict()
 
@@ -307,15 +312,10 @@ async def generate_itinerary(
         )
     
     # Get trip details
-    trip = await Trip.get(trip_oid)
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Trip with ID {trip_id} not found"
-        )
+    trip = await _get_trip_with_access(trip_id, current_user, owner_only=True)
     
     # Get all questionnaires for this trip
-    questionnaires = await Questionnaire.find(Questionnaire.trip_id == trip_id).to_list()
+    questionnaires = await Questionnaire.find({"trip_id": trip_id}).to_list()
     questionnaire_ids = [str(q.id) for q in questionnaires]
 
     # Enforce max new versions per day for this trip.
@@ -359,7 +359,7 @@ async def generate_itinerary(
         
         # Get the latest version number
         latest_itinerary = await Itinerary.find(
-            Itinerary.trip_id == trip_id
+            {"trip_id": trip_id}
         ).sort("-version").first_or_none()
         
         next_version = (latest_itinerary.version + 1) if latest_itinerary else 1
@@ -432,12 +432,7 @@ async def optimize_itinerary(
         )
     
     # Get existing itinerary
-    itinerary = await Itinerary.get(itinerary_oid)
-    if not itinerary:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Itinerary with ID {itinerary_id} not found"
-        )
+    itinerary, _ = await _get_itinerary_with_access(itinerary_id, current_user)
 
     # Enforce max new versions per day for this trip.
     await _enforce_daily_itinerary_version_limit(itinerary.trip_id)
@@ -469,6 +464,8 @@ async def optimize_itinerary(
         
         return new_itinerary.to_dict()
         
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error optimizing itinerary: {str(e)}")
         raise HTTPException(
@@ -491,12 +488,7 @@ async def delete_itinerary(
             detail="Invalid itinerary ID format"
         )
     
-    itinerary = await Itinerary.get(itinerary_oid)
-    if not itinerary:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Itinerary with ID {itinerary_id} not found"
-        )
+    itinerary, trip = await _get_itinerary_with_access(itinerary_id, current_user, owner_only=True)
     
     await itinerary.delete()
     return None
@@ -517,12 +509,7 @@ async def update_itinerary_schedule(
             detail="Invalid itinerary ID format"
         )
 
-    itinerary = await Itinerary.get(itinerary_oid)
-    if not itinerary:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Itinerary with ID {itinerary_id} not found"
-        )
+    itinerary, _ = await _get_itinerary_with_access(itinerary_id, current_user)
 
     overlap_warnings = _collect_overlap_warnings(request.daily_schedule)
 
@@ -558,21 +545,20 @@ async def generate_packing_list(
             detail="Invalid trip ID format"
         )
 
-    trip = await Trip.get(trip_oid)
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Trip with ID {trip_id} not found"
-        )
+    trip = await _get_trip_with_access(trip_id, current_user)
 
     # Optionally fetch itinerary for richer context
     itinerary_data = None
     itinerary_id = request.itinerary_id if request else None
     if itinerary_id:
         try:
-            itinerary = await Itinerary.get(ObjectId(itinerary_id))
+            itinerary, _ = await _get_itinerary_with_access(itinerary_id, current_user)
+            if itinerary.trip_id != str(trip.id):
+                raise HTTPException(status_code=400, detail="Itinerary does not belong to this trip")
             if itinerary:
                 itinerary_data = itinerary.to_dict()
+        except HTTPException:
+            raise
         except Exception:
             pass  # itinerary context is optional
 

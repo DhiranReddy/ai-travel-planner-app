@@ -3,6 +3,7 @@ Trip router - handles all trip-related endpoints (MongoDB/Beanie)
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
 from typing import List
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -10,17 +11,53 @@ from bson.errors import InvalidId
 from backend.models.trip import Trip, TripStatus
 from backend.models.user import User
 from backend.models.participant import Participant
+from backend.models.participant import ParticipantStatus
 from backend.models.itinerary import Itinerary
 from backend.models.expense import Expense
 from backend.models.explore import PublishedItinerary
 from backend.schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
 from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
+from backend.services.share_service import (
+    apply_share_settings,
+    sanitize_share_settings,
+    verify_share_password,
+)
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 import secrets
 
 router = APIRouter()
+
+
+async def _get_trip_with_access(trip_id: str, user: User) -> Trip:
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id == str(user.id):
+        return trip
+    participant = await Participant.find_one({
+        "trip_id": str(trip.id),
+        "$or": [{"user_id": str(user.id)}, {"email": user.email}],
+        "status": ParticipantStatus.ACCEPTED.value,
+    })
+    if not participant:
+        raise HTTPException(status_code=403, detail="You do not have access to this trip")
+    return trip
+
+
+class ShareSettingsUpdate(BaseModel):
+    allow_viewing: bool | None = None
+    allow_downloading: bool | None = None
+    requires_password: bool | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=128)
+
+
+class SharedTripAccessRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
 
 
 @router.post("", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
@@ -33,10 +70,10 @@ async def create_trip(
     try:
         # Limit users to one new trip every 3 days.
         cooldown_start = datetime.utcnow() - timedelta(days=3)
-        recent_trip = await Trip.find(
-            Trip.owner_id == str(current_user.id),
-            Trip.created_at >= cooldown_start,
-        ).sort("-created_at").first_or_none()
+        recent_trip = await Trip.find({
+            "owner_id": str(current_user.id),
+            "created_at": {"$gte": cooldown_start},
+        }).sort("-created_at").first_or_none()
         if recent_trip:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -111,7 +148,7 @@ async def get_all_trips(
     user_id = str(current_user.id)
 
     # Trips the user owns
-    owned_trips = await Trip.find(Trip.owner_id == user_id).to_list()
+    owned_trips = await Trip.find({"owner_id": user_id}).to_list()
 
     # Trips the user joined as a participant (match by user_id or email)
     participant_records = await Participant.find(
@@ -145,7 +182,15 @@ async def get_all_trips(
 
     all_trips = owned_trips + joined_trips
     logger.info(f"[GET_TRIPS] OK Found {len(owned_trips)} owned + {len(joined_trips)} joined trips for user: {current_user.email}")
-    return [trip.to_dict() for trip in all_trips]
+    joined_trip_ids = {str(trip.id) for trip in joined_trips}
+    trips_data = []
+    for trip in all_trips:
+        data = trip.to_dict()
+        if str(trip.id) in joined_trip_ids:
+            data.pop("share_token", None)
+            data.pop("share_settings", None)
+        trips_data.append(data)
+    return trips_data
 
 
 @router.get("/{trip_id}", response_model=TripResponse)
@@ -176,11 +221,11 @@ async def get_trip(
     user_id = str(current_user.id)
     is_owner = trip.owner_id == user_id
     if not is_owner:
-        participant = await Participant.find_one(
-            {"trip_id": trip_id,
-             "$or": [{"user_id": user_id}, {"email": current_user.email}],
-             "status": "accepted"}
-        )
+        participant = await Participant.find_one({
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "status": ParticipantStatus.ACCEPTED.value,
+        })
         if not participant:
             logger.warning(f"[GET_TRIP] X Unauthorized access attempt to trip {trip_id} by {current_user.email}")
             raise HTTPException(
@@ -189,7 +234,11 @@ async def get_trip(
             )
 
     logger.info(f"[GET_TRIP] OK Trip {trip_id} retrieved for user: {current_user.email}")
-    return trip.to_dict()
+    response = trip.to_dict()
+    if not is_owner:
+        response.pop("share_token", None)
+        response.pop("share_settings", None)
+    return response
 
 
 @router.put("/{trip_id}", response_model=TripResponse)
@@ -248,12 +297,12 @@ async def update_trip(
             
         if is_public_changed:
             if trip.is_public:
-                existing = await PublishedItinerary.find_one(
-                    PublishedItinerary.trip_id == trip_id,
-                    PublishedItinerary.user_id == str(current_user.id),
-                )
+                existing = await PublishedItinerary.find_one({
+                    "trip_id": str(trip.id),
+                    "user_id": str(current_user.id),
+                })
                 if not existing:
-                    itinerary = await Itinerary.find_one(Itinerary.trip_id == trip_id)
+                    itinerary = await Itinerary.find_one({"trip_id": str(trip.id)})
                     if not itinerary or not itinerary.daily_schedule:
                         # Revert if no itinerary
                         trip.is_public = False
@@ -280,9 +329,7 @@ async def update_trip(
                     )
                     await pub.insert()
             else:
-                await PublishedItinerary.find(
-                    PublishedItinerary.trip_id == trip_id
-                ).delete()
+                await PublishedItinerary.find({"trip_id": str(trip.id)}).delete()
         
         await trip.save()
         logger.info(f"[UPDATE_TRIP] OK Trip updated successfully: {trip.id} by {current_user.email}")
@@ -340,13 +387,7 @@ async def duplicate_trip(
     """Duplicate a trip, creating a new copy in DRAFT status."""
     logger.info(f"[DUPLICATE_TRIP] Request for trip {trip_id} by {current_user.email}")
     try:
-        try:
-            original = await Trip.get(ObjectId(trip_id))
-        except InvalidId:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid trip ID format")
-
-        if not original:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+        original = await _get_trip_with_access(trip_id, current_user)
 
         copy = Trip(
             name=f"{original.name} (Copy)",
@@ -428,26 +469,14 @@ async def get_trip_timeline(
     """
     logger.info(f"[GET_TIMELINE] Fetching timeline for trip {trip_id}")
     
-    try:
-        trip = await Trip.get(ObjectId(trip_id))
-    except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid trip ID format"
-        )
-    
-    if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
-    
+    trip = await _get_trip_with_access(trip_id, current_user)
+
     # Get latest itinerary
-    itineraries = await Itinerary.find(Itinerary.trip_id == trip_id).sort("-version").to_list()
+    itineraries = await Itinerary.find({"trip_id": str(trip.id)}).sort("-version").to_list()
     latest_itinerary = itineraries[0] if itineraries else None
     
     # Get all expenses
-    expenses = await Expense.find(Expense.trip_id == trip_id).to_list()
+    expenses = await Expense.find({"trip_id": str(trip.id)}).to_list()
     
     # Organize activities by date
     timeline_data = defaultdict(lambda: {"activities": [], "expenses": [], "total_cost": 0})
@@ -498,7 +527,7 @@ async def get_trip_timeline(
 @router.post("/{trip_id}/share")
 async def generate_share_link(
     trip_id: str,
-    share_settings: dict = None,
+    share_settings: ShareSettingsUpdate | None = None,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -531,62 +560,31 @@ async def generate_share_link(
     if not trip.share_token:
         trip.share_token = secrets.token_urlsafe(32)
     
-    # Update share settings
-    trip.is_public = True
+    # An unlisted token link is separate from publication in Explore.
     if share_settings:
-        trip.share_settings.update(share_settings)
+        try:
+            trip.share_settings, trip.share_password_hash = apply_share_settings(
+                trip.share_settings,
+                trip.share_password_hash,
+                share_settings.model_dump(exclude_unset=True),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     
     await trip.save()
-
-    # Automatically publish to Explore if an itinerary exists
-    try:
-        itinerary = await Itinerary.find_one(Itinerary.trip_id == trip_id)
-        if itinerary and itinerary.daily_schedule:
-            from backend.models.explore import PublishedItinerary
-            existing = await PublishedItinerary.find_one(PublishedItinerary.trip_id == trip_id)
-            destination = trip.destinations[0] if trip.destinations else trip.origin
-            if existing:
-                existing.title = trip.name
-                existing.destination = destination
-                existing.destinations = trip.destinations
-                existing.description = trip.description
-                existing.daily_schedule = itinerary.daily_schedule
-                existing.duration_days = len(itinerary.daily_schedule)
-                existing.budget_estimate = trip.budget
-                existing.updated_at = datetime.utcnow()
-                await existing.save()
-                logger.info(f"[EXPLORE] Auto-updated public itinerary for trip {trip_id}")
-            else:
-                pub = PublishedItinerary(
-                    trip_id=trip_id,
-                    user_id=str(current_user.id),
-                    user_name=current_user.name,
-                    user_avatar=current_user.avatar_url,
-                    title=trip.name,
-                    destination=destination,
-                    destinations=trip.destinations,
-                    description=trip.description,
-                    daily_schedule=itinerary.daily_schedule,
-                    duration_days=len(itinerary.daily_schedule),
-                    budget_estimate=trip.budget,
-                )
-                await pub.insert()
-                logger.info(f"[EXPLORE] Auto-published itinerary for trip {trip_id}")
-    except Exception as e:
-        logger.error(f"[EXPLORE] Failed to auto-publish itinerary for trip {trip_id}: {e}")
-    
     return {
         "share_token": trip.share_token,
         "share_url": f"/shared/trips/{trip.share_token}",
+        "share_enabled": True,
         "is_public": trip.is_public,
-        "share_settings": trip.share_settings
+        "share_settings": sanitize_share_settings(trip.share_settings),
     }
 
 
 @router.put("/{trip_id}/share/settings")
 async def update_share_settings(
     trip_id: str,
-    share_settings: dict,
+    share_settings: ShareSettingsUpdate,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -613,10 +611,17 @@ async def update_share_settings(
             detail="Only the trip owner can update share settings"
         )
     
-    trip.share_settings.update(share_settings)
+    try:
+        trip.share_settings, trip.share_password_hash = apply_share_settings(
+            trip.share_settings,
+            trip.share_password_hash,
+            share_settings.model_dump(exclude_unset=True),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     await trip.save()
     
-    return {"message": "Share settings updated", "share_settings": trip.share_settings}
+    return {"message": "Share settings updated", "share_settings": sanitize_share_settings(trip.share_settings)}
 
 
 @router.delete("/{trip_id}/share")
@@ -648,20 +653,9 @@ async def revoke_share_link(
             detail="Only the trip owner can revoke share links"
         )
     
-    trip.is_public = False
     trip.share_token = None
+    trip.share_password_hash = None
     await trip.save()
-
-    # Automatically remove from Explore community feed
-    try:
-        from backend.models.explore import PublishedItinerary, ExploreInteraction
-        pub = await PublishedItinerary.find_one(PublishedItinerary.trip_id == trip_id)
-        if pub:
-            await ExploreInteraction.find(ExploreInteraction.published_itinerary_id == str(pub.id)).delete()
-            await pub.delete()
-            logger.info(f"[EXPLORE] Auto-removed itinerary from community feed for trip {trip_id}")
-    except Exception as e:
-        logger.error(f"[EXPLORE] Failed to auto-unpublish itinerary for trip {trip_id}: {e}")
     
     return {"message": "Share link revoked"}
 
@@ -669,15 +663,45 @@ async def revoke_share_link(
 @router.get("/shared/{share_token}")
 async def get_shared_trip(share_token: str):
     """
-    Get a shared trip by token (public endpoint, no auth required).
+    Get an unlisted shared trip by token. Explore publication is independent.
     """
-    trip = await Trip.find_one(Trip.share_token == share_token, Trip.is_public == True)
+    return await _get_shared_trip_payload(share_token)
+
+
+@router.post("/shared/{share_token}/access")
+async def access_password_protected_trip(
+    share_token: str,
+    access: SharedTripAccessRequest,
+):
+    """Verify a password before returning a password-protected shared trip."""
+    return await _get_shared_trip_payload(share_token, access.password)
+
+
+async def _get_shared_trip_payload(share_token: str, password: str | None = None):
+    trip = await Trip.find_one({"share_token": share_token})
     
     if not trip:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Shared trip not found or link has expired"
         )
+
+    settings = sanitize_share_settings(trip.share_settings)
+    if not settings["allow_viewing"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Viewing is disabled for this link")
+    if settings["requires_password"]:
+        # Opportunistically migrate legacy plaintext passwords and clear the old value.
+        if not trip.share_password_hash and (trip.share_settings or {}).get("password"):
+            trip.share_settings, trip.share_password_hash = apply_share_settings(
+                trip.share_settings, None, {}
+            )
+            await trip.save()
+        if password is None:
+            raise HTTPException(status_code=status.HTTP_428_PRECONDITION_REQUIRED, detail="A share password is required")
+        if not verify_share_password(password, trip.share_password_hash):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect share password")
+
+    itinerary = await Itinerary.find_one({"trip_id": str(trip.id)})
     
     # Return limited trip information for public viewing
     return {
@@ -687,7 +711,9 @@ async def get_shared_trip(share_token: str):
         "end_date": trip.end_date.isoformat() if trip.end_date else None,
         "destinations": trip.destinations,
         "description": trip.description,
-        "share_settings": trip.share_settings
+        "budget": trip.budget,
+        "daily_schedule": itinerary.daily_schedule if itinerary else [],
+        "share_settings": settings,
     }
 
 
@@ -716,10 +742,11 @@ async def get_budget_alerts(
     
     # Verify access (owner or participant)
     if trip.owner_id != str(current_user.id):
-        participant = await Participant.find_one(
-            Participant.trip_id == str(trip.id),
-            Participant.email == current_user.email
-        )
+        participant = await Participant.find_one({
+            "trip_id": str(trip.id),
+            "$or": [{"user_id": str(current_user.id)}, {"email": current_user.email}],
+            "status": ParticipantStatus.ACCEPTED.value,
+        })
         if not participant:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -727,7 +754,7 @@ async def get_budget_alerts(
             )
     
     # Get all expenses for this trip
-    expenses = await Expense.find(Expense.trip_id == str(trip.id)).to_list()
+    expenses = await Expense.find({"trip_id": str(trip.id)}).to_list()
     currency = expenses[0].currency if expenses else "USD"
     
     # Calculate total expenses

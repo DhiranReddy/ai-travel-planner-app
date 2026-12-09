@@ -19,6 +19,7 @@ from backend.models.auth_session import AuthSession
 from backend.dependencies.auth import get_current_user
 from backend.services.auth_service import decode_access_token
 from backend.database import get_database
+from bson.errors import InvalidId
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,34 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
+async def _require_itinerary_access(itinerary_id: str, user: User) -> Itinerary:
+    """Return an itinerary only when the caller owns or accepted the trip."""
+    try:
+        itinerary = await Itinerary.get(ObjectId(itinerary_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid itinerary ID format") from exc
+    if not itinerary:
+        raise HTTPException(status_code=404, detail="Itinerary not found")
+    try:
+        trip = await Trip.get(ObjectId(itinerary.trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=404, detail="Trip not found") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id == str(user.id):
+        return itinerary
+    participant = await Participant.find_one(
+        {
+            "trip_id": str(trip.id),
+            "user_id": str(user.id),
+            "status": ParticipantStatus.ACCEPTED.value,
+        }
+    )
+    if not participant:
+        raise HTTPException(status_code=403, detail="You do not have access to this itinerary")
+    return itinerary
+
+
 @router.websocket("/ws/itinerary/{itinerary_id}")
 async def websocket_itinerary_endpoint(websocket: WebSocket, itinerary_id: str, token: str = None):
     """
@@ -150,9 +179,11 @@ async def websocket_itinerary_endpoint(websocket: WebSocket, itinerary_id: str, 
         return
 
     participant = await Participant.find_one(
-        Participant.trip_id == itinerary.trip_id,
-        Participant.user_id == str(user_id),
-        Participant.status == ParticipantStatus.ACCEPTED,
+        {
+            "trip_id": itinerary.trip_id,
+            "user_id": str(user_id),
+            "status": ParticipantStatus.ACCEPTED.value,
+        }
     )
     if trip.owner_id != str(user_id) and participant is None:
         await websocket.close(code=4003, reason="Access denied")
@@ -247,6 +278,7 @@ async def get_collaborators(
     """
     Get list of users currently collaborating on an itinerary.
     """
+    await _require_itinerary_access(itinerary_id, current_user)
     collaborators = manager.get_active_users(itinerary_id)
     
     return {

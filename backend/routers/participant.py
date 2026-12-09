@@ -67,8 +67,10 @@ async def create_participant(
         # Check for duplicate participants
         logger.debug(f"[CREATE_PARTICIPANT] Checking for duplicate: {participant_data.email}")
         existing = await Participant.find_one(
-            Participant.trip_id == participant_data.trip_id,
-            Participant.email == participant_data.email
+            {
+                "trip_id": participant_data.trip_id,
+                "email": participant_data.email,
+            }
         )
         if existing:
             logger.warning(f"[CREATE_PARTICIPANT] X Duplicate participant: {participant_data.email}")
@@ -119,7 +121,7 @@ async def get_trip_participants(
             detail="You do not have permission to view participants for this trip"
         )
     
-    participants = await Participant.find(Participant.trip_id == trip_id).to_list()
+    participants = await Participant.find({"trip_id": trip_id}).to_list()
     logger.info(f"[GET_PARTICIPANTS] OK Found {len(participants)} participants for trip {trip_id}")
 
     result = [p.to_dict() for p in participants]
@@ -207,7 +209,9 @@ async def get_participant(
     
     # Verify trip access (owner or accepted participant)
     trip = await Trip.get(ObjectId(participant.trip_id))
-    if trip and not await _can_access_trip(trip, current_user):
+    if not trip:
+        raise HTTPException(status_code=404, detail="Participant trip not found")
+    if not await _can_access_trip(trip, current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to view this participant"
@@ -241,7 +245,9 @@ async def delete_participant(
     
     # Verify trip ownership
     trip = await Trip.get(ObjectId(participant.trip_id))
-    if trip and trip.owner_id != str(current_user.id):
+    if not trip:
+        raise HTTPException(status_code=404, detail="Participant trip not found")
+    if trip.owner_id != str(current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to delete this participant"

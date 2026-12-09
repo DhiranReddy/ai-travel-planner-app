@@ -8,6 +8,7 @@ import { CURRENCIES } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import Image from 'next/image';
 import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, Send, MonitorSmartphone, Trash2 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -205,7 +206,7 @@ export default function SettingsPage() {
             <div className="relative w-14 h-14">
               <div className="w-14 h-14 rounded-2xl bg-stone-950 border border-stone-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                  <Image src={avatarUrl} alt="Avatar" width={56} height={56} unoptimized className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-lg font-semibold text-[#fbf7ef]">{initials}</span>
                 )}

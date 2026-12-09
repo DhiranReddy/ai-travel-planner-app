@@ -180,7 +180,7 @@ async def _geocode_with_fallback(
                 response = await client.get(
                     "https://nominatim.openstreetmap.org/search",
                     params={"q": query, "format": "json", "limit": 1},
-                    headers={"User-Agent": "Surfr-Travel-Planner/1.0"},
+                    headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
                 )
                 response.raise_for_status()
                 payload = response.json()

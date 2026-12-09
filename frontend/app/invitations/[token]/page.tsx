@@ -156,7 +156,7 @@ export default function InvitationPage() {
         {/* Logo / brand */}
         <div className="flex items-center justify-center gap-2 mb-8">
           <Plane className="w-5 h-5 text-white" />
-          <span className="text-white font-semibold tracking-wide text-lg">Surfr</span>
+          <span className="text-white font-semibold tracking-wide text-lg">WandrAI</span>
         </div>
 
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl overflow-hidden">
@@ -167,7 +167,7 @@ export default function InvitationPage() {
             </div>
             <h1 className="text-2xl font-semibold text-white mb-1">You&apos;re Invited</h1>
             <p className="text-neutral-500 text-sm">
-              You&apos;ve been invited to join a trip on Surfr.
+              You&apos;ve been invited to join a trip on WandrAI.
             </p>
           </div>
 

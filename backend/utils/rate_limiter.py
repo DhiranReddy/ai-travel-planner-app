@@ -31,7 +31,7 @@ def get_rate_limit(limit_type: str = "api") -> str:
     return RATE_LIMITS.get(limit_type, RATE_LIMITS["api"])
 
 
-async def get_user_identifier(request: Request) -> str:
+def get_user_identifier(request: Request) -> str:
     """
     Get unique identifier for rate limiting
     Tries to use authenticated user ID, falls back to IP address

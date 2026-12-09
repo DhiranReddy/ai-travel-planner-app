@@ -11,7 +11,7 @@ import secrets
 
 from backend.models.invitation import Invitation, InvitationStatus
 from backend.models.trip import Trip
-from backend.models.participant import Participant, ParticipantRole
+from backend.models.participant import Participant, ParticipantRole, ParticipantStatus
 from backend.models.user import User
 from backend.schemas.invitation import (
     SendInvitationRequest,
@@ -81,11 +81,11 @@ async def send_invitation(
             )
         
         # Check if already invited
-        existing_invitation = await Invitation.find_one(
-            Invitation.trip_id == str(invitation_data.trip_id),
-            Invitation.email == invitation_data.email,
-            Invitation.status == InvitationStatus.PENDING
-        )
+        existing_invitation = await Invitation.find_one({
+            "trip_id": str(invitation_data.trip_id),
+            "email": invitation_data.email,
+            "status": InvitationStatus.PENDING.value,
+        })
         
         if existing_invitation:
             raise HTTPException(
@@ -94,10 +94,10 @@ async def send_invitation(
             )
         
         # Check if already a participant
-        existing_participant = await Participant.find_one(
-            Participant.trip_id == str(invitation_data.trip_id),
-            Participant.email == invitation_data.email
-        )
+        existing_participant = await Participant.find_one({
+            "trip_id": str(invitation_data.trip_id),
+            "email": invitation_data.email,
+        })
         
         if existing_participant:
             raise HTTPException(
@@ -158,7 +158,7 @@ async def get_invitation(
     
     - **token**: Invitation token
     """
-    invitation = await Invitation.find_one(Invitation.token == token)
+    invitation = await Invitation.find_one({"token": token})
     
     if not invitation:
         raise HTTPException(
@@ -236,7 +236,7 @@ async def accept_invitation(
     - **token**: Invitation token
     - **user_id**: Optional user ID if already registered
     """
-    invitation = await Invitation.find_one(Invitation.token == token)
+    invitation = await Invitation.find_one({"token": token})
     
     if not invitation:
         raise HTTPException(
@@ -259,14 +259,31 @@ async def accept_invitation(
             status_code=status.HTTP_410_GONE,
             detail="Invitation has expired"
         )
+
+    if current_user and current_user.email.lower() != invitation.email.lower():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sign in with the email address this invitation was sent to",
+        )
     
     # Avoid duplicate participant creation when the user has already joined.
-    existing_participant = await Participant.find_one(
-        Participant.trip_id == invitation.trip_id,
-        Participant.email == invitation.email,
-    )
+    existing_participant = await Participant.find_one({
+        "trip_id": invitation.trip_id,
+        "email": invitation.email,
+    })
 
     if existing_participant:
+        if (
+            current_user
+            and existing_participant.user_id
+            and existing_participant.user_id != str(current_user.id)
+        ):
+            raise HTTPException(status_code=403, detail="This invitation is already linked to another account")
+        if current_user and not existing_participant.user_id:
+            existing_participant.user_id = str(current_user.id)
+        existing_participant.status = ParticipantStatus.ACCEPTED
+        existing_participant.joined_at = existing_participant.joined_at or datetime.utcnow()
+        await existing_participant.save()
         invitation.status = InvitationStatus.ACCEPTED
         invitation.accepted_at = datetime.utcnow()
         invitation.participant_id = str(existing_participant.id)
@@ -312,7 +329,7 @@ async def decline_invitation(token: str):
     
     - **token**: Invitation token
     """
-    invitation = await Invitation.find_one(Invitation.token == token)
+    invitation = await Invitation.find_one({"token": token})
     
     if not invitation:
         raise HTTPException(
@@ -326,6 +343,11 @@ async def decline_invitation(token: str):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invitation has already been {invitation.status}"
         )
+
+    if invitation.is_expired():
+        invitation.status = InvitationStatus.EXPIRED
+        await invitation.save()
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="Invitation has expired")
     
     # Update invitation
     invitation.status = InvitationStatus.DECLINED
@@ -359,10 +381,10 @@ async def resend_invitation(
         )
     
     # Get pending invitation
-    invitation = await Invitation.find_one(
-        Invitation.participant_id == participant_id,
-        Invitation.status == InvitationStatus.PENDING
-    )
+    invitation = await Invitation.find_one({
+        "participant_id": participant_id,
+        "status": InvitationStatus.PENDING.value,
+    })
     
     if not invitation:
         raise HTTPException(
@@ -434,5 +456,5 @@ async def get_trip_invitations(
             detail="You do not have permission to view invitations for this trip"
         )
     
-    invitations = await Invitation.find(Invitation.trip_id == trip_id).to_list()
+    invitations = await Invitation.find({"trip_id": trip_id}).to_list()
     return invitations

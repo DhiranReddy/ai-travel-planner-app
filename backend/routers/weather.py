@@ -211,7 +211,7 @@ async def clear_weather_cache(
             detail="Only trip owner can clear weather cache"
         )
 
-    result = await DailyForecast.find(DailyForecast.trip_id == trip_id).delete()
+    result = await DailyForecast.find({"trip_id": trip_id}).delete()
     return {
         "message": "Weather cache cleared",
         "deleted_count": result.deleted_count

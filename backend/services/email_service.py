@@ -35,7 +35,7 @@ SMTP_PORT = int(_env_clean("SMTP_PORT", "587"))
 SMTP_USERNAME = _env_clean("SMTP_USERNAME") or _env_clean("SMTP_USER")
 SMTP_PASSWORD = _normalize_smtp_password(_env_clean("SMTP_PASSWORD"))
 SMTP_FROM_EMAIL = _env_clean("SMTP_FROM_EMAIL") or _env_clean("SMTP_FROM") or SMTP_USERNAME
-SMTP_FROM_NAME = _env_clean("SMTP_FROM_NAME", "Surfr")
+SMTP_FROM_NAME = _env_clean("SMTP_FROM_NAME", "WandrAI")
 FRONTEND_URL = _env_clean("FRONTEND_URL", "http://localhost:3001")
 
 

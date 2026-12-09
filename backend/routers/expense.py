@@ -11,6 +11,7 @@ from collections import defaultdict
 from pydantic import BaseModel, Field
 
 from backend.models.expense import Expense, ExpenseCategory
+from backend.models.file import File
 from backend.models.trip import Trip
 from backend.models.participant import Participant
 from backend.models.settlement_transfer import SettlementTransfer, SettlementSplitRef
@@ -71,6 +72,41 @@ async def _get_trip_with_access(trip_id: str, current_user: User) -> Trip:
         )
 
     return trip
+
+
+async def _get_trip_participant_ids(trip: Trip) -> set[str]:
+    """Return owner and accepted participant identifiers for validating expense rows."""
+    ids = {str(trip.owner_id)}
+    participants = await Participant.find({"trip_id": str(trip.id), "status": "accepted"}).to_list()
+    for participant in participants:
+        ids.add(str(participant.id))
+        if participant.user_id:
+            ids.add(str(participant.user_id))
+    return ids
+
+
+def _require_expense_manager(expense: Expense, trip: Trip, current_user: User) -> None:
+    if trip.owner_id != str(current_user.id) and expense.created_by != str(current_user.id):
+        raise HTTPException(status_code=403, detail="Only the expense creator or trip owner can modify it")
+
+
+def _require_trip_owner(trip: Trip, current_user: User) -> None:
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(status_code=403, detail="Only the trip owner can change settlement state")
+
+
+async def _validate_expense_references(trip: Trip, paid_by: str, split_between, receipt_file_id: Optional[str]) -> None:
+    participant_ids = await _get_trip_participant_ids(trip)
+    references = {paid_by, *(split.participant_id for split in split_between)}
+    if not references.issubset(participant_ids):
+        raise HTTPException(status_code=400, detail="Expense payer and splits must belong to this trip")
+    if receipt_file_id:
+        try:
+            receipt = await File.get(ObjectId(receipt_file_id))
+        except InvalidId as exc:
+            raise HTTPException(status_code=400, detail="Invalid receipt file ID") from exc
+        if not receipt or receipt.trip_id != str(trip.id):
+            raise HTTPException(status_code=400, detail="Receipt file must belong to this trip")
 
 
 async def _mark_transfer_splits_paid(
@@ -149,7 +185,13 @@ async def create_expense(
     """Create a new expense (requires authentication)"""
     logger.info(f"[CREATE_EXPENSE] Creating expense for trip {expense_data.trip_id} by {current_user.email}")
     
-    await _get_trip_with_access(expense_data.trip_id, current_user)
+    trip = await _get_trip_with_access(expense_data.trip_id, current_user)
+    await _validate_expense_references(
+        trip,
+        expense_data.paid_by,
+        expense_data.split_between,
+        expense_data.receipt_file_id,
+    )
     
     # Create expense
     expense = Expense(
@@ -283,7 +325,7 @@ async def get_trip_settlement(
     
     # Get all expenses and participant context for the trip
     expenses = await Expense.find({"trip_id": trip_id}).to_list()
-    participants = await Participant.find(Participant.trip_id == trip_id).to_list()
+    participants = await Participant.find({"trip_id": trip_id, "status": "accepted"}).to_list()
 
     participant_names = {}
     for participant in participants:
@@ -432,7 +474,11 @@ async def complete_settlement_transfer(
         f"[COMPLETE_SETTLEMENT] trip={trip_id} from={request.from_participant} to={request.to_participant} amount={request.amount}"
     )
 
-    await _get_trip_with_access(trip_id, current_user)
+    trip = await _get_trip_with_access(trip_id, current_user)
+    _require_trip_owner(trip, current_user)
+    participant_ids = await _get_trip_participant_ids(trip)
+    if request.from_participant not in participant_ids or request.to_participant not in participant_ids:
+        raise HTTPException(status_code=400, detail="Settlement participants must belong to this trip")
 
     result = await _mark_transfer_splits_paid(
         trip_id=trip_id,
@@ -472,7 +518,7 @@ async def get_settlement_history(
     """Return settlement transfer audit history for a trip."""
     await _get_trip_with_access(trip_id, current_user)
 
-    transfers = await SettlementTransfer.find(SettlementTransfer.trip_id == trip_id).sort("-created_at").to_list()
+    transfers = await SettlementTransfer.find({"trip_id": trip_id}).sort("-created_at").to_list()
     return {
         "trip_id": trip_id,
         "history": [item.to_dict() for item in transfers],
@@ -486,7 +532,7 @@ async def undo_settlement_transfer(
     current_user: User = Depends(get_current_user)
 ):
     """Undo a previously completed settlement transfer."""
-    await _get_trip_with_access(trip_id, current_user)
+    trip = await _get_trip_with_access(trip_id, current_user)
 
     try:
         transfer = await SettlementTransfer.get(ObjectId(transfer_id))
@@ -502,6 +548,9 @@ async def undo_settlement_transfer(
             detail="Settlement transfer not found"
         )
 
+    if trip.owner_id != str(current_user.id) and transfer.created_by != str(current_user.id):
+        raise HTTPException(status_code=403, detail="Only the transfer creator or trip owner can undo it")
+
     if transfer.undone_at:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -515,7 +564,7 @@ async def undo_settlement_transfer(
         except Exception:
             expense = None
 
-        if not expense:
+        if not expense or expense.trip_id != trip_id:
             continue
 
         changed = False
@@ -547,6 +596,8 @@ async def settle_all_transfers(
     current_user: User = Depends(get_current_user)
 ):
     """Complete all currently suggested settlement transfers."""
+    trip = await _get_trip_with_access(trip_id, current_user)
+    _require_trip_owner(trip, current_user)
     # Reuse current settlement output to drive deterministic transfer completion.
     settlement = await get_trip_settlement(trip_id=trip_id, current_user=current_user)
     if settlement.get("is_settled"):
@@ -632,12 +683,20 @@ async def update_expense(
             detail="Expense not found"
         )
 
-    await _get_trip_with_access(expense.trip_id, current_user)
+    trip = await _get_trip_with_access(expense.trip_id, current_user)
+    _require_expense_manager(expense, trip, current_user)
     
     # Update fields
     update_data = expense_data.model_dump(exclude_unset=True)
     if "split_between" in update_data:
         update_data["split_between"] = [split.model_dump() for split in expense_data.split_between]
+
+    await _validate_expense_references(
+        trip,
+        update_data.get("paid_by", expense.paid_by),
+        expense_data.split_between if expense_data.split_between is not None else expense.split_between,
+        update_data.get("receipt_file_id", expense.receipt_file_id),
+    )
     
     for field, value in update_data.items():
         setattr(expense, field, value)
@@ -670,7 +729,8 @@ async def mark_split_paid(
             detail="Expense not found"
         )
 
-    await _get_trip_with_access(expense.trip_id, current_user)
+    trip = await _get_trip_with_access(expense.trip_id, current_user)
+    _require_expense_manager(expense, trip, current_user)
     
     # Find and update the split
     found = False
@@ -801,7 +861,8 @@ async def delete_expense(
             detail="Expense not found"
         )
 
-    await _get_trip_with_access(expense.trip_id, current_user)
+    trip = await _get_trip_with_access(expense.trip_id, current_user)
+    _require_expense_manager(expense, trip, current_user)
     
     await expense.delete()
     logger.info(f"[DELETE_EXPENSE] OK Expense deleted: {expense_id}")

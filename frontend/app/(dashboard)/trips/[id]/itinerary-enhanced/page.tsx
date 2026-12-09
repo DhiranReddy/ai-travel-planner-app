@@ -59,12 +59,15 @@ export default function EnhancedItineraryPage() {
     enabled: !!tripId,
   });
 
+  // Use the trip start date when available; a fixed fallback keeps sample content stable.
+  const itineraryStartDate = trip?.start_date || '2026-01-01';
+
   // Sample day data with actual activity structure
   const dayDetails: DayDetail[] = useMemo(
     () => [
       {
         day: 1,
-        date: new Date(trip?.start_date || Date.now()).toLocaleDateString(),
+        date: new Date(itineraryStartDate).toLocaleDateString(),
         activities: [
           { time: '08:00', title: 'Arrive at the Airport', emoji: '✈️', description: 'Welcome to your adventure! Pick up rental car', price: 0 },
           { time: '10:30', title: 'Check-in at Hotel', emoji: '🏨', description: 'Settle in and refresh before exploring', price: 340 },
@@ -79,7 +82,7 @@ export default function EnhancedItineraryPage() {
       },
       {
         day: 2,
-        date: new Date(new Date(trip?.start_date || Date.now()).getTime() + 86400000).toLocaleDateString(),
+        date: new Date(new Date(itineraryStartDate).getTime() + 86400000).toLocaleDateString(),
         activities: [
           { time: '07:00', title: 'Sunrise Hike', emoji: '🥾', description: 'Early morning mountain trek with stunning views', price: 0 },
           { time: '12:00', title: 'Picnic Lunch', emoji: '🧺', description: 'Mountain-top picnic with local delicacies', price: 45 },
@@ -93,7 +96,7 @@ export default function EnhancedItineraryPage() {
       },
       {
         day: 3,
-        date: new Date(new Date(trip?.start_date || Date.now()).getTime() + 172800000).toLocaleDateString(),
+        date: new Date(new Date(itineraryStartDate).getTime() + 172800000).toLocaleDateString(),
         activities: [
           { time: '09:00', title: 'Beach Day', emoji: '🏖️', description: 'Relax on pristine sandy beaches', price: 0 },
           { time: '12:00', title: 'Seafood BBQ', emoji: '🦞', description: 'Fresh catch grilled by local chef', price: 65 },
@@ -106,7 +109,7 @@ export default function EnhancedItineraryPage() {
         weather: '☀️ 26°C Sunny',
       },
     ],
-    [trip]
+    [itineraryStartDate]
   );
 
   const selectedDayData = dayDetails[selectedDay - 1];
@@ -120,7 +123,7 @@ export default function EnhancedItineraryPage() {
           <div className="w-8 h-8 rounded-lg bg-amber-700 flex justify-center items-center">
             <Compass className="w-5 h-5" />
           </div>
-          <span className="font-semibold text-lg">Surfr<span className="text-amber-700">AI</span></span>
+          <span className="font-semibold text-lg">WandrAI</span>
         </div>
         <div className="flex items-center gap-6">
           <Button variant="outline" size="sm" className="text-neutral-900 border-neutral-200 hover:bg-white">

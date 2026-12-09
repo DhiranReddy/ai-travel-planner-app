@@ -146,7 +146,7 @@ async def list_polls(
     """List all polls for a trip."""
     await _get_trip_with_access(trip_id, current_user)
 
-    polls = await GroupVote.find(GroupVote.trip_id == trip_id).sort("-created_at").to_list()
+    polls = await GroupVote.find({"trip_id": trip_id}).sort("-created_at").to_list()
     return [_serialize_poll(poll, str(current_user.id)) for poll in polls]
 
 
@@ -247,7 +247,7 @@ async def auto_pick_trip_winners(
             detail="Only trip owner/admin can auto-pick winners",
         )
 
-    polls = await GroupVote.find(GroupVote.trip_id == trip_id, GroupVote.is_closed == False).to_list()
+    polls = await GroupVote.find({"trip_id": trip_id, "is_closed": False}).to_list()
     winners = []
 
     for poll in polls:
@@ -281,7 +281,7 @@ async def get_trip_winners(
     """Get latest winner by category for destination/activity/date decisions."""
     await _get_trip_with_access(trip_id, current_user)
 
-    polls = await GroupVote.find(GroupVote.trip_id == trip_id, GroupVote.is_closed == True).sort("-auto_picked_at").to_list()
+    polls = await GroupVote.find({"trip_id": trip_id, "is_closed": True}).sort("-auto_picked_at").to_list()
 
     winners_by_category = {}
     for poll in polls:

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime
 from bson import ObjectId
+from bson.errors import InvalidId
 
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
@@ -17,6 +18,16 @@ from backend.models.explore import PublishedItinerary, ExploreInteraction, Inter
 from backend.utils.logging_config import logger
 
 router = APIRouter()
+
+
+async def _get_published_itinerary(itinerary_id: str) -> PublishedItinerary:
+    try:
+        published = await PublishedItinerary.get(ObjectId(itinerary_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid published itinerary ID format") from exc
+    if not published:
+        raise HTTPException(status_code=404, detail="Published itinerary not found")
+    return published
 
 
 # ── Request / Response schemas ────────────────────────────────────────────
@@ -60,10 +71,10 @@ async def _enrich_with_interaction(
 ) -> dict:
     """Add liked_by_me / saved_by_me flags to a published itinerary dict."""
     d = pub.to_dict()
-    interactions = await ExploreInteraction.find(
-        ExploreInteraction.user_id == user_id,
-        ExploreInteraction.published_itinerary_id == str(pub.id),
-    ).to_list()
+    interactions = await ExploreInteraction.find({
+        "user_id": user_id,
+        "published_itinerary_id": str(pub.id),
+    }).to_list()
     d["liked_by_me"] = any(i.interaction_type == InteractionType.LIKE for i in interactions)
     d["saved_by_me"] = any(i.interaction_type == InteractionType.SAVE for i in interactions)
     return d
@@ -80,22 +91,25 @@ async def publish_itinerary(
     """Publish a completed trip's itinerary to the Explore feed."""
     logger.info(f"[EXPLORE] Publish request from {current_user.email} for trip {trip_id}")
 
-    trip = await Trip.get(trip_id)
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
     if not trip:
         raise HTTPException(status_code=404, detail="Trip not found")
     if trip.owner_id != str(current_user.id):
         raise HTTPException(status_code=403, detail="Only the trip owner can publish")
 
     # Check not already published
-    existing = await PublishedItinerary.find_one(
-        PublishedItinerary.trip_id == trip_id,
-        PublishedItinerary.user_id == str(current_user.id),
-    )
+    existing = await PublishedItinerary.find_one({
+        "trip_id": trip_id,
+        "user_id": str(current_user.id),
+    })
     if existing:
         raise HTTPException(status_code=409, detail="This trip is already published")
 
     # Get itinerary
-    itinerary = await Itinerary.find_one(Itinerary.trip_id == trip_id)
+    itinerary = await Itinerary.find_one({"trip_id": trip_id})
     if not itinerary or not itinerary.daily_schedule:
         raise HTTPException(status_code=400, detail="Trip has no itinerary to publish")
 
@@ -119,6 +133,8 @@ async def publish_itinerary(
         tags=body.tags,
     )
     await pub.insert()
+    trip.is_public = True
+    await trip.save()
     logger.info(f"[EXPLORE] Published itinerary {pub.id} for trip {trip_id}")
     return pub.to_dict()
 
@@ -202,9 +218,7 @@ async def get_published_itinerary(
     current_user: User = Depends(get_current_user),
 ):
     """Get full detail of a published itinerary. Increments view count."""
-    pub = await PublishedItinerary.get(itinerary_id)
-    if not pub:
-        raise HTTPException(status_code=404, detail="Published itinerary not found")
+    pub = await _get_published_itinerary(itinerary_id)
 
     # Increment views
     pub.views_count += 1
@@ -222,15 +236,13 @@ async def toggle_like(
     current_user: User = Depends(get_current_user),
 ):
     """Toggle like on a published itinerary."""
-    pub = await PublishedItinerary.get(itinerary_id)
-    if not pub:
-        raise HTTPException(status_code=404, detail="Published itinerary not found")
+    pub = await _get_published_itinerary(itinerary_id)
 
-    existing = await ExploreInteraction.find_one(
-        ExploreInteraction.user_id == str(current_user.id),
-        ExploreInteraction.published_itinerary_id == itinerary_id,
-        ExploreInteraction.interaction_type == InteractionType.LIKE,
-    )
+    existing = await ExploreInteraction.find_one({
+        "user_id": str(current_user.id),
+        "published_itinerary_id": str(pub.id),
+        "interaction_type": InteractionType.LIKE.value,
+    })
 
     if existing:
         await existing.delete()
@@ -255,15 +267,13 @@ async def toggle_save(
     current_user: User = Depends(get_current_user),
 ):
     """Toggle save/bookmark on a published itinerary."""
-    pub = await PublishedItinerary.get(itinerary_id)
-    if not pub:
-        raise HTTPException(status_code=404, detail="Published itinerary not found")
+    pub = await _get_published_itinerary(itinerary_id)
 
-    existing = await ExploreInteraction.find_one(
-        ExploreInteraction.user_id == str(current_user.id),
-        ExploreInteraction.published_itinerary_id == itinerary_id,
-        ExploreInteraction.interaction_type == InteractionType.SAVE,
-    )
+    existing = await ExploreInteraction.find_one({
+        "user_id": str(current_user.id),
+        "published_itinerary_id": str(pub.id),
+        "interaction_type": InteractionType.SAVE.value,
+    })
 
     if existing:
         await existing.delete()
@@ -293,19 +303,22 @@ async def get_saved_itineraries(
     """Get current user's saved/bookmarked published itineraries."""
     skip = (page - 1) * limit
 
-    saves = await ExploreInteraction.find(
-        ExploreInteraction.user_id == str(current_user.id),
-        ExploreInteraction.interaction_type == InteractionType.SAVE,
-    ).sort([("created_at", -1)]).skip(skip).limit(limit).to_list()
+    saves = await ExploreInteraction.find({
+        "user_id": str(current_user.id),
+        "interaction_type": InteractionType.SAVE.value,
+    }).sort([("created_at", -1)]).skip(skip).limit(limit).to_list()
 
-    total = await ExploreInteraction.find(
-        ExploreInteraction.user_id == str(current_user.id),
-        ExploreInteraction.interaction_type == InteractionType.SAVE,
-    ).count()
+    total = await ExploreInteraction.find({
+        "user_id": str(current_user.id),
+        "interaction_type": InteractionType.SAVE.value,
+    }).count()
 
     items = []
     for save_record in saves:
-        pub = await PublishedItinerary.get(save_record.published_itinerary_id)
+        try:
+            pub = await PublishedItinerary.get(ObjectId(save_record.published_itinerary_id))
+        except InvalidId:
+            pub = None
         if pub:
             enriched = await _enrich_with_interaction(pub, str(current_user.id))
             items.append(enriched)
@@ -327,9 +340,7 @@ async def clone_itinerary(
     current_user: User = Depends(get_current_user),
 ):
     """Clone a published itinerary into the user's own trips."""
-    pub = await PublishedItinerary.get(itinerary_id)
-    if not pub:
-        raise HTTPException(status_code=404, detail="Published itinerary not found")
+    pub = await _get_published_itinerary(itinerary_id)
 
     # Create new trip
     new_trip = Trip(
@@ -367,17 +378,20 @@ async def unpublish_itinerary(
     current_user: User = Depends(get_current_user),
 ):
     """Remove a published itinerary (owner only)."""
-    pub = await PublishedItinerary.get(itinerary_id)
-    if not pub:
-        raise HTTPException(status_code=404, detail="Published itinerary not found")
+    pub = await _get_published_itinerary(itinerary_id)
     if pub.user_id != str(current_user.id):
         raise HTTPException(status_code=403, detail="Only the author can unpublish")
 
     # Clean up interactions
-    await ExploreInteraction.find(
-        ExploreInteraction.published_itinerary_id == itinerary_id
-    ).delete()
+    await ExploreInteraction.find({"published_itinerary_id": str(pub.id)}).delete()
 
     await pub.delete()
+    try:
+        trip = await Trip.get(ObjectId(pub.trip_id))
+    except InvalidId:
+        trip = None
+    if trip:
+        trip.is_public = False
+        await trip.save()
     logger.info(f"[EXPLORE] Unpublished itinerary {itinerary_id}")
     return {"message": "Itinerary unpublished"}

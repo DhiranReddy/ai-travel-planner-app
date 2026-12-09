@@ -5,18 +5,20 @@ Map-based itinerary builder router endpoints
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List
 from bson import ObjectId
-from datetime import datetime
+from bson.errors import InvalidId
+from datetime import datetime, timedelta
 
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
 from backend.models.trip import Trip
+from backend.models.itinerary import Itinerary
+from backend.models.participant import Participant, ParticipantStatus
 from backend.schemas.map_builder import (
     POISchema, CreatePOISchema, OptimizedItinerarySchema, NearbyPOIsSchema,
     NearbyPOIsRequestSchema, GeocodingSchema, MapViewSchema, CoordinateSchema,
     OptimizeRouteSchema, DailyItinerarySchema
 )
 from backend.services.map_builder_service import MapBuilderService, POI, Coordinate
-from backend.utils.exceptions import TripNotFoundError, UnauthorizedError
 import logging
 
 logger = logging.getLogger(__name__)
@@ -26,21 +28,40 @@ map_service = MapBuilderService()
 
 
 async def verify_trip_access(trip_id: str, user: User) -> Trip:
-    """Verify user has access to the trip"""
+    """Verify the caller owns or is an accepted participant in the trip."""
     try:
         trip = await Trip.get(ObjectId(trip_id))
-        if not trip:
-            raise TripNotFoundError(trip_id)
-        
-        # Check if user is a participant in the trip
-        if user.id not in trip.participants:
-            raise UnauthorizedError("You are not a participant in this trip")
-        
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id == str(user.id):
         return trip
-    except Exception as e:
-        if isinstance(e, (TripNotFoundError, UnauthorizedError)):
-            raise
-        raise HTTPException(status_code=500, detail="Error verifying trip access")
+    participant = await Participant.find_one({
+        "trip_id": str(trip.id),
+        "user_id": str(user.id),
+        "status": ParticipantStatus.ACCEPTED.value,
+    })
+    if not participant:
+        raise HTTPException(status_code=403, detail="You do not have access to this trip")
+    return trip
+
+
+async def _get_daily_schedule(trip: Trip) -> list[dict]:
+    itinerary = await Itinerary.find({"trip_id": str(trip.id)}).sort("-version").first_or_none()
+    return itinerary.daily_schedule if itinerary and itinerary.daily_schedule else []
+
+
+def _schedule_date(day: dict, trip: Trip, day_index: int) -> datetime:
+    value = day.get("date")
+    if isinstance(value, datetime):
+        return value
+    if value:
+        try:
+            return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            pass
+    return trip.start_date + timedelta(days=day_index)
 
 
 @router.get(
@@ -60,28 +81,29 @@ async def get_map_view(
     daily_itineraries = []
     total_distance = 0
     total_time = 0
-    
-    if trip.itinerary and trip.itinerary.daily_plan:
-        for day_idx, day_plan in enumerate(trip.itinerary.daily_plan):
+    daily_schedule = await _get_daily_schedule(trip)
+
+    if daily_schedule:
+        for day_idx, day_plan in enumerate(daily_schedule):
             # Extract POIs from this day
             pois = []
             
             # Collect all activities from different categories
             activities = []
-            if day_plan.activities:
+            if day_plan.get("activities"):
                 activities.extend([
-                    {"name": a.get("name", "Activity"), 
-                     "address": a.get("address", ""), 
+                    {"name": a.get("name") or a.get("activity", "Activity"),
+                     "address": a.get("address") or a.get("location", ""),
                      "category": "activity",
-                     "place_id": a.get("id", f"activity_{i}"),
+                     "place_id": a.get("place_id") or a.get("id", f"activity_{i}"),
                      "coordinate": Coordinate(
                          latitude=a.get("latitude", 0),
                          longitude=a.get("longitude", 0)
                      )}
-                    for i, a in enumerate(day_plan.activities)
+                    for i, a in enumerate(day_plan.get("activities", [])) if isinstance(a, dict)
                 ])
             
-            if day_plan.restaurants:
+            if day_plan.get("restaurants"):
                 activities.extend([
                     {"name": r.get("name", "Restaurant"),
                      "address": r.get("address", ""),
@@ -91,10 +113,10 @@ async def get_map_view(
                          latitude=r.get("latitude", 0),
                          longitude=r.get("longitude", 0)
                      )}
-                    for i, r in enumerate(day_plan.restaurants)
+                    for i, r in enumerate(day_plan.get("restaurants", [])) if isinstance(r, dict)
                 ])
             
-            if day_plan.attractions:
+            if day_plan.get("attractions"):
                 activities.extend([
                     {"name": a.get("name", "Attraction"),
                      "address": a.get("address", ""),
@@ -104,7 +126,7 @@ async def get_map_view(
                          latitude=a.get("latitude", 0),
                          longitude=a.get("longitude", 0)
                      )}
-                    for i, a in enumerate(day_plan.attractions)
+                    for i, a in enumerate(day_plan.get("attractions", [])) if isinstance(a, dict)
                 ])
             
             # Create POI objects
@@ -140,7 +162,7 @@ async def get_map_view(
             daily_itineraries.append(
                 DailyItinerarySchema(
                     day_index=day_idx,
-                    date=day_plan.date if hasattr(day_plan, "date") else datetime.now(),
+                    date=_schedule_date(day_plan, trip, day_idx),
                     pois=[POISchema(
                         id=p.id,
                         name=p.name,
@@ -178,26 +200,29 @@ async def optimize_route(
 ) -> OptimizedItinerarySchema:
     """Optimize the order of POIs for a specific day to minimize travel distance"""
     trip = await verify_trip_access(trip_id, user)
-    
-    if not trip.itinerary or not trip.itinerary.daily_plan:
+
+    daily_schedule = await _get_daily_schedule(trip)
+    if not daily_schedule:
         raise HTTPException(status_code=400, detail="Trip has no itinerary")
     
-    if request.day_index >= len(trip.itinerary.daily_plan):
+    if request.day_index < 0 or request.day_index >= len(daily_schedule):
         raise HTTPException(status_code=400, detail="Invalid day index")
     
-    day_plan = trip.itinerary.daily_plan[request.day_index]
+    day_plan = daily_schedule[request.day_index]
     
     # Collect all POIs for this day
     pois = []
     for activities_list, category in [
-        (day_plan.activities if day_plan.activities else [], "activity"),
-        (day_plan.restaurants if day_plan.restaurants else [], "restaurant"),
-        (day_plan.attractions if day_plan.attractions else [], "attraction")
+        (day_plan.get("activities") or [], "activity"),
+        (day_plan.get("restaurants") or [], "restaurant"),
+        (day_plan.get("attractions") or [], "attraction")
     ]:
         for idx, activity in enumerate(activities_list):
+            if not isinstance(activity, dict):
+                continue
             poi = POI(
                 id=f"{category}_{idx}",
-                name=activity.get("name", "POI"),
+                name=activity.get("name") or activity.get("activity", "POI"),
                 coordinate=Coordinate(
                     latitude=activity.get("latitude", 0),
                     longitude=activity.get("longitude", 0)
@@ -326,31 +351,32 @@ async def get_route_summary(
 ):
     """Get route summary for a specific day"""
     trip = await verify_trip_access(trip_id, user)
-    
-    if not trip.itinerary or not trip.itinerary.daily_plan:
+
+    daily_schedule = await _get_daily_schedule(trip)
+    if not daily_schedule:
         raise HTTPException(status_code=400, detail="Trip has no itinerary")
     
-    if day_index >= len(trip.itinerary.daily_plan):
+    if day_index < 0 or day_index >= len(daily_schedule):
         raise HTTPException(status_code=400, detail="Invalid day index")
     
-    day_plan = trip.itinerary.daily_plan[day_index]
+    day_plan = daily_schedule[day_index]
     
     # Count POIs
     poi_count = 0
-    if day_plan.activities:
-        poi_count += len(day_plan.activities)
-    if day_plan.restaurants:
-        poi_count += len(day_plan.restaurants)
-    if day_plan.attractions:
-        poi_count += len(day_plan.attractions)
+    if day_plan.get("activities"):
+        poi_count += len(day_plan["activities"])
+    if day_plan.get("restaurants"):
+        poi_count += len(day_plan["restaurants"])
+    if day_plan.get("attractions"):
+        poi_count += len(day_plan["attractions"])
     
     return {
         "day_index": day_index,
         "poi_count": poi_count,
         "estimated_walking_time_minutes": poi_count * 30,
         "categories": {
-            "activities": len(day_plan.activities or []),
-            "restaurants": len(day_plan.restaurants or []),
-            "attractions": len(day_plan.attractions or [])
+            "activities": len(day_plan.get("activities") or []),
+            "restaurants": len(day_plan.get("restaurants") or []),
+            "attractions": len(day_plan.get("attractions") or [])
         }
     }

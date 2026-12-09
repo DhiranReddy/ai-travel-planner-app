@@ -35,9 +35,11 @@ async def _get_trip_with_file_access(trip_id: str, current_user: User) -> Trip:
     if trip.owner_id == str(current_user.id):
         return trip
     participant = await Participant.find_one(
-        Participant.trip_id == trip_id,
-        Participant.user_id == str(current_user.id),
-        Participant.status == ParticipantStatus.ACCEPTED,
+        {
+            "trip_id": str(trip.id),
+            "user_id": str(current_user.id),
+            "status": ParticipantStatus.ACCEPTED.value,
+        }
     )
     if not participant:
         raise HTTPException(status_code=403, detail="You do not have access to this trip")
@@ -102,9 +104,7 @@ async def upload_file(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Trip not found"
             )
-        
-        # Verify ownership
-        if str(trip.owner_id) != str(current_user.id):
+        if trip.owner_id != str(current_user.id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission to upload files to this trip"
@@ -225,11 +225,10 @@ async def get_trip_files(
     # Query files
     if category:
         files = await File.find(
-            File.trip_id == trip_id,
-            File.category == category
+            {"trip_id": trip_id, "category": category}
         ).to_list()
     else:
-        files = await File.find(File.trip_id == trip_id).to_list()
+        files = await File.find({"trip_id": trip_id}).to_list()
     
     return [f.to_dict() for f in files]
 
@@ -309,10 +308,7 @@ async def get_shared_file(file_id: str):
     - **file_id**: ID of the file
     """
     try:
-        db_file = await File.find_one(
-            File.id == ObjectId(file_id),
-            File.is_public == True
-        )
+        db_file = await File.find_one({"_id": ObjectId(file_id), "is_public": True})
     except InvalidId:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

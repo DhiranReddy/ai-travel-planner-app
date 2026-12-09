@@ -2,8 +2,8 @@ import apiClient from './api-client';
 
 export interface PassportStamp {
   id: string;
-  user_id: string;
-  trip_id: string;
+  user_id?: string;
+  trip_id?: string;
   file_id?: string;
   image_url: string;
   latitude: number;
@@ -18,7 +18,7 @@ export interface PassportStamp {
 
 export interface DigitalPassport {
   id: string;
-  user_id: string;
+  user_id?: string;
   user_name: string;
   user_avatar?: string;
   total_countries: number;
@@ -35,6 +35,7 @@ export interface PassportCardData {
   passport: DigitalPassport;
   stamps: PassportStamp[];
   share_url?: string;
+  share_enabled?: boolean;
 }
 
 class PassportService {
@@ -69,8 +70,17 @@ class PassportService {
     await apiClient.delete(`/passport/stamps/${stampId}`);
   }
 
-  async getSharedPassport(userId: string): Promise<PassportCardData> {
-    const response = await apiClient.get<PassportCardData>(`/passport/share/${userId}`);
+  async createShareLink(): Promise<{ share_token: string }> {
+    const response = await apiClient.post<{ share_token: string }>('/passport/share-link');
+    return response.data;
+  }
+
+  async revokeShareLink(): Promise<void> {
+    await apiClient.delete('/passport/share-link');
+  }
+
+  async getSharedPassport(shareToken: string): Promise<PassportCardData> {
+    const response = await apiClient.get<PassportCardData>(`/passport/share/${shareToken}`);
     return response.data;
   }
 }

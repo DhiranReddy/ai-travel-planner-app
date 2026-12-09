@@ -2,9 +2,9 @@
 External API router - Provides access to external services
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from pydantic import BaseModel
-from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
+from pydantic import BaseModel, Field, StringConstraints
+from typing import Annotated, List, Literal, Optional
 from datetime import date
 import logging
 import re
@@ -15,67 +15,78 @@ from backend.services.external_api_service import google_maps, weather_service, 
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
 from backend.models.image_cache import ImageCache
+from backend.utils.rate_limiter import limiter, get_user_identifier
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+external_rate_limit = limiter.shared_limit(
+    "20/minute", scope="external_provider", key_func=get_user_identifier
+)
+
+Location = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+SearchTerm = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+TravelMode = Literal["driving", "walking", "transit", "bicycling"]
+ISODate = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
 # Request/Response Models
 class DistanceMatrixRequest(BaseModel):
     """Request for distance matrix calculation"""
-    origins: List[str]
-    destinations: List[str]
-    mode: str = "driving"  # driving, walking, transit, bicycling
+    origins: List[Location] = Field(..., min_length=1, max_length=10)
+    destinations: List[Location] = Field(..., min_length=1, max_length=10)
+    mode: TravelMode = "driving"
 
 
 class DirectionsRequest(BaseModel):
     """Request for directions"""
-    origin: str
-    destination: str
-    waypoints: Optional[List[str]] = None
-    mode: str = "driving"
+    origin: Location
+    destination: Location
+    waypoints: Optional[List[Location]] = Field(default=None, max_length=10)
+    mode: TravelMode = "driving"
 
 
 class PlaceSearchRequest(BaseModel):
     """Request for place search"""
-    query: str
-    location: Optional[str] = None  # "lat,lng"
-    radius: int = 5000
-    place_type: Optional[str] = None  # restaurant, tourist_attraction, etc.
+    query: SearchTerm
+    location: Optional[Location] = None  # "lat,lng"
+    radius: int = Field(default=5000, ge=1, le=50000)
+    place_type: Optional[SearchTerm] = None  # restaurant, tourist_attraction, etc.
 
 
 class WeatherRequest(BaseModel):
     """Request for weather information"""
-    location: str
+    location: Location
 
 
 class FlightEstimateRequest(BaseModel):
     """Request for flight cost estimate"""
-    origin: str
-    destination: str
-    date: str
-    passengers: int = 1
+    origin: Location
+    destination: Location
+    date: ISODate
+    passengers: int = Field(default=1, ge=1, le=9)
 
 
 class HotelEstimateRequest(BaseModel):
     """Request for hotel cost estimate"""
-    location: str
-    check_in: str
-    check_out: str
-    rooms: int = 1
+    location: Location
+    check_in: ISODate
+    check_out: ISODate
+    rooms: int = Field(default=1, ge=1, le=10)
 
 
 class CarRentalEstimateRequest(BaseModel):
     """Request for car rental cost estimate"""
-    location: str
-    pickup_date: str
-    dropoff_date: str
+    location: Location
+    pickup_date: ISODate
+    dropoff_date: ISODate
 
 
 @router.post("/maps/distance-matrix")
+@external_rate_limit
 async def calculate_distance_matrix(
-    request: DistanceMatrixRequest,
+    request: Request,
+    payload: DistanceMatrixRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -83,27 +94,29 @@ async def calculate_distance_matrix(
     
     Useful for optimizing multi-destination itineraries.
     """
-    logger.info(f"[DISTANCE_MATRIX] Request from {current_user.email}: {len(request.origins)} origins to {len(request.destinations)} destinations")
+    logger.info(f"[DISTANCE_MATRIX] Request from {current_user.email}: {len(payload.origins)} origins to {len(payload.destinations)} destinations")
     try:
-        logger.debug(f"[DISTANCE_MATRIX] Mode: {request.mode}")
+        logger.debug(f"[DISTANCE_MATRIX] Mode: {payload.mode}")
         result = await google_maps.get_distance_matrix(
-            origins=request.origins,
-            destinations=request.destinations,
-            mode=request.mode
+            origins=payload.origins,
+            destinations=payload.destinations,
+            mode=payload.mode
         )
         logger.info(f"[DISTANCE_MATRIX] OK Successfully calculated distances")
         return result
     except Exception as e:
-        logger.error(f"[DISTANCE_MATRIX] X Error calculating distances: {str(e)}")
+        logger.error("[DISTANCE_MATRIX] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error calculating distances: {str(e)}"
+            detail="Unable to calculate distances right now"
         )
 
 
 @router.post("/maps/directions")
+@external_rate_limit
 async def get_directions(
-    request: DirectionsRequest,
+    request: Request,
+    payload: DirectionsRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -111,29 +124,31 @@ async def get_directions(
     
     Returns step-by-step navigation instructions.
     """
-    logger.info(f"[DIRECTIONS] Request from {current_user.email}: {request.origin} → {request.destination}")
-    if request.waypoints:
-        logger.debug(f"[DIRECTIONS] Waypoints: {len(request.waypoints)} stops")
+    logger.info(f"[DIRECTIONS] Request from {current_user.email}: {payload.origin} → {payload.destination}")
+    if payload.waypoints:
+        logger.debug(f"[DIRECTIONS] Waypoints: {len(payload.waypoints)} stops")
     try:
         result = await google_maps.get_directions(
-            origin=request.origin,
-            destination=request.destination,
-            waypoints=request.waypoints,
-            mode=request.mode
+            origin=payload.origin,
+            destination=payload.destination,
+            waypoints=payload.waypoints,
+            mode=payload.mode
         )
         logger.info(f"[DIRECTIONS] OK Successfully retrieved directions")
         return result
     except Exception as e:
-        logger.error(f"[DIRECTIONS] X Error getting directions: {str(e)}")
+        logger.error("[DIRECTIONS] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting directions: {str(e)}"
+            detail="Unable to get directions right now"
         )
 
 
 @router.get("/maps/geocode")
+@external_rate_limit
 async def geocode_address(
-    address: str,
+    request: Request,
+    address: Location,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -145,17 +160,19 @@ async def geocode_address(
         logger.info(f"[GEOCODE] OK Successfully geocoded address")
         return result
     except Exception as e:
-        logger.error(f"[GEOCODE] X Error geocoding address: {str(e)}")
+        logger.error("[GEOCODE] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error geocoding address: {str(e)}"
+            detail="Unable to geocode address right now"
         )
 
 
 @router.get("/maps/reverse-geocode")
+@external_rate_limit
 async def reverse_geocode(
-    lat: float,
-    lng: float,
+    request: Request,
+    lat: float = Query(..., ge=-90, le=90),
+    lng: float = Query(..., ge=-180, le=180),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -167,16 +184,18 @@ async def reverse_geocode(
         logger.info(f"[REVERSE_GEOCODE] OK Successfully converted coordinates to address")
         return result
     except Exception as e:
-        logger.error(f"[REVERSE_GEOCODE] X Error reverse geocoding: {str(e)}")
+        logger.error("[REVERSE_GEOCODE] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error reverse geocoding: {str(e)}"
+            detail="Unable to reverse geocode right now"
         )
 
 
 @router.post("/places/search")
+@external_rate_limit
 async def search_places(
-    request: PlaceSearchRequest,
+    request: Request,
+    payload: PlaceSearchRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -187,28 +206,30 @@ async def search_places(
     - **radius**: Search radius in meters (default 5000)
     - **place_type**: Optional type filter (restaurant, tourist_attraction, etc.)
     """
-    logger.info(f"[SEARCH_PLACES] Request from {current_user.email}: '{request.query}'")
-    logger.debug(f"[SEARCH_PLACES] Radius: {request.radius}m, Type: {request.place_type}")
+    logger.info(f"[SEARCH_PLACES] Request from {current_user.email}: '{payload.query}'")
+    logger.debug(f"[SEARCH_PLACES] Radius: {payload.radius}m, Type: {payload.place_type}")
     try:
         result = await google_maps.search_places(
-            query=request.query,
-            location=request.location,
-            radius=request.radius,
-            place_type=request.place_type
+            query=payload.query,
+            location=payload.location,
+            radius=payload.radius,
+            place_type=payload.place_type
         )
         logger.info(f"[SEARCH_PLACES] ✓ Successfully searched places")
         return result
     except Exception as e:
-        logger.error(f"[SEARCH_PLACES] ✗ Error searching places: {str(e)}")
+        logger.error("[SEARCH_PLACES] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error searching places: {str(e)}"
+            detail="Unable to search places right now"
         )
 
 
 @router.get("/places/{place_id}")
+@external_rate_limit
 async def get_place_details(
-    place_id: str,
+    request: Request,
+    place_id: SearchTerm,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -222,16 +243,18 @@ async def get_place_details(
         logger.info(f"[PLACE_DETAILS] ✓ Successfully retrieved place details")
         return result
     except Exception as e:
-        logger.error(f"[PLACE_DETAILS] ✗ Error getting place details: {str(e)}")
+        logger.error("[PLACE_DETAILS] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting place details: {str(e)}"
+            detail="Unable to get place details right now"
         )
 
 
 @router.post("/weather/current")
+@external_rate_limit
 async def get_current_weather(
-    request: WeatherRequest,
+    request: Request,
+    payload: WeatherRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -239,23 +262,25 @@ async def get_current_weather(
     
     - **location**: City name or coordinates
     """
-    logger.info(f"[CURRENT_WEATHER] Request from {current_user.email}: '{request.location}'")
+    logger.info(f"[CURRENT_WEATHER] Request from {current_user.email}: '{payload.location}'")
     try:
-        result = await weather_service.get_current_weather(request.location)
+        result = await weather_service.get_current_weather(payload.location)
         logger.info(f"[CURRENT_WEATHER] ✓ Successfully retrieved weather data")
         return result
     except Exception as e:
-        logger.error(f"[CURRENT_WEATHER] ✗ Error getting weather: {str(e)}")
+        logger.error("[CURRENT_WEATHER] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting weather: {str(e)}"
+            detail="Unable to get weather right now"
         )
 
 
 @router.post("/weather/forecast")
+@external_rate_limit
 async def get_weather_forecast(
-    request: WeatherRequest,
-    days: int = 5,
+    request: Request,
+    payload: WeatherRequest,
+    days: int = Query(default=5, ge=1, le=5),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -264,22 +289,24 @@ async def get_weather_forecast(
     - **location**: City name or coordinates
     - **days**: Number of days to forecast (max 5)
     """
-    logger.info(f"[WEATHER_FORECAST] Request from {current_user.email}: '{request.location}' for {days} days")
+    logger.info(f"[WEATHER_FORECAST] Request from {current_user.email}: '{payload.location}' for {days} days")
     try:
-        result = await weather_service.get_forecast(request.location, days)
+        result = await weather_service.get_forecast(payload.location, days)
         logger.info(f"[WEATHER_FORECAST] ✓ Successfully retrieved forecast")
         return result
     except Exception as e:
-        logger.error(f"[WEATHER_FORECAST] ✗ Error getting forecast: {str(e)}")
+        logger.error("[WEATHER_FORECAST] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error getting forecast: {str(e)}"
+            detail="Unable to get forecast right now"
         )
 
 
 @router.post("/pricing/flight-estimate")
+@external_rate_limit
 async def estimate_flight_cost(
-    request: FlightEstimateRequest,
+    request: Request,
+    payload: FlightEstimateRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -287,28 +314,30 @@ async def estimate_flight_cost(
     
     Note: This is a mock API. Integrate real flight APIs for production.
     """
-    logger.info(f"[FLIGHT_ESTIMATE] Request from {current_user.email}: {request.origin} → {request.destination}")
-    logger.debug(f"[FLIGHT_ESTIMATE] Date: {request.date}, Passengers: {request.passengers}")
+    logger.info(f"[FLIGHT_ESTIMATE] Request from {current_user.email}: {payload.origin} → {payload.destination}")
+    logger.debug(f"[FLIGHT_ESTIMATE] Date: {payload.date}, Passengers: {payload.passengers}")
     try:
         result = await pricing_service.estimate_flight_cost(
-            origin=request.origin,
-            destination=request.destination,
-            date=request.date,
-            passengers=request.passengers
+            origin=payload.origin,
+            destination=payload.destination,
+            date=payload.date,
+            passengers=payload.passengers
         )
         logger.info(f"[FLIGHT_ESTIMATE] ✓ Successfully estimated flight cost")
         return result
     except Exception as e:
-        logger.error(f"[FLIGHT_ESTIMATE] ✗ Error estimating flight cost: {str(e)}")
+        logger.error("[FLIGHT_ESTIMATE] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error estimating flight cost: {str(e)}"
+            detail="Unable to estimate flight cost right now"
         )
 
 
 @router.post("/pricing/hotel-estimate")
+@external_rate_limit
 async def estimate_hotel_cost(
-    request: HotelEstimateRequest,
+    request: Request,
+    payload: HotelEstimateRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -316,28 +345,30 @@ async def estimate_hotel_cost(
     
     Note: This is a mock API. Integrate real hotel APIs for production.
     """
-    logger.info(f"[HOTEL_ESTIMATE] Request from {current_user.email}: '{request.location}'")
-    logger.debug(f"[HOTEL_ESTIMATE] Check-in: {request.check_in}, Check-out: {request.check_out}, Rooms: {request.rooms}")
+    logger.info(f"[HOTEL_ESTIMATE] Request from {current_user.email}: '{payload.location}'")
+    logger.debug(f"[HOTEL_ESTIMATE] Check-in: {payload.check_in}, Check-out: {payload.check_out}, Rooms: {payload.rooms}")
     try:
         result = await pricing_service.estimate_hotel_cost(
-            location=request.location,
-            check_in=request.check_in,
-            check_out=request.check_out,
-            rooms=request.rooms
+            location=payload.location,
+            check_in=payload.check_in,
+            check_out=payload.check_out,
+            rooms=payload.rooms
         )
         logger.info(f"[HOTEL_ESTIMATE] ✓ Successfully estimated hotel cost")
         return result
     except Exception as e:
-        logger.error(f"[HOTEL_ESTIMATE] ✗ Error estimating hotel cost: {str(e)}")
+        logger.error("[HOTEL_ESTIMATE] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error estimating hotel cost: {str(e)}"
+            detail="Unable to estimate hotel cost right now"
         )
 
 
 @router.post("/pricing/car-rental-estimate")
+@external_rate_limit
 async def estimate_car_rental_cost(
-    request: CarRentalEstimateRequest,
+    request: Request,
+    payload: CarRentalEstimateRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -345,21 +376,21 @@ async def estimate_car_rental_cost(
     
     Note: This is a mock API. Integrate real car rental APIs for production.
     """
-    logger.info(f"[CAR_RENTAL_ESTIMATE] Request from {current_user.email}: '{request.location}'")
-    logger.debug(f"[CAR_RENTAL_ESTIMATE] Pickup: {request.pickup_date}, Dropoff: {request.dropoff_date}")
+    logger.info(f"[CAR_RENTAL_ESTIMATE] Request from {current_user.email}: '{payload.location}'")
+    logger.debug(f"[CAR_RENTAL_ESTIMATE] Pickup: {payload.pickup_date}, Dropoff: {payload.dropoff_date}")
     try:
         result = await pricing_service.estimate_car_rental_cost(
-            location=request.location,
-            pickup_date=request.pickup_date,
-            dropoff_date=request.dropoff_date
+            location=payload.location,
+            pickup_date=payload.pickup_date,
+            dropoff_date=payload.dropoff_date
         )
         logger.info(f"[CAR_RENTAL_ESTIMATE] ✓ Successfully estimated car rental cost")
         return result
     except Exception as e:
-        logger.error(f"[CAR_RENTAL_ESTIMATE] ✗ Error estimating car rental cost: {str(e)}")
+        logger.error("[CAR_RENTAL_ESTIMATE] Provider failure: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to estimate car rental cost: {str(e)}"
+            detail="Unable to estimate car rental cost right now"
         )
 
 
@@ -387,8 +418,10 @@ def _clean_travel_query(q: str) -> str:
 
 
 @router.get("/image")
+@external_rate_limit
 async def get_image(
-    q: str = Query(..., description="Search query, e.g. 'Charminar Hyderabad'"),
+    request: Request,
+    q: str = Query(..., min_length=1, max_length=200, description="Search query, e.g. 'Charminar Hyderabad'"),
     current_user=Depends(get_current_user),
 ):
     """
@@ -468,7 +501,7 @@ async def get_image(
         try:
             async with httpx.AsyncClient(
                 timeout=6.0,
-                headers={"User-Agent": "Surfr-Travel-Planner/1.0 (travel-planner app)"},
+                headers={"User-Agent": "WandrAI-Travel-Planner/1.0 (travel-planner app)"},
             ) as client:
                 resp = await client.get(
                     "https://commons.wikimedia.org/w/api.php",

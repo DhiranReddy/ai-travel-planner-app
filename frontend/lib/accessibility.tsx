@@ -229,7 +229,7 @@ export const withKeyboardSupport = <P extends object>(
  * Accessibility checker for development
  */
 export const checkAccessibility = () => {
-  if (process.env.NODE_ENV !== 'development') return;
+  if (process.env.NODE_ENV === 'production') return [];
 
   const issues: string[] = [];
 

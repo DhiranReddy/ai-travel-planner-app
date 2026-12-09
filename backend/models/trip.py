@@ -36,6 +36,7 @@ class Trip(Document):
     # Sharing settings
     is_public: bool = False
     share_token: Optional[str] = None
+    share_password_hash: Optional[str] = None
     share_settings: Optional[dict] = Field(default_factory=lambda: {
         "allow_viewing": True,
         "allow_downloading": False,
@@ -63,6 +64,13 @@ class Trip(Document):
     
     def to_dict(self):
         """Convert Trip to dictionary with proper serialization"""
+        safe_share_settings = None
+        if self.share_settings is not None:
+            safe_share_settings = {
+                key: value
+                for key, value in self.share_settings.items()
+                if key != "password"
+            }
         return {
             "id": str(self.id),
             "name": self.name,
@@ -78,7 +86,7 @@ class Trip(Document):
             "status": self.status,
             "is_public": self.is_public,
             "share_token": self.share_token,
-            "share_settings": self.share_settings,
+            "share_settings": safe_share_settings,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

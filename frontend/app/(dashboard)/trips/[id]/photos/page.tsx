@@ -15,6 +15,7 @@ import {
   ZoomIn, Download, Trash2, Loader2
 } from 'lucide-react';
 import { format } from 'date-fns';
+import Image from 'next/image';
 
 export default function TripPhotosPage() {
   const MAX_PHOTOS_PER_TRIP = 5;
@@ -26,6 +27,7 @@ export default function TripPhotosPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [selectedFilePreviews, setSelectedFilePreviews] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   
   // Lightbox state
@@ -41,6 +43,12 @@ export default function TripPhotosPage() {
     logger.componentMount('TripPhotosPage', { tripId });
     return () => logger.componentUnmount('TripPhotosPage');
   }, [tripId]);
+
+  useEffect(() => {
+    const urls = selectedFiles.map((file) => URL.createObjectURL(file));
+    setSelectedFilePreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [selectedFiles]);
 
   const { data: trip } = useQuery({
     queryKey: ['trip', tripId],
@@ -405,11 +413,19 @@ export default function TripPhotosPage() {
                   <div className="grid grid-cols-4 gap-3 max-h-60 overflow-y-auto">
                     {selectedFiles.map((file, index) => (
                       <div key={index} className="relative group aspect-square rounded-lg overflow-hidden bg-white">
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt={file.name}
-                          className="w-full h-full object-cover"
-                        />
+                        {selectedFilePreviews[index] ? (
+                          <Image
+                            src={selectedFilePreviews[index]}
+                            alt={file.name}
+                            width={160}
+                            height={160}
+                            unoptimized
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="h-full w-full animate-pulse bg-neutral-100" aria-hidden="true" />
+                        )}
                         <button
                           onClick={() => removeSelectedFile(index)}
                           className="absolute top-1 right-1 w-6 h-6 bg-neutral-900/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"

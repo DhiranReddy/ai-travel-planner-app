@@ -10,6 +10,7 @@ from bson.errors import InvalidId
 
 from backend.models.questionnaire import Questionnaire, QuestionnaireResponse as QuestionnaireResponseModel
 from backend.models.trip import Trip
+from backend.models.participant import Participant
 from backend.models.user import User
 from backend.schemas.questionnaire import (
     CreateQuestionnaireRequest,
@@ -22,6 +23,19 @@ from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
 
 router = APIRouter()
+
+
+async def _require_questionnaire_owner(questionnaire: Questionnaire, current_user: User) -> Trip:
+    """Fail closed when a questionnaire's parent trip is missing or foreign."""
+    try:
+        trip = await Trip.get(ObjectId(questionnaire.trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=404, detail="Questionnaire trip not found") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Questionnaire trip not found")
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(status_code=403, detail="You do not have permission to manage this questionnaire")
+    return trip
 
 
 @router.post("", response_model=QuestionnaireResponse, status_code=status.HTTP_201_CREATED)
@@ -108,7 +122,7 @@ async def get_trip_questionnaires(
             detail="You do not have permission to view questionnaires for this trip"
         )
     
-    questionnaires = await Questionnaire.find(Questionnaire.trip_id == trip_id).to_list()
+    questionnaires = await Questionnaire.find({"trip_id": trip_id}).to_list()
     result = []
     for q in questionnaires:
         q_dict = q.to_dict()
@@ -149,13 +163,7 @@ async def get_questionnaire(
             detail=f"Questionnaire with ID {questionnaire_id} not found"
         )
     
-    # Verify trip ownership
-    trip = await Trip.get(ObjectId(questionnaire.trip_id))
-    if trip and trip.owner_id != str(current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to view this questionnaire"
-        )
+    await _require_questionnaire_owner(questionnaire, current_user)
     
     logger.info(f"[GET_QUESTIONNAIRE] OK Successfully retrieved questionnaire")
     return questionnaire.to_dict()
@@ -163,9 +171,10 @@ async def get_questionnaire(
 
 @router.post("/responses", response_model=QuestionnaireParticipantResponse, status_code=status.HTTP_201_CREATED)
 async def submit_questionnaire_response(
-    response_data: SubmitQuestionnaireResponseRequest
+    response_data: SubmitQuestionnaireResponseRequest,
+    current_user: User = Depends(get_current_user),
 ):
-    """Submit a questionnaire response (public endpoint for participants)"""
+    """Submit a response from the authenticated trip dashboard."""
     logger.info(f"[SUBMIT_RESPONSE] New response for questionnaire {response_data.questionnaire_id}")
     # Verify questionnaire exists
     try:
@@ -182,6 +191,17 @@ async def submit_questionnaire_response(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Questionnaire not found"
         )
+
+    if not questionnaire.is_active:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Questionnaire is closed")
+    trip = await _require_questionnaire_owner(questionnaire, current_user)
+    if response_data.participant_id:
+        try:
+            participant = await Participant.get(ObjectId(response_data.participant_id))
+        except InvalidId as exc:
+            raise HTTPException(status_code=400, detail="Invalid participant ID format") from exc
+        if not participant or participant.trip_id != str(trip.id):
+            raise HTTPException(status_code=400, detail="Participant does not belong to this trip")
     
     response = QuestionnaireResponseModel(
         questionnaire_id=str(response_data.questionnaire_id),
@@ -204,9 +224,10 @@ async def submit_questionnaire_response(
 @router.put("/responses/{response_id}", response_model=QuestionnaireParticipantResponse, status_code=status.HTTP_200_OK)
 async def update_questionnaire_response(
     response_id: str,
-    update_data: UpdateQuestionnaireResponseRequest
+    update_data: UpdateQuestionnaireResponseRequest,
+    current_user: User = Depends(get_current_user),
 ):
-    """Update an existing questionnaire response (public endpoint for participants)"""
+    """Update a response after authenticating the trip owner."""
     logger.info(f"[UPDATE_RESPONSE] Updating response {response_id}")
     
     # Verify response exists
@@ -224,6 +245,14 @@ async def update_questionnaire_response(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Response not found"
         )
+
+    try:
+        questionnaire = await Questionnaire.get(ObjectId(response.questionnaire_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=404, detail="Response questionnaire not found") from exc
+    if not questionnaire:
+        raise HTTPException(status_code=404, detail="Response questionnaire not found")
+    await _require_questionnaire_owner(questionnaire, current_user)
     
     # Update answers and timestamp
     response.answers = update_data.answers
@@ -262,18 +291,10 @@ async def get_questionnaire_responses(
             detail="Questionnaire not found"
         )
     
-    # Verify trip ownership
-    trip = await Trip.get(ObjectId(questionnaire.trip_id))
-    if trip and trip.owner_id != str(current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to view responses for this questionnaire"
-        )
+    await _require_questionnaire_owner(questionnaire, current_user)
     
     logger.info(f"[GET_RESPONSES] Searching for responses with questionnaire_id: '{questionnaire_id}'")
-    responses = await QuestionnaireResponseModel.find(
-        QuestionnaireResponseModel.questionnaire_id == questionnaire_id
-    ).to_list()
+    responses = await QuestionnaireResponseModel.find({"questionnaire_id": questionnaire_id}).to_list()
     logger.info(f"[GET_RESPONSES] Found {len(responses)} responses for questionnaire {questionnaire_id}")
     if responses:
         logger.debug(f"[GET_RESPONSES] Response IDs: {[str(r.id) for r in responses]}")
@@ -319,13 +340,7 @@ async def delete_questionnaire(
             detail=f"Questionnaire with ID {questionnaire_id} not found"
         )
     
-    # Verify trip ownership
-    trip = await Trip.get(ObjectId(questionnaire.trip_id))
-    if trip and trip.owner_id != str(current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to delete this questionnaire"
-        )
+    await _require_questionnaire_owner(questionnaire, current_user)
     
     await questionnaire.delete()
     logger.info(f"Questionnaire deleted: {questionnaire_id}")

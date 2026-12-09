@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
@@ -76,7 +76,7 @@ export default function TripDetailPage() {
   const queryClient = useQueryClient();
   const tripId = params?.id as string;
   const isNewTrip = searchParams?.get('new') === 'true';
-  const [questionnaireCreating, setQuestionnaireCreating] = useState(false);
+  const questionnaireAttempted = useRef<string | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [deleteConfirming, setDeleteConfirming] = useState(false);
@@ -92,20 +92,6 @@ export default function TripDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['questionnaires', tripId] });
     }
   }, [tripId, queryClient]);
-
-  // Auto-create questionnaire for new trips (only if none exist yet)
-  useEffect(() => {
-    if (isNewTrip && tripId && !questionnaireCreating) {
-      setQuestionnaireCreating(true);
-      questionnaireService.getTripQuestionnaires(tripId).then((existing) => {
-        if (existing.length === 0) {
-          createDefaultQuestionnaire();
-        }
-      }).catch(() => {
-        createDefaultQuestionnaire();
-      });
-    }
-  }, [isNewTrip, tripId]);
 
   const { data: trip, isLoading } = useQuery({
     queryKey: ['trip', tripId],
@@ -168,7 +154,7 @@ export default function TripDetailPage() {
   const questionnaireResponses =
     directResponses.length > 0 ? directResponses : (firstQuestionnaire?.responses ?? []);
 
-  const createDefaultQuestionnaire = async () => {
+  const createDefaultQuestionnaire = useCallback(async () => {
     try {
       const defaultQuestions = [
         { question_text: 'Are you traveling solo or with a group?', question_type: 'multiple_choice', options: ['Solo trip', 'Couple', 'Small group (3–5)', 'Large group (6+)', 'Family with kids'], required: true },
@@ -200,7 +186,16 @@ export default function TripDetailPage() {
       logger.error('Failed to create questionnaire', { component: 'TripDetailPage' }, error);
       // Don&apos;t show error toast, it&apos;s not critical
     }
-  };
+  }, [tripId]);
+
+  // Auto-create questionnaire for new trips (only if none exist yet).
+  useEffect(() => {
+    if (!isNewTrip || !tripId || questionnaireAttempted.current === tripId) return;
+    questionnaireAttempted.current = tripId;
+    void questionnaireService.getTripQuestionnaires(tripId).then((existing) => {
+      if (existing.length === 0) void createDefaultQuestionnaire();
+    }).catch(() => createDefaultQuestionnaire());
+  }, [createDefaultQuestionnaire, isNewTrip, tripId]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => tripService.deleteTrip(id),
@@ -391,6 +386,11 @@ export default function TripDetailPage() {
             <button
               onClick={() => {
                 const newIsPublic = !trip.is_public;
+                const action = newIsPublic ? 'publish this itinerary to the public Explore feed' : 'remove this itinerary from the public Explore feed';
+                const detail = newIsPublic
+                  ? `“${trip.name}”, its itinerary, destination, description, and budget will be visible to everyone.`
+                  : 'People will no longer find this itinerary in Explore.';
+                if (!window.confirm(`Are you sure you want to ${action}? ${detail}`)) return;
                 toast.promise(
                   tripService.updateTrip(tripId, { is_public: newIsPublic }),
                   {
@@ -408,10 +408,10 @@ export default function TripDetailPage() {
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'
                   : 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300'
               }`}
-              title={trip.is_public ? 'Public on Explore page' : 'Private to you and members'}
+              title={trip.is_public ? 'Public on Explore page' : 'Not listed on Explore'}
             >
               {trip.is_public ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-              <span className="hidden md:inline">{trip.is_public ? 'Public' : 'Private'}</span>
+              <span className="hidden md:inline">{trip.is_public ? 'Explore' : 'Private'}</span>
             </button>
             <button
               onClick={() => setShareDialogOpen(true)}
@@ -1006,10 +1006,10 @@ export default function TripDetailPage() {
         onOpenChange={setShareDialogOpen}
         tripId={tripId}
         tripName={trip.name}
-        shareData={trip.is_public ? {
+        shareData={trip.share_token ? {
           share_token: trip.share_token || '',
           share_url: `${typeof window !== 'undefined' ? window.location.origin : ''}/shared/${trip.share_token}`,
-          is_public: trip.is_public,
+          is_active: true,
           share_settings: {
             allow_viewing: trip.share_settings?.allow_viewing ?? true,
             allow_downloading: trip.share_settings?.allow_downloading ?? false,

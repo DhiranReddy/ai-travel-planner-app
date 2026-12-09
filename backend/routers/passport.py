@@ -7,16 +7,21 @@ and maintains an aggregate passport card per user.
 import io
 import os
 import uuid
+import secrets
 from datetime import datetime
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, status
+from bson import ObjectId
+from bson.errors import InvalidId
 from PIL import Image
 from PIL.ExifTags import TAGS, GPSTAGS
 
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
 from backend.models.passport import PassportStamp, DigitalPassport
+from backend.models.trip import Trip
+from backend.models.participant import Participant, ParticipantStatus
 from backend.utils.logging_config import logger
 
 router = APIRouter()
@@ -149,17 +154,13 @@ async def _reverse_geocode(lat: float, lon: float) -> dict:
 
 async def _refresh_passport(user: User) -> DigitalPassport:
     """Recalculate aggregate passport stats from all stamps."""
-    stamps = await PassportStamp.find(
-        PassportStamp.user_id == str(user.id)
-    ).to_list()
+    stamps = await PassportStamp.find({"user_id": str(user.id)}).to_list()
 
     countries = list(set(s.country for s in stamps if s.country))
     cities = list(set(s.city for s in stamps if s.city))
     trip_ids = list(set(s.trip_id for s in stamps))
 
-    passport = await DigitalPassport.find_one(
-        DigitalPassport.user_id == str(user.id)
-    )
+    passport = await DigitalPassport.find_one({"user_id": str(user.id)})
     if not passport:
         passport = DigitalPassport(
             user_id=str(user.id),
@@ -181,6 +182,30 @@ async def _refresh_passport(user: User) -> DigitalPassport:
     return passport
 
 
+async def _get_owned_passport(user: User) -> DigitalPassport:
+    passport = await DigitalPassport.find_one({"user_id": str(user.id)})
+    return passport or await _refresh_passport(user)
+
+
+async def _require_trip_access(trip_id: str, user: User) -> Trip:
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id == str(user.id):
+        return trip
+    participant = await Participant.find_one({
+        "trip_id": str(trip.id),
+        "user_id": str(user.id),
+        "status": ParticipantStatus.ACCEPTED.value,
+    })
+    if not participant:
+        raise HTTPException(status_code=403, detail="You do not have access to this trip")
+    return trip
+
+
 # ── Endpoints ─────────────────────────────────────────────────────────────
 
 @router.post("/stamp/{trip_id}")
@@ -194,6 +219,8 @@ async def upload_stamp(
     Rejects photos without GPS EXIF data.
     """
     logger.info(f"[PASSPORT] Stamp upload from {current_user.email} for trip {trip_id}")
+
+    await _require_trip_access(trip_id, current_user)
 
     # Validate file type
     if not file.content_type or not file.content_type.startswith("image/"):
@@ -262,9 +289,7 @@ async def get_passport(
     current_user: User = Depends(get_current_user),
 ):
     """Get current user's digital passport data."""
-    passport = await DigitalPassport.find_one(
-        DigitalPassport.user_id == str(current_user.id)
-    )
+    passport = await _get_owned_passport(current_user)
     if not passport:
         # Create empty passport
         passport = await _refresh_passport(current_user)
@@ -277,21 +302,17 @@ async def get_passport_card(
     current_user: User = Depends(get_current_user),
 ):
     """Generate passport card data with stats and top stamps for rendering."""
-    passport = await DigitalPassport.find_one(
-        DigitalPassport.user_id == str(current_user.id)
-    )
+    passport = await _get_owned_passport(current_user)
     if not passport:
         passport = await _refresh_passport(current_user)
 
     # Get the latest 9 stamps for the photo grid
-    stamps = await PassportStamp.find(
-        PassportStamp.user_id == str(current_user.id)
-    ).sort([("created_at", -1)]).limit(9).to_list()
+    stamps = await PassportStamp.find({"user_id": str(current_user.id)}).sort([("created_at", -1)]).limit(9).to_list()
 
     return {
         "passport": passport.to_dict(),
         "stamps": [s.to_dict() for s in stamps],
-        "share_url": f"/passport/share/{str(current_user.id)}",
+        "share_enabled": bool(passport.share_token),
     }
 
 
@@ -328,7 +349,10 @@ async def delete_stamp(
     current_user: User = Depends(get_current_user),
 ):
     """Remove a stamp."""
-    stamp = await PassportStamp.get(stamp_id)
+    try:
+        stamp = await PassportStamp.get(ObjectId(stamp_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid stamp ID format") from exc
     if not stamp:
         raise HTTPException(status_code=404, detail="Stamp not found")
     if stamp.user_id != str(current_user.id):
@@ -337,7 +361,7 @@ async def delete_stamp(
     # Delete file if exists
     file_path = os.path.join(
         os.path.dirname(os.path.dirname(__file__)),
-        stamp.image_url.lstrip("/"),
+        os.path.basename(stamp.image_url),
     )
     if os.path.exists(file_path):
         os.remove(file_path)
@@ -348,20 +372,46 @@ async def delete_stamp(
     return {"message": "Stamp removed"}
 
 
-@router.get("/share/{user_id}")
-async def get_shared_passport(user_id: str):
-    """Public endpoint – view a user's passport card (no auth required)."""
-    passport = await DigitalPassport.find_one(
-        DigitalPassport.user_id == user_id
-    )
+@router.post("/share-link")
+async def create_passport_share_link(current_user: User = Depends(get_current_user)):
+    """Explicitly create or reuse an unguessable public passport link."""
+    passport = await _get_owned_passport(current_user)
+    if not passport.share_token:
+        passport.share_token = secrets.token_urlsafe(32)
+        await passport.save()
+    return {"share_token": passport.share_token}
+
+
+@router.delete("/share-link")
+async def revoke_passport_share_link(current_user: User = Depends(get_current_user)):
+    passport = await _get_owned_passport(current_user)
+    passport.share_token = None
+    await passport.save()
+    return {"message": "Passport share link revoked"}
+
+
+@router.get("/share/{share_token}")
+async def get_shared_passport(share_token: str):
+    """View a passport only through an explicitly issued capability link."""
+    passport = await DigitalPassport.find_one({"share_token": share_token})
     if not passport:
         raise HTTPException(status_code=404, detail="Passport not found")
 
-    stamps = await PassportStamp.find(
-        PassportStamp.user_id == user_id
-    ).sort([("created_at", -1)]).limit(9).to_list()
+    stamps = await PassportStamp.find({"user_id": passport.user_id}).sort([("created_at", -1)]).limit(9).to_list()
+
+    public_passport = passport.to_dict()
+    public_passport.pop("user_id", None)
+    public_stamps = []
+    for stamp in stamps:
+        item = stamp.to_dict()
+        item.pop("user_id", None)
+        item.pop("trip_id", None)
+        item.pop("file_id", None)
+        item.pop("latitude", None)
+        item.pop("longitude", None)
+        public_stamps.append(item)
 
     return {
-        "passport": passport.to_dict(),
-        "stamps": [s.to_dict() for s in stamps],
+        "passport": public_passport,
+        "stamps": public_stamps,
     }

@@ -40,7 +40,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    logger.info('Surfr App initialized', {
+    logger.info('WandrAI App initialized', {
       component: 'Providers',
       action: 'APP_INIT',
     });

@@ -1,5 +1,5 @@
 """
-FastAPI Surfr Backend
+WandrAI FastAPI backend
 Main application entry point
 """
 
@@ -28,17 +28,17 @@ from backend.services.file_storage_service import file_storage
 async def lifespan(app: FastAPI):
     """Application lifespan events"""
     # Startup: Connect to MongoDB
-    logger.info("Starting Surfr API...")
+    logger.info("Starting WandrAI API...")
     await connect_to_mongo()
     yield
     # Shutdown: Close MongoDB connection
     await close_mongo_connection()
-    logger.info("Shutting down Surfr API...")
+    logger.info("Shutting down WandrAI API...")
 
 
 # Create FastAPI application
 app = FastAPI(
-    title="Surfr API",
+    title="WandrAI API",
     description="AI-powered collaborative travel planning platform",
     version="1.0.0",
     docs_url="/docs",
@@ -209,7 +209,7 @@ app.include_router(passport.router, prefix="/passport", tags=["Digital Passport"
 async def root():
     """Root endpoint"""
     return {
-        "message": "Surfr API",
+        "message": "WandrAI API",
         "version": "1.0.0",
         "docs": "/docs"
     }

@@ -28,7 +28,7 @@ async def _authorized_trip(trip_id: str, user: User) -> tuple[Trip, list[Partici
     if not trip:
         raise HTTPException(status_code=404, detail="Trip not found")
 
-    participants = await Participant.find({"trip_id": trip_id}).to_list()
+    participants = await Participant.find({"trip_id": trip_id, "status": ParticipantStatus.ACCEPTED.value}).to_list()
     accepted = any(
         participant.user_id == str(user.id) and participant.status == ParticipantStatus.ACCEPTED
         for participant in participants

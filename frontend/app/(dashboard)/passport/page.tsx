@@ -12,6 +12,7 @@ import {
   Calendar, ChevronDown, ImageIcon, AlertTriangle, X, Award,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import Image from 'next/image';
 
 export default function PassportPage() {
   const queryClient = useQueryClient();
@@ -20,6 +21,7 @@ export default function PassportPage() {
 
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [selectedTripId, setSelectedTripId] = useState<string>('');
+  const [shareToken, setShareToken] = useState<string | null>(null);
 
   const { data: cardData, isLoading: cardLoading } = useQuery({
     queryKey: ['passport-card'],
@@ -86,12 +88,28 @@ export default function PassportPage() {
   };
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/passport/share/${cardData?.passport?.user_id}`;
-    if (navigator.share) {
-      await navigator.share({ title: 'My WandrAI Passport', url });
-    } else {
-      await navigator.clipboard.writeText(url);
-      toast.success('Share link copied!');
+    try {
+      const { share_token } = await passportService.createShareLink();
+      setShareToken(share_token);
+      const url = `${window.location.origin}/passport/share/${share_token}`;
+      if (navigator.share) {
+        await navigator.share({ title: 'My WandrAI Passport', url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast.success('Share link copied!');
+      }
+    } catch {
+      toast.error('Could not create a passport share link');
+    }
+  };
+
+  const handleRevokeShare = async () => {
+    try {
+      await passportService.revokeShareLink();
+      setShareToken(null);
+      toast.success('Passport share link revoked');
+    } catch {
+      toast.error('Could not revoke the passport share link');
     }
   };
 
@@ -167,6 +185,14 @@ export default function PassportPage() {
           >
             <Share2 className="w-4 h-4" /> Share Link
           </button>
+          {(shareToken || cardData?.share_enabled) && (
+            <button
+              onClick={handleRevokeShare}
+              className="px-3 py-2.5 rounded-xl bg-white border border-neutral-200 text-sm font-medium text-neutral-500 hover:text-red-600 hover:border-red-200 transition"
+            >
+              Revoke link
+            </button>
+          )}
           <button
             onClick={handleDownloadCard}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-neutral-200 text-sm font-semibold text-neutral-600 hover:bg-neutral-50 hover:border-neutral-300 shadow-sm transition active:scale-95"
@@ -290,9 +316,13 @@ export default function PassportPage() {
                   >
                     {/* Polaroid Photo Container */}
                     <div className="relative aspect-square overflow-hidden bg-neutral-50 border border-neutral-100 mb-4 rounded-sm">
-                      <img
+                      <Image
                         src={stamp.image_url.startsWith('http') ? stamp.image_url : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}${stamp.image_url}`}
                         alt={stamp.location_name || 'Stamp'}
+                        width={400}
+                        height={400}
+                        unoptimized
+                        loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent pointer-events-none" />

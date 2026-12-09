@@ -1,4 +1,4 @@
-﻿# FastAPI Surfr Backend - Python Dependencies
+﻿# FastAPI WandrAI Backend - Python Dependencies
 
 # Core Framework
 fastapi==0.109.0

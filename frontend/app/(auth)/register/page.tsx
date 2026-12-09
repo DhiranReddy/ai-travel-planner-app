@@ -68,11 +68,6 @@ export default function RegisterPage() {
     <div className="flex min-h-screen bg-white text-neutral-950 font-sans">
       {/* Left side - Hero image */}
       <div className="auth-visual relative hidden lg:flex lg:w-[55%] overflow-hidden bg-neutral-900">
-        <img
-          src="https://images.unsplash.com/photo-1506929562872-bb421503ef21?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=1200&q=80"
-          alt="Tropical beach destination"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
         <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-transparent" />
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
           {/* Brand Logo */}

@@ -19,6 +19,7 @@ import {
   Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2, ArrowLeft
 } from 'lucide-react';
 import { format } from 'date-fns';
+import Image from 'next/image';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -542,9 +543,13 @@ export default function TripItineraryPage() {
                         {/* Card Image */}
                         <div className="w-32 h-20 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0">
                           {isMock ? (
-                            <img
+                            <Image
                               src={act.image}
                               alt={act.title}
+                              width={256}
+                              height={160}
+                              unoptimized
+                              loading="lazy"
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -568,9 +573,13 @@ export default function TripItineraryPage() {
               {/* Live Map */}
               {isMock ? (
                 <div className="rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/50 shadow-sm aspect-video relative">
-                  <img
+                  <Image
                     src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
                     alt="Trip map pins"
+                    width={1200}
+                    height={675}
+                    unoptimized
+                    loading="lazy"
                     className="w-full h-full object-cover opacity-80"
                   />
                   <div className="absolute inset-0 bg-white/10" />
@@ -865,9 +874,13 @@ export default function TripItineraryPage() {
             <div className="rounded-2xl overflow-hidden flex-1 min-h-[220px]">
               {isMock ? (
                 <div className="relative w-full h-full min-h-[220px] bg-neutral-100 border border-neutral-200/50 rounded-2xl">
-                  <img
+                  <Image
                     src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
                     alt="Map graphics routes"
+                    width={1200}
+                    height={675}
+                    unoptimized
+                    loading="lazy"
                     className="absolute inset-0 w-full h-full object-cover opacity-80"
                   />
                   <div className="absolute inset-0 bg-white/5" />

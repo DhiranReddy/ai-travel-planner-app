@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { fileService } from '@/lib/file-service';
 
 interface AuthenticatedImageProps {
@@ -16,13 +17,19 @@ export default function AuthenticatedImage({ fileId, alt, className, loading = '
 
   useEffect(() => {
     let objectUrl: string | null = null;
+    let cancelled = false;
 
     const loadImage = async () => {
       try {
         const blob = await fileService.downloadFile(fileId);
         objectUrl = URL.createObjectURL(blob);
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
         setImageUrl(objectUrl);
       } catch (err) {
+        if (cancelled) return;
         console.error('Failed to load image:', err);
         setError(true);
       }
@@ -32,6 +39,7 @@ export default function AuthenticatedImage({ fileId, alt, className, loading = '
 
     // Cleanup: revoke object URL when component unmounts
     return () => {
+      cancelled = true;
       if (objectUrl) {
         URL.revokeObjectURL(objectUrl);
       }
@@ -55,9 +63,12 @@ export default function AuthenticatedImage({ fileId, alt, className, loading = '
   }
 
   return (
-    <img
+    <Image
       src={imageUrl}
       alt={alt}
+      width={800}
+      height={600}
+      unoptimized
       className={className}
       loading={loading}
     />

@@ -18,7 +18,7 @@ from services.hf_client import get_hf_client
 load_dotenv()
 
 app = FastAPI(
-    title="Surfr AI Service",
+    title="WandrAI AI Service",
     description="AI-powered itinerary generation and recommendation service",
     version="1.0.0"
 )
@@ -121,7 +121,7 @@ def _format_trip_context(trip_context: Optional[Dict[str, Any]]) -> str:
 @app.get("/")
 async def root():
     return {
-        "service": "Surfr AI Service",
+        "service": "WandrAI AI Service",
         "status": "running",
         "version": "1.0.0"
     }

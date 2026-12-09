@@ -163,7 +163,7 @@ class TripService {
   }
 
   async getSharedTrip(shareToken: string): Promise<any> {
-    logger.info('Fetching shared trip', { component: 'TripService', action: 'GET_SHARED_TRIP', shareToken });
+    logger.info('Fetching shared trip', { component: 'TripService', action: 'GET_SHARED_TRIP' });
     
     try {
       const response = await apiClient.get<any>(`/trips/shared/${shareToken}`);
@@ -171,6 +171,16 @@ class TripService {
       return response.data;
     } catch (error: any) {
       logger.error('Failed to fetch shared trip', { component: 'TripService' }, error);
+      throw error;
+    }
+  }
+
+  async accessPasswordProtectedTrip(shareToken: string, password: string): Promise<any> {
+    try {
+      const response = await apiClient.post<any>(`/trips/shared/${shareToken}/access`, { password });
+      return response.data;
+    } catch (error: any) {
+      logger.error('Failed to access password-protected trip', { component: 'TripService' }, error);
       throw error;
     }
   }
