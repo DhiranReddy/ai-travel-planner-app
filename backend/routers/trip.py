@@ -2,7 +2,7 @@
 Trip router - handles all trip-related endpoints (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from typing import List
 from bson import ObjectId
@@ -18,6 +18,7 @@ from backend.models.explore import PublishedItinerary
 from backend.schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
 from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
+from backend.utils.rate_limiter import limiter, get_rate_limit
 from backend.services.share_service import (
     apply_share_settings,
     sanitize_share_settings,
@@ -669,7 +670,9 @@ async def get_shared_trip(share_token: str):
 
 
 @router.post("/shared/{share_token}/access")
+@limiter.limit(get_rate_limit("auth"))  # throttles password guessing per IP
 async def access_password_protected_trip(
+    request: Request,
     share_token: str,
     access: SharedTripAccessRequest,
 ):
