@@ -41,8 +41,10 @@ app = FastAPI(
     title="WandrAI API",
     description="AI-powered collaborative travel planning platform",
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    # Interactive docs only outside production.
+    docs_url=None if config.is_production() else "/docs",
+    redoc_url=None if config.is_production() else "/redoc",
+    openapi_url=None if config.is_production() else "/openapi.json",
     lifespan=lifespan
 )
 
@@ -202,7 +204,6 @@ async def root():
     return {
         "message": "WandrAI API",
         "version": "1.0.0",
-        "docs": "/docs"
     }
 
 

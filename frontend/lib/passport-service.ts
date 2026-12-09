@@ -5,7 +5,7 @@ export interface PassportStamp {
   user_id?: string;
   trip_id?: string;
   file_id?: string;
-  image_url: string;
+  image_url?: string; // omitted from shared passports
   latitude: number;
   longitude: number;
   location_name?: string;

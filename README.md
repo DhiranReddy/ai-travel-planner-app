@@ -25,7 +25,11 @@ Requirements: Node.js 22/npm, Python 3.11 for direct service development, and Do
 
 3. Open the web app at <http://localhost:3001>. API docs are at <http://localhost:8000/docs> and readiness is at <http://localhost:8000/health/ready>.
 
-The AI service (port 8001) and MongoDB are internal to the Compose network. The local Compose stack and example credentials are for development only; use managed secrets, private networking, HTTPS, backups, and object storage for staging/production. Configure provider keys to enable live AI/maps/weather/email features. Any fallback or mock output must not be treated as verified live travel data.
+The AI service (port 8001) and MongoDB are internal to the Compose network. The local Compose stack and example credentials are for development only; use managed secrets, private networking, HTTPS, backups, and object storage for staging/production. Configure provider keys to enable live AI/maps/weather/email features; without them those features report that they are unavailable.
+
+## Deploy
+
+Production runs on Vercel (web), Render (API + AI, via `render.yaml`) and MongoDB Atlas under one custom domain. Follow [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Validation
 

@@ -15,8 +15,9 @@ class PassportStamp(Document):
     trip_id: str
     file_id: Optional[str] = None        # Reference to the uploaded File document
 
-    # Image
-    image_url: str                        # Stored file path / CDN URL
+    # Image: served by GET /passport/stamps/{id}/image (owner only; photos keep EXIF GPS)
+    image_url: str
+    storage_key: Optional[str] = None     # object key in file storage
 
     # GPS data (extracted from EXIF)
     latitude: float

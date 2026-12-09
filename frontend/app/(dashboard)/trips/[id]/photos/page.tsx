@@ -315,7 +315,7 @@ export default function TripPhotosPage() {
                 className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer bg-white border border-neutral-100 hover:border-neutral-200 transition-all"
               >
                 <AuthenticatedImage
-                  fileId={photo.id}
+                  src={`/files/${photo.id}/download`}
                   alt={photo.caption || photo.filename}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   loading="lazy"
@@ -510,7 +510,7 @@ export default function TripPhotosPage() {
 
             {/* Photo */}
             <AuthenticatedImage
-              fileId={currentPhoto.id}
+              src={`/files/${currentPhoto.id}/download`}
               alt={currentPhoto.caption || currentPhoto.filename}
               className="max-w-full max-h-full object-contain"
               loading="eager"

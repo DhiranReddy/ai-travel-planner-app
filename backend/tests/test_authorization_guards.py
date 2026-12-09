@@ -240,6 +240,7 @@ async def test_shared_passport_requires_capability_token_and_removes_private_ids
         "id": "stamp-id", "user_id": "private-user", "trip_id": "private-trip",
         "file_id": "private-file", "latitude": 12.3, "longitude": 45.6,
         "location_name": "Sample City", "country": "Exampleland",
+        "image_url": "/passport/stamps/stamp-id/image",
     })
     query = SimpleNamespace(
         sort=lambda *_args, **_kwargs: SimpleNamespace(
@@ -259,6 +260,24 @@ async def test_shared_passport_requires_capability_token_and_removes_private_ids
     assert "user_id" not in result["passport"]
     assert "trip_id" not in result["stamps"][0]
     assert "latitude" not in result["stamps"][0]
+    assert "image_url" not in result["stamps"][0]  # photos keep EXIF GPS
+
+
+@pytest.mark.asyncio
+async def test_stamp_image_is_served_only_to_its_owner():
+    stamp_id = ObjectId()
+    stamp = SimpleNamespace(user_id="owner", storage_key="stamps/owner/abc.jpg")
+    served = AsyncMock(return_value="image-response")
+
+    with patch.object(passport.PassportStamp, "get", new=AsyncMock(return_value=stamp)):
+        with patch.object(passport.file_storage, "download_response", new=served):
+            with pytest.raises(HTTPException) as denied:
+                await passport.get_stamp_image(str(stamp_id), SimpleNamespace(id="someone-else"))
+            result = await passport.get_stamp_image(str(stamp_id), SimpleNamespace(id="owner"))
+
+    assert denied.value.status_code == 404
+    assert result == "image-response"
+    served.assert_awaited_once_with("stamps/owner/abc.jpg", "abc.jpg", "image/jpeg")
 
 
 @pytest.mark.asyncio

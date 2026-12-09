@@ -2,16 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { fileService } from '@/lib/file-service';
+import apiClient from '@/lib/api-client';
 
 interface AuthenticatedImageProps {
-  fileId: string;
+  /** API path of an image that needs the user's session, e.g. /files/{id}/download */
+  src: string;
   alt: string;
   className?: string;
   loading?: 'lazy' | 'eager';
 }
 
-export default function AuthenticatedImage({ fileId, alt, className, loading = 'lazy' }: AuthenticatedImageProps) {
+export default function AuthenticatedImage({ src, alt, className, loading = 'lazy' }: AuthenticatedImageProps) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
@@ -21,7 +22,7 @@ export default function AuthenticatedImage({ fileId, alt, className, loading = '
 
     const loadImage = async () => {
       try {
-        const blob = await fileService.downloadFile(fileId);
+        const { data: blob } = await apiClient.get<Blob>(src, { responseType: 'blob' });
         objectUrl = URL.createObjectURL(blob);
         if (cancelled) {
           URL.revokeObjectURL(objectUrl);
@@ -44,7 +45,7 @@ export default function AuthenticatedImage({ fileId, alt, className, loading = '
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [fileId]);
+  }, [src]);
 
   if (error) {
     return (

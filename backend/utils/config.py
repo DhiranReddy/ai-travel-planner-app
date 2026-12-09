@@ -60,7 +60,6 @@ class Config:
     S3_BUCKET: str = os.getenv("S3_BUCKET", "")
     S3_ACCESS_KEY_ID: Optional[str] = os.getenv("S3_ACCESS_KEY_ID") or os.getenv("AWS_ACCESS_KEY_ID")
     S3_SECRET_ACCESS_KEY: Optional[str] = os.getenv("S3_SECRET_ACCESS_KEY") or os.getenv("AWS_SECRET_ACCESS_KEY")
-    S3_PRESIGNED_URL_EXPIRE_SECONDS: int = int(os.getenv("S3_PRESIGNED_URL_EXPIRE_SECONDS", "300"))
     
     # Logging
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")

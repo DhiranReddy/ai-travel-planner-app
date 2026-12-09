@@ -6,9 +6,10 @@ import os
 import uuid
 from pathlib import Path
 from typing import Optional, Tuple
+from urllib.parse import quote
 
 from fastapi import UploadFile
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, Response
 
 from backend.utils.config import config
 from backend.utils.logging_config import logger
@@ -95,39 +96,42 @@ class FileStorageService:
 
         unique_filename = f"{uuid.uuid4()}{extension}"
         object_key = f"{self._category(extension)}/{trip_id}/{unique_filename}"
-        if self.backend == "s3":
-            buffer.seek(0)
-            await asyncio.to_thread(
-                self._client().upload_fileobj,
-                buffer,
-                config.S3_BUCKET,
-                object_key,
-                ExtraArgs={"ContentType": detected_mime},
-            )
-        else:
-            destination = self.upload_dir / object_key
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            await asyncio.to_thread(destination.write_bytes, data)
+        await self.save_bytes(data, object_key, detected_mime)
         return object_key, unique_filename, size, detected_mime
+
+    async def save_bytes(self, data: bytes, object_key: str, mime_type: str) -> None:
+        """Store already-validated bytes under object_key."""
+        if self.backend == "s3":
+            await asyncio.to_thread(
+                self._client().put_object,
+                Bucket=config.S3_BUCKET,
+                Key=object_key,
+                Body=data,
+                ContentType=mime_type,
+            )
+            return
+        destination = self.upload_dir / object_key
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(destination.write_bytes, data)
 
     async def download_response(self, object_key: str, filename: str, mime_type: str) -> Response:
         safe_filename = "".join(
             character for character in Path(filename).name
             if character.isprintable() and character not in {'"', "\r", "\n"}
         ) or "download"
+        disposition = {"Content-Disposition": f"attachment; filename*=utf-8''{quote(safe_filename)}"}
         if self.backend == "s3":
-            url = await asyncio.to_thread(
-                self._client().generate_presigned_url,
-                "get_object",
-                Params={
-                    "Bucket": config.S3_BUCKET,
-                    "Key": object_key,
-                    "ResponseContentDisposition": f'attachment; filename="{safe_filename}"',
-                    "ResponseContentType": mime_type,
-                },
-                ExpiresIn=config.S3_PRESIGNED_URL_EXPIRE_SECONDS,
-            )
-            return RedirectResponse(url=url, status_code=307)
+            # Stream through the API: callers fetch with credentials, which a
+            # cross-origin redirect to a presigned URL would break without bucket CORS.
+            # ponytail: buffers whole object (<= MAX_FILE_SIZE); stream chunks if limits grow.
+            try:
+                obj = await asyncio.to_thread(
+                    self._client().get_object, Bucket=config.S3_BUCKET, Key=object_key
+                )
+            except Exception as exc:
+                raise FileNotFoundError(object_key) from exc
+            body = await asyncio.to_thread(obj["Body"].read)
+            return Response(content=body, media_type=mime_type, headers=disposition)
         path = self.upload_dir / object_key
         if not path.is_file():
             raise FileNotFoundError(object_key)

@@ -39,6 +39,7 @@ The frontend's `NEXT_PUBLIC_API_URL` is embedded at build time. Rebuild the fron
 | `NEXT_PUBLIC_API_URL` | Browser bundle/frontend build | Root `.env` | CI build arg or hosting build configuration; must be the public HTTPS API origin |
 | `FRONTEND_URL` | Backend CORS and email links | `backend/.env` / root Compose override | Backend runtime secret/config; exact canonical HTTPS origin |
 | `MONGODB_URL`, `MONGODB_DB_NAME` | Backend | `backend/.env` (Compose overrides local URL to service name) | Managed MongoDB URL from secret manager; TLS/auth enabled |
+| `COOKIE_DOMAIN` | Backend auth cookies | empty | Parent domain shared by web app and API, e.g. `.yourdomain.com` |
 | `JWT_SECRET_KEY` | Backend session signing | `backend/.env` | Secret manager; random, unique, rotated with an explicit session invalidation plan |
 | `AI_SERVICE_TOKEN` | Backend ↔ AI service | same local random value in backend and AI env files; Compose override | Secret manager injection into both services; unique per environment |
 | `HF_API_TOKEN`, `HF_MODEL` | AI service | `ai-model/.env` | Provider credential and an approved, deployable model/provider |

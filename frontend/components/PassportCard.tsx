@@ -278,7 +278,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                               {stamp.city || stamp.location_name || 'ARRIVED'}
                             </span>
                             <span className="text-[6px] font-bold font-mono my-0.5">
-                              {stamp.date_taken ? format(new Date(stamp.date_taken), 'dd.MM.yy') : '07.07.26'}
+                              {stamp.date_taken ? format(new Date(stamp.date_taken), 'dd.MM.yy') : '—'}
                             </span>
                             <span className="text-[5px] font-bold tracking-widest text-neutral-400/80">
                               {stamp.country || 'ENTRY'}

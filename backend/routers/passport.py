@@ -5,7 +5,7 @@ and maintains an aggregate passport card per user.
 """
 
 import io
-import os
+import mimetypes
 import uuid
 import secrets
 from datetime import datetime
@@ -23,12 +23,16 @@ from backend.models.passport import PassportStamp, DigitalPassport
 from backend.models.trip import Trip
 from backend.models.participant import Participant, ParticipantStatus
 from backend.utils.logging_config import logger
+from backend.services.file_storage_service import file_storage
 
 router = APIRouter()
 
-# ── Upload directory ──────────────────────────────────────────────────────
-UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads", "stamps")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+# Browser-displayable formats (MPO is a multi-frame JPEG from some cameras).
+_STAMP_FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp"}
+
+
+def _stamp_mime(storage_key: str) -> str:
+    return mimetypes.guess_type(storage_key)[0] or "image/jpeg"
 
 
 # ── EXIF helpers ──────────────────────────────────────────────────────────
@@ -236,6 +240,8 @@ async def upload_stamp(
         image = Image.open(io.BytesIO(contents))
     except Exception:
         raise HTTPException(status_code=400, detail="Could not read image file")
+    if image.format not in _STAMP_FORMATS:
+        raise HTTPException(status_code=400, detail="Use a JPEG, PNG or WebP photo")
 
     coords = _extract_gps_coordinates(image)
     if not coords:
@@ -249,12 +255,9 @@ async def upload_stamp(
     lat, lon = coords
     date_taken = _extract_date_taken(image)
 
-    # Save file to disk
-    ext = os.path.splitext(file.filename or "photo.jpg")[1] or ".jpg"
-    saved_filename = f"{uuid.uuid4().hex}{ext}"
-    saved_path = os.path.join(UPLOAD_DIR, saved_filename)
-    with open(saved_path, "wb") as f:
-        f.write(contents)
+    # Store the original; the extension comes from the decoded image, never the client filename.
+    storage_key = f"stamps/{current_user.id}/{uuid.uuid4().hex}.{_STAMP_FORMATS[image.format]}"
+    await file_storage.save_bytes(contents, storage_key, _stamp_mime(storage_key))
 
     # Reverse geocode
     geo = await _reverse_geocode(lat, lon)
@@ -263,7 +266,8 @@ async def upload_stamp(
     stamp = PassportStamp(
         user_id=str(current_user.id),
         trip_id=trip_id,
-        image_url=f"/uploads/stamps/{saved_filename}",
+        image_url="",
+        storage_key=storage_key,
         latitude=lat,
         longitude=lon,
         location_name=geo["location_name"],
@@ -273,6 +277,8 @@ async def upload_stamp(
         verified=True,
     )
     await stamp.insert()
+    stamp.image_url = f"/passport/stamps/{stamp.id}/image"
+    await stamp.save()
 
     # Refresh aggregate passport
     await _refresh_passport(current_user)
@@ -358,18 +364,33 @@ async def delete_stamp(
     if stamp.user_id != str(current_user.id):
         raise HTTPException(status_code=403, detail="Not your stamp")
 
-    # Delete file if exists
-    file_path = os.path.join(
-        os.path.dirname(os.path.dirname(__file__)),
-        os.path.basename(stamp.image_url),
-    )
-    if os.path.exists(file_path):
-        os.remove(file_path)
+    if stamp.storage_key:
+        await file_storage.delete_file(stamp.storage_key)
 
     await stamp.delete()
     await _refresh_passport(current_user)
 
     return {"message": "Stamp removed"}
+
+
+@router.get("/stamps/{stamp_id}/image")
+async def get_stamp_image(
+    stamp_id: str,
+    current_user: User = Depends(get_current_user),
+):
+    """Serve a stamp photo to its owner only (the original keeps EXIF GPS)."""
+    try:
+        stamp = await PassportStamp.get(ObjectId(stamp_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid stamp ID format") from exc
+    if not stamp or stamp.user_id != str(current_user.id) or not stamp.storage_key:
+        raise HTTPException(status_code=404, detail="Stamp image not found")
+    try:
+        return await file_storage.download_response(
+            stamp.storage_key, stamp.storage_key.rsplit("/", 1)[-1], _stamp_mime(stamp.storage_key)
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Stamp image not found") from exc
 
 
 @router.post("/share-link")
@@ -407,6 +428,7 @@ async def get_shared_passport(share_token: str):
         item.pop("user_id", None)
         item.pop("trip_id", None)
         item.pop("file_id", None)
+        item.pop("image_url", None)
         item.pop("latitude", None)
         item.pop("longitude", None)
         public_stamps.append(item)

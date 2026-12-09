@@ -9,7 +9,7 @@ import WorldMap from '@/components/WorldMap';
 import { toast } from 'sonner';
 import { Plus, Stamp, MapPin, Camera, Download, Share2, Trash2, AlertTriangle, X, Award } from 'lucide-react';
 import { format } from 'date-fns';
-import Image from 'next/image';
+import AuthenticatedImage from '@/components/AuthenticatedImage';
 
 export default function PassportPage() {
   const queryClient = useQueryClient();
@@ -313,14 +313,10 @@ export default function PassportPage() {
                   >
                     {/* Polaroid Photo Container */}
                     <div className="relative aspect-square overflow-hidden bg-neutral-50 border border-neutral-100 mb-4 rounded-sm">
-                      <Image
-                        src={stamp.image_url.startsWith('http') ? stamp.image_url : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'}${stamp.image_url}`}
+                      <AuthenticatedImage
+                        src={stamp.image_url ?? `/passport/stamps/${stamp.id}/image`}
                         alt={stamp.location_name || 'Stamp'}
-                        width={400}
-                        height={400}
-                        unoptimized
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent pointer-events-none" />
                       
