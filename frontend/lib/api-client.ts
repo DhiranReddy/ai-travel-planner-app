@@ -3,6 +3,9 @@ import { logger } from './logger';
 import { clearNativeTokens, getNativeAccessToken, getNativeRefreshToken, isNativeApp, storeNativeTokens } from './native-auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// AI-backed endpoints wait on model inference (backend allows 120s).
+export const AI_REQUEST_TIMEOUT_MS = 150_000;
+
 let refreshPromise: Promise<void> | null = null;
 
 const refreshSession = async (): Promise<void> => {

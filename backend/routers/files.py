@@ -146,7 +146,7 @@ async def upload_file(
             logger.error(f"[UPLOAD_FILE] X Error saving file '{file.filename}': {str(e)}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Error uploading file: {str(e)}"
+                detail="Error uploading file"
             )
         
         # Create database record
@@ -179,7 +179,7 @@ async def upload_file(
         logger.error(f"Failed to upload file: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to upload file: {str(e)}"
+            detail="Failed to upload file"
         )
 
 

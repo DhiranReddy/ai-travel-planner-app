@@ -1,4 +1,4 @@
-import apiClient from './api-client';
+import apiClient, { AI_REQUEST_TIMEOUT_MS } from './api-client';
 import { logger } from './logger';
 
 export interface ItineraryActivity {
@@ -95,9 +95,13 @@ class ItineraryService {
     }
   }
 
-  async generateItinerary(tripId: string): Promise<{ message: string; task_id: string }> {
+  async generateItinerary(tripId: string): Promise<{ message: string; itinerary_id: string; version: number }> {
     try {
-      const response = await apiClient.post<{ message: string; task_id: string }>(`/itineraries/generate/${tripId}`, {});
+      const response = await apiClient.post<{ message: string; itinerary_id: string; version: number }>(
+        `/itineraries/generate/${tripId}`,
+        {},
+        { timeout: AI_REQUEST_TIMEOUT_MS },
+      );
       return response.data;
     } catch (error) {
       logger.error('Failed to generate itinerary', { component: 'ItineraryService' }, error);
@@ -114,7 +118,7 @@ class ItineraryService {
       const response = await apiClient.post<Itinerary>(`/itineraries/${itineraryId}/optimize`, {
         feedback,
         optimization_type: optimizationType,
-      });
+      }, { timeout: AI_REQUEST_TIMEOUT_MS });
       return response.data;
     } catch (error) {
       logger.error('Failed to optimize itinerary', { component: 'ItineraryService' }, error);
@@ -154,7 +158,8 @@ class ItineraryService {
     try {
       const response = await apiClient.post<PackingList>(
         `/itineraries/packing-list/${tripId}`,
-        itineraryId ? { itinerary_id: itineraryId } : {}
+        itineraryId ? { itinerary_id: itineraryId } : {},
+        { timeout: AI_REQUEST_TIMEOUT_MS },
       );
       return response.data;
     } catch (error) {

@@ -136,7 +136,7 @@ async def create_trip(
         logger.error(f"[CREATE_TRIP] X Failed to create trip for {current_user.email}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create trip: {str(e)}"
+            detail="Failed to create trip"
         )
 
 
@@ -341,7 +341,7 @@ async def update_trip(
         logger.error(f"[UPDATE_TRIP] X Failed to update trip {trip_id}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to update trip: {str(e)}"
+            detail="Failed to update trip"
         )
 
 
@@ -410,7 +410,7 @@ async def duplicate_trip(
         raise
     except Exception as e:
         logger.error(f"[DUPLICATE_TRIP] X {str(e)}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to duplicate trip: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to duplicate trip")
 
 
 @router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -455,7 +455,7 @@ async def delete_trip(
         logger.error(f"Failed to delete trip: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to delete trip: {str(e)}"
+            detail="Failed to delete trip"
         )
 
 

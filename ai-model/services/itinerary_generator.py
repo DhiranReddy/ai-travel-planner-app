@@ -3,7 +3,6 @@ import os
 import json
 import re
 from datetime import datetime, timedelta
-from .destination_knowledge import get_destination_info, get_day_plan_for_destination, get_specific_activities
 from .hf_client import get_hf_client
 
 class ItineraryGenerator:
@@ -73,13 +72,11 @@ class ItineraryGenerator:
             if result and len(result.strip()) > 100:
                 print(f"✓ Itinerary generated successfully ({len(result)} chars)")
                 return self._parse_response(result, trip)
-            else:
-                print("⚠ AI response too short or empty, using fallback")
-                return self._generate_fallback_itinerary(trip)
-            
         except Exception as e:
             print(f"✗ Error generating itinerary: {str(e)}")
-            return self._generate_fallback_itinerary(trip)
+            raise RuntimeError("Itinerary model call failed") from e
+        # Never substitute a template: callers must see the failure.
+        raise RuntimeError("Itinerary model returned no usable output")
     
     async def optimize(
         self,
@@ -111,13 +108,10 @@ class ItineraryGenerator:
             if result:
                 print("✓ Itinerary optimized successfully")
                 return self._parse_response(result, current_itinerary.get("trip", {}))
-            else:
-                print("⚠ Optimization failed, returning original")
-                return current_itinerary
-                
         except Exception as e:
             print(f"✗ Error optimizing itinerary: {str(e)}")
-            return current_itinerary
+            raise RuntimeError("Optimization model call failed") from e
+        raise RuntimeError("Optimization model returned no output")
 
     async def generate_packing_list(
         self,
@@ -477,13 +471,9 @@ class ItineraryGenerator:
         # If JSON parsing fails, create structured response from text
         lines = ai_response.strip().split("\n")
         
-        # Calculate trip duration
         try:
             start_date = datetime.fromisoformat(trip.get("startDate", "").replace("Z", "+00:00"))
-            end_date = datetime.fromisoformat(trip.get("endDate", "").replace("Z", "+00:00"))
-            duration = (end_date - start_date).days + 1
-        except:
-            duration = 3
+        except (TypeError, ValueError):
             start_date = datetime.now()
         
         daily_plan = []
@@ -502,7 +492,6 @@ class ItineraryGenerator:
                         "activities": current_activities,
                         "restaurants": [],
                         "attractions": [],
-                        "estimatedBudget": 100 + (current_day * 20)
                     })
                 
                 # Extract day number
@@ -530,23 +519,15 @@ class ItineraryGenerator:
                 "activities": current_activities,
                 "restaurants": [],
                 "attractions": [],
-                "estimatedBudget": 100 + (current_day * 20)
             })
         
-        # Generate default days if parsing failed
         if not daily_plan:
-            daily_plan = self._generate_default_days(trip, duration, start_date)
-        
+            raise RuntimeError("Could not parse a day-by-day plan from the model output")
+
         return {
             "daily_schedule": daily_plan,
             "recommendations": [],
-            "estimated_cost": {
-                "accommodation": duration * 100,
-                "food": duration * 60,
-                "activities": duration * 50,
-                "transportation": duration * 30,
-                "total": duration * 240
-            },
+            "estimated_cost": {},  # the model gave no costs; don't invent them
             "travelTips": [
                 "Book attractions in advance to avoid queues",
                 "Download offline maps before traveling",
@@ -556,136 +537,3 @@ class ItineraryGenerator:
             ]
         }
     
-    def _generate_default_days(self, trip: Dict[str, Any], duration: int, start_date: datetime) -> List[Dict[str, Any]]:
-        """
-        Generate default day plans with SPECIFIC places when parsing fails or AI unavailable.
-        Uses destination knowledge base for real attraction/restaurant names.
-        """
-        daily_plan = []
-        destination = trip.get("destination", trip.get("destinations", ["your destination"])[0] if trip.get("destinations") else "your destination")
-        
-        # Try to get specific info for this destination
-        dest_info = get_destination_info(destination)
-        
-        for day in range(1, duration + 1):
-            current_date = start_date + timedelta(days=day-1)
-            
-            # Use knowledge base if available, otherwise generic
-            if dest_info:
-                activities = get_day_plan_for_destination(destination, day)
-            else:
-                # Fallback to generic if destination not in knowledge base
-                if day == 1:
-                    activities = [
-                        {"time": "09:00", "activity": "Arrive and check into hotel", "location": destination, "notes": "Get settled"},
-                        {"time": "12:00", "activity": "Lunch at local restaurant", "location": destination, "notes": "Try local cuisine"},
-                        {"time": "14:00", "activity": "Explore city center", "location": destination, "notes": "Walking tour"},
-                        {"time": "18:00", "activity": "Dinner and evening leisure", "location": destination, "notes": "Relax after travel"}
-                    ]
-                elif day == duration:
-                    activities = [
-                        {"time": "09:00", "activity": "Morning sightseeing", "location": destination, "notes": "Last-minute attractions"},
-                        {"time": "12:00", "activity": "Lunch and souvenir shopping", "location": destination, "notes": "Get gifts"},
-                        {"time": "15:00", "activity": "Check out and depart", "location": destination, "notes": "Head to airport"}
-                    ]
-                else:
-                    activities = [
-                        {"time": "09:00", "activity": "Visit major attraction", "location": destination, "notes": "Beat the crowds"},
-                        {"time": "12:00", "activity": "Lunch break", "location": destination, "notes": "Local restaurant"},
-                        {"time": "14:00", "activity": "Afternoon activity", "location": destination, "notes": "Museum or landmark"},
-                        {"time": "18:00", "activity": "Dinner and evening exploration", "location": destination, "notes": "Night market or show"}
-                    ]
-            
-            daily_plan.append({
-                "day": day,
-                "date": current_date.strftime("%Y-%m-%d"),
-                "activities": activities,
-                "restaurants": [],
-                "attractions": [],
-                "estimatedBudget": 100 + (day * 20)
-            })
-        
-        return daily_plan
-    
-    def _generate_fallback_itinerary(self, trip: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Generate a basic fallback itinerary when AI fails.
-        """
-        try:
-            start_date = datetime.fromisoformat(trip.get('startDate', '').replace('Z', '+00:00'))
-            end_date = datetime.fromisoformat(trip.get('endDate', '').replace('Z', '+00:00'))
-            duration = (end_date - start_date).days + 1
-        except:
-            duration = 3
-            start_date = datetime.now()
-        
-        daily_plan = self._generate_default_days(trip, duration, start_date)
-        
-        destination = trip.get("destination", trip.get("destinations", [""])[0] if trip.get("destinations") else "")
-        dest_info = get_destination_info(destination)
-        
-        # Generate recommendations with specific places if available
-        recommendations = []
-        if dest_info:
-            # Add specific restaurants
-            restaurants = get_specific_activities(destination, "restaurants", 2)
-            for rest in restaurants:
-                recommendations.append({
-                    "type": "restaurant",
-                    "name": rest["name"],
-                    "description": f"{rest['cuisine']} - {rest['specialty']} (Price range: {rest['price']})"
-                })
-            
-            # Add specific attractions
-            attractions = get_specific_activities(destination, "attractions", 2)
-            for attr in attractions:
-                recommendations.append({
-                    "type": "attraction",
-                    "name": attr["name"],
-                    "description": f"{attr['location']} - {attr['tip']} (Entry: {attr['cost']})"
-                })
-            
-            # Add specific activities
-            activities = get_specific_activities(destination, "activities", 1)
-            for act in activities:
-                recommendations.append({
-                    "type": "activity",
-                    "name": act["name"],
-                    "description": f"{act['location']} - {act['tip']} (Cost: {act['cost']})"
-                })
-        else:
-            # Generic fallback
-            recommendations = [
-                {"type": "restaurant", "name": "Local Cuisine", "description": f"Try traditional dishes in {destination}"},
-                {"type": "activity", "name": "City Walking Tour", "description": "Explore the main sights on foot"},
-                {"type": "attraction", "name": "Main Landmarks", "description": "Visit the most popular tourist attractions"}
-            ]
-        
-        # Use destination-specific tips if available
-        travel_tips = dest_info.get("tips", [
-            "Book accommodations in advance",
-            "Download offline maps",
-            "Keep emergency contacts handy",
-            "Learn basic local phrases",
-            "Check visa requirements"
-        ]) if dest_info else [
-            "Book accommodations in advance",
-            "Download offline maps",
-            "Keep emergency contacts handy",
-            "Learn basic local phrases",
-            "Check visa requirements"
-        ]
-        
-        return {
-            "daily_schedule": daily_plan,
-            "recommendations": recommendations,
-            "estimated_cost": {
-                "accommodation": duration * 100,
-                "food": duration * 60,
-                "activities": duration * 50,
-                "transportation": duration * 30,
-                "total": duration * 240
-            },
-            "travelTips": travel_tips
-        }
-

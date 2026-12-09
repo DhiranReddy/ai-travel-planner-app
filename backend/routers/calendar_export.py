@@ -81,7 +81,7 @@ async def export_itinerary_ical(
             logger.error(f"Failed to generate iCal for itinerary {itinerary_id}: {str(e)}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Failed to generate calendar file: {str(e)}"
+                detail="Failed to generate calendar file"
             )
         
         # Return as downloadable file

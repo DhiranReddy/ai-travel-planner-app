@@ -2,6 +2,8 @@
 Auth router - handles authentication endpoints (MongoDB/Beanie)
 """
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from datetime import datetime
 from bson import ObjectId
@@ -275,7 +277,7 @@ async def update_profile(
         logger.error(f"[UPDATE_PROFILE] [ERROR] Profile update error for {current_user.email}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to update profile: {str(e)}"
+            detail="Failed to update profile"
         )
 
 
@@ -354,7 +356,8 @@ async def forgot_password(request: Request, reset_request: PasswordResetRequest)
     # Send password reset email
     try:
         logger.debug(f"[FORGOT_PASSWORD] Sending reset email to: {user.email}")
-        email_service.send_password_reset_email(
+        await asyncio.to_thread(
+            email_service.send_password_reset_email,
             to_email=user.email,
             to_name=user.name,
             reset_token=reset_token
@@ -378,7 +381,8 @@ async def send_verification_email(current_user: User = Depends(get_current_activ
     verification_token = create_email_verification_token(current_user.email)
 
     try:
-        sent = email_service.send_verification_email(
+        sent = await asyncio.to_thread(
+            email_service.send_verification_email,
             to_email=current_user.email,
             to_name=current_user.name,
             verification_token=verification_token,
@@ -471,7 +475,7 @@ async def reset_password(request: Request, reset_data: PasswordReset):
         logger.error(f"[RESET_PASSWORD] [ERROR] Password reset error: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to reset password: {str(e)}"
+            detail="Failed to reset password"
         )
 
 

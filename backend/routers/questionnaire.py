@@ -90,7 +90,7 @@ async def create_questionnaire(
         logger.error(f"[CREATE_QUESTIONNAIRE] X Failed to create questionnaire: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create questionnaire: {str(e)}"
+            detail="Failed to create questionnaire"
         )
 
 

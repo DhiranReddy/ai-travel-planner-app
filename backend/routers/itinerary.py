@@ -398,7 +398,7 @@ async def generate_itinerary(
         logger.error(f"AI service error: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"AI service error: {str(e)}"
+            detail="The AI planner is unavailable right now. Please try again in a minute."
         )
     except HTTPException:
         raise
@@ -406,7 +406,7 @@ async def generate_itinerary(
         logger.error(f"Failed to generate itinerary: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate itinerary: {str(e)}"
+            detail="Failed to generate itinerary"
         )
 
 
@@ -470,7 +470,7 @@ async def optimize_itinerary(
         logger.error(f"Error optimizing itinerary: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error optimizing itinerary: {str(e)}"
+            detail="Error optimizing itinerary"
         )
 
 
@@ -583,5 +583,5 @@ async def generate_packing_list(
         logger.error(f"[PACKING_LIST] Error: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error generating packing list: {str(e)}"
+            detail="Error generating packing list"
         )

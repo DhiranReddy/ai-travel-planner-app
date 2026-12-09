@@ -2,6 +2,8 @@
 Invitation router - handles all invitation-related endpoints (MongoDB/Beanie)
 """
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List, Optional
 from bson import ObjectId
@@ -126,7 +128,8 @@ async def send_invitation(
         
         # Send invitation email
         try:
-            email_service.send_invitation_email(
+            await asyncio.to_thread(
+            email_service.send_invitation_email,
                 to_email=invitation_data.email,
                 to_name=invitation_data.name,
                 trip_name=trip.name,
@@ -144,7 +147,7 @@ async def send_invitation(
         logger.error(f"Error sending invitation: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to send invitation: {str(e)}"
+            detail="Failed to send invitation"
         )
 
 
@@ -409,7 +412,8 @@ async def resend_invitation(
     
     # Resend email
     try:
-        email_service.send_invitation_email(
+        await asyncio.to_thread(
+            email_service.send_invitation_email,
             to_email=participant.email,
             to_name=participant.name,
             trip_name=trip.name,
@@ -421,7 +425,7 @@ async def resend_invitation(
         logger.error(f"Error resending invitation: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error resending invitation: {str(e)}"
+            detail="Error resending invitation"
         )
 
 

@@ -1,4 +1,4 @@
-import apiClient from './api-client';
+import apiClient, { AI_REQUEST_TIMEOUT_MS } from './api-client';
 import { logger } from './logger';
 
 export interface ChatbotMessage {
@@ -43,7 +43,7 @@ export interface ClearChatHistoryResponse {
 class ChatbotService {
   async sendMessage(payload: SendChatMessageRequest): Promise<SendChatMessageResponse> {
     try {
-      const response = await apiClient.post('/chatbot/message', payload);
+      const response = await apiClient.post('/chatbot/message', payload, { timeout: AI_REQUEST_TIMEOUT_MS });
       return response.data;
     } catch (error) {
       logger.error('Failed to send chatbot message', { component: 'ChatbotService' }, error);
