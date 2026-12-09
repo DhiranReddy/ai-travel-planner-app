@@ -195,3 +195,20 @@ textarea {
     transform: translateY(0);
   }
 }
+
+/* Landing page: soft mint sky with drifting cloud shapes behind centred sections. */
+.landing-sky {
+  background:
+    radial-gradient(60% 50% at 12% 92%, #fff 0 40%, transparent 70%),
+    radial-gradient(45% 40% at 88% 88%, #fff 0 35%, transparent 70%),
+    radial-gradient(70% 60% at 50% 0%, #dcf3e4 0%, transparent 70%),
+    linear-gradient(180deg, #eaf8ef 0%, #f6fcf8 55%, #fff 100%);
+}
+.landing-sky--soft {
+  background:
+    radial-gradient(40% 35% at 8% 20%, #fff 0 40%, transparent 70%),
+    radial-gradient(45% 40% at 95% 75%, #fff 0 35%, transparent 70%),
+    linear-gradient(180deg, #f3fbf6 0%, #e6f6ec 50%, #f3fbf6 100%);
+}
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
