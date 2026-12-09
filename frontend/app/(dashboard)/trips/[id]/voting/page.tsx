@@ -224,7 +224,7 @@ export default function TripVotingPage() {
                   <p className="mt-1 text-sm text-neutral-900">{winner.winner_label}</p>
                 </div>
               ) : (
-                <div className="mt-4 rounded-xl border border-neutral-100 bg-[#FAF6EE]/40 p-3 text-xs text-neutral-500">
+                <div className="mt-4 rounded-xl border border-neutral-100 bg-fog/40 p-3 text-xs text-neutral-500">
                   No winner picked yet.
                 </div>
               )}
@@ -247,8 +247,8 @@ export default function TripVotingPage() {
                 onClick={() => handleUseTemplate(voteCategory)}
                 className={`rounded-xl border px-4 py-3 text-left transition-colors ${
                   active
-                    ? 'border-[#C05C38] bg-[#C05C38]/8 text-neutral-900 ring-1 ring-[#C05C38]/20'
-                    : 'border-neutral-100 bg-[#FAF6EE] text-neutral-500 hover:border-neutral-300 hover:text-neutral-900'
+                    ? 'border-ink bg-signal/8 text-neutral-900 ring-1 ring-signal/20'
+                    : 'border-neutral-100 bg-fog text-neutral-500 hover:border-neutral-300 hover:text-neutral-900'
                 }`}
               >
                 <div className="flex items-center gap-2 text-sm font-medium">
@@ -266,21 +266,21 @@ export default function TripVotingPage() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Poll title (optional)"
-            className="w-full rounded-xl border border-neutral-100 bg-[#FAF6EE] px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
           />
           <textarea
             value={optionsInput}
             onChange={(event) => setOptionsInput(event.target.value)}
             rows={5}
             placeholder="One option per line"
-            className="w-full rounded-xl border border-neutral-100 bg-[#FAF6EE] px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
           />
         </div>
 
         <button
           onClick={handleCreatePoll}
           disabled={createPollMutation.isPending}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#C05C38] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#A84A28] shadow-sm transition-colors disabled:opacity-60"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-semibold text-ink hover:bg-signal-hover shadow-sm transition-colors disabled:opacity-60"
         >
           {createPollMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Create poll
@@ -292,7 +292,7 @@ export default function TripVotingPage() {
 
         {pollsLoading ? (
           <div className="rounded-2xl border border-neutral-100 bg-white p-8 flex items-center justify-center gap-3 text-neutral-500">
-            <Loader2 className="h-5 w-5 animate-spin text-[#C05C38]" />
+            <Loader2 className="h-5 w-5 animate-spin text-ink" />
             <span className="text-sm">Loading polls…</span>
           </div>
         ) : polls.length === 0 ? (
@@ -336,7 +336,7 @@ export default function TripVotingPage() {
                 </div>
 
                 {poll.winner_label && (
-                  <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+                  <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">
                     <span className="inline-flex items-center gap-2 font-medium">
                       <Trophy className="h-4 w-4" />
                       Winner: {poll.winner_label}
@@ -350,7 +350,7 @@ export default function TripVotingPage() {
                     const isUserVote = poll.user_vote_option_id === option.option_id;
 
                     return (
-                      <div key={option.option_id} className="rounded-xl border border-neutral-100 bg-[#FAF6EE]/50 p-3">
+                      <div key={option.option_id} className="rounded-xl border border-neutral-100 bg-fog/50 p-3">
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm text-neutral-900">{option.label}</p>
@@ -374,7 +374,7 @@ export default function TripVotingPage() {
                         </div>
 
                         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
-                          <div className="h-full rounded-full bg-[#C05C38] transition-all duration-300" style={{ width: `${percent}%` }} />
+                          <div className="h-full rounded-full bg-signal transition-all duration-300" style={{ width: `${percent}%` }} />
                         </div>
                       </div>
                     );

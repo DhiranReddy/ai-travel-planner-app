@@ -46,7 +46,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const CATEGORY_COLORS: Record<string, string> = {
   accommodation: 'bg-blue-500',
-  transportation: 'bg-green-500',
+  transportation: 'bg-emerald-500',
   food: 'bg-amber-500',
   activities: 'bg-purple-500',
   shopping: 'bg-pink-500',
@@ -174,7 +174,7 @@ export default function TripExpensesPage() {
         <div className="flex items-center gap-3">
           <Link
             href={`/trips/${tripId}/analytics`}
-            className="inline-flex items-center gap-2 bg-[#2E1E12] text-[#FAF6EE] px-4 py-2 rounded-full text-sm font-medium hover:bg-[#1A100A] transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 bg-ink text-fog px-4 py-2 rounded-full text-sm font-medium hover:bg-ink transition-colors shadow-sm"
           >
             <PieChart className="w-4 h-4" />
             View Analytics
@@ -184,7 +184,7 @@ export default function TripExpensesPage() {
               setEditingExpense(null);
               setShowAddForm(true);
             }}
-            className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-[#A84A28] transition-colors shadow-sm shadow-orange-900/10"
+            className="inline-flex items-center gap-2 bg-signal text-ink px-4 py-2 rounded-full text-sm font-medium hover:bg-signal-hover transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4" />
             Add Expense
@@ -212,7 +212,7 @@ export default function TripExpensesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-neutral-500 text-sm mb-1">Outstanding</p>
-                <p className="text-3xl font-bold text-amber-400">
+                <p className="text-3xl font-bold text-amber-600">
                   {formatCurrency(summary.outstanding_amount, summary.currency)}
                 </p>
                 <p className="text-neutral-500 text-xs mt-1">Pending payment</p>
@@ -396,7 +396,7 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
 
             <div className="bg-white/40 border border-neutral-100 rounded-lg p-4">
               <p className="text-xs text-neutral-500 mb-1">Converted Outstanding</p>
-              <p className="text-xl font-bold text-amber-400">
+              <p className="text-xl font-bold text-amber-600">
                 {summaryLoading || !convertedSummary
                   ? 'Loading...'
                   : formatCurrency(convertedSummary.outstanding_amount, targetCurrency)}
@@ -489,7 +489,7 @@ function ExpenseCard({
           {/* Split Details */}
           <button
             onClick={() => setShowDetails(!showDetails)}
-            className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+            className="text-xs text-blue-600 hover:text-blue-700 transition-colors"
           >
             {showDetails ? 'Hide' : 'Show'} split details ({expense.split_between.length})
           </button>
@@ -518,7 +518,7 @@ function ExpenseCard({
                         onClick={() => onTogglePaid(expense.id, split.participant_id, split.paid)}
                         className={`text-xs px-2 py-1 rounded ${
                           split.paid
-                            ? 'bg-emerald-900/30 text-emerald-400 hover:bg-emerald-900/50'
+                            ? 'bg-emerald-100 text-emerald-600 hover:bg-emerald-100'
                             : 'bg-white text-neutral-500 hover:bg-neutral-100'
                         } transition-colors`}
                       >
@@ -548,7 +548,7 @@ function ExpenseCard({
             </button>
             <button
               onClick={onDelete}
-              className="p-2 rounded-lg bg-white hover:bg-red-900/50 text-neutral-500 hover:text-red-400 transition-colors"
+              className="p-2 rounded-lg bg-white hover:bg-red-100 text-neutral-500 hover:text-red-600 transition-colors"
               aria-label="Delete expense"
             >
               <Trash2 className="w-4 h-4" />
@@ -888,7 +888,7 @@ function ExpenseFormModal({
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className="flex-1 px-4 py-2 rounded-lg bg-[#C05C38] text-white font-medium hover:bg-[#A84A28] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              className="flex-1 px-4 py-2 rounded-lg bg-signal text-ink font-medium hover:bg-signal-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               {(createMutation.isPending || updateMutation.isPending) ? (
                 <span className="flex items-center justify-center gap-2">

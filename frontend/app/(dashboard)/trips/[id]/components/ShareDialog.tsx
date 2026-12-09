@@ -123,7 +123,7 @@ export default function ShareDialog({
         {!shareData?.is_active ? (
           <div className="text-center py-8">
             <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
-              <Share2 className="h-6 w-6 text-blue-400" />
+              <Share2 className="h-6 w-6 text-blue-600" />
             </div>
             <h3 className="text-lg font-semibold mb-2 text-neutral-900">Share Your Trip</h3>
             <p className="text-sm text-neutral-500 mb-6">
@@ -158,7 +158,7 @@ export default function ShareDialog({
                   className="px-4 py-2 border border-neutral-200 rounded-lg text-neutral-900 hover:bg-white transition-colors"
                 >
                   {copied ? (
-                    <Check className="h-4 w-4 text-green-500" />
+                    <Check className="h-4 w-4 text-emerald-500" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
@@ -227,7 +227,7 @@ export default function ShareDialog({
               <button
                 onClick={handleRevokeLink}
                 disabled={loading}
-                className="flex-1 px-4 py-2.5 border border-red-500/50 text-red-400 rounded-full text-sm font-medium hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                className="flex-1 px-4 py-2.5 border border-red-500/50 text-red-600 rounded-full text-sm font-medium hover:bg-red-500/10 transition-colors disabled:opacity-50"
               >
                 Revoke Link
               </button>

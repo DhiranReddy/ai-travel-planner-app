@@ -195,9 +195,9 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
                 <span
                   className={`text-sm font-medium ${
                     balance > 0.01
-                      ? 'text-green-400'
+                      ? 'text-emerald-600'
                       : balance < -0.01
-                      ? 'text-red-400'
+                      ? 'text-red-600'
                       : 'text-neutral-500'
                   }`}
                 >

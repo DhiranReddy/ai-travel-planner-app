@@ -11,7 +11,7 @@ import { Users as UsersIcon, UserPlus, MapPin, Search, ArrowRight, Crown, Shield
 const roleBadge: Record<string, string> = {
   owner: 'bg-amber-50 text-amber-800 border border-amber-100',
   admin: 'bg-sky-50 text-sky-700 border border-sky-100',
-  member: 'bg-stone-100 text-stone-700 border border-stone-200',
+  member: 'bg-neutral-100 text-neutral-700 border border-neutral-200',
 };
 
 const statusBadge: Record<string, string> = {
@@ -90,12 +90,12 @@ export default function ParticipantsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold text-stone-950">Participants</h1>
-          <p className="text-stone-500 text-sm mt-1">All travelers across your trips</p>
+          <h1 className="text-3xl font-semibold text-neutral-950">Participants</h1>
+          <p className="text-neutral-500 text-sm mt-1">All travelers across your trips</p>
         </div>
         <Link
           href="/trips"
-          className="inline-flex items-center gap-2 bg-stone-950 text-[#fbf7ef] px-5 py-2.5 rounded-full text-sm font-medium hover:bg-stone-800 transition-all shadow-sm"
+          className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-all shadow-sm"
         >
           <UserPlus className="w-4 h-4" />
           Invite via Trip
@@ -103,15 +103,15 @@ export default function ParticipantsPage() {
       </div>
 
       {/* Search */}
-      <div className="bg-[#fbf7ef] rounded-2xl p-4 border border-stone-200 shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+      <div className="bg-fog rounded-2xl p-4 border border-neutral-200 shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 w-4 h-4" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 w-4 h-4" />
           <input
             type="text"
             placeholder="Search by name, email, or trip…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-white/80 border border-stone-200 rounded-xl text-sm text-stone-950 placeholder-stone-400 focus:outline-none focus:border-amber-700 focus:ring-2 focus:ring-amber-700/15 transition-colors"
+            className="w-full pl-10 pr-4 py-2.5 bg-white/80 border border-neutral-200 rounded-xl text-sm text-neutral-950 placeholder-neutral-400 focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition-colors"
           />
         </div>
       </div>
@@ -120,26 +120,26 @@ export default function ParticipantsPage() {
       {isLoading ? (
         <div className="space-y-4">
           {[...Array(2)].map((_, i) => (
-            <div key={i} className="bg-[#fbf7ef] border border-stone-200 rounded-2xl p-6 animate-pulse space-y-3">
-              <div className="h-4 bg-stone-200 rounded w-1/4" />
-              <div className="h-3 bg-stone-200 rounded w-1/2" />
-              <div className="h-3 bg-stone-200 rounded w-1/3" />
+            <div key={i} className="bg-fog border border-neutral-200 rounded-2xl p-6 animate-pulse space-y-3">
+              <div className="h-4 bg-neutral-200 rounded w-1/4" />
+              <div className="h-3 bg-neutral-200 rounded w-1/2" />
+              <div className="h-3 bg-neutral-200 rounded w-1/3" />
             </div>
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-[#fbf7ef] border border-stone-200 rounded-2xl p-16 text-center shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-          <div className="w-16 h-16 bg-stone-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <UsersIcon className="w-8 h-8 text-stone-500" />
+        <div className="bg-fog border border-neutral-200 rounded-2xl p-16 text-center shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+          <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <UsersIcon className="w-8 h-8 text-neutral-500" />
           </div>
-          <h3 className="text-lg font-semibold text-stone-950 mb-2">No participants yet</h3>
-          <p className="text-stone-500 text-sm mb-6">
+          <h3 className="text-lg font-semibold text-neutral-950 mb-2">No participants yet</h3>
+          <p className="text-neutral-500 text-sm mb-6">
             {search ? 'No matches found.' : 'Invite friends and family to collaborate on your trips.'}
           </p>
           {!search && (
             <Link
               href="/trips"
-              className="inline-flex items-center gap-2 bg-stone-950 text-[#fbf7ef] px-5 py-2.5 rounded-full text-sm font-medium hover:bg-stone-800 transition-all"
+              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-all"
             >
               View Trips <ArrowRight className="w-4 h-4" />
             </Link>
@@ -148,28 +148,28 @@ export default function ParticipantsPage() {
       ) : (
         <div className="space-y-6">
           {filtered.map(({ trip, participants }) => (
-            <div key={trip.id} className="bg-[#fbf7ef] border border-stone-200 rounded-2xl overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+            <div key={trip.id} className="bg-fog border border-neutral-200 rounded-2xl overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
               {/* Trip header */}
-              <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+              <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-stone-100 rounded-lg flex items-center justify-center">
-                    <MapPin className="w-4 h-4 text-stone-500" />
+                  <div className="w-8 h-8 bg-neutral-100 rounded-lg flex items-center justify-center">
+                    <MapPin className="w-4 h-4 text-neutral-500" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-stone-950">{trip.name}</p>
-                    <p className="text-xs text-stone-500">{trip.destinations?.[0] ?? ''}</p>
+                    <p className="text-sm font-semibold text-neutral-950">{trip.name}</p>
+                    <p className="text-xs text-neutral-500">{trip.destinations?.[0] ?? ''}</p>
                   </div>
                 </div>
                 <Link
                   href={`/trips/${trip.id}/participants`}
-                  className="text-xs text-stone-500 hover:text-stone-950 flex items-center gap-1 transition-colors"
+                  className="text-xs text-neutral-500 hover:text-neutral-950 flex items-center gap-1 transition-colors"
                 >
                   Manage <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
 
               {/* Participants list */}
-              <div className="divide-y divide-stone-200">
+              <div className="divide-y divide-neutral-200">
                 {participants.map((p) => {
                   const initials = p.name
                     .split(' ')
@@ -180,12 +180,12 @@ export default function ParticipantsPage() {
                   return (
                     <div key={p.id} className="flex items-center justify-between px-5 py-3.5 hover:bg-white/70 transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-stone-950 flex items-center justify-center text-xs font-medium text-[#fbf7ef]">
+                        <div className="w-8 h-8 rounded-full bg-neutral-950 flex items-center justify-center text-xs font-medium text-fog">
                           {initials}
                         </div>
                         <div>
-                          <p className="text-sm text-stone-950">{p.name}</p>
-                          <p className="text-xs text-stone-500">{p.email}</p>
+                          <p className="text-sm text-neutral-950">{p.name}</p>
+                          <p className="text-xs text-neutral-500">{p.email}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -207,7 +207,7 @@ export default function ParticipantsPage() {
 
       {/* Summary */}
       {!isLoading && totalParticipants > 0 && (
-        <p className="text-xs text-stone-500 text-center">
+        <p className="text-xs text-neutral-500 text-center">
           {totalParticipants} participant{totalParticipants === 1 ? '' : 's'} across {groups.length} trip{groups.length === 1 ? '' : 's'}
         </p>
       )}

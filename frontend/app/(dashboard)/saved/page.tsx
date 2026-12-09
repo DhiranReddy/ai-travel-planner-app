@@ -34,7 +34,7 @@ export default function SavedPage() {
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <BookmarkCheck className="w-5 h-5 text-[#C05C38]" />
+          <BookmarkCheck className="w-5 h-5 text-ink" />
           <h1 className="text-2xl font-serif font-bold text-neutral-900">Saved Itineraries</h1>
         </div>
         <p className="text-sm text-neutral-500">
@@ -59,20 +59,20 @@ export default function SavedPage() {
         <div className="text-center py-24 bg-white rounded-3xl border border-neutral-100 relative overflow-hidden">
           {/* Soft pulsing glow backdrop */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-64 h-64 rounded-full bg-[#C05C38]/5 animate-ping" style={{ animationDuration: '3s' }} />
+            <div className="w-64 h-64 rounded-full bg-signal/5 animate-ping" style={{ animationDuration: '3s' }} />
           </div>
           {/* Animated floating bookmark */}
           <div className="relative z-10 flex flex-col items-center">
             <div className="relative mb-6">
               <div
-                className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#C05C38]/10 to-amber-100 flex items-center justify-center shadow-sm"
+                className="w-20 h-20 rounded-2xl bg-gradient-to-br from-signal/10 to-amber-100 flex items-center justify-center shadow-sm"
                 style={{ animation: 'float 3s ease-in-out infinite' }}
               >
-                <Bookmark className="w-10 h-10 text-[#C05C38]" />
+                <Bookmark className="w-10 h-10 text-ink" />
               </div>
               {/* Orbiting sparkle dots */}
               <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: '0.2s' }} />
-              <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-[#C05C38]/60 animate-bounce" style={{ animationDelay: '0.5s' }} />
+              <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-signal/60 animate-bounce" style={{ animationDelay: '0.5s' }} />
             </div>
             <h3 className="text-xl font-bold text-neutral-900 mb-2">Nothing saved yet</h3>
             <p className="text-sm text-neutral-500 mb-6 max-w-xs mx-auto leading-relaxed">
@@ -80,7 +80,7 @@ export default function SavedPage() {
             </p>
             <Link
               href="/explore"
-              className="inline-flex items-center gap-1.5 bg-[#C05C38] text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#A84A28] shadow-md hover:shadow-lg shadow-[#C05C38]/20 transition active:scale-95"
+              className="inline-flex items-center gap-1.5 bg-signal text-ink px-6 py-3 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
             >
               Explore Itineraries
             </Link>
@@ -116,7 +116,7 @@ export default function SavedPage() {
               </Link>
               <div className="p-5">
                 <Link href={`/explore/${item.id}`}>
-                  <h3 className="font-bold text-neutral-900 text-base mb-1 group-hover:text-[#C05C38] transition-colors line-clamp-1">
+                  <h3 className="font-bold text-neutral-900 text-base mb-1 group-hover:text-ink transition-colors line-clamp-1">
                     {item.title}
                   </h3>
                 </Link>
@@ -128,7 +128,7 @@ export default function SavedPage() {
                   </div>
                   <button
                     onClick={() => unsaveMutation.mutate(item.id)}
-                    className="p-1.5 rounded-lg text-[#C05C38] bg-[#C05C38]/10 hover:bg-[#C05C38]/20 transition"
+                    className="p-1.5 rounded-lg text-ink bg-signal/10 hover:bg-signal/20 transition"
                     title="Remove from saved"
                   >
                     <Bookmark className="w-3.5 h-3.5 fill-current" />

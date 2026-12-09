@@ -122,7 +122,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
       {/* Card body */}
       <div className="p-5">
         <div className="flex items-start justify-between mb-3">
-          <h3 className="text-base font-semibold text-neutral-950 group-hover:text-[#C05C38] transition-colors line-clamp-1 flex-1 pr-2">
+          <h3 className="text-base font-semibold text-neutral-950 group-hover:text-ink transition-colors line-clamp-1 flex-1 pr-2">
             {trip.name}
           </h3>
           <div className="flex flex-col items-end gap-1 flex-shrink-0">

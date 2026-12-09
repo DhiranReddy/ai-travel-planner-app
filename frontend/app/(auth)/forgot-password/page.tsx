@@ -39,12 +39,12 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#FAF6EE] items-center justify-center px-4">
+    <div className="flex min-h-screen bg-fog items-center justify-center px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-[#C05C38] text-white shadow-lg rounded-full flex justify-center items-center">
+            <div className="w-10 h-10 bg-signal text-ink shadow-lg rounded-full flex justify-center items-center">
               <Compass className="w-5 h-5" />
             </div>
             <span className="font-serif font-semibold text-2xl tracking-wide text-neutral-900">
@@ -88,7 +88,7 @@ export default function ForgotPasswordPage() {
                     type="email"
                     placeholder="you@example.com"
                     autoComplete="email"
-                    className="w-full h-12 pl-11 pr-4 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
+                    className="w-full h-12 pl-11 pr-4 rounded-xl border border-neutral-200 bg-white text-sm text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
                   />
                 </div>
                 {errors.email && (
@@ -99,7 +99,7 @@ export default function ForgotPasswordPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-[#C05C38] text-white font-semibold text-sm shadow-lg shadow-orange-700/10 hover:bg-[#A84A28] transition-all disabled:opacity-50"
+                className="w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-signal text-ink font-semibold text-sm shadow-lg hover:bg-signal-hover transition-all disabled:opacity-50"
               >
                 {isLoading ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Sending…</>

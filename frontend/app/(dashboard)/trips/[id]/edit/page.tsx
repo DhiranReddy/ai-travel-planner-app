@@ -97,7 +97,7 @@ export default function EditTripPage() {
   const inputClass =
     'w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-600 text-sm focus:outline-none focus:border-neutral-500 transition-colors';
   const labelClass = 'block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide';
-  const errorClass = 'mt-1.5 text-xs text-red-400';
+  const errorClass = 'mt-1.5 text-xs text-red-600';
 
   if (isLoadingTrip) {
     return (

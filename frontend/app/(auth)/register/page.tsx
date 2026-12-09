@@ -72,7 +72,7 @@ export default function RegisterPage() {
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
           {/* Brand Logo */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#C05C38] text-white shadow-lg rounded-full flex justify-center items-center">
+            <div className="w-10 h-10 bg-signal text-ink shadow-lg rounded-full flex justify-center items-center">
               <Compass className="w-5 h-5" />
             </div>
             <span className="text-white font-serif font-semibold text-2xl tracking-wide">
@@ -91,19 +91,19 @@ export default function RegisterPage() {
             {/* Feature highlights */}
             <div className="flex gap-6 mt-4">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-[#C05C38]/30 border border-[#C05C38]/50 flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full bg-signal/30 border border-ink/50 flex items-center justify-center">
                   <span className="text-white text-xs">✓</span>
                 </div>
                 <span className="text-white/80 text-sm">AI Planning</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-[#C05C38]/30 border border-[#C05C38]/50 flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full bg-signal/30 border border-ink/50 flex items-center justify-center">
                   <span className="text-white text-xs">✓</span>
                 </div>
                 <span className="text-white/80 text-sm">Collaborate</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-[#C05C38]/30 border border-[#C05C38]/50 flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full bg-signal/30 border border-ink/50 flex items-center justify-center">
                   <span className="text-white text-xs">✓</span>
                 </div>
                 <span className="text-white/80 text-sm">Free to use</span>
@@ -114,7 +114,7 @@ export default function RegisterPage() {
       </div>
 
       {/* Right side - Form */}
-      <div className="auth-page-panel flex-1 flex items-center justify-center p-6 sm:p-12 bg-[#FAF6EE]">
+      <div className="auth-page-panel flex-1 flex items-center justify-center p-6 sm:p-12 bg-fog">
         <div className="w-full max-w-sm">
           {/* Header */}
           <div className="mb-10">
@@ -142,7 +142,7 @@ export default function RegisterPage() {
                   type="text"
                   id="name"
                   placeholder="John Doe"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
                   disabled={isLoading}
                 />
               </div>
@@ -162,7 +162,7 @@ export default function RegisterPage() {
                   type="email"
                   id="email"
                   placeholder="you@example.com"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
                   disabled={isLoading}
                 />
               </div>
@@ -182,7 +182,7 @@ export default function RegisterPage() {
                   type="password"
                   id="password"
                   placeholder="••••••••"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
                   disabled={isLoading}
                 />
               </div>
@@ -203,7 +203,7 @@ export default function RegisterPage() {
                   type="password"
                   id="confirmPassword"
                   placeholder="••••••••"
-                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
+                  className="w-full h-14 pl-12 pr-4 rounded-2xl border border-neutral-100 bg-transparent text-base text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
                   disabled={isLoading}
                 />
               </div>
@@ -215,7 +215,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="flex w-full h-14 items-center justify-center gap-2 rounded-2xl bg-[#C05C38] text-white font-semibold text-lg shadow-lg shadow-orange-700/10 transition hover:bg-[#A84A28] disabled:cursor-not-allowed disabled:opacity-70"
+              className="flex w-full h-14 items-center justify-center gap-2 rounded-2xl bg-signal text-ink font-semibold text-lg shadow-lg transition hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isLoading ? 'Creating account...' : 'Create Account'}
               {!isLoading && <ArrowRight className="w-5 h-5" />}

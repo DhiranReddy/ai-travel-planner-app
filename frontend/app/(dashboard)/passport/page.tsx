@@ -119,7 +119,7 @@ export default function PassportPage() {
   if (cardLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-8 h-8 border-2 border-neutral-200 border-t-[#C05C38] rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-neutral-200 border-t-ink rounded-full animate-spin" />
       </div>
     );
   }
@@ -169,7 +169,7 @@ export default function PassportPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-100 pb-6">
         <div>
           <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#C05C38] to-[#E9C38B] flex items-center justify-center shadow-md">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-signal to-signal flex items-center justify-center shadow-md">
               <Stamp className="w-4.5 h-4.5 text-white" />
             </div>
             <h1 className="text-3xl font-serif font-black text-neutral-900 tracking-tight">Digital Passport</h1>
@@ -201,7 +201,7 @@ export default function PassportPage() {
           </button>
           <button
             onClick={() => setUploadModalOpen(true)}
-            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#C05C38] text-white text-sm font-bold hover:bg-[#A84A28] shadow-md hover:shadow-lg shadow-[#C05C38]/20 transition active:scale-95"
+            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-signal text-ink text-sm font-bold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
           >
             <Plus className="w-4.5 h-4.5" /> Add Stamp
           </button>
@@ -209,12 +209,12 @@ export default function PassportPage() {
       </div>
 
       {/* Traveler Desk Area (full-width) */}
-      <div className="bg-gradient-to-b from-[#2E1E12] to-[#160E08] rounded-[40px] p-6 sm:p-10 border border-[#3D2A1A]/40 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl min-h-[580px]">
+      <div className="bg-gradient-to-b from-ink to-ink rounded-[40px] p-6 sm:p-10 border border-ink-soft/40 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl min-h-[580px]">
         {/* Glow backdrop blobs */}
-        <div className="absolute top-12 left-1/4 w-80 h-80 rounded-full bg-[#C05C38]/10 blur-[100px] pointer-events-none" />
+        <div className="absolute top-12 left-1/4 w-80 h-80 rounded-full bg-signal/10 blur-[100px] pointer-events-none" />
         <div className="absolute bottom-12 right-1/4 w-80 h-80 rounded-full bg-amber-500/5 blur-[100px] pointer-events-none" />
         
-        <p className="text-[10px] font-bold text-[#E9C38B]/60 tracking-[6px] uppercase mb-4 z-10">TRAVELER DESK WORKSPACE</p>
+        <p className="text-[10px] font-bold text-signal/60 tracking-[6px] uppercase mb-4 z-10">TRAVELER DESK WORKSPACE</p>
         
         <div ref={passportCardRef} className="w-full flex justify-center z-10">
           <PassportCard
@@ -224,7 +224,7 @@ export default function PassportPage() {
         </div>
         
         <div className="text-center max-w-sm mt-4 z-10">
-          <p className="text-[11px] text-[#FAF6EE]/50 italic">
+          <p className="text-[11px] text-fog/50 italic">
             Click on the passport cover to open the booklet and view travel credentials and visa stamps. Hover to tilt.
           </p>
         </div>
@@ -254,13 +254,13 @@ export default function PassportPage() {
                 <div
                   className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl relative border-2 border-dashed flex-shrink-0 ${
                     ach.unlocked
-                      ? `bg-gradient-to-br ${ach.badgeColor} border-[#ffffff]/30 shadow-md text-white`
+                      ? `bg-gradient-to-br ${ach.badgeColor} border-white/30 shadow-md text-white`
                       : 'bg-neutral-100 border-neutral-300 text-neutral-400'
                   }`}
                 >
                   {/* Outer stitching guide ring */}
                   {ach.unlocked && (
-                    <div className="absolute inset-[2px] rounded-full border border-[#ffffff]/10 pointer-events-none" />
+                    <div className="absolute inset-[2px] rounded-full border border-white/10 pointer-events-none" />
                   )}
                   {ach.unlocked ? ach.icon : '🔒'}
                 </div>
@@ -286,7 +286,7 @@ export default function PassportPage() {
         <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_25px_rgba(0,0,0,0.02)] p-6 sm:p-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-              <Stamp className="w-5 h-5 text-[#C05C38]" /> Collected Stamps ({stamps.length})
+              <Stamp className="w-5 h-5 text-ink" /> Collected Stamps ({stamps.length})
             </h2>
           </div>
 
@@ -299,7 +299,7 @@ export default function PassportPage() {
               </p>
               <button
                 onClick={() => setUploadModalOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-[#C05C38] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#A84A28] shadow-md transition"
+                className="inline-flex items-center gap-1.5 bg-signal text-ink px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md transition"
               >
                 <Plus className="w-4 h-4" /> Add Your First Stamp
               </button>
@@ -341,7 +341,7 @@ export default function PassportPage() {
                     <div className="space-y-1">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-[#C05C38]" />
+                          <MapPin className="w-3.5 h-3.5 text-ink" />
                           <span className="font-serif italic text-neutral-800 font-bold text-sm tracking-wide">
                             {stamp.city || stamp.location_name || 'Unknown'}
                           </span>
@@ -402,7 +402,7 @@ export default function PassportPage() {
                 <select
                   value={selectedTripId}
                   onChange={(e) => setSelectedTripId(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-neutral-200 text-sm bg-white focus:outline-none focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]/30 transition"
+                  className="w-full px-4 py-3 rounded-xl border border-neutral-200 text-sm bg-white focus:outline-none focus:border-ink focus:ring-1 focus:ring-signal/30 transition"
                 >
                   <option value="">Select a trip...</option>
                   {(trips || []).map((trip) => (
@@ -427,11 +427,11 @@ export default function PassportPage() {
                   fileInputRef.current?.click();
                 }}
                 disabled={uploadMutation.isPending}
-                className="w-full flex items-center justify-center gap-2 py-4 border-2 border-dashed border-neutral-200 rounded-2xl text-neutral-500 hover:border-[#C05C38] hover:text-[#C05C38] transition disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-4 border-2 border-dashed border-neutral-200 rounded-2xl text-neutral-500 hover:border-ink hover:text-ink transition disabled:opacity-50"
               >
                 {uploadMutation.isPending ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-neutral-300 border-t-[#C05C38] rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-neutral-300 border-t-ink rounded-full animate-spin" />
                     <span className="text-sm font-semibold">Processing EXIF data...</span>
                   </>
                 ) : (

@@ -752,14 +752,14 @@ export default function PlanningToolsPage() {
   }
 
   const tools = [
-    { id: 'maps',     label: 'Map View', sub: 'See trip locations and routes',          icon: Navigation, dot: 'bg-cyan-500/15 text-cyan-400'      },
-    { id: 'weather',  label: 'Weather',  sub: 'Check current weather and forecast',    icon: Cloud,      dot: 'bg-sky-500/15 text-sky-400'      },
-    { id: 'distance', label: 'Distance', sub: 'Calculate distances between locations',  icon: Route,      dot: 'bg-emerald-500/15 text-emerald-400' },
-    { id: 'places',   label: 'Places',   sub: 'Find restaurants, attractions & more',   icon: Search,     dot: 'bg-violet-500/15 text-violet-400'  },
-    { id: 'pricing',  label: 'Pricing',  sub: 'Estimate travel costs',                  icon: DollarSign, dot: 'bg-amber-500/15 text-amber-400'    },
-    { id: 'packing',  label: 'Packing',  sub: 'Build and track your packing checklist', icon: Luggage,    dot: 'bg-indigo-500/15 text-indigo-400'   },
-    { id: 'settlement', label: 'Settlement', sub: 'See who owes whom and next actions', icon: HandCoins, dot: 'bg-emerald-500/15 text-emerald-400' },
-    { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-[#C05C38]/10 text-[#C05C38]' },
+    { id: 'maps',     label: 'Map View', sub: 'See trip locations and routes',          icon: Navigation, dot: 'bg-cyan-500/15 text-cyan-600'      },
+    { id: 'weather',  label: 'Weather',  sub: 'Check current weather and forecast',    icon: Cloud,      dot: 'bg-sky-500/15 text-sky-600'      },
+    { id: 'distance', label: 'Distance', sub: 'Calculate distances between locations',  icon: Route,      dot: 'bg-emerald-500/15 text-emerald-600' },
+    { id: 'places',   label: 'Places',   sub: 'Find restaurants, attractions & more',   icon: Search,     dot: 'bg-violet-500/15 text-violet-600'  },
+    { id: 'pricing',  label: 'Pricing',  sub: 'Estimate travel costs',                  icon: DollarSign, dot: 'bg-amber-500/15 text-amber-600'    },
+    { id: 'packing',  label: 'Packing',  sub: 'Build and track your packing checklist', icon: Luggage,    dot: 'bg-indigo-500/15 text-indigo-600'   },
+    { id: 'settlement', label: 'Settlement', sub: 'See who owes whom and next actions', icon: HandCoins, dot: 'bg-emerald-500/15 text-emerald-600' },
+    { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-signal/10 text-ink' },
   ];
 
   return (
@@ -806,7 +806,7 @@ export default function PlanningToolsPage() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-                <Navigation className="w-4 h-4 text-cyan-400" /> Trip Map View
+                <Navigation className="w-4 h-4 text-cyan-600" /> Trip Map View
               </h2>
               <p className="text-xs text-neutral-500 mt-1.5">Browse saved destinations and jump directly into map navigation.</p>
             </div>
@@ -824,7 +824,7 @@ export default function PlanningToolsPage() {
           {!mapLoading && mapData && (
             <>
               {mapError && (
-                <div className="bg-amber-500/10 border border-amber-400/30 rounded-xl px-4 py-3 text-xs text-amber-200">
+                <div className="bg-amber-500/10 border border-amber-400/30 rounded-xl px-4 py-3 text-xs text-amber-700">
                   {mapError}
                 </div>
               )}
@@ -907,13 +907,13 @@ export default function PlanningToolsPage() {
                                     {loc.day ? ` • Day ${loc.day}` : ''}
                                   </p>
                                 </div>
-                                <span className={`shrink-0 text-[11px] px-2.5 py-1 rounded-full border ${hasCoordinates ? 'text-emerald-300 border-emerald-400/30 bg-emerald-500/10' : 'text-amber-300 border-amber-400/30 bg-amber-500/10'}`}>
+                                <span className={`shrink-0 text-[11px] px-2.5 py-1 rounded-full border ${hasCoordinates ? 'text-emerald-700 border-emerald-400/30 bg-emerald-500/10' : 'text-amber-700 border-amber-400/30 bg-amber-500/10'}`}>
                                   {hasCoordinates ? 'Coordinates ready' : 'Approximate location'}
                                 </span>
                               </div>
 
                               <div className="text-xs text-neutral-500 flex items-center gap-2">
-                                <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+                                <MapPin className="w-3.5 h-3.5 text-cyan-600" />
                                 <span className="truncate">
                                   {hasCoordinates
                                     ? `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`
@@ -944,16 +944,16 @@ export default function PlanningToolsPage() {
               })()}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div className="bg-gradient-to-b from-cyan-500/10 to-neutral-800 border border-cyan-400/20 rounded-xl p-4">
-                  <p className="text-xs text-cyan-200/80 mb-1">Locations</p>
+                <div className="bg-gradient-to-b from-cyan-500/10 to-white border border-cyan-400/20 rounded-xl p-4">
+                  <p className="text-xs text-cyan-700 mb-1">Locations</p>
                   <p className="text-2xl font-semibold text-neutral-900">{mapData.locations?.length ?? 0}</p>
                 </div>
-                <div className="bg-gradient-to-b from-emerald-500/10 to-neutral-800 border border-emerald-400/20 rounded-xl p-4">
-                  <p className="text-xs text-emerald-200/80 mb-1">Coordinates</p>
+                <div className="bg-gradient-to-b from-emerald-500/10 to-white border border-emerald-400/20 rounded-xl p-4">
+                  <p className="text-xs text-emerald-700 mb-1">Coordinates</p>
                   <p className="text-2xl font-semibold text-neutral-900">{mapData.has_coordinates ? 'Available' : 'Limited'}</p>
                 </div>
-                <div className="bg-gradient-to-b from-violet-500/10 to-neutral-800 border border-violet-400/20 rounded-xl p-4">
-                  <p className="text-xs text-violet-200/80 mb-1">Trip</p>
+                <div className="bg-gradient-to-b from-violet-500/10 to-white border border-violet-400/20 rounded-xl p-4">
+                  <p className="text-xs text-violet-700 mb-1">Trip</p>
                   <p className="text-sm font-semibold text-neutral-900 truncate">{mapData.trip_name || 'Current trip'}</p>
                 </div>
               </div>
@@ -976,7 +976,7 @@ export default function PlanningToolsPage() {
       {activeTool === 'weather' && (
         <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
           <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-            <Cloud className="w-4 h-4 text-sky-400" /> Weather Forecast
+            <Cloud className="w-4 h-4 text-sky-600" /> Weather Forecast
           </h2>
 
           <div className="flex gap-3">
@@ -1027,7 +1027,7 @@ export default function PlanningToolsPage() {
       {activeTool === 'distance' && (
         <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
           <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-            <Route className="w-4 h-4 text-emerald-400" /> Distance Calculator
+            <Route className="w-4 h-4 text-emerald-600" /> Distance Calculator
           </h2>
 
           <div className="flex border border-neutral-200 rounded-lg overflow-hidden w-fit">
@@ -1219,7 +1219,7 @@ export default function PlanningToolsPage() {
         return (
           <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-5">
             <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-              <Search className="w-4 h-4 text-violet-400" /> Find Places
+              <Search className="w-4 h-4 text-violet-600" /> Find Places
             </h2>
 
             {/* Preset chips seeded from destination */}
@@ -1255,7 +1255,7 @@ export default function PlanningToolsPage() {
                     <div key={i} className="bg-white border border-neutral-200 rounded-xl p-4">
                       <p className="text-sm font-semibold text-neutral-900 mb-1">{place.name}</p>
                       {place.address && <p className="text-xs text-neutral-500 mb-2 flex items-center gap-1"><MapPin className="w-3 h-3" />{place.address}</p>}
-                      {place.rating  && <span className="text-xs text-amber-400">★ {place.rating}</span>}
+                      {place.rating  && <span className="text-xs text-amber-600">★ {place.rating}</span>}
                     </div>
                   ))}
                 </div>
@@ -1269,12 +1269,12 @@ export default function PlanningToolsPage() {
       {activeTool === 'pricing' && (
         <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-6">
           <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-amber-400" /> Cost Estimates
+            <DollarSign className="w-4 h-4 text-amber-600" /> Cost Estimates
           </h2>
 
           {/* Flight */}
           <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Plane className="w-4 h-4 text-amber-400" /> Flight Estimate</p>
+            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Plane className="w-4 h-4 text-amber-600" /> Flight Estimate</p>
             <div className="grid md:grid-cols-2 gap-3">
               <input type="text"   value={flightOrigin}      onChange={(e) => setFlightOrigin(e.target.value)}      placeholder="From (e.g. New York)"  className={inp} />
               <input type="text"   value={flightDestination} onChange={(e) => setFlightDestination(e.target.value)} placeholder="To (e.g. Paris)"       className={inp} />
@@ -1294,7 +1294,7 @@ export default function PlanningToolsPage() {
 
           {/* Hotel */}
           <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Hotel className="w-4 h-4 text-sky-400" /> Hotel Estimate</p>
+            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Hotel className="w-4 h-4 text-sky-600" /> Hotel Estimate</p>
             <div className="grid md:grid-cols-2 gap-3">
               <input type="text"   value={hotelLocation}  onChange={(e) => setHotelLocation(e.target.value)}  placeholder="Location"  className={inp} />
               <input type="number" value={hotelGuests}    onChange={(e) => setHotelGuests(Number(e.target.value))} min="1" placeholder="Guests" className={inp} />
@@ -1314,7 +1314,7 @@ export default function PlanningToolsPage() {
 
           {/* Car */}
           <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Car className="w-4 h-4 text-emerald-400" /> Car Rental Estimate</p>
+            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Car className="w-4 h-4 text-emerald-600" /> Car Rental Estimate</p>
             <div className="grid md:grid-cols-3 gap-3">
               <input type="text" value={carLocation}   onChange={(e) => setCarLocation(e.target.value)}   placeholder="Location"    className={inp} />
               <input type="date" value={carPickupDate} onChange={(e) => setCarPickupDate(e.target.value)} className={inp} />
@@ -1339,12 +1339,12 @@ export default function PlanningToolsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-[#C05C38]" /> AI Travel Assistant
+                <MessageCircle className="w-4 h-4 text-ink" /> AI Travel Assistant
               </h2>
               <p className="text-xs text-neutral-500 mt-1">Ask for itinerary ideas, budget tuning, local food picks, and packing suggestions.</p>
             </div>
             <div className="flex items-center gap-3 self-start sm:self-auto">
-              <div className="text-[11px] px-2.5 py-1 rounded-full border border-[#C05C38]/20 bg-[#FAF6EE] text-[#C05C38] font-medium">
+              <div className="text-[11px] px-2.5 py-1 rounded-full border border-ink/20 bg-fog text-ink font-medium">
                 Trip-aware
               </div>
               <button
@@ -1374,7 +1374,7 @@ export default function PlanningToolsPage() {
                   disabled={chatLoading || chatBootstrapping}
                   className="px-3 py-1.5 rounded-full text-xs font-medium border border-neutral-200 text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors disabled:opacity-40"
                 >
-                  <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-[#C05C38]" /> {suggestion}</span>
+                  <span className="inline-flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-ink" /> {suggestion}</span>
                 </button>
               ))}
             </div>
@@ -1400,11 +1400,11 @@ export default function PlanningToolsPage() {
             </div>
           )}
 
-          <div className="bg-[#FAF6EE]/60 border border-neutral-100 rounded-3xl h-[420px] overflow-y-auto p-4 space-y-3">
+          <div className="bg-fog/60 border border-neutral-100 rounded-3xl h-[420px] overflow-y-auto p-4 space-y-3">
             {chatBootstrapping && (
               <div className="flex justify-start">
                 <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3 text-sm text-neutral-600 inline-flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#C05C38]" /> Loading memory...
+                  <Loader2 className="w-4 h-4 animate-spin text-ink" /> Loading memory...
                 </div>
               </div>
             )}
@@ -1425,7 +1425,7 @@ export default function PlanningToolsPage() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-[#C05C38] text-white rounded-tr-none shadow-sm'
+                        ? 'bg-signal text-ink rounded-tr-none shadow-sm'
                         : 'bg-white border border-neutral-200/80 text-neutral-800 rounded-tl-none shadow-[0_2px_8px_rgba(0,0,0,0.01)]'
                     }`}
                   >
@@ -1438,7 +1438,7 @@ export default function PlanningToolsPage() {
             {chatLoading && (
               <div className="flex justify-start">
                 <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3 text-sm text-neutral-600 inline-flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#C05C38]" /> Thinking...
+                  <Loader2 className="w-4 h-4 animate-spin text-ink" /> Thinking...
                 </div>
               </div>
             )}
@@ -1458,7 +1458,7 @@ export default function PlanningToolsPage() {
             <button
               onClick={() => handleChatSend()}
               disabled={chatLoading || chatBootstrapping || !chatInput.trim()}
-              className="inline-flex items-center justify-center w-11 h-11 bg-[#C05C38] text-white rounded-xl hover:bg-[#A84A28] transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
+              className="inline-flex items-center justify-center w-11 h-11 bg-signal text-ink rounded-xl hover:bg-signal-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
             >
               {chatLoading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Send className="w-4 h-4 text-white" />}
             </button>
@@ -1472,7 +1472,7 @@ export default function PlanningToolsPage() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-                <Luggage className="w-4 h-4 text-indigo-400" /> Packing Checklist
+                <Luggage className="w-4 h-4 text-indigo-600" /> Packing Checklist
               </h2>
               <p className="text-xs text-neutral-500 mt-1.5">Generate an AI starter list, then check off items as you pack.</p>
             </div>
@@ -1590,7 +1590,7 @@ export default function PlanningToolsPage() {
                 >
                   <div className="pt-0.5">
                     {item.is_packed ? (
-                      <CheckSquare className="w-4 h-4 text-emerald-400" />
+                      <CheckSquare className="w-4 h-4 text-emerald-600" />
                     ) : (
                       <Square className="w-4 h-4 text-neutral-500" />
                     )}
@@ -1625,7 +1625,7 @@ export default function PlanningToolsPage() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-                <HandCoins className="w-4 h-4 text-emerald-400" /> Settlement Assistant
+                <HandCoins className="w-4 h-4 text-emerald-600" /> Settlement Assistant
               </h2>
               <p className="text-xs text-neutral-500 mt-1.5">Review balances and settle shared costs with the fewest payments.</p>
             </div>
@@ -1654,7 +1654,7 @@ export default function PlanningToolsPage() {
                 <div className="bg-white border border-neutral-200 rounded-xl p-4">
                   <p className="text-xs text-neutral-500 mb-1">Status</p>
                   <p className="text-sm font-semibold text-neutral-900 inline-flex items-center gap-1.5">
-                    {settlementData.is_settled ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <HandCoins className="w-4 h-4 text-amber-400" />}
+                    {settlementData.is_settled ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <HandCoins className="w-4 h-4 text-amber-600" />}
                     {settlementData.is_settled ? 'Settled' : 'Pending transfers'}
                   </p>
                 </div>
@@ -1667,8 +1667,8 @@ export default function PlanningToolsPage() {
               )}
 
               {(settlementData.recommendations ?? []).length > 0 && (
-                <div className="bg-emerald-950/20 border border-emerald-800/40 rounded-xl p-4 space-y-1.5">
-                  <p className="text-xs font-semibold text-emerald-200 uppercase tracking-wider">Recommended actions</p>
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-1.5">
+                  <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Recommended actions</p>
                   {(settlementData.recommendations ?? []).map((rec: string, idx: number) => (
                     <p key={`${rec}-${idx}`} className="text-xs text-emerald-100/90">• {rec}</p>
                   ))}

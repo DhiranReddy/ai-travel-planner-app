@@ -120,14 +120,14 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
       {/* Warning Banner */}
       {weather.warning && hasForecasts && (
         <div className="flex items-start gap-2 mb-4 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
-          <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-amber-300">{weather.warning}</p>
+          <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-700">{weather.warning}</p>
         </div>
       )}
 
       {/* Overall Summary */}
       {!compact && (
-        <div className="mb-5 px-4 py-3 rounded-2xl bg-[#FAF6EE] text-center border border-neutral-100">
+        <div className="mb-5 px-4 py-3 rounded-2xl bg-fog text-center border border-neutral-100">
           <p className="text-xs font-medium text-neutral-500 mb-1">Average Temperature</p>
           <p className="text-3xl font-bold text-neutral-900">
             {weatherService.formatTemperature(weather.avg_temp, tempUnit)}
@@ -170,7 +170,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
                       {mainForecast.description}
                     </p>
                     {mainForecast.precipitation && mainForecast.precipitation > 20 && (
-                      <div className="flex items-center justify-center gap-1 mt-2 text-xs text-blue-400">
+                      <div className="flex items-center justify-center gap-1 mt-2 text-xs text-blue-600">
                         <Droplets className="w-3 h-3" />
                         <span>{Math.round(mainForecast.precipitation)}%</span>
                       </div>

@@ -88,13 +88,13 @@ interface FallbackProps {
 }
 
 const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
-  <div className="min-h-screen bg-[#f7f1e8] flex items-center justify-center p-4">
-    <div className="bg-[#fbf7ef] border border-stone-200 rounded-2xl p-8 max-w-md w-full text-center shadow-[0_18px_50px_rgba(87,72,53,0.10)]">
+  <div className="min-h-screen bg-fog flex items-center justify-center p-4">
+    <div className="bg-fog border border-neutral-200 rounded-2xl p-8 max-w-md w-full text-center shadow-[0_18px_50px_rgba(87,72,53,0.10)]">
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-red-50">
-        <AlertTriangle className="h-7 w-7 text-red-400" />
+        <AlertTriangle className="h-7 w-7 text-red-600" />
       </div>
-      <h1 className="text-2xl font-semibold text-stone-950 mb-2">Something went wrong</h1>
-      <p className="text-stone-500 text-sm mb-5">
+      <h1 className="text-2xl font-semibold text-neutral-950 mb-2">Something went wrong</h1>
+      <p className="text-neutral-500 text-sm mb-5">
         We encountered an unexpected error. Please try refreshing the page or contact support if the problem persists.
       </p>
       
@@ -107,14 +107,14 @@ const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
 
       <button
         onClick={retry}
-        className="w-full bg-stone-950 text-[#fbf7ef] font-medium py-3 px-4 rounded-full hover:bg-stone-800 transition-colors mb-3"
+        className="w-full bg-neutral-950 text-fog font-medium py-3 px-4 rounded-full hover:bg-neutral-800 transition-colors mb-3"
       >
         Try Again
       </button>
       
       <Link
         href="/"
-        className="w-full block text-stone-500 hover:text-stone-950 text-sm font-medium"
+        className="w-full block text-neutral-500 hover:text-neutral-950 text-sm font-medium"
       >
         Go to Home
       </Link>
@@ -125,10 +125,10 @@ const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
 const SectionErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
   <div className="bg-amber-50 border border-amber-100 p-6 rounded-2xl my-4">
     <div className="flex items-start gap-3">
-      <AlertTriangle className="h-5 w-5 flex-shrink-0 text-amber-400" />
+      <AlertTriangle className="h-5 w-5 flex-shrink-0 text-amber-600" />
       <div className="flex-1">
-        <h3 className="font-semibold text-stone-950 mb-1">Unable to load this section</h3>
-        <p className="text-stone-600 text-sm mb-4">
+        <h3 className="font-semibold text-neutral-950 mb-1">Unable to load this section</h3>
+        <p className="text-neutral-600 text-sm mb-4">
           This part of the page encountered an error. Try refreshing or contact support.
         </p>
         
@@ -141,7 +141,7 @@ const SectionErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
 
         <button
           onClick={retry}
-          className="px-4 py-2 bg-stone-950 text-[#fbf7ef] rounded-full hover:bg-stone-800 transition-colors text-sm font-medium"
+          className="px-4 py-2 bg-neutral-950 text-fog rounded-full hover:bg-neutral-800 transition-colors text-sm font-medium"
         >
           Retry
         </button>
@@ -160,7 +160,7 @@ const ComponentErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
     )}
     <button
       onClick={retry}
-      className="text-xs px-3 py-1.5 bg-stone-950 text-[#fbf7ef] rounded-full hover:bg-stone-800 transition-colors"
+      className="text-xs px-3 py-1.5 bg-neutral-950 text-fog rounded-full hover:bg-neutral-800 transition-colors"
     >
       Retry
     </button>

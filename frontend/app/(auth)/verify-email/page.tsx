@@ -34,12 +34,12 @@ export default function VerifyEmailPage() {
   }, [token]);
 
   return (
-    <div className="min-h-screen bg-[#FAF6EE] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-fog flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
           <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-[#C05C38] text-white shadow-lg rounded-full flex justify-center items-center">
+            <div className="w-10 h-10 bg-signal text-ink shadow-lg rounded-full flex justify-center items-center">
               <Compass className="w-5 h-5" />
             </div>
             <span className="font-serif font-semibold text-2xl tracking-wide text-neutral-900">
@@ -53,7 +53,7 @@ export default function VerifyEmailPage() {
 
           {status === 'loading' && (
             <div className="flex flex-col items-center gap-3">
-              <Loader2 className="w-8 h-8 text-[#C05C38] animate-spin" />
+              <Loader2 className="w-8 h-8 text-ink animate-spin" />
               <p className="text-sm text-neutral-500">Verifying your email…</p>
             </div>
           )}
@@ -66,7 +66,7 @@ export default function VerifyEmailPage() {
               <p className="text-sm text-emerald-700 mb-6">Your email has been verified successfully.</p>
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#A84A28] transition-all shadow-lg shadow-orange-700/10"
+                className="inline-flex items-center gap-2 bg-signal text-ink px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-signal-hover transition-all shadow-lg"
               >
                 Continue to Login
               </Link>

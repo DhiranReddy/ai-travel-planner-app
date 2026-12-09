@@ -32,8 +32,8 @@ export default function AuthLayout({
 
   if (checkingSession) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF6EE]" role="status" aria-label="Checking session">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-stone-200 border-t-[#C05C38]" />
+      <div className="flex min-h-screen items-center justify-center bg-fog" role="status" aria-label="Checking session">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-neutral-200 border-t-ink" />
       </div>
     );
   }

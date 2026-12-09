@@ -70,7 +70,7 @@ export default function AnalyticsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-[#C05C38]" />
+        <Loader2 className="w-8 h-8 animate-spin text-ink" />
       </div>
     );
   }
@@ -78,7 +78,7 @@ export default function AnalyticsPage() {
   if (!trip || !analytics) {
     return (
       <div className="flex flex-col items-center justify-center py-12 gap-3 text-neutral-500">
-        <AlertCircle className="w-8 h-8 text-[#C05C38]" />
+        <AlertCircle className="w-8 h-8 text-ink" />
         <p className="text-sm font-medium">Failed to load analytics data</p>
       </div>
     );
@@ -106,7 +106,7 @@ export default function AnalyticsPage() {
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#C05C38]" />
+              <BarChart3 className="w-5 h-5 text-ink" />
               <h1 className="text-xl font-semibold text-neutral-900">Budget Analytics</h1>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">{trip.name}</p>
@@ -120,7 +120,7 @@ export default function AnalyticsPage() {
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Spent</p>
-            <Wallet className="w-4 h-4 text-blue-400" />
+            <Wallet className="w-4 h-4 text-blue-600" />
           </div>
           <p className="text-2xl font-bold text-neutral-900">
             {formatCurrency(analytics.total_spent, analytics.currency)}
@@ -140,12 +140,12 @@ export default function AnalyticsPage() {
                 {isOverBudget ? 'Over Budget' : 'Remaining'}
               </p>
               {isOverBudget ? (
-                <TrendingDown className="w-4 h-4 text-red-400" />
+                <TrendingDown className="w-4 h-4 text-red-600" />
               ) : (
-                <TrendingUp className="w-4 h-4 text-emerald-400" />
+                <TrendingUp className="w-4 h-4 text-emerald-600" />
               )}
             </div>
-            <p className={`text-2xl font-bold ${isOverBudget ? 'text-red-400' : 'text-emerald-400'}`}>
+            <p className={`text-2xl font-bold ${isOverBudget ? 'text-red-600' : 'text-emerald-600'}`}>
               {formatCurrency(Math.abs(budgetRemaining), analytics.currency)}
             </p>
             <p className="text-xs text-neutral-500 mt-1">
@@ -158,7 +158,7 @@ export default function AnalyticsPage() {
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Daily Average</p>
-            <Calendar className="w-4 h-4 text-violet-400" />
+            <Calendar className="w-4 h-4 text-violet-600" />
           </div>
           <p className="text-2xl font-bold text-neutral-900">
             {formatCurrency(analytics.average_daily, analytics.currency)}
@@ -172,7 +172,7 @@ export default function AnalyticsPage() {
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Expenses</p>
-            <Receipt className="w-4 h-4 text-amber-400" />
+            <Receipt className="w-4 h-4 text-amber-600" />
           </div>
           <p className="text-2xl font-bold text-neutral-900">{analytics.top_expenses.length}</p>
           <p className="text-xs text-neutral-500 mt-1">tracked transactions</p>
@@ -184,12 +184,12 @@ export default function AnalyticsPage() {
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
-              <Target className="w-4 h-4 text-blue-400" />
+              <Target className="w-4 h-4 text-blue-600" />
               Budget Progress
             </h3>
             <span
               className={`text-sm font-bold ${
-                isOverBudget ? 'text-red-400' : budgetProgress >= 80 ? 'text-amber-400' : 'text-emerald-400'
+                isOverBudget ? 'text-red-600' : budgetProgress >= 80 ? 'text-amber-600' : 'text-emerald-600'
               }`}
             >
               {budgetProgress.toFixed(1)}%
@@ -218,7 +218,7 @@ export default function AnalyticsPage() {
       {analytics.budget && (
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-violet-400" />
+            <DollarSign className="w-4 h-4 text-violet-600" />
             Budget vs Actual
           </h3>
 
@@ -227,7 +227,7 @@ export default function AnalyticsPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-neutral-500">Budget</span>
-                <span className="text-sm font-semibold text-emerald-400">
+                <span className="text-sm font-semibold text-emerald-600">
                   {formatCurrency(analytics.budget, analytics.currency)}
                 </span>
               </div>
@@ -245,7 +245,7 @@ export default function AnalyticsPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-neutral-500">Actual Spending</span>
-                <span className={`text-sm font-semibold ${isOverBudget ? 'text-red-400' : 'text-blue-400'}`}>
+                <span className={`text-sm font-semibold ${isOverBudget ? 'text-red-600' : 'text-blue-600'}`}>
                   {formatCurrency(analytics.total_spent, analytics.currency)}
                 </span>
               </div>
@@ -271,17 +271,17 @@ export default function AnalyticsPage() {
                 </span>
                 <div className="flex items-center gap-2">
                   {isOverBudget ? (
-                    <TrendingDown className="w-4 h-4 text-red-400" />
+                    <TrendingDown className="w-4 h-4 text-red-600" />
                   ) : (
-                    <TrendingUp className="w-4 h-4 text-emerald-400" />
+                    <TrendingUp className="w-4 h-4 text-emerald-600" />
                   )}
-                  <span className={`text-lg font-bold ${isOverBudget ? 'text-red-400' : 'text-emerald-400'}`}>
+                  <span className={`text-lg font-bold ${isOverBudget ? 'text-red-600' : 'text-emerald-600'}`}>
                     {formatCurrency(Math.abs(budgetRemaining), analytics.currency)}
                   </span>
                 </div>
               </div>
               {isOverBudget && (
-                <p className="text-xs text-red-400/80 mt-2">
+                <p className="text-xs text-red-600 mt-2">
                   You&apos;ve exceeded your budget by {((analytics.total_spent / analytics.budget - 1) * 100).toFixed(1)}%
                 </p>
               )}
@@ -294,7 +294,7 @@ export default function AnalyticsPage() {
         {/* Category Breakdown - Pie Chart */}
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
-            <PieChartIcon className="w-4 h-4 text-blue-400" />
+            <PieChartIcon className="w-4 h-4 text-blue-600" />
             Spending by Category
           </h3>
 
@@ -370,7 +370,7 @@ export default function AnalyticsPage() {
         {/* Top Expenses */}
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles className="w-4 h-4 text-amber-600" />
             Top Expenses
           </h3>
 
@@ -419,7 +419,7 @@ export default function AnalyticsPage() {
       {/* Daily Spending Trend - Line Chart */}
       <div className="bg-white border border-neutral-100 rounded-2xl p-5">
         <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
-          <Activity className="w-4 h-4 text-emerald-400" />
+          <Activity className="w-4 h-4 text-emerald-600" />
           Daily Spending Trend
         </h3>
 

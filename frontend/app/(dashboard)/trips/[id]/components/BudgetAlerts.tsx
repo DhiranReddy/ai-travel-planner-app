@@ -61,7 +61,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
     if (utilizationPercent >= 100) return 'text-red-600'
     if (utilizationPercent >= 90) return 'text-orange-600'
     if (utilizationPercent >= 75) return 'text-yellow-600'
-    return 'text-green-600'
+    return 'text-emerald-600'
   }
 
   const currencyCode = alertsData?.currency || 'USD'
@@ -83,12 +83,12 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
   if (error) {
     return (
-      <div className="bg-red-950/30 border border-red-800/50 rounded-2xl p-4">
+      <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
         <div className="flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
           <div>
-            <h4 className="text-sm font-semibold text-red-400 mb-1">Error</h4>
-            <p className="text-sm text-red-300">{error}</p>
+            <h4 className="text-sm font-semibold text-red-600 mb-1">Error</h4>
+            <p className="text-sm text-red-700">{error}</p>
           </div>
         </div>
       </div>
@@ -137,7 +137,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
                     ? 'bg-orange-600'
                     : (alertsData.utilization_percent || 0) >= 75
                     ? 'bg-yellow-600'
-                    : 'bg-green-600'
+                    : 'bg-emerald-600'
                 }`}
                 style={{ width: `${Math.min(alertsData.utilization_percent || 0, 100)}%` }}
               ></div>
@@ -156,7 +156,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
               <div>
                 <p className="text-neutral-600 dark:text-neutral-500">Remaining</p>
                 <p className={`font-semibold ${
-                  (alertsData.remaining || 0) < 0 ? 'text-red-600' : 'text-green-600'
+                  (alertsData.remaining || 0) < 0 ? 'text-red-600' : 'text-emerald-600'
                 }`}>
                   {formatCurrency(Math.abs(alertsData.remaining || 0), currencyCode)}
                   {(alertsData.remaining || 0) < 0 && ' over'}
@@ -183,10 +183,10 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
               key={index}
               className={`rounded-2xl border p-4 ${
                 alert.level === 'critical'
-                  ? 'bg-red-950/30 border-red-800/50'
+                  ? 'bg-red-50 border-red-200'
                   : alert.level === 'warning'
-                  ? 'bg-amber-950/30 border-amber-800/50'
-                  : 'bg-blue-950/30 border-blue-800/50'
+                  ? 'bg-amber-50 border-amber-200'
+                  : 'bg-blue-50 border-blue-200'
               }`}
             >
               <div className="flex items-start gap-3">
@@ -194,17 +194,17 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
                 <div className="flex-1">
                   <h4 className={`text-sm font-semibold mb-1 ${
                     alert.level === 'critical'
-                      ? 'text-red-400'
+                      ? 'text-red-600'
                       : alert.level === 'warning'
-                      ? 'text-amber-400'
-                      : 'text-blue-400'
+                      ? 'text-amber-600'
+                      : 'text-blue-600'
                   }`}>{alert.title}</h4>
                   <p className={`text-sm ${
                     alert.level === 'critical'
-                      ? 'text-red-300'
+                      ? 'text-red-700'
                       : alert.level === 'warning'
-                      ? 'text-amber-300'
-                      : 'text-blue-300'
+                      ? 'text-amber-700'
+                      : 'text-blue-700'
                   }`}>{alert.message}</p>
                 </div>
               </div>

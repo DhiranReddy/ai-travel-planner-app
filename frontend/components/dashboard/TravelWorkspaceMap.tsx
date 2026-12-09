@@ -39,12 +39,12 @@ export function TravelWorkspaceMap({ origin, destination }: TravelWorkspaceMapPr
 
       <div className="absolute left-5 top-5 right-5 flex items-start justify-between gap-3 md:left-8 md:top-7 md:right-8">
         <div>
-          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-[#777] backdrop-blur"><Sparkles className="h-3 w-3 text-[#292928]" /> Your route</span>
-          <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-[-.04em] text-[#292928] md:text-4xl"><MapPin className="h-7 w-7 fill-[#292928] md:h-9 md:w-9" />{destination}</h2>
+          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-muted backdrop-blur"><Sparkles className="h-3 w-3 text-ink" /> Your route</span>
+          <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-[-.04em] text-ink md:text-4xl"><MapPin className="h-7 w-7 fill-ink md:h-9 md:w-9" />{destination}</h2>
         </div>
         <div className="flex gap-2">
-          <Link href="/explore" className="grid h-11 w-11 place-items-center rounded-2xl bg-white text-[#292928] shadow-sm" aria-label="Explore destinations"><Search className="h-[18px] w-[18px]" /></Link>
-          <Link href="/trips/new" className="grid h-11 w-11 place-items-center rounded-2xl bg-white text-[#292928] shadow-sm" aria-label="Plan a new trip"><Plus className="h-[18px] w-[18px]" /></Link>
+          <Link href="/explore" className="grid h-11 w-11 place-items-center rounded-2xl bg-white text-ink shadow-sm" aria-label="Explore destinations"><Search className="h-[18px] w-[18px]" /></Link>
+          <Link href="/trips/new" className="grid h-11 w-11 place-items-center rounded-2xl bg-white text-ink shadow-sm" aria-label="Plan a new trip"><Plus className="h-[18px] w-[18px]" /></Link>
         </div>
       </div>
 

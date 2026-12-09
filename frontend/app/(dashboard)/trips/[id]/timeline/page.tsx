@@ -43,11 +43,11 @@ export default function TripTimelinePage() {
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case 'food': return 'text-orange-400 bg-orange-400/10 border-orange-400/20';
-      case 'accommodation': return 'text-purple-400 bg-purple-400/10 border-purple-400/20';
-      case 'transportation': return 'text-blue-400 bg-blue-400/10 border-blue-400/20';
-      case 'shopping': return 'text-pink-400 bg-pink-400/10 border-pink-400/20';
-      case 'activities': return 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20';
+      case 'food': return 'text-orange-600 bg-orange-400/10 border-orange-400/20';
+      case 'accommodation': return 'text-purple-600 bg-purple-400/10 border-purple-400/20';
+      case 'transportation': return 'text-blue-600 bg-blue-400/10 border-blue-400/20';
+      case 'shopping': return 'text-pink-600 bg-pink-400/10 border-pink-400/20';
+      case 'activities': return 'text-emerald-600 bg-emerald-400/10 border-emerald-400/20';
       default: return 'text-neutral-500 bg-neutral-400/10 border-neutral-400/20';
     }
   };
@@ -65,7 +65,7 @@ export default function TripTimelinePage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="w-8 h-8 border-2 border-[#C05C38] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-ink border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -100,7 +100,7 @@ export default function TripTimelinePage() {
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#C05C38]" />
+                <Calendar className="w-5 h-5 text-ink" />
                 <h1 className="text-xl font-semibold text-neutral-900">Trip Timeline</h1>
               </div>
               <p className="text-sm text-neutral-500">{timeline.trip_name}</p>
@@ -139,7 +139,7 @@ export default function TripTimelinePage() {
                 <p className="text-sm text-neutral-500 mb-1">Trip starts in</p>
                 <p className="text-3xl font-bold text-neutral-900">{daysUntilTrip} days</p>
               </div>
-              <Clock className="w-12 h-12 text-blue-400" />
+              <Clock className="w-12 h-12 text-blue-600" />
             </div>
           </div>
         )}
@@ -174,7 +174,7 @@ export default function TripTimelinePage() {
                       </div>
                     </div>
                     {day.total_cost > 0 && (
-                      <div className="flex items-center gap-1.5 text-emerald-400">
+                      <div className="flex items-center gap-1.5 text-emerald-600">
                         <DollarSign className="w-4 h-4" />
                         <span className="font-semibold">{formatCurrency(day.total_cost, timeline.currency || 'USD')}</span>
                       </div>
@@ -191,7 +191,7 @@ export default function TripTimelinePage() {
                           className="flex items-start gap-3 p-3 bg-white/50 rounded-lg"
                         >
                           <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0">
-                            <Sparkles className="w-4 h-4 text-blue-400" />
+                            <Sparkles className="w-4 h-4 text-blue-600" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-neutral-900">{activity.activity || activity.title}</p>

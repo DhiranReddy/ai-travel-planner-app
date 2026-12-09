@@ -255,7 +255,7 @@ export default function TripPhotosPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-[#C05C38]" />
+        <Loader2 className="w-8 h-8 animate-spin text-ink" />
       </div>
     );
   }
@@ -277,7 +277,7 @@ export default function TripPhotosPage() {
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <ImageIcon className="w-5 h-5 text-[#C05C38]" />
+                <ImageIcon className="w-5 h-5 text-ink" />
                 <h1 className="text-xl font-semibold text-neutral-900">Photo Gallery</h1>
                 <span className="text-sm text-neutral-600">
                   {photos.length}/{MAX_PHOTOS_PER_TRIP}
@@ -486,7 +486,7 @@ export default function TripPhotosPage() {
               </button>
               <button
                 onClick={() => handleDeletePhoto(currentPhoto.id)}
-                className="w-9 h-9 rounded-lg bg-white hover:bg-red-900/50 flex items-center justify-center transition-colors"
+                className="w-9 h-9 rounded-lg bg-white hover:bg-red-100 flex items-center justify-center transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -524,7 +524,7 @@ export default function TripPhotosPage() {
           </div>
 
           {/* Lightbox Footer - Caption & Info */}
-          <div className="border-t border-neutral-900 p-6 bg-[#FAF6EE]/50 backdrop-blur-sm">
+          <div className="border-t border-neutral-900 p-6 bg-fog/50 backdrop-blur-sm">
             {editingCaption ? (
               <div className="space-y-3 max-w-2xl mx-auto">
                 <input

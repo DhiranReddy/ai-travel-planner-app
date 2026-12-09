@@ -102,24 +102,24 @@ export default function TripParticipantsPage() {
   const getRoleIcon = (role: string) => {
     switch (role) {
       case 'owner':
-        return <Crown className="w-4 h-4 text-yellow-400" />;
+        return <Crown className="w-4 h-4 text-yellow-600" />;
       case 'admin':
-        return <Shield className="w-4 h-4 text-blue-400" />;
+        return <Shield className="w-4 h-4 text-blue-600" />;
       default:
-        return <User className="w-4 h-4 text-slate-400" />;
+        return <User className="w-4 h-4 text-neutral-400" />;
     }
   };
 
   const getStatusBadge = (status: string) => {
     const styles = {
-      accepted: 'bg-green-500/20 text-green-400 border border-green-500/30',
-      pending: 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30',
-      invited: 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30',
-      declined: 'bg-red-500/20 text-red-400 border border-red-500/30',
+      accepted: 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30',
+      pending: 'bg-yellow-500/20 text-yellow-600 border border-yellow-500/30',
+      invited: 'bg-yellow-500/20 text-yellow-600 border border-yellow-500/30',
+      declined: 'bg-red-500/20 text-red-600 border border-red-500/30',
     };
     const label = status === 'invited' ? 'pending' : status;
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${styles[status as keyof typeof styles] || 'bg-slate-500/20 text-slate-400 border border-slate-500/30'}`}>
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${styles[status as keyof typeof styles] || 'bg-neutral-500/20 text-neutral-400 border border-neutral-500/30'}`}>
         {label}
       </span>
     );
@@ -157,7 +157,7 @@ export default function TripParticipantsPage() {
           {isOwner && (
             <button
               onClick={() => setShowInviteForm(!showInviteForm)}
-              className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[#A84A28] shadow-sm transition-colors flex-shrink-0"
+              className="inline-flex items-center gap-2 bg-signal text-ink px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-signal-hover shadow-sm transition-colors flex-shrink-0"
             >
               <UserPlus className="w-4 h-4 text-white" />
               <span>Invite Participant</span>
@@ -262,7 +262,7 @@ export default function TripParticipantsPage() {
                   <button
                     onClick={() => handleRemove(participant.id, participant.email)}
                     disabled={removeMutation.isPending}
-                    className="p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
+                    className="p-2 text-red-600 hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
                     title="Remove participant"
                   >
                     <Trash2 className="w-4 h-4" />

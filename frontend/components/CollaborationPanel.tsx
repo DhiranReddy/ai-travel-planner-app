@@ -62,7 +62,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
           <div className="space-y-1">
             {activeUsers.map((user) => (
               <div key={user.user_id} className="text-xs text-blue-700 flex items-center">
-                <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                <span className="inline-block w-2 h-2 bg-emerald-500 rounded-full mr-2"></span>
                 {user.user_id}
               </div>
             ))}

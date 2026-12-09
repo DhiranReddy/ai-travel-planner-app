@@ -120,7 +120,7 @@ export default function WorldMap({ visitedCountries }: WorldMapProps) {
         </div>
         {totalVisited > 0 && (
           <div className="text-right">
-            <p className="text-3xl font-black text-[#C05C38]">{totalVisited}</p>
+            <p className="text-3xl font-black text-ink">{totalVisited}</p>
             <p className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider">Countries</p>
           </div>
         )}
@@ -196,7 +196,7 @@ export default function WorldMap({ visitedCountries }: WorldMapProps) {
           {Array.from(visitedSet).map((code) => (
             <span
               key={code}
-              className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#C05C38]/10 text-[#C05C38] border border-[#C05C38]/20"
+              className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-signal/10 text-ink border border-ink/20"
             >
               {COUNTRY_PATHS[code]?.label || code}
             </span>

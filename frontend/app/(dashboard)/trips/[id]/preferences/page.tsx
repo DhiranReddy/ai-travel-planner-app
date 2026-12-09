@@ -65,17 +65,17 @@ export default function TravelPreferencesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6EE] text-neutral-950 font-sans flex flex-col justify-start items-center">
+    <div className="min-h-screen bg-fog text-neutral-950 font-sans flex flex-col justify-start items-center">
       {/* Step Progress line at the very top */}
       <div className="bg-neutral-200/60 w-full h-1.5">
-        <div className="w-2/3 bg-[#C05C38] h-full transition-all duration-300" />
+        <div className="w-2/3 bg-signal h-full transition-all duration-300" />
       </div>
 
       <div className="max-w-3xl w-full px-6 py-12 space-y-6">
         {/* Header Metadata */}
         <div className="flex justify-between items-center text-sm font-medium text-neutral-500">
           <div className="flex items-center gap-2">
-            <Compass className="w-4 h-4 text-[#C05C38]" />
+            <Compass className="w-4 h-4 text-ink" />
             <span>Step 2 of 3</span>
           </div>
           <span>Tell us how you travel</span>
@@ -103,7 +103,7 @@ export default function TravelPreferencesPage() {
                     onClick={() => toggleStyle(style.id)}
                     className={`rounded-2xl border-2 p-5 text-left transition-all duration-200 ${
                       isSelected
-                        ? 'bg-[#C05C38]/5 border-[#C05C38] shadow-sm'
+                        ? 'bg-signal/5 border-ink shadow-sm'
                         : 'bg-transparent border-neutral-100 hover:border-neutral-200'
                     }`}
                   >
@@ -114,7 +114,7 @@ export default function TravelPreferencesPage() {
                         <div className="text-neutral-500 text-xs font-normal">{style.subtitle}</div>
                       </div>
                       {isSelected && (
-                        <Check className="w-5 h-5 text-[#C05C38] flex-shrink-0 self-center" />
+                        <Check className="w-5 h-5 text-ink flex-shrink-0 self-center" />
                       )}
                     </div>
                   </button>
@@ -135,7 +135,7 @@ export default function TravelPreferencesPage() {
                       onClick={() => setSelectedPace(pace.id)}
                       className={`transition-all duration-200 font-medium rounded-full text-sm px-6 py-2.5 ${
                         isSelected
-                          ? 'bg-[#C05C38] text-white shadow-md'
+                          ? 'bg-signal text-ink shadow-md'
                           : 'text-neutral-500 hover:text-neutral-800'
                       }`}
                     >
@@ -161,7 +161,7 @@ export default function TravelPreferencesPage() {
           <Button
             onClick={handleContinue}
             disabled={isLoading}
-            className="shadow-lg shadow-orange-700/10 font-semibold rounded-full bg-[#C05C38] text-white hover:bg-[#A84A28] px-8 h-12 flex items-center gap-2 transition"
+            className="shadow-lg font-semibold rounded-full bg-signal text-ink hover:bg-signal-hover px-8 h-12 flex items-center gap-2 transition"
           >
             Continue
             <ArrowRight className="w-4 h-4" />
@@ -171,7 +171,7 @@ export default function TravelPreferencesPage() {
         {/* Progress dots at the very bottom */}
         <div className="flex justify-center items-center gap-2 pt-4">
           <span className="w-2 h-2 rounded-full bg-neutral-300" />
-          <span className="w-6 h-2 rounded-full bg-[#C05C38] transition-all" />
+          <span className="w-6 h-2 rounded-full bg-signal transition-all" />
           <span className="w-2 h-2 rounded-full bg-neutral-300" />
         </div>
       </div>

@@ -125,7 +125,7 @@ export default function NewTripPage() {
   };
 
   const inputClass =
-    'w-full px-4 py-3 h-14 bg-white border border-neutral-100 rounded-2xl text-neutral-900 placeholder-neutral-400 text-base focus:outline-none focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38] shadow-sm transition-all';
+    'w-full px-4 py-3 h-14 bg-white border border-neutral-100 rounded-2xl text-neutral-900 placeholder-neutral-400 text-base focus:outline-none focus:border-ink focus:ring-1 focus:ring-signal shadow-sm transition-all';
   const labelClass = 'block text-xs font-semibold text-neutral-500 mb-2 uppercase tracking-wider';
   const errorClass = 'mt-1.5 text-xs text-red-500';
 
@@ -241,7 +241,7 @@ export default function NewTripPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex items-center justify-center gap-2 bg-[#C05C38] text-white px-8 py-3 rounded-2xl text-base font-semibold hover:bg-[#A84A28] transition-colors disabled:opacity-70 disabled:cursor-not-allowed shadow-lg shadow-orange-700/10"
+              className="inline-flex items-center justify-center gap-2 bg-signal text-ink px-8 py-3 rounded-2xl text-base font-semibold hover:bg-signal-hover transition-colors disabled:opacity-70 disabled:cursor-not-allowed shadow-lg"
             >
               {isLoading ? 'Creating…' : 'Create Trip'}
               {!isLoading && <ArrowRight className="w-4 h-4" />}

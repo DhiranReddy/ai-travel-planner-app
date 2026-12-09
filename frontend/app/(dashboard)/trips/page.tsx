@@ -72,7 +72,7 @@ export default function TripsPage() {
         </div>
         <Link
           href="/trips/new"
-          className="inline-flex items-center gap-2 bg-[#C05C38] text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-[#A84A28] transition-all shadow-sm"
+          className="inline-flex items-center gap-2 bg-signal text-ink px-6 py-3 rounded-full text-sm font-semibold hover:bg-signal-hover transition-all shadow-sm"
         >
           <Plus className="w-4 h-4" />
           New Trip
@@ -90,7 +90,7 @@ export default function TripsPage() {
               placeholder="Search trips..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-neutral-100 bg-neutral-50 py-3 pl-10 pr-4 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-2 focus:ring-[#C05C38]/10"
+              className="w-full rounded-xl border border-neutral-100 bg-neutral-50 py-3 pl-10 pr-4 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-ink focus:ring-2 focus:ring-signal/10"
             />
           </div>
 
@@ -102,7 +102,7 @@ export default function TripsPage() {
                 onClick={() => setFilterStatus(status)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors capitalize ${
                   filterStatus === status
-                    ? 'bg-[#C05C38] text-white'
+                    ? 'bg-signal text-ink'
                     : 'bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950'
                 }`}
               >

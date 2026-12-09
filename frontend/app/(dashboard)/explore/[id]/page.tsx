@@ -58,7 +58,7 @@ export default function ExploreDetailPage() {
     return (
       <div className="text-center py-20">
         <p className="text-neutral-500">Itinerary not found</p>
-        <Link href="/explore" className="text-[#C05C38] text-sm font-semibold mt-2 inline-block">
+        <Link href="/explore" className="text-ink text-sm font-semibold mt-2 inline-block">
           Back to Explore
         </Link>
       </div>
@@ -100,7 +100,7 @@ export default function ExploreDetailPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Author */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#C05C38]/20 flex items-center justify-center text-sm font-bold text-[#C05C38]">
+            <div className="w-10 h-10 rounded-full bg-signal/20 flex items-center justify-center text-sm font-bold text-ink">
               {item.user_name.charAt(0).toUpperCase()}
             </div>
             <div>
@@ -146,8 +146,8 @@ export default function ExploreDetailPage() {
               onClick={() => saveMutation.mutate()}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
                 item.saved_by_me
-                  ? 'bg-[#C05C38]/10 text-[#C05C38] border border-[#C05C38]/20'
-                  : 'bg-white border border-neutral-200 text-neutral-600 hover:border-[#C05C38]/30 hover:text-[#C05C38]'
+                  ? 'bg-signal/10 text-ink border border-ink/20'
+                  : 'bg-white border border-neutral-200 text-neutral-600 hover:border-ink/30 hover:text-ink'
               }`}
             >
               <Bookmark className={`w-4 h-4 ${item.saved_by_me ? 'fill-current' : ''}`} />
@@ -156,7 +156,7 @@ export default function ExploreDetailPage() {
             <button
               onClick={() => cloneMutation.mutate()}
               disabled={cloneMutation.isPending}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-[#C05C38] text-white hover:bg-[#A84A28] transition-all shadow-md disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-signal text-ink hover:bg-signal-hover transition-all shadow-md disabled:opacity-50"
             >
               <Copy className="w-4 h-4" />
               {cloneMutation.isPending ? 'Cloning...' : 'Clone Trip'}
@@ -190,7 +190,7 @@ export default function ExploreDetailPage() {
             <div key={idx} className="relative">
               {/* Day Header */}
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-8 h-8 rounded-full bg-[#C05C38] text-white font-bold text-sm flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-signal text-ink font-bold text-sm flex items-center justify-center flex-shrink-0">
                   {day.day || idx + 1}
                 </div>
                 <h3 className="font-bold text-neutral-900">
@@ -202,7 +202,7 @@ export default function ExploreDetailPage() {
               <div className="pl-4 ml-4 border-l-2 border-neutral-200 space-y-3">
                 {(day.activities || []).map((act: any, ai: number) => (
                   <div key={ai} className="relative flex items-start gap-3 pl-4">
-                    <div className="absolute -left-[9px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-[#C05C38]" />
+                    <div className="absolute -left-[9px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-ink" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2 text-xs text-neutral-500 mb-0.5">
                         <Clock className="w-3 h-3" />

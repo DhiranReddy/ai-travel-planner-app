@@ -11,6 +11,12 @@ export default {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        // WandrAI palette. Use these instead of raw hex values.
+        ink: { DEFAULT: "#292928", soft: "#3d3d3b" },
+        signal: { DEFAULT: "#c3f832", hover: "#b5eb20" },
+        fog: "#f8f8f8",
+        line: "#e5e5e3",
+        muted: "#777773",
       },
       fontFamily: {
         sans: ['DM Sans', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],

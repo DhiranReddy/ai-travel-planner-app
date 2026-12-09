@@ -318,7 +318,7 @@ export default function TripItineraryPage() {
   if (!isMock && !isItineraryLoading && itineraries.length === 0) {
     const hasQuestionnaire = questionnaires.length > 0;
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center bg-[#FAF6EE] relative p-4">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center bg-fog relative p-4">
         <Link 
           href={`/trips/${tripId}`} 
           className="absolute top-6 left-6 inline-flex items-center gap-2 px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-50 transition-colors shadow-sm"
@@ -327,8 +327,8 @@ export default function TripItineraryPage() {
         </Link>
 
         <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-100 p-8 text-center shadow-[0_10px_40px_rgba(87,72,53,0.03)] mt-12">
-          <div className="w-16 h-16 bg-[#C05C38]/10 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Sparkles className="w-8 h-8 text-[#C05C38]" />
+          <div className="w-16 h-16 bg-signal/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-8 h-8 text-ink" />
           </div>
           <h3 className="text-xl font-bold text-neutral-900 mb-2">Create your AI Itinerary</h3>
           <p className="text-neutral-500 text-sm mb-6">
@@ -351,7 +351,7 @@ export default function TripItineraryPage() {
             <button
               onClick={() => generateMutation.mutate()}
               disabled={generateMutation.isPending}
-              className="w-full h-12 bg-[#C05C38] text-white hover:bg-[#A84A28] rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg shadow-orange-700/10 transition"
+              className="w-full h-12 bg-signal text-ink hover:bg-signal-hover rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg transition"
             >
               {generateMutation.isPending
                 ? <><Loader2 className="w-4 h-4 animate-spin" /> Planning itinerary...</>
@@ -371,14 +371,14 @@ export default function TripItineraryPage() {
   // Still loading
   if (!isMock && isItineraryLoading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-[#FAF6EE]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#C05C38]" />
+      <div className="min-h-[70vh] flex items-center justify-center bg-fog">
+        <Loader2 className="w-8 h-8 animate-spin text-ink" />
       </div>
     );
   }
 
   return (
-    <div className="w-full min-h-screen bg-[#FAF6EE] font-sans">
+    <div className="w-full min-h-screen bg-fog font-sans">
       
       {/* ==================== 1. EDITORIAL LAYOUT (IMAGE 3) ==================== */}
       {layoutMode === 'editorial' && (
@@ -403,7 +403,7 @@ export default function TripItineraryPage() {
             {/* Header Overlays */}
             <div className="absolute inset-0 flex flex-col justify-between p-8">
               <div className="flex gap-2">
-                <span className="bg-[#C05C38] text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
+                <span className="bg-signal text-ink font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
                   AI Curated
                 </span>
                 <span className="bg-white/20 backdrop-blur border border-white/20 text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
@@ -448,7 +448,7 @@ export default function TripItineraryPage() {
                   </button>
                   <button
                     onClick={() => setLayoutMode('builder')}
-                    className="h-10 px-5 rounded-xl bg-[#C05C38] text-white text-xs font-semibold hover:bg-[#A84A28] shadow-md shadow-orange-950/20 transition flex items-center gap-2"
+                    className="h-10 px-5 rounded-xl bg-signal text-ink text-xs font-semibold hover:bg-signal-hover shadow-md transition flex items-center gap-2"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     Edit Trip
@@ -459,7 +459,7 @@ export default function TripItineraryPage() {
           </div>
 
           {/* Sticky JUMP TO Tabs */}
-          <div className="sticky top-16 z-10 bg-[#FAF6EE]/95 backdrop-blur py-3 border-b border-neutral-200/50 flex items-center gap-4">
+          <div className="sticky top-16 z-10 bg-fog/95 backdrop-blur py-3 border-b border-neutral-200/50 flex items-center gap-4">
             <span className="text-neutral-500 font-bold text-xs uppercase tracking-wider">Jump To</span>
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {currentItineraryDays.map((day) => (
@@ -468,7 +468,7 @@ export default function TripItineraryPage() {
                   onClick={() => scrollToDaySection(day.day)}
                   className={`h-9 px-4 rounded-full text-xs font-semibold transition ${
                     selectedDay === day.day
-                      ? 'bg-[#C05C38] text-white shadow-md'
+                      ? 'bg-signal text-ink shadow-md'
                       : 'bg-white hover:bg-neutral-100 text-neutral-600 border border-neutral-200/40'
                   }`}
                 >
@@ -492,7 +492,7 @@ export default function TripItineraryPage() {
                 >
                   {/* Day Divider Head */}
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-[#C05C38] text-white font-bold text-base flex items-center justify-center flex-shrink-0 shadow-md">
+                    <div className="w-10 h-10 rounded-full bg-signal text-ink font-bold text-base flex items-center justify-center flex-shrink-0 shadow-md">
                       {day.day}
                     </div>
                     <div>
@@ -510,13 +510,13 @@ export default function TripItineraryPage() {
                     {day.activities.map((act, index) => (
                       <div key={index} className="relative flex flex-col md:flex-row gap-5 items-start">
                         {/* Timeline dot */}
-                        <div className="absolute -left-[27px] top-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#C05C38]" />
+                        <div className="absolute -left-[27px] top-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-ink" />
                         
                         {/* Card Details */}
                         <div className="flex-1 space-y-1 pr-4 min-w-0">
                           <div className="flex items-center gap-2.5 text-xs">
                             <span className="font-semibold text-neutral-800">{act.time}</span>
-                            <span className="px-2 py-0.5 rounded-md font-bold uppercase text-[9px] bg-[#C05C38]/10 text-[#C05C38]">
+                            <span className="px-2 py-0.5 rounded-md font-bold uppercase text-[9px] bg-signal/10 text-ink">
                               {act.category}
                             </span>
                           </div>
@@ -533,7 +533,7 @@ export default function TripItineraryPage() {
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.title + ' ' + destination)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#C05C38] text-xs font-semibold hover:underline pt-2"
+                            className="inline-flex items-center gap-1 text-ink text-xs font-semibold hover:underline pt-2"
                           >
                             <MapPin className="w-3 h-3" />
                             View on map
@@ -584,7 +584,7 @@ export default function TripItineraryPage() {
                   />
                   <div className="absolute inset-0 bg-white/10" />
                   <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
-                    <Map className="w-3.5 h-3.5 text-[#C05C38]" />
+                    <Map className="w-3.5 h-3.5 text-ink" />
                     All 5 days - 14 pins
                   </div>
                 </div>
@@ -613,7 +613,7 @@ export default function TripItineraryPage() {
                       </div>
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-neutral-500 font-medium">JR Pass + Private Transfers</span>
-                        <span className="font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded text-xs uppercase">Included</span>
+                        <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs uppercase">Included</span>
                       </div>
                     </>
                   ) : (
@@ -639,7 +639,7 @@ export default function TripItineraryPage() {
                       {activeItinerary && (
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-neutral-500 font-medium">AI Version</span>
-                          <span className="font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded text-xs">v{activeItinerary.version}</span>
+                          <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs">v{activeItinerary.version}</span>
                         </div>
                       )}
                     </>
@@ -648,10 +648,10 @@ export default function TripItineraryPage() {
               </div>
 
               {/* AI Recommendation Widget */}
-              <div className="bg-[#2E1E12] rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="bg-ink rounded-3xl p-6 shadow-xl space-y-4">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-[#C05C38]" />
-                  <h3 className="font-bold text-base text-[#FAF6EE]">AI Recommendation</h3>
+                  <Sparkles className="w-5 h-5 text-ink" />
+                  <h3 className="font-bold text-base text-fog">AI Recommendation</h3>
                 </div>
 
                 <div className="flex gap-4 bg-white/5 rounded-2xl p-4 border border-white/5">
@@ -666,8 +666,8 @@ export default function TripItineraryPage() {
                   </div>
                   
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-sm text-[#FAF6EE]">Private Geisha Performance</h4>
-                    <p className="text-[#FAF6EE]/60 text-xs mt-1 leading-normal">
+                    <h4 className="font-bold text-sm text-fog">Private Geisha Performance</h4>
+                    <p className="text-fog/60 text-xs mt-1 leading-normal">
                       An intimate evening of traditional dance & shamisen in a Gion tea house.
                     </p>
                   </div>
@@ -675,12 +675,12 @@ export default function TripItineraryPage() {
 
                 <div className="flex items-center justify-between pt-2">
                   <div className="text-sm">
-                    <span className="text-[#FAF6EE]/50 block text-xs">Cost</span>
-                    <span className="font-bold text-[#C05C38]">+$320</span>
-                    <span className="text-[#FAF6EE]/60"> / person</span>
+                    <span className="text-fog/50 block text-xs">Cost</span>
+                    <span className="font-bold text-ink">+$320</span>
+                    <span className="text-fog/60"> / person</span>
                   </div>
 
-                  <button className="h-10 px-5 rounded-full bg-[#C05C38] hover:bg-[#A84A28] text-white text-xs font-bold shadow-md transition">
+                  <button className="h-10 px-5 rounded-full bg-signal hover:bg-signal-hover text-ink text-xs font-bold shadow-md transition">
                     + Add to Trip
                   </button>
                 </div>
@@ -702,8 +702,8 @@ export default function TripItineraryPage() {
             {/* Trip Details Card */}
             <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#C05C38]/10 flex items-center justify-center flex-shrink-0">
-                  <MapPin className="w-5 h-5 text-[#C05C38]" />
+                <div className="w-10 h-10 rounded-xl bg-signal/10 flex items-center justify-center flex-shrink-0">
+                  <MapPin className="w-5 h-5 text-ink" />
                 </div>
                 <div>
                   <h2 className="font-serif font-bold text-neutral-900 text-xl leading-snug">
@@ -735,7 +735,7 @@ export default function TripItineraryPage() {
                       onClick={() => setSelectedDay(day.day)}
                       className={`w-full rounded-xl p-3 text-left transition flex items-center justify-between border ${
                         isActive
-                          ? 'bg-[#C05C38] border-[#C05C38] text-white shadow-md'
+                          ? 'bg-signal border-ink text-ink shadow-md'
                           : 'bg-white hover:bg-neutral-50 border-neutral-100 text-neutral-700'
                       }`}
                     >
@@ -749,7 +749,7 @@ export default function TripItineraryPage() {
                       </div>
                       
                       {day.day < selectedDay ? (
-                        <CheckCircle2 className={`w-4 h-4 ${isActive ? 'text-white' : 'text-green-500'}`} />
+                        <CheckCircle2 className={`w-4 h-4 ${isActive ? 'text-white' : 'text-emerald-500'}`} />
                       ) : (
                         <ChevronRight className="w-4 h-4 opacity-50" />
                       )}
@@ -784,7 +784,7 @@ export default function TripItineraryPage() {
                   </h2>
                 </div>
 
-                <button className="h-9 px-4 bg-[#C05C38]/10 text-[#C05C38] font-bold text-xs rounded-xl hover:bg-[#C05C38]/20 transition flex items-center gap-1">
+                <button className="h-9 px-4 bg-signal/10 text-ink font-bold text-xs rounded-xl hover:bg-signal/20 transition flex items-center gap-1">
                   <Wand2 className="w-3.5 h-3.5" />
                   Optimize Day
                 </button>
@@ -828,7 +828,7 @@ export default function TripItineraryPage() {
 
                     {/* Timeline Add Activity Line Segment Indicator */}
                     <div className="flex justify-center my-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button className="h-6 px-3 bg-white border border-neutral-200 rounded-full text-[10px] font-semibold text-neutral-500 hover:border-[#C05C38] hover:text-[#C05C38] flex items-center gap-1 shadow-sm transition">
+                      <button className="h-6 px-3 bg-white border border-neutral-200 rounded-full text-[10px] font-semibold text-neutral-500 hover:border-ink hover:text-ink flex items-center gap-1 shadow-sm transition">
                         <Plus className="w-3 h-3" /> Add activity
                       </button>
                     </div>
@@ -841,7 +841,7 @@ export default function TripItineraryPage() {
                     <p className="text-neutral-500 text-xs">No activities planned for this day yet.</p>
                   </div>
                 )}
-                <button className="w-full h-11 border border-dashed border-neutral-200 hover:border-[#C05C38] rounded-2xl text-xs font-semibold text-neutral-500 hover:text-[#C05C38] flex items-center justify-center gap-1.5 transition">
+                <button className="w-full h-11 border border-dashed border-neutral-200 hover:border-ink rounded-2xl text-xs font-semibold text-neutral-500 hover:text-ink flex items-center justify-center gap-1.5 transition">
                   <Plus className="w-4 h-4" /> Add activity
                 </button>
               </div>
@@ -855,12 +855,12 @@ export default function TripItineraryPage() {
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 disabled={isSubmittingPrompt}
-                className="flex-1 h-12 bg-neutral-50 border border-neutral-100 rounded-xl px-4 text-sm text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-[#C05C38] focus:ring-1 focus:ring-[#C05C38]"
+                className="flex-1 h-12 bg-neutral-50 border border-neutral-100 rounded-xl px-4 text-sm text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
               />
               <button
                 type="submit"
                 disabled={isSubmittingPrompt || !aiPrompt.trim()}
-                className="w-12 h-12 rounded-xl bg-[#C05C38] hover:bg-[#A84A28] text-white flex items-center justify-center flex-shrink-0 transition shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-12 h-12 rounded-xl bg-signal hover:bg-signal-hover text-ink flex items-center justify-center flex-shrink-0 transition shadow-md disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -885,7 +885,7 @@ export default function TripItineraryPage() {
                   />
                   <div className="absolute inset-0 bg-white/5" />
                   <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
-                    <Map className="w-3.5 h-3.5 text-[#C05C38]" />
+                    <Map className="w-3.5 h-3.5 text-ink" />
                     Arashiyama Route
                   </div>
                 </div>
@@ -918,7 +918,7 @@ export default function TripItineraryPage() {
               </div>
 
               {/* Action Button */}
-              <button className="w-full h-11 bg-[#2E1E12] text-[#FAF6EE] hover:bg-[#3E2E22] rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition mt-6">
+              <button className="w-full h-11 bg-ink text-fog hover:bg-ink rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition mt-6">
                 <Download className="w-4 h-4" />
                 Export Itinerary
               </button>

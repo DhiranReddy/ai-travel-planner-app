@@ -145,7 +145,7 @@ function QuestionnaireCard({
             <button
               onClick={handleCopyLink}
               className={`p-2 rounded-xl transition-colors ${
-                linkCopied ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-600 hover:text-neutral-900 hover:bg-white'
+                linkCopied ? 'text-emerald-600 bg-emerald-500/10' : 'text-neutral-600 hover:text-neutral-900 hover:bg-white'
               }`}
               title="Copy link to share"
             >
@@ -154,7 +154,7 @@ function QuestionnaireCard({
             <button
               onClick={() => onDelete(questionnaire.id, questionnaire.title)}
               disabled={isDeleting}
-              className="p-2 text-neutral-600 hover:text-red-400 hover:bg-white rounded-xl transition-colors disabled:opacity-40"
+              className="p-2 text-neutral-600 hover:text-red-600 hover:bg-white rounded-xl transition-colors disabled:opacity-40"
               title="Delete questionnaire"
             >
               <Trash2 className="w-4 h-4" />

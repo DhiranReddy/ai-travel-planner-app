@@ -32,13 +32,13 @@ The current application metadata, public landing page, Capacitor app name, and m
 | `/trips/[id]` | Trip overview |
 | `/trips/[id]/itinerary` | Primary itinerary view/editor |
 | `/trips/[id]/planning-tools?tool=…` | Consolidated trip planning tools |
-| `/trips/[id]/expenses`, `/participants`, `/questionnaires`, `/photos`, `/files`, `/timeline`, `/analytics`, `/voting`, `/review`, `/edit` | Trip-scoped capabilities; each must verify access to the parent trip |
+| `/trips/[id]/expenses`, `/participants`, `/questionnaires`, `/photos`, `/files`, `/timeline`, `/analytics`, `/voting`, `/edit` | Trip-scoped capabilities; each must verify access to the parent trip |
 | `/explore`, `/explore/[id]` | Explicitly public/published itinerary discovery |
 | `/shared/[token]` | Unlisted, revocable trip link; anyone with the capability URL can view, with optional password verification |
 | `/saved`, `/passport`, `/settings` | Personal library and account settings |
 | `/invitations/[token]` | Invitation acceptance |
 
-`/dashboard-premium` and `/login-premium` already redirect to their canonical counterparts; preserve those redirects until old links have expired. `/itineraries` and `/participants` are currently global pages; decide whether to keep as cross-trip indexes or redirect them after checking usage. Do not create new duplicate “premium” paths.
+`/dashboard-premium` and `/login-premium` already redirect to their canonical counterparts; `/trips/[id]/itinerary-enhanced` redirects to `/trips/[id]/itinerary`, and `/trips/[id]/review` (a former mock checkout with fake prices and payment confirmation) redirects to `/trips/[id]`; preserve those redirects until old links have expired. `/itineraries` and `/participants` are currently global pages; decide whether to keep as cross-trip indexes or redirect them after checking usage. Do not create new duplicate “premium” paths.
 
 ## Required approvals before public launch
 

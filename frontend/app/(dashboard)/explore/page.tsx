@@ -93,15 +93,15 @@ export default function ExplorePage() {
   return (
     <div className="space-y-8">
       {/* Hero Section */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2E1E12] via-[#3D2A1A] to-[#1A0F08] p-8 md:p-12">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-ink-soft to-ink p-8 md:p-12">
         <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 right-10 w-64 h-64 rounded-full bg-[#C05C38] blur-[120px]" />
+          <div className="absolute top-10 right-10 w-64 h-64 rounded-full bg-signal blur-[120px]" />
           <div className="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-amber-400 blur-[100px]" />
         </div>
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-3">
-            <Globe className="w-5 h-5 text-[#C05C38]" />
-            <span className="text-sm font-semibold text-[#C05C38] tracking-wider uppercase">Community</span>
+            <Globe className="w-5 h-5 text-ink" />
+            <span className="text-sm font-semibold text-ink tracking-wider uppercase">Community</span>
           </div>
           <h1 className="text-3xl md:text-4xl font-serif font-bold text-white mb-3">
             Explore Itineraries
@@ -119,7 +119,7 @@ export default function ExplorePage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by destination..."
-              className="w-full pl-12 pr-4 py-3.5 bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl text-white placeholder:text-white/30 focus:outline-none focus:border-[#C05C38]/50 focus:ring-1 focus:ring-[#C05C38]/30 transition text-sm"
+              className="w-full pl-12 pr-4 py-3.5 bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl text-white placeholder:text-white/30 focus:outline-none focus:border-ink/50 focus:ring-1 focus:ring-signal/30 transition text-sm"
             />
           </form>
 
@@ -133,7 +133,7 @@ export default function ExplorePage() {
                   onClick={() => handleDestinationClick(dest)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     activeDestination === dest
-                      ? 'bg-[#C05C38] text-white shadow-lg shadow-[#C05C38]/30'
+                      ? 'bg-signal text-ink shadow-lg'
                       : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
                   }`}
                 >
@@ -149,7 +149,7 @@ export default function ExplorePage() {
       {!searchQuery && trendingItems.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-[#C05C38]" />
+            <TrendingUp className="w-5 h-5 text-ink" />
             <h2 className="text-xl font-serif font-bold text-neutral-900">Trending Trips</h2>
           </div>
           <div className="flex overflow-x-auto pb-6 -mx-4 px-4 snap-x snap-mandatory hide-scrollbar gap-4">
@@ -170,7 +170,7 @@ export default function ExplorePage() {
       {/* Feed Section Header */}
       <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
         <div className="flex items-center gap-2">
-          <Clock className="w-5 h-5 text-[#C05C38]" />
+          <Clock className="w-5 h-5 text-ink" />
           <h2 className="text-xl font-serif font-bold text-neutral-900">
             {searchQuery || activeDestination ? 'Search Results' : 'Recent Feed'}
           </h2>
@@ -272,7 +272,7 @@ function ItineraryCard({
 
         {/* Budget badge */}
         {item.budget_estimate && (
-          <div className="absolute top-3 right-3 flex items-center gap-1 bg-[#C05C38]/90 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] font-bold text-white">
+          <div className="absolute top-3 right-3 flex items-center gap-1 bg-signal/90 backdrop-blur-sm px-2.5 py-1 rounded-full text-[11px] font-bold text-ink">
             <DollarSign className="w-3 h-3" />
             {Math.round(item.budget_estimate).toLocaleString()}
           </div>
@@ -290,7 +290,7 @@ function ItineraryCard({
       {/* Content */}
       <div className="p-5">
         <Link href={`/explore/${item.id}`}>
-          <h3 className="font-bold text-neutral-900 text-base mb-1.5 group-hover:text-[#C05C38] transition-colors line-clamp-1">
+          <h3 className="font-bold text-neutral-900 text-base mb-1.5 group-hover:text-ink transition-colors line-clamp-1">
             {item.title}
           </h3>
         </Link>
@@ -315,7 +315,7 @@ function ItineraryCard({
         <div className="flex items-center justify-between pt-3 border-t border-neutral-100">
           {/* Author */}
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-[#C05C38]/20 flex items-center justify-center text-[10px] font-bold text-[#C05C38]">
+            <div className="w-6 h-6 rounded-full bg-signal/20 flex items-center justify-center text-[10px] font-bold text-ink">
               {item.user_name.charAt(0).toUpperCase()}
             </div>
             <span className="text-xs font-medium text-neutral-600 truncate max-w-[100px]">
@@ -349,8 +349,8 @@ function ItineraryCard({
               onClick={(e) => { e.preventDefault(); onSave(); }}
               className={`p-1.5 rounded-lg transition-all ${
                 item.saved_by_me
-                  ? 'text-[#C05C38] bg-[#C05C38]/10 hover:bg-[#C05C38]/20'
-                  : 'text-neutral-400 hover:text-[#C05C38] hover:bg-[#C05C38]/10'
+                  ? 'text-ink bg-signal/10 hover:bg-signal/20'
+                  : 'text-neutral-400 hover:text-ink hover:bg-signal/10'
               }`}
             >
               <Bookmark className={`w-3.5 h-3.5 ${item.saved_by_me ? 'fill-current' : ''}`} />

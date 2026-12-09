@@ -65,7 +65,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
           isOpen 
             ? 'w-[760px] h-[520px] rounded-[24px] shadow-[0_30px_60px_rgba(0,0,0,0.4)]' 
             : 'w-[360px] h-[520px] rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.5)]'
-        } overflow-hidden border border-[#3D2A1A]/30`}
+        } overflow-hidden border border-ink-soft/30`}
         style={{
           transform: !isOpen && isHovered 
             ? `rotateY(${tilt.x}deg) rotateX(${tilt.y}deg) scale(1.03)` 
@@ -89,29 +89,29 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
             />
 
             {/* Gold Border lining */}
-            <div className="absolute inset-4 rounded-[24px] border border-[#C08A3E]/20 pointer-events-none" />
+            <div className="absolute inset-4 rounded-[24px] border border-line/20 pointer-events-none" />
 
             {/* Cover header */}
             <div className="flex justify-between items-center z-10">
-              <span className="bg-gradient-to-r from-[#E9C38B] to-[#C08A3E] bg-clip-text text-transparent text-[10px] font-extrabold tracking-[4px] uppercase">
+              <span className="bg-gradient-to-r from-signal to-signal bg-clip-text text-transparent text-[10px] font-extrabold tracking-[4px] uppercase">
                 WandrAI
               </span>
-              <span className="text-[#E9C38B]/50 text-[8px] font-mono tracking-widest uppercase">
+              <span className="text-signal/50 text-[8px] font-mono tracking-widest uppercase">
                 Global Card
               </span>
             </div>
 
             {/* Emblem */}
             <div className="flex flex-col items-center justify-center my-auto gap-4 z-10">
-              <div className="relative w-24 h-24 flex items-center justify-center border border-[#C08A3E]/30 rounded-full p-4">
-                <div className="absolute inset-1.5 rounded-full border border-dashed border-[#C08A3E]/30" />
-                <Globe className="w-14 h-14 text-[#E9C38B] animate-[spin_60s_linear_infinite]" />
+              <div className="relative w-24 h-24 flex items-center justify-center border border-line/30 rounded-full p-4">
+                <div className="absolute inset-1.5 rounded-full border border-dashed border-line/30" />
+                <Globe className="w-14 h-14 text-signal animate-[spin_60s_linear_infinite]" />
               </div>
               <div>
-                <h1 className="font-serif text-[#E9C38B] text-2xl font-bold tracking-[8px] uppercase">
+                <h1 className="font-serif text-signal text-2xl font-bold tracking-[8px] uppercase">
                   PASSPORT
                 </h1>
-                <p className="text-[#E9C38B]/40 text-[9px] font-mono tracking-[4px] uppercase mt-2">
+                <p className="text-signal/40 text-[9px] font-mono tracking-[4px] uppercase mt-2">
                   Digital Traveler Booklet
                 </p>
               </div>
@@ -129,14 +129,14 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
           </div>
         ) : (
           /* OPENED DOUBLE-PAGE SPREAD MODE */
-          <div className="absolute inset-0 flex flex-col lg:flex-row h-full w-full bg-[#F4EFEA] relative select-none">
+          <div className="absolute inset-0 flex flex-col lg:flex-row h-full w-full bg-fog relative select-none">
             
             {/* Center Spine Shadow / Fold lines */}
             <div className="hidden lg:block absolute left-1/2 top-0 bottom-0 w-8 -ml-4 bg-gradient-to-r from-black/10 via-black/0 to-black/10 z-20 pointer-events-none" />
             <div className="hidden lg:block absolute left-1/2 top-0 bottom-0 w-[2px] -ml-[1px] bg-neutral-400/40 z-20 pointer-events-none" />
 
             {/* LEFT PAGE: PERSONAL INFORMATION & STATS */}
-            <div className="flex-1 h-full p-6 sm:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-neutral-300/60 bg-[#F2EDE7] relative overflow-hidden">
+            <div className="flex-1 h-full p-6 sm:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-neutral-300/60 bg-fog relative overflow-hidden">
               {/* Subtle background security line pattern */}
               <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#1e1e1e_1px,transparent_1px)] [background-size:16px_16px]" />
               
@@ -144,7 +144,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                 {/* Page header */}
                 <div className="flex justify-between items-center border-b border-neutral-300/80 pb-2.5">
                   <span className="text-neutral-500 font-mono text-[9px] tracking-widest uppercase">Traveler Card ID</span>
-                  <span className="text-[#C05C38] font-serif italic text-xs font-bold">WandrAI Official</span>
+                  <span className="text-ink font-serif italic text-xs font-bold">WandrAI Official</span>
                 </div>
 
                 {/* ID Photo and Main Meta Grid */}
@@ -236,7 +236,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
             </div>
 
             {/* RIGHT PAGE: DYNAMIC INK VISA STAMPS */}
-            <div className="flex-1 h-full p-6 sm:p-8 flex flex-col justify-between bg-[#FAF7F2] relative overflow-hidden">
+            <div className="flex-1 h-full p-6 sm:p-8 flex flex-col justify-between bg-fog relative overflow-hidden">
               {/* Guilloche/Security paper lines background */}
               <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
                 style={{
@@ -284,7 +284,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                               {stamp.country || 'ENTRY'}
                             </span>
                             {/* Inner border line inside stamp */}
-                            <div className="absolute inset-1 rounded-inherit border border-[#ffffff]/10 pointer-events-none" />
+                            <div className="absolute inset-1 rounded-inherit border border-white/10 pointer-events-none" />
                           </div>
                         );
                       })}
@@ -324,15 +324,15 @@ function StatBox({
     <div
       className={`rounded-xl p-3 border transition-colors ${
         accent
-          ? 'bg-gradient-to-br from-[#C08A3E]/10 to-transparent border-[#C08A3E]/20'
-          : 'bg-[#FAF6EE]/5 border-[#FAF6EE]/5'
+          ? 'bg-gradient-to-br from-signal/10 to-transparent border-line/20'
+          : 'bg-fog/5 border-fog/5'
       }`}
     >
-      <div className={`mb-1.5 ${accent ? 'text-[#E9C38B]' : 'text-[#FAF6EE]/30'}`}>
+      <div className={`mb-1.5 ${accent ? 'text-signal' : 'text-fog/30'}`}>
         {icon}
       </div>
-      <p className="text-[#FAF6EE] text-xl font-bold leading-none mb-0.5">{value}</p>
-      <p className={`text-[9px] font-bold tracking-wider uppercase ${accent ? 'text-[#E9C38B]/80' : 'text-[#FAF6EE]/30'}`}>
+      <p className="text-fog text-xl font-bold leading-none mb-0.5">{value}</p>
+      <p className={`text-[9px] font-bold tracking-wider uppercase ${accent ? 'text-signal/80' : 'text-fog/30'}`}>
         {label}
       </p>
     </div>

@@ -172,7 +172,7 @@ export default function SettingsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-stone-200 border-t-amber-700"></div>
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-200 border-t-ink"></div>
       </div>
     );
   }
@@ -190,28 +190,28 @@ export default function SettingsPage() {
     <div className="space-y-8 animate-fade-in max-w-3xl">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-semibold text-stone-950">Settings</h1>
-        <p className="text-stone-500 mt-1 text-sm">Manage your account and preferences</p>
+        <h1 className="text-3xl font-semibold text-neutral-950">Settings</h1>
+        <p className="text-neutral-500 mt-1 text-sm">Manage your account and preferences</p>
       </div>
 
       {/* Profile Information */}
-      <div className="bg-[#fbf7ef] rounded-2xl border border-stone-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-stone-200 flex items-center gap-3">
-          <User className="w-5 h-5 text-stone-500" />
-          <h2 className="text-base font-semibold text-stone-950">Profile Information</h2>
+      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+          <User className="w-5 h-5 text-neutral-500" />
+          <h2 className="text-base font-semibold text-neutral-950">Profile Information</h2>
         </div>
         <form onSubmit={handleProfileSave} className="p-6 space-y-5">
           {/* Avatar preview */}
           <div className="flex items-center gap-4">
             <div className="relative w-14 h-14">
-              <div className="w-14 h-14 rounded-2xl bg-stone-950 border border-stone-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <div className="w-14 h-14 rounded-2xl bg-neutral-950 border border-neutral-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {avatarUrl ? (
                   <Image src={avatarUrl} alt="Avatar" width={56} height={56} unoptimized className="h-full w-full object-cover" />
                 ) : (
-                  <span className="text-lg font-semibold text-[#fbf7ef]">{initials}</span>
+                  <span className="text-lg font-semibold text-fog">{initials}</span>
                 )}
               </div>
-              <label className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-700 text-white flex items-center justify-center cursor-pointer hover:bg-amber-800 transition-colors border border-amber-800">
+              <label className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-ink text-white flex items-center justify-center cursor-pointer hover:bg-black transition-colors border border-white">
                 <Pencil className="w-3.5 h-3.5" />
                 <input
                   type="file"
@@ -222,15 +222,15 @@ export default function SettingsPage() {
               </label>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-stone-950">{user.name}</p>
-              <p className="text-xs text-stone-500">{user.email}</p>
-              <p className="text-[11px] text-stone-400 mt-1">Click the edit icon to choose a local profile photo.</p>
+              <p className="text-sm font-medium text-neutral-950">{user.name}</p>
+              <p className="text-xs text-neutral-500">{user.email}</p>
+              <p className="text-[11px] text-neutral-400 mt-1">Click the edit icon to choose a local profile photo.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1.5">Full Name</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1.5">Full Name</label>
               <input
                 type="text"
                 value={name}
@@ -240,7 +240,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1.5">Email Address</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1.5">Email Address</label>
               <input
                 type="email"
                 value={user.email}
@@ -249,7 +249,7 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-neutral-600 mb-1.5 flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5" /> Phone Number
               </label>
               <input
@@ -261,13 +261,13 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-neutral-600 mb-1.5 flex items-center gap-1.5">
                 <DollarSign className="w-3.5 h-3.5" /> Currency Preference
               </label>
               <select
                 value={currencyPreference}
                 onChange={(e) => setCurrencyPreference(e.target.value)}
-                className="w-full bg-white/80 text-stone-950 rounded-lg px-4 py-2.5 border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-700/20"
+                className="w-full bg-white/80 text-neutral-950 rounded-lg px-4 py-2.5 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-ink/10"
               >
                 {CURRENCIES.map(curr => (
                   <option key={curr.code} value={curr.code}>
@@ -282,7 +282,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={profileMutation.isPending || isUploadingAvatar}
-              className="inline-flex items-center gap-2 bg-stone-950 text-[#fbf7ef] px-5 py-2.5 rounded-full text-sm font-medium hover:bg-stone-800 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {isUploadingAvatar ? 'Processing image...' : profileMutation.isPending ? 'Saving...' : 'Save Changes'}
@@ -292,24 +292,24 @@ export default function SettingsPage() {
       </div>
 
       {/* Account Details */}
-      <div className="bg-[#fbf7ef] rounded-2xl border border-stone-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-stone-200 flex items-center gap-3">
-          <ShieldCheck className="w-5 h-5 text-stone-500" />
-          <h2 className="text-base font-semibold text-stone-950">Account Details</h2>
+      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+          <ShieldCheck className="w-5 h-5 text-neutral-500" />
+          <h2 className="text-base font-semibold text-neutral-950">Account Details</h2>
         </div>
         <div className="p-6 space-y-1">
-          <div className="flex items-center justify-between py-3 border-b border-stone-200">
-            <div className="flex items-center gap-2 text-sm text-stone-600">
+          <div className="flex items-center justify-between py-3 border-b border-neutral-200">
+            <div className="flex items-center gap-2 text-sm text-neutral-600">
               <ShieldCheck className="w-4 h-4" /> Account Status
             </div>
             <div className="flex items-center gap-2">
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
-                user.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'text-stone-500 border-stone-200'
+                user.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'text-neutral-500 border-neutral-200'
               }`}>
                 {user.is_active ? 'Active' : 'Inactive'}
               </span>
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
-                user.is_verified ? 'text-stone-700 border-stone-200 bg-stone-100' : 'text-stone-500 border-stone-200'
+                user.is_verified ? 'text-neutral-700 border-neutral-200 bg-neutral-100' : 'text-neutral-500 border-neutral-200'
               }`}>
                 {user.is_verified ? 'Verified' : 'Unverified'}
               </span>
@@ -326,19 +326,19 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
-          <div className="flex items-center justify-between py-3 border-b border-stone-200">
-            <div className="flex items-center gap-2 text-sm text-stone-600">
+          <div className="flex items-center justify-between py-3 border-b border-neutral-200">
+            <div className="flex items-center gap-2 text-sm text-neutral-600">
               <Calendar className="w-4 h-4" /> Member Since
             </div>
-            <span className="text-sm text-stone-950">
+            <span className="text-sm text-neutral-950">
               {format(new Date(user.created_at), 'MMM dd, yyyy')}
             </span>
           </div>
           <div className="flex items-center justify-between py-3">
-            <div className="flex items-center gap-2 text-sm text-stone-600">
+            <div className="flex items-center gap-2 text-sm text-neutral-600">
               <Clock className="w-4 h-4" /> Last Login
             </div>
-            <span className="text-sm text-stone-950">
+            <span className="text-sm text-neutral-950">
               {user.last_login
                 ? format(new Date(user.last_login), "MMM dd, yyyy 'at' h:mm a")
                 : 'N/A'}
@@ -348,39 +348,39 @@ export default function SettingsPage() {
       </div>
 
       {/* Telegram Notification Bot Integration */}
-      <div className="bg-[#fbf7ef] rounded-2xl border border-stone-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-stone-200 flex items-center justify-between">
+      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+        <div className="p-6 border-b border-neutral-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Send className="w-5 h-5 text-sky-600" />
-            <h2 className="text-base font-semibold text-stone-950">Telegram Notification Bot</h2>
+            <h2 className="text-base font-semibold text-neutral-950">Telegram Notification Bot</h2>
           </div>
           <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 px-3 py-1 rounded-full text-xs font-semibold">
             Configured & Active
           </span>
         </div>
         <div className="p-6 space-y-4">
-          <p className="text-xs text-stone-500 leading-relaxed">
+          <p className="text-xs text-neutral-500 leading-relaxed">
             Get instant alerts when itineraries are generated, updates are optimized by AI, or split bills are modified. Webhooks are automatically configured to push updates to your Telegram channel.
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
             <div>
-              <span className="block text-[10px] font-bold uppercase text-stone-400 tracking-wider mb-1">Bot Username</span>
-              <div className="bg-white border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-stone-700 font-semibold select-all">
+              <span className="block text-[10px] font-bold uppercase text-neutral-400 tracking-wider mb-1">Bot Username</span>
+              <div className="bg-white border border-neutral-200 rounded-xl px-4 py-2.5 text-sm text-neutral-700 font-semibold select-all">
                 @WandrAITravelBot
               </div>
             </div>
             
             <div>
-              <span className="block text-[10px] font-bold uppercase text-stone-400 tracking-wider mb-1">Target Channel Chat ID</span>
-              <div className="bg-white border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-stone-700 font-semibold select-all">
+              <span className="block text-[10px] font-bold uppercase text-neutral-400 tracking-wider mb-1">Target Channel Chat ID</span>
+              <div className="bg-white border border-neutral-200 rounded-xl px-4 py-2.5 text-sm text-neutral-700 font-semibold select-all">
                 WandrAI Updates (ID: -100192847129)
               </div>
             </div>
             
             <div className="md:col-span-2">
-              <span className="block text-[10px] font-bold uppercase text-stone-400 tracking-wider mb-1">Active Webhook URL</span>
-              <div className="bg-white border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-stone-500 font-mono text-xs overflow-x-auto select-all">
+              <span className="block text-[10px] font-bold uppercase text-neutral-400 tracking-wider mb-1">Active Webhook URL</span>
+              <div className="bg-white border border-neutral-200 rounded-xl px-4 py-2.5 text-sm text-neutral-500 font-mono text-xs overflow-x-auto select-all">
                 https://api.wandrai.travel/webhooks/telegram/updates
               </div>
             </div>
@@ -390,7 +390,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => toast.success('Webhook verification request dispatched.')}
-              className="inline-flex items-center gap-2 border border-stone-300 text-stone-700 px-4 py-2 rounded-full text-xs font-semibold hover:bg-white hover:text-stone-950 transition-colors"
+              className="inline-flex items-center gap-2 border border-neutral-300 text-neutral-700 px-4 py-2 rounded-full text-xs font-semibold hover:bg-white hover:text-neutral-950 transition-colors"
             >
               Test Webhook Connection
             </button>
@@ -399,14 +399,14 @@ export default function SettingsPage() {
       </div>
 
       {/* Change Password */}
-      <div className="bg-[#fbf7ef] rounded-2xl border border-stone-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-stone-200 flex items-center gap-3">
-          <Lock className="w-5 h-5 text-stone-500" />
-          <h2 className="text-base font-semibold text-stone-950">Change Password</h2>
+      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+          <Lock className="w-5 h-5 text-neutral-500" />
+          <h2 className="text-base font-semibold text-neutral-950">Change Password</h2>
         </div>
         <form onSubmit={handlePasswordChange} className="p-6 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1.5">Current Password</label>
+            <label className="block text-xs font-medium text-neutral-600 mb-1.5">Current Password</label>
             <div className="relative">
               <input
                 type={showCurrent ? 'text' : 'password'}
@@ -416,14 +416,14 @@ export default function SettingsPage() {
                 required
                 className="corporate-input w-full pr-10"
               />
-              <button type="button" onClick={() => setShowCurrent((v) => !v)} aria-label={showCurrent ? 'Hide current password' : 'Show current password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
+              <button type="button" onClick={() => setShowCurrent((v) => !v)} aria-label={showCurrent ? 'Hide current password' : 'Show current password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950 transition-colors">
                 {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1.5">New Password</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1.5">New Password</label>
               <div className="relative">
                 <input
                   type={showNew ? 'text' : 'password'}
@@ -433,13 +433,13 @@ export default function SettingsPage() {
                   required
                   className="corporate-input w-full pr-10"
                 />
-                <button type="button" onClick={() => setShowNew((v) => !v)} aria-label={showNew ? 'Hide new password' : 'Show new password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
+                <button type="button" onClick={() => setShowNew((v) => !v)} aria-label={showNew ? 'Hide new password' : 'Show new password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950 transition-colors">
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-stone-600 mb-1.5">Confirm New Password</label>
+              <label className="block text-xs font-medium text-neutral-600 mb-1.5">Confirm New Password</label>
               <div className="relative">
                 <input
                   type={showConfirm ? 'text' : 'password'}
@@ -451,7 +451,7 @@ export default function SettingsPage() {
                     confirmPassword && confirmPassword !== newPassword ? 'border-red-800' : ''
                   }`}
                 />
-                <button type="button" onClick={() => setShowConfirm((v) => !v)} aria-label={showConfirm ? 'Hide confirmed password' : 'Show confirmed password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-950 transition-colors">
+                <button type="button" onClick={() => setShowConfirm((v) => !v)} aria-label={showConfirm ? 'Hide confirmed password' : 'Show confirmed password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950 transition-colors">
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
@@ -460,12 +460,12 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
-          <p className="text-xs text-stone-500">Password must be at least 8 characters with 1 uppercase, 1 lowercase, and 1 digit.</p>
+          <p className="text-xs text-neutral-500">Password must be at least 8 characters with 1 uppercase, 1 lowercase, and 1 digit.</p>
           <div className="flex justify-end pt-1">
             <button
               type="submit"
               disabled={passwordMutation.isPending || !currentPassword || !newPassword || newPassword !== confirmPassword}
-              className="inline-flex items-center gap-2 bg-stone-950 text-[#fbf7ef] px-5 py-2.5 rounded-full text-sm font-medium hover:bg-stone-800 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
             >
               <Lock className="w-4 h-4" />
               {passwordMutation.isPending ? 'Updating...' : 'Update Password'}
@@ -475,25 +475,25 @@ export default function SettingsPage() {
       </div>
 
       {/* Active sessions */}
-      <div className="bg-[#fbf7ef] rounded-2xl border border-stone-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-stone-200 flex items-center gap-3">
-          <MonitorSmartphone className="w-5 h-5 text-stone-500" />
+      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+          <MonitorSmartphone className="w-5 h-5 text-neutral-500" />
           <div>
-            <h2 className="text-base font-semibold text-stone-950">Signed-in Devices</h2>
-            <p className="text-xs text-stone-500 mt-0.5">Review and revoke active browser or mobile sessions.</p>
+            <h2 className="text-base font-semibold text-neutral-950">Signed-in Devices</h2>
+            <p className="text-xs text-neutral-500 mt-0.5">Review and revoke active browser or mobile sessions.</p>
           </div>
         </div>
-        <div className="divide-y divide-stone-200">
-          {sessionsLoading && <p className="p-6 text-sm text-stone-500">Loading sessions…</p>}
-          {!sessionsLoading && sessions.length === 0 && <p className="p-6 text-sm text-stone-500">No active sessions found.</p>}
+        <div className="divide-y divide-neutral-200">
+          {sessionsLoading && <p className="p-6 text-sm text-neutral-500">Loading sessions…</p>}
+          {!sessionsLoading && sessions.length === 0 && <p className="p-6 text-sm text-neutral-500">No active sessions found.</p>}
           {sessions.map((session) => (
             <div key={session.id} className="flex items-start justify-between gap-4 p-5 sm:p-6">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-sm font-medium text-stone-900">{session.user_agent || 'Unknown device'}</p>
+                  <p className="truncate text-sm font-medium text-neutral-900">{session.user_agent || 'Unknown device'}</p>
                   {session.current && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Current</span>}
                 </div>
-                <p className="mt-1 text-xs text-stone-500">
+                <p className="mt-1 text-xs text-neutral-500">
                   {session.ip_address || 'Unknown IP'} · Signed in {format(new Date(session.created_at), 'MMM d, yyyy')}
                 </p>
               </div>
@@ -501,7 +501,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={revokeSessionMutation.isPending}
                 onClick={() => revokeSessionMutation.mutate(session.id)}
-                className="inline-flex min-h-10 flex-shrink-0 items-center gap-1.5 rounded-full border border-stone-300 px-3 text-xs font-semibold text-stone-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                className="inline-flex min-h-10 flex-shrink-0 items-center gap-1.5 rounded-full border border-neutral-300 px-3 text-xs font-semibold text-neutral-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                 aria-label="Revoke this device session"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Revoke
@@ -512,15 +512,15 @@ export default function SettingsPage() {
       </div>
 
       {/* Sign Out */}
-      <div className="bg-[#fbf7ef] rounded-2xl border border-stone-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
         <div className="p-6 flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-stone-950">Sign Out</p>
-            <p className="text-xs text-stone-500 mt-0.5">Sign out of your account on this device</p>
+            <p className="text-sm font-medium text-neutral-950">Sign Out</p>
+            <p className="text-xs text-neutral-500 mt-0.5">Sign out of your account on this device</p>
           </div>
           <button
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-stone-300 text-stone-700 rounded-full text-sm font-medium hover:bg-white hover:text-stone-950 transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-300 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:text-neutral-950 transition-colors"
           >
             <LogOut className="w-4 h-4" />
             Sign Out

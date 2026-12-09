@@ -113,8 +113,8 @@ export default function TripFilesPage() {
   };
 
   const getFileIcon = (fileType: string) => {
-    if (fileType.startsWith('image/')) return <ImageIcon className="w-4 h-4 text-blue-400" />;
-    if (fileType.includes('pdf')) return <FileText className="w-4 h-4 text-red-400" />;
+    if (fileType.startsWith('image/')) return <ImageIcon className="w-4 h-4 text-blue-600" />;
+    if (fileType.includes('pdf')) return <FileText className="w-4 h-4 text-red-600" />;
     return <File className="w-4 h-4 text-neutral-500" />;
   };
 
@@ -127,7 +127,7 @@ export default function TripFilesPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-[#C05C38]" />
+        <Loader2 className="w-8 h-8 animate-spin text-ink" />
       </div>
     );
   }
@@ -146,7 +146,7 @@ export default function TripFilesPage() {
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-[#C05C38]" />
+              <FileText className="w-5 h-5 text-ink" />
               <h1 className="text-xl font-semibold text-neutral-900">Files &amp; Documents</h1>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">{trip?.name}</p>
@@ -291,7 +291,7 @@ export default function TripFilesPage() {
                     <button
                       onClick={() => handleDelete(file.id, file.filename)}
                       disabled={deleteMutation.isPending}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-red-400 hover:bg-red-400/10 transition-colors disabled:opacity-40"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-red-600 hover:bg-red-400/10 transition-colors disabled:opacity-40"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
