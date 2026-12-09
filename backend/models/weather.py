@@ -3,7 +3,7 @@ Weather Data Model
 Caches weather forecasts for trip destinations
 """
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
 from beanie import Document
 from pydantic import Field
 

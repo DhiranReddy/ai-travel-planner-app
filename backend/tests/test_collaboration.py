@@ -3,9 +3,8 @@ Tests for real-time itinerary collaboration (WebSocket)
 """
 
 import pytest
-from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
-from backend.routers.collaboration import manager, ConnectionManager
+from unittest.mock import MagicMock
+from backend.routers.collaboration import ConnectionManager
 
 
 def test_connection_manager_connect_disconnect():

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import React from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { questionnaireService, type Questionnaire } from '@/lib/questionnaire-service';
@@ -49,13 +48,6 @@ function QuestionnaireCard({
   const isAnswered = existingResponses.length > 0;
   const savedAnswers = isAnswered ? existingResponses[0].answers : null;
   const responseId = isAnswered && existingResponses[0].id ? existingResponses[0].id : null;
-
-  // Initialize answers when entering edit mode
-  React.useEffect(() => {
-    if (isEditing && savedAnswers) {
-      setAnswers(savedAnswers);
-    }
-  }, [isEditing, savedAnswers]);
 
   // Check if all required questions are answered (handle arrays for multi_select)
   const allRequired = questionnaire.questions.every((q, idx) => {
@@ -223,7 +215,7 @@ function QuestionnaireCard({
               {/* Edit button */}
               <div className="pt-3 border-t border-neutral-100">
                 <button
-                  onClick={() => setIsEditing(true)}
+                  onClick={() => { setAnswers(savedAnswers ?? {}); setIsEditing(true); }}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-white text-neutral-900 hover:bg-neutral-100 transition-colors"
                 >
                   <Edit2 className="w-4 h-4" />

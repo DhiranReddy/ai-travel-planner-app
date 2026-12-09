@@ -6,10 +6,7 @@ import { exploreService } from '@/lib/explore-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
-import {
-  ArrowLeft, Heart, Bookmark, MapPin, Calendar, DollarSign,
-  Clock, Users, Eye, Copy, Globe, ChevronRight, Share2,
-} from 'lucide-react';
+import { ArrowLeft, Heart, Bookmark, MapPin, Calendar, DollarSign, Clock, Eye, Copy } from 'lucide-react';
 
 export default function ExploreDetailPage() {
   const params = useParams();

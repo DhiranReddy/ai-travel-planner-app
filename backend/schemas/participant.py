@@ -4,7 +4,6 @@ Participant schemas for request/response validation
 
 from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, Literal
-from uuid import UUID
 
 
 class CreateParticipantRequest(BaseModel):

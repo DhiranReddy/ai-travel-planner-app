@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fileService, type FileUpdateData } from '@/lib/file-service';
+import { fileService } from '@/lib/file-service';
 import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';

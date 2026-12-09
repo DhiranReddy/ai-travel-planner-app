@@ -4,7 +4,7 @@ Supports export to Google Calendar, Apple Calendar, Outlook, etc.
 """
 
 from datetime import datetime, timedelta
-from typing import List, Dict, Any
+from typing import Dict, Any
 from icalendar import Calendar, Event
 import pytz
 

@@ -134,9 +134,6 @@ async def _geocode_with_fallback(
     *name* query fails, a second attempt is made with *name + context* appended
     so that generic place names like 'Charminar' resolve to 'Charminar Hyderabad'.
     """
-    latitude = None
-    longitude = None
-
     # Clean the name of generic verbs like "Explore Charminar" -> "Charminar"
     words = name.split()
     cleaned_name = " ".join([w for w in words if w.lower() not in _GENERIC_ACTIVITY_WORDS])
@@ -344,20 +341,15 @@ async def get_trip_map_locations(
     trip_id: str,
     current_user=Depends(get_current_user),
 ):
-    """Return map-ready locations extracted from trip and latest itinerary."""
-    import random
+    """Return map-ready locations extracted from trip and latest itinerary.
+
+    Places that cannot be geocoded are returned without coordinates rather
+    than with invented ones, so the map never shows a guessed pin as real.
+    """
     trip = await _get_trip_with_access(trip_id, current_user)
 
     # Primary destination used as geocoding context for activity names.
     primary_dest = (trip.destinations or [])[0] if (trip.destinations or []) else ""
-
-    # Pre-geocode fallback coordinates for the primary destination
-    fallback_lat, fallback_lng = None, None
-    if primary_dest:
-        try:
-            fallback_lat, fallback_lng = await _geocode_with_fallback(primary_dest)
-        except Exception as exc:
-            logger.warning(f"[TRIP_MAP_LOCATIONS] Failed to geocode primary destination fallback '{primary_dest}': {exc}")
 
     itinerary = await Itinerary.find({"trip_id": trip_id}).sort("-version").first_or_none()
     raw_locations = _collect_trip_locations(trip, itinerary)
@@ -386,19 +378,8 @@ async def get_trip_map_locations(
     for name, latitude, longitude in geocode_results:
         geocode_cache[name] = (latitude, longitude)
 
-    # Use a seed to ensure jitter offsets are deterministic per trip page load
-    random.seed(hash(trip_id))
-
     for name, kind, day in raw_locations:
         latitude, longitude = geocode_cache.get(name, (None, None))
-        is_fallback = False
-
-        if latitude is None or longitude is None:
-            if fallback_lat is not None and fallback_lng is not None:
-                # Add a small uniform offset (~500m to 1.5km spread) so pins don't overlap directly
-                latitude = fallback_lat + random.uniform(-0.012, 0.012)
-                longitude = fallback_lng + random.uniform(-0.012, 0.012)
-                is_fallback = True
 
         if latitude is not None and longitude is not None:
             has_coordinates = True

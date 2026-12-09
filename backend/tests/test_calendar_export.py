@@ -3,11 +3,7 @@ Tests for calendar export functionality
 """
 
 import pytest
-from datetime import datetime, date
-from io import BytesIO
 from icalendar import Calendar
-from unittest.mock import AsyncMock, Mock, patch
-from bson import ObjectId
 
 from backend.services.calendar_export_service import CalendarExportService
 

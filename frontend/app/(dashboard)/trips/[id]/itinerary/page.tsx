@@ -13,13 +13,8 @@ import DynamicImage from '@/components/DynamicImage';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import {
-  Compass, Sparkles, MapPin, Users, DollarSign, Calendar, Edit3, Eye,
-  Share2, FileText, Download, Star, Map, Cloud, Landmark, Utensils,
-  Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2, ArrowLeft
-} from 'lucide-react';
+import { Sparkles, MapPin, Users, Calendar, Edit3, Eye, Share2, Download, Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
-import Image from 'next/image';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -29,108 +24,6 @@ const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), 
     </div>
   ),
 });
-
-// Mock Data for Kyoto Demo Trip to match Screenshots exactly
-const MOCK_ITINERARY_DAYS = [
-  {
-    day: 1,
-    title: 'Arrival & Gion District',
-    date: 'Apr 12',
-    activities: [
-      {
-        time: '14:00',
-        category: 'Culture',
-        title: 'Check-in at Hoshinoya Ryokan',
-        description: 'Settle into a riverside luxury ryokan with private onsen and tatami suites overlooking the Kamo River.',
-        image: 'https://images.unsplash.com/photo-1590523277543-a94d2e4eb00b?auto=format&fit=crop&w=400&q=80',
-      },
-      {
-        time: '17:00',
-        category: 'Sightseeing',
-        title: 'Evening Stroll through Gion',
-        description: "Wander the lantern-lit lanes of Kyoto's historic geisha district, catching glimpses of maiko en route to evening engagements.",
-        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=400&q=80',
-      },
-      {
-        time: '19:30',
-        category: 'Food',
-        title: 'Kaiseki Dinner at Kikunoi',
-        description: 'A three-Michelin-star multi-course seasonal tasting menu celebrating the art of Kyoto cuisine.',
-        image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=400&q=80',
-      },
-    ],
-  },
-  {
-    day: 2,
-    title: 'Arashiyama & Temples',
-    date: 'Apr 13',
-    activities: [
-      {
-        time: '08:30',
-        category: 'Nature',
-        title: 'Bamboo Grove Walk',
-        description: 'Arrive early to wander the towering Sagano bamboo paths before the crowds — golden morning light filters beautifully through the stalks.',
-        image: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=400&q=80',
-      },
-      {
-        time: '11:00',
-        category: 'Temple',
-        title: 'Tenryu-ji Temple & Garden',
-        description: 'A UNESCO Zen temple with a 14th-century landscape garden. Allow time to sit by the Sogen pond and admire the borrowed mountain scenery.',
-        image: 'https://images.unsplash.com/photo-1601042879364-f3947d3f9c16?auto=format&fit=crop&w=400&q=80',
-      },
-      {
-        time: '13:30',
-        category: 'Food',
-        title: 'Lunch at Arashiyama Yoshimura',
-        description: 'Handmade soba noodles with sweeping views over the Togetsukyo Bridge and Katsura River. Book a window table for the best vista.',
-        image: 'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?auto=format&fit=crop&w=400&q=80',
-      },
-    ],
-  },
-  {
-    day: 3,
-    title: 'Fushimi Inari Shrines',
-    date: 'Apr 14',
-    activities: [
-      {
-        time: '09:00',
-        category: 'Sightseeing',
-        title: 'Fushimi Inari Torii Gates',
-        description: 'Hike through thousands of vibrant vermilion torii gates lining the paths up the sacred Mount Inari.',
-        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=400&q=80',
-      },
-    ],
-  },
-  {
-    day: 4,
-    title: 'Tea Ceremony & Higashiyama',
-    date: 'Apr 15',
-    activities: [
-      {
-        time: '10:00',
-        category: 'Culture',
-        title: 'Private Chado Tea Ceremony',
-        description: 'Experience the traditional ritual preparation and presentation of powdered green tea (matcha).',
-        image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=400&q=80',
-      },
-    ],
-  },
-  {
-    day: 5,
-    title: 'Markets & Departure',
-    date: 'Apr 16',
-    activities: [
-      {
-        time: '10:00',
-        category: 'Shopping',
-        title: 'Nishiki Market Exploration',
-        description: 'Browse the narrow five-block shopping street lined by more than a hundred food stalls and shops.',
-        image: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=400&q=80',
-      },
-    ],
-  },
-];
 
 /** Fetches live trip locations and renders the real Leaflet map */
 function MapWidget({ tripId }: { tripId: string }) {
@@ -177,28 +70,28 @@ export default function TripItineraryPage() {
   const { data: trip } = useQuery({
     queryKey: ['trip', tripId],
     queryFn: () => tripService.getTrip(tripId),
-    enabled: !!tripId && !tripId.startsWith('mock'),
+    enabled: !!tripId,
   });
 
   // Fetch actual Itineraries from database
   const { data: itineraries = [], isLoading: isItineraryLoading } = useQuery({
     queryKey: ['itineraries', tripId],
     queryFn: () => itineraryService.getTripItineraries(tripId),
-    enabled: !!tripId && !tripId.startsWith('mock'),
+    enabled: !!tripId,
   });
 
   // Fetch actual Participants
   const { data: participants = [] } = useQuery({
     queryKey: ['participants', tripId],
     queryFn: () => participantService.getTripParticipants(tripId),
-    enabled: !!tripId && !tripId.startsWith('mock'),
+    enabled: !!tripId,
   });
 
   // Fetch questionnaires for this trip
   const { data: questionnaires = [] } = useQuery({
     queryKey: ['questionnaires', tripId],
     queryFn: () => questionnaireService.getTripQuestionnaires(tripId),
-    enabled: !!tripId && !tripId.startsWith('mock'),
+    enabled: !!tripId,
   });
 
   // Mutation to trigger AI Generation
@@ -213,21 +106,16 @@ export default function TripItineraryPage() {
     },
   });
 
-  // Only treat as mock when the tripId explicitly starts with 'mock'
-  // Real trips with no itinerary yet show the "Generate" empty state
-  const isMock = tripId?.startsWith('mock');
 
   // Dynamic values
-  const destination = isMock ? 'Kyoto, Japan' : (trip?.destinations?.[0] || trip?.destination || 'Your Trip');
-  const durationText = isMock ? '5 Days' : trip ? `${Math.ceil((new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1} Days` : 'Planning';
-  const datesText = isMock ? 'Apr 12 — Apr 16, 2026' : trip ? `${format(new Date(trip.start_date), 'MMM d')} — ${format(new Date(trip.end_date), 'MMM d, yyyy')}` : '';
-  const travelersCount = isMock ? 2 : (participants.length + 1);
-  const stopsCount = isMock ? 14 : 'Custom';
+  const destination = trip?.destinations?.[0] || trip?.destination || 'Your Trip';
+  const durationText = trip ? `${Math.ceil((new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1} Days` : 'Planning';
+  const datesText = trip ? `${format(new Date(trip.start_date), 'MMM d')} — ${format(new Date(trip.end_date), 'MMM d, yyyy')}` : '';
+  const travelersCount = participants.length + 1;
   const activeItinerary = itineraries[0] || null;
 
   // Process itinerary schedule
   const currentItineraryDays = useMemo(() => {
-    if (isMock) return MOCK_ITINERARY_DAYS;
     if (!activeItinerary || !activeItinerary.daily_schedule) return [];
 
     return activeItinerary.daily_schedule.map((day: any) => {
@@ -239,7 +127,6 @@ export default function TripItineraryPage() {
             category: 'Activity',
             title: act.activity || 'Activity Stop',
             description: act.description || '',
-            image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80',
           });
         });
       }
@@ -250,7 +137,6 @@ export default function TripItineraryPage() {
             category: 'Food',
             title: rest.name || 'Restaurant Dining',
             description: `Meal: ${rest.meal || 'Dining'} - Recommended for quality cuisine.`,
-            image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=400&q=80',
           });
         });
       }
@@ -261,7 +147,6 @@ export default function TripItineraryPage() {
             category: 'Sightseeing',
             title: attr.name || 'Tourist Landmark',
             description: attr.description || '',
-            image: 'https://images.unsplash.com/photo-1601042879364-f3947d3f9c16?auto=format&fit=crop&w=400&q=80',
           });
         });
       }
@@ -272,7 +157,9 @@ export default function TripItineraryPage() {
         activities: items.sort((a, b) => a.time.localeCompare(b.time)),
       };
     });
-  }, [isMock, activeItinerary]);
+  }, [activeItinerary]);
+
+  const stopsCount = currentItineraryDays.reduce((total, day) => total + day.activities.length, 0);
 
   const handleAiAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -285,15 +172,7 @@ export default function TripItineraryPage() {
     });
 
     try {
-      // If mock, simulate updates
-      if (isMock) {
-        toast.success('AI is adjusting your day based on: ' + aiPrompt);
-        setTimeout(() => {
-          toast.success('Itinerary adjusted successfully!');
-          setIsSubmittingPrompt(false);
-          setAiPrompt('');
-        }, 1500);
-      } else if (activeItinerary) {
+      if (activeItinerary) {
         await itineraryService.optimizeItinerary(activeItinerary.id, aiPrompt, 'general');
         toast.success('Itinerary adjustment successfully requested.');
         queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
@@ -315,7 +194,7 @@ export default function TripItineraryPage() {
   };
 
   // Render "No Itinerary yet" state for real trips with no generated itinerary
-  if (!isMock && !isItineraryLoading && itineraries.length === 0) {
+  if (!isItineraryLoading && itineraries.length === 0) {
     const hasQuestionnaire = questionnaires.length > 0;
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center bg-fog relative p-4">
@@ -369,7 +248,7 @@ export default function TripItineraryPage() {
   }
 
   // Still loading
-  if (!isMock && isItineraryLoading) {
+  if (isItineraryLoading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-fog">
         <Loader2 className="w-8 h-8 animate-spin text-ink" />
@@ -542,23 +421,12 @@ export default function TripItineraryPage() {
 
                         {/* Card Image */}
                         <div className="w-32 h-20 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0">
-                          {isMock ? (
-                            <Image
-                              src={act.image}
-                              alt={act.title}
-                              width={256}
-                              height={160}
-                              unoptimized
-                              loading="lazy"
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <DynamicImage
+                                                      <DynamicImage
                               title={act.title}
                               destination={destination}
                               className="w-full h-full"
                             />
-                          )}
+                          
                         </div>
                       </div>
                     ))}
@@ -571,26 +439,8 @@ export default function TripItineraryPage() {
             <div className="lg:col-span-2 space-y-6 sticky top-28">
               
               {/* Live Map */}
-              {isMock ? (
-                <div className="rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/50 shadow-sm aspect-video relative">
-                  <Image
-                    src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
-                    alt="Trip map pins"
-                    width={1200}
-                    height={675}
-                    unoptimized
-                    loading="lazy"
-                    className="w-full h-full object-cover opacity-80"
-                  />
-                  <div className="absolute inset-0 bg-white/10" />
-                  <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
-                    <Map className="w-3.5 h-3.5 text-ink" />
-                    All 5 days - 14 pins
-                  </div>
-                </div>
-              ) : (
-                <MapWidget tripId={tripId} />
-              )}
+                              <MapWidget tripId={tripId} />
+              
 
               {/* Trip Summary Widget */}
               <div className="bg-white rounded-3xl border border-neutral-100 p-6 shadow-[0_10px_40px_rgba(87,72,53,0.02)] space-y-4">
@@ -599,25 +449,7 @@ export default function TripItineraryPage() {
                 </h3>
                 
                 <div className="space-y-3">
-                  {isMock ? (
-                    <>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-neutral-500 font-medium">Est. Budget</span>
-                        <span className="font-bold text-neutral-900">$4,850</span>
-                      </div>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-neutral-500 font-medium">Hoshinoya Ryokan</span>
-                        <span className="flex items-center text-amber-500 font-bold gap-0.5">
-                          {[...Array(5)].map((_, i) => (<Star key={i} className="w-3.5 h-3.5 fill-current" />))}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center text-sm">
-                        <span className="text-neutral-500 font-medium">JR Pass + Private Transfers</span>
-                        <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs uppercase">Included</span>
-                      </div>
-                    </>
-                  ) : (
-                    <>
+                                      <>
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-neutral-500 font-medium">Destination</span>
                         <span className="font-bold text-neutral-900">{destination}</span>
@@ -643,48 +475,10 @@ export default function TripItineraryPage() {
                         </div>
                       )}
                     </>
-                  )}
-                </div>
-              </div>
-
-              {/* AI Recommendation Widget */}
-              <div className="bg-ink rounded-3xl p-6 shadow-xl space-y-4">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-ink" />
-                  <h3 className="font-bold text-base text-fog">AI Recommendation</h3>
-                </div>
-
-                <div className="flex gap-4 bg-white/5 rounded-2xl p-4 border border-white/5">
-                  <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-white/10 relative">
-                    <div className="absolute inset-0">
-                      <DynamicImage
-                        title="Culture Performance"
-                        destination={destination}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  </div>
                   
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-sm text-fog">Private Geisha Performance</h4>
-                    <p className="text-fog/60 text-xs mt-1 leading-normal">
-                      An intimate evening of traditional dance & shamisen in a Gion tea house.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-2">
-                  <div className="text-sm">
-                    <span className="text-fog/50 block text-xs">Cost</span>
-                    <span className="font-bold text-ink">+$320</span>
-                    <span className="text-fog/60"> / person</span>
-                  </div>
-
-                  <button className="h-10 px-5 rounded-full bg-signal hover:bg-signal-hover text-ink text-xs font-bold shadow-md transition">
-                    + Add to Trip
-                  </button>
                 </div>
               </div>
+
 
             </div>
           </div>
@@ -872,26 +666,8 @@ export default function TripItineraryPage() {
             
             {/* Map Area */}
             <div className="rounded-2xl overflow-hidden flex-1 min-h-[220px]">
-              {isMock ? (
-                <div className="relative w-full h-full min-h-[220px] bg-neutral-100 border border-neutral-200/50 rounded-2xl">
-                  <Image
-                    src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80"
-                    alt="Map graphics routes"
-                    width={1200}
-                    height={675}
-                    unoptimized
-                    loading="lazy"
-                    className="absolute inset-0 w-full h-full object-cover opacity-80"
-                  />
-                  <div className="absolute inset-0 bg-white/5" />
-                  <div className="absolute top-4 left-4 bg-white shadow-md border border-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 flex items-center gap-1">
-                    <Map className="w-3.5 h-3.5 text-ink" />
-                    Arashiyama Route
-                  </div>
-                </div>
-              ) : (
-                <MapWidget tripId={tripId} />
-              )}
+                              <MapWidget tripId={tripId} />
+              
             </div>
 
             {/* Day Summary statistics card */}

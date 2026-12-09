@@ -4,7 +4,6 @@ Tests for analytics functionality
 
 import pytest
 from decimal import Decimal
-from datetime import datetime, timedelta
 
 from backend.services.analytics_service import AnalyticsService, TimeRange
 

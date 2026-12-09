@@ -12,7 +12,7 @@ from backend.models.trip import Trip
 from backend.models.user import User
 from backend.models.participant import Participant, ParticipantStatus
 from backend.models.expense import Expense
-from backend.services.analytics_service import AnalyticsService, TimeRange
+from backend.services.analytics_service import AnalyticsService
 from backend.utils.exceptions import TripNotFound
 
 logger = logging.getLogger(__name__)

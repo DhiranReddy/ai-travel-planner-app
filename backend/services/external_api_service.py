@@ -4,9 +4,8 @@ External API Service - Google Maps, Weather, and other integrations
 
 import httpx
 import os
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional
 from dotenv import load_dotenv
-from backend.utils.logging_config import logger
 
 load_dotenv()
 
@@ -231,12 +230,7 @@ class WeatherService:
             Current weather data
         """
         if not self.api_key:
-            return {
-                "error": "Weather API key not configured",
-                "mock": True,
-                "temp": 22,
-                "description": "Partly cloudy"
-            }
+            raise ValueError("Weather API key not configured")
         
         async with httpx.AsyncClient() as client:
             response = await client.get(
@@ -262,11 +256,7 @@ class WeatherService:
             Weather forecast data
         """
         if not self.api_key:
-            return {
-                "error": "Weather API key not configured",
-                "mock": True,
-                "forecast": []
-            }
+            raise ValueError("Weather API key not configured")
         
         async with httpx.AsyncClient() as client:
             response = await client.get(
@@ -282,86 +272,6 @@ class WeatherService:
             return response.json()
 
 
-class TravelPricingService:
-    """Service for travel cost estimates (mock implementation)"""
-    
-    async def estimate_flight_cost(
-        self,
-        origin: str,
-        destination: str,
-        date: str,
-        passengers: int = 1
-    ) -> Dict[str, Any]:
-        """
-        Estimate flight costs (mock implementation).
-        
-        In production, integrate with APIs like:
-        - Amadeus Flight Offers API
-        - Skyscanner API
-        - Kiwi.com API
-        """
-        # Mock implementation
-        base_price = 200
-        distance_factor = len(destination) * 10  # Mock distance calculation
-        
-        return {
-            "origin": origin,
-            "destination": destination,
-            "date": date,
-            "passengers": passengers,
-            "estimated_price": base_price + distance_factor,
-            "currency": "USD",
-            "note": "This is a mock estimate. Integrate real API for production."
-        }
-    
-    async def estimate_hotel_cost(
-        self,
-        location: str,
-        check_in: str,
-        check_out: str,
-        rooms: int = 1
-    ) -> Dict[str, Any]:
-        """
-        Estimate hotel costs (mock implementation).
-        
-        In production, integrate with APIs like:
-        - Booking.com API
-        - Hotels.com API
-        - Expedia API
-        """
-        # Mock implementation
-        base_price = 100
-        
-        return {
-            "location": location,
-            "check_in": check_in,
-            "check_out": check_out,
-            "rooms": rooms,
-            "estimated_price_per_night": base_price,
-            "currency": "USD",
-            "note": "This is a mock estimate. Integrate real API for production."
-        }
-    
-    async def estimate_car_rental_cost(
-        self,
-        location: str,
-        pickup_date: str,
-        dropoff_date: str
-    ) -> Dict[str, Any]:
-        """
-        Estimate car rental costs (mock implementation).
-        """
-        return {
-            "location": location,
-            "pickup_date": pickup_date,
-            "dropoff_date": dropoff_date,
-            "estimated_price_per_day": 50,
-            "currency": "USD",
-            "note": "This is a mock estimate. Integrate real API for production."
-        }
-
-
 # Create singleton instances
 google_maps = GoogleMapsService()
 weather_service = WeatherService()
-pricing_service = TravelPricingService()

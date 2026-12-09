@@ -3,13 +3,12 @@ Tests for map builder service and router
 """
 
 import pytest
-from datetime import datetime
-from unittest.mock import AsyncMock, patch, MagicMock
 from fastapi import HTTPException
+from datetime import datetime
 
 from backend.services.map_builder_service import MapBuilderService, POI, Coordinate
 from backend.schemas.map_builder import (
-    CoordinateSchema, POISchema, NearbyPOIsRequestSchema, GeocodingSchema
+    CoordinateSchema, NearbyPOIsRequestSchema, GeocodingSchema
 )
 
 
@@ -33,8 +32,8 @@ class TestMapBuilderService:
     def test_coordinate_validation(self, service):
         """Test coordinate validation"""
         valid_coord = Coordinate(latitude=0, longitude=0)
-        invalid_lat = Coordinate(latitude=91, longitude=0)
-        invalid_lon = Coordinate(latitude=0, longitude=181)
+        Coordinate(latitude=91, longitude=0)
+        Coordinate(latitude=0, longitude=181)
 
         # Validate valid coordinate
         assert service.validate_poi_coordinates(
@@ -59,30 +58,13 @@ class TestMapBuilderService:
         distance = service._haversine_distance(40.7128, -74.0060, 40.7128, -74.0060)
         assert distance == 0
 
-    # Mock geocoding tests
-    def test_mock_geocode(self, service):
-        """Test mock geocoding"""
-        coord = service._mock_geocode("Central Park, NYC")
-        assert -90 <= coord.latitude <= 90
-        assert -180 <= coord.longitude <= 180
-        # Same address should produce same coordinates
-        coord2 = service._mock_geocode("Central Park, NYC")
-        assert coord.latitude == coord2.latitude
-        assert coord.longitude == coord2.longitude
-
-    def test_mock_geocode_different_addresses(self, service):
-        """Test that different addresses produce different coordinates"""
-        coord1 = service._mock_geocode("NYC")
-        coord2 = service._mock_geocode("LA")
-        assert coord1.latitude != coord2.latitude or coord1.longitude != coord2.longitude
-
-    # Mock route calculation tests
-    def test_mock_route_calculation(self, service):
-        """Test mock route calculation"""
+    # Route estimate tests
+    def test_estimate_route(self, service):
+        """Test straight-line route estimate"""
         from_coord = Coordinate(latitude=40.7128, longitude=-74.0060)
         to_coord = Coordinate(latitude=40.7580, longitude=-73.9855)
         
-        route = service._mock_route_calculation(from_coord, to_coord, "driving")
+        route = service._estimate_route(from_coord, to_coord, "driving")
         
         assert "distance_km" in route
         assert "duration_minutes" in route
@@ -90,48 +72,17 @@ class TestMapBuilderService:
         assert route["distance_km"] > 0
         assert route["duration_minutes"] >= 5
 
-    def test_mock_route_walking_mode(self, service):
-        """Test mock route calculation with walking mode"""
+    def test_estimate_route_walking_mode(self, service):
+        """Test straight-line route estimate with walking mode"""
         from_coord = Coordinate(latitude=40.7128, longitude=-74.0060)
         to_coord = Coordinate(latitude=40.7580, longitude=-73.9855)
         
-        route_drive = service._mock_route_calculation(from_coord, to_coord, "driving")
-        route_walk = service._mock_route_calculation(from_coord, to_coord, "walking")
+        route_drive = service._estimate_route(from_coord, to_coord, "driving")
+        route_walk = service._estimate_route(from_coord, to_coord, "walking")
         
         # Walking should take longer than driving
         assert route_walk["duration_minutes"] > route_drive["duration_minutes"]
 
-    # Mock nearby POIs tests
-    def test_mock_nearby_pois_restaurant(self, service):
-        """Test mock nearby POIs for restaurants"""
-        coord = Coordinate(latitude=40.7128, longitude=-74.0060)
-        pois = service._mock_nearby_pois(coord, "restaurant")
-        
-        assert len(pois) > 0
-        for poi in pois:
-            assert "name" in poi
-            assert "latitude" in poi
-            assert "longitude" in poi
-            assert "address" in poi
-            assert poi["type"] == "restaurant"
-
-    def test_mock_nearby_pois_attraction(self, service):
-        """Test mock nearby POIs for attractions"""
-        coord = Coordinate(latitude=40.7128, longitude=-74.0060)
-        pois = service._mock_nearby_pois(coord, "attraction")
-        
-        assert len(pois) > 0
-        for poi in pois:
-            assert poi["type"] == "attraction"
-
-    def test_mock_nearby_pois_unknown_type(self, service):
-        """Test mock nearby POIs for unknown type"""
-        coord = Coordinate(latitude=40.7128, longitude=-74.0060)
-        pois = service._mock_nearby_pois(coord, "unknown_type")
-        
-        assert pois == []
-
-    # POI creation tests
     def test_poi_creation(self):
         """Test POI dataclass creation"""
         coord = Coordinate(latitude=40.7128, longitude=-74.0060)
@@ -206,19 +157,16 @@ class TestMapBuilderService:
     # Geocoding async tests
     @pytest.mark.asyncio
     async def test_geocode_address_no_api_key(self, service):
-        """Test geocoding without API key uses mock"""
+        """Without a provider, geocoding refuses instead of inventing coordinates"""
         service.google_maps_key = None
-        coord = await service.geocode_address("NYC")
-        
-        assert coord.latitude != 0
-        assert coord.longitude != 0
-        assert -90 <= coord.latitude <= 90
-        assert -180 <= coord.longitude <= 180
+        with pytest.raises(HTTPException) as exc:
+            await service.geocode_address("NYC")
+        assert exc.value.status_code == 503
 
     # Route calculation async tests
     @pytest.mark.asyncio
     async def test_calculate_route_no_api_key(self, service):
-        """Test route calculation without API key uses mock"""
+        """Without a provider, routes fall back to a straight-line estimate"""
         service.google_maps_key = None
         from_coord = Coordinate(latitude=40.7128, longitude=-74.0060)
         to_coord = Coordinate(latitude=40.7580, longitude=-73.9855)
@@ -232,16 +180,13 @@ class TestMapBuilderService:
     # Nearby POIs async tests
     @pytest.mark.asyncio
     async def test_find_nearby_pois_no_api_key(self, service):
-        """Test finding nearby POIs without API key uses mock"""
+        """Without a provider, no places are invented"""
         service.google_maps_key = None
         coord = Coordinate(latitude=40.7128, longitude=-74.0060)
         
         pois = await service.find_nearby_pois(coord, poi_type="restaurant")
-        
-        assert isinstance(pois, list)
-        if len(pois) > 0:
-            assert "name" in pois[0]
-            assert "latitude" in pois[0]
+
+        assert pois == []
 
 
 class TestMapBuilderSchemas:

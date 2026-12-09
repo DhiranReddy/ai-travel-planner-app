@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import uvicorn
 from dotenv import load_dotenv
+import logging
 import os
 import secrets
 
@@ -16,6 +17,8 @@ from services.hf_client import get_hf_client
 
 # Load environment variables
 load_dotenv()
+
+logger = logging.getLogger("wandrai.ai")
 
 app = FastAPI(
     title="WandrAI AI Service",
@@ -145,8 +148,9 @@ async def generate_itinerary(request: GenerateItineraryRequest):
             additional_instructions=request.additionalInstructions
         )
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating itinerary: {str(e)}")
+    except Exception:
+        logger.exception("Error generating itinerary")
+        raise HTTPException(status_code=500, detail="Error generating itinerary")
 
 
 @app.post("/api/preprocess")
@@ -157,8 +161,9 @@ async def preprocess_responses(request: PreprocessRequest):
     try:
         result = data_preprocessor.process(request.responses)
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error preprocessing data: {str(e)}")
+    except Exception:
+        logger.exception("Error preprocessing data")
+        raise HTTPException(status_code=500, detail="Error preprocessing data")
 
 
 @app.post("/api/recommendations")
@@ -173,8 +178,9 @@ async def get_recommendations(request: RecommendationRequest):
             category=request.category
         )
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error getting recommendations: {str(e)}")
+    except Exception:
+        logger.exception("Error getting recommendations")
+        raise HTTPException(status_code=500, detail="Error getting recommendations")
 
 
 @app.post("/api/optimize-itinerary")
@@ -189,8 +195,9 @@ async def optimize_itinerary(request: Dict[str, Any]):
             optimization_type=request.get("optimizationType")
         )
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error optimizing itinerary: {str(e)}")
+    except Exception:
+        logger.exception("Error optimizing itinerary")
+        raise HTTPException(status_code=500, detail="Error optimizing itinerary")
 
 
 @app.post("/api/chat")
@@ -254,8 +261,9 @@ Respond clearly with concise actionable guidance. If relevant, include short bul
         }
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating chat response: {str(e)}")
+    except Exception:
+        logger.exception("Error generating chat response")
+        raise HTTPException(status_code=500, detail="Error generating chat response")
 
 
 @app.post("/api/packing-list")
@@ -270,8 +278,9 @@ async def generate_packing_list(request: Dict[str, Any]):
             itinerary=request.get("itinerary")
         )
         return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating packing list: {str(e)}")
+    except Exception:
+        logger.exception("Error generating packing list")
+        raise HTTPException(status_code=500, detail="Error generating packing list")
 
 
 if __name__ == "__main__":

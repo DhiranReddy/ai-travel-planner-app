@@ -8,7 +8,6 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from datetime import datetime
 from pymongo import DESCENDING
-import re
 
 from backend.models.file import File
 from backend.models.trip import Trip

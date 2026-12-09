@@ -1,7 +1,6 @@
 from typing import List, Dict, Any
 import os
 import json
-import asyncio
 from .destination_knowledge import get_destination_info, get_specific_activities
 from .hf_client import get_hf_client
 

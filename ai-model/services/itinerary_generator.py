@@ -3,7 +3,6 @@ import os
 import json
 import re
 from datetime import datetime, timedelta
-import asyncio
 from .destination_knowledge import get_destination_info, get_day_plan_for_destination, get_specific_activities
 from .hf_client import get_hf_client
 

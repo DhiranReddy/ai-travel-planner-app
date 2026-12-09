@@ -1,9 +1,9 @@
 "use client"
 
-import { useQuery } from '@tanstack/react-query'
-import { AlertCircle, AlertTriangle, Info, TrendingUp, DollarSign } from 'lucide-react'
-import { tripService } from '@/lib/trip-service'
-import { formatCurrency } from '@/lib/currency'
+import { useQuery } from '@tanstack/react-query';
+import { AlertCircle, AlertTriangle, Info, TrendingUp, DollarSign } from 'lucide-react';
+import { tripService } from '@/lib/trip-service';
+import { formatCurrency } from '@/lib/currency';
 
 interface BudgetAlert {
   level: 'critical' | 'warning' | 'info'
@@ -51,10 +51,6 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
       default:
         return <Info className="h-5 w-5" />
     }
-  }
-
-  const getAlertVariant = (level: string): 'default' | 'destructive' => {
-    return level === 'critical' ? 'destructive' : 'default'
   }
 
   const getBudgetColor = (utilizationPercent: number) => {

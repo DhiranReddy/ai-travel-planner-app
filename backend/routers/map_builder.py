@@ -2,7 +2,7 @@
 Map-based itinerary builder router endpoints
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from typing import List
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -14,7 +14,7 @@ from backend.models.trip import Trip
 from backend.models.itinerary import Itinerary
 from backend.models.participant import Participant, ParticipantStatus
 from backend.schemas.map_builder import (
-    POISchema, CreatePOISchema, OptimizedItinerarySchema, NearbyPOIsSchema,
+    POISchema, OptimizedItinerarySchema, NearbyPOIsSchema,
     NearbyPOIsRequestSchema, GeocodingSchema, MapViewSchema, CoordinateSchema,
     OptimizeRouteSchema, DailyItinerarySchema
 )

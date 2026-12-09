@@ -5,13 +5,12 @@ External API router - Provides access to external services
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from pydantic import BaseModel, Field, StringConstraints
 from typing import Annotated, List, Literal, Optional
-from datetime import date
 import logging
 import re
 import httpx
 import urllib.parse
 
-from backend.services.external_api_service import google_maps, weather_service, pricing_service
+from backend.services.external_api_service import google_maps, weather_service
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
 from backend.models.image_cache import ImageCache
@@ -57,29 +56,6 @@ class PlaceSearchRequest(BaseModel):
 class WeatherRequest(BaseModel):
     """Request for weather information"""
     location: Location
-
-
-class FlightEstimateRequest(BaseModel):
-    """Request for flight cost estimate"""
-    origin: Location
-    destination: Location
-    date: ISODate
-    passengers: int = Field(default=1, ge=1, le=9)
-
-
-class HotelEstimateRequest(BaseModel):
-    """Request for hotel cost estimate"""
-    location: Location
-    check_in: ISODate
-    check_out: ISODate
-    rooms: int = Field(default=1, ge=1, le=10)
-
-
-class CarRentalEstimateRequest(BaseModel):
-    """Request for car rental cost estimate"""
-    location: Location
-    pickup_date: ISODate
-    dropoff_date: ISODate
 
 
 @router.post("/maps/distance-matrix")
@@ -299,98 +275,6 @@ async def get_weather_forecast(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to get forecast right now"
-        )
-
-
-@router.post("/pricing/flight-estimate")
-@external_rate_limit
-async def estimate_flight_cost(
-    request: Request,
-    payload: FlightEstimateRequest,
-    current_user: User = Depends(get_current_user)
-):
-    """
-    Get estimated flight costs (mock implementation).
-    
-    Note: This is a mock API. Integrate real flight APIs for production.
-    """
-    logger.info(f"[FLIGHT_ESTIMATE] Request from {current_user.email}: {payload.origin} → {payload.destination}")
-    logger.debug(f"[FLIGHT_ESTIMATE] Date: {payload.date}, Passengers: {payload.passengers}")
-    try:
-        result = await pricing_service.estimate_flight_cost(
-            origin=payload.origin,
-            destination=payload.destination,
-            date=payload.date,
-            passengers=payload.passengers
-        )
-        logger.info(f"[FLIGHT_ESTIMATE] ✓ Successfully estimated flight cost")
-        return result
-    except Exception as e:
-        logger.error("[FLIGHT_ESTIMATE] Provider failure: %s", type(e).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to estimate flight cost right now"
-        )
-
-
-@router.post("/pricing/hotel-estimate")
-@external_rate_limit
-async def estimate_hotel_cost(
-    request: Request,
-    payload: HotelEstimateRequest,
-    current_user: User = Depends(get_current_user)
-):
-    """
-    Get estimated hotel costs (mock implementation).
-    
-    Note: This is a mock API. Integrate real hotel APIs for production.
-    """
-    logger.info(f"[HOTEL_ESTIMATE] Request from {current_user.email}: '{payload.location}'")
-    logger.debug(f"[HOTEL_ESTIMATE] Check-in: {payload.check_in}, Check-out: {payload.check_out}, Rooms: {payload.rooms}")
-    try:
-        result = await pricing_service.estimate_hotel_cost(
-            location=payload.location,
-            check_in=payload.check_in,
-            check_out=payload.check_out,
-            rooms=payload.rooms
-        )
-        logger.info(f"[HOTEL_ESTIMATE] ✓ Successfully estimated hotel cost")
-        return result
-    except Exception as e:
-        logger.error("[HOTEL_ESTIMATE] Provider failure: %s", type(e).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to estimate hotel cost right now"
-        )
-
-
-@router.post("/pricing/car-rental-estimate")
-@external_rate_limit
-async def estimate_car_rental_cost(
-    request: Request,
-    payload: CarRentalEstimateRequest,
-    current_user: User = Depends(get_current_user)
-):
-    """
-    Get estimated car rental costs (mock implementation).
-    
-    Note: This is a mock API. Integrate real car rental APIs for production.
-    """
-    logger.info(f"[CAR_RENTAL_ESTIMATE] Request from {current_user.email}: '{payload.location}'")
-    logger.debug(f"[CAR_RENTAL_ESTIMATE] Pickup: {payload.pickup_date}, Dropoff: {payload.dropoff_date}")
-    try:
-        result = await pricing_service.estimate_car_rental_cost(
-            location=payload.location,
-            pickup_date=payload.pickup_date,
-            dropoff_date=payload.dropoff_date
-        )
-        logger.info(f"[CAR_RENTAL_ESTIMATE] ✓ Successfully estimated car rental cost")
-        return result
-    except Exception as e:
-        logger.error("[CAR_RENTAL_ESTIMATE] Provider failure: %s", type(e).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to estimate car rental cost right now"
         )
 
 

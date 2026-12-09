@@ -4,7 +4,6 @@ Tests for advanced expense splitting functionality
 
 import pytest
 from decimal import Decimal
-from datetime import datetime
 
 from backend.models.advanced_expense import (
     ExpenseSplitCalculator,

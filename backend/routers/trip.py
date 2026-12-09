@@ -24,7 +24,7 @@ from backend.services.share_service import (
     verify_share_password,
 )
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 import secrets
 
 router = APIRouter()

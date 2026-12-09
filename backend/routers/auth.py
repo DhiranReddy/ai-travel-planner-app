@@ -23,7 +23,7 @@ from backend.services.auth_service import (
     revoke_refresh_token, revoke_user_sessions, REFRESH_COOKIE,
 )
 from backend.services.email_service import email_service
-from backend.dependencies.auth import get_current_user, get_current_active_user
+from backend.dependencies.auth import get_current_active_user
 from backend.utils.logging_config import logger
 
 router = APIRouter()

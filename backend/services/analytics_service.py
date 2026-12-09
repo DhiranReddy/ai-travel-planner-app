@@ -3,7 +3,7 @@ Analytics service for trip spending analysis and insights
 """
 
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 from decimal import Decimal
 from collections import defaultdict
 from enum import Enum

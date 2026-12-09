@@ -5,7 +5,7 @@ Email Service for sending emails (invitations, notifications, etc.)
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from typing import List, Optional
+from typing import Optional
 import os
 from dotenv import load_dotenv
 from backend.utils.logging_config import logger

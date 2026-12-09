@@ -5,7 +5,7 @@ Tests for backend request logging middleware
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 from backend.utils.logging_middleware import (
     RequestLoggingMiddleware,
@@ -67,14 +67,14 @@ class TestRequestLoggingMiddleware:
                     pass
             
             # Check if warning was called for slow request
-            warning_calls = [call for call in mock_logger.warning.call_args_list]
+            [call for call in mock_logger.warning.call_args_list]
             # If there were slow request warnings, at least one should mention slow request
             # (Note: mocking time is tricky, this is a simplified check)
 
     def test_error_logging(self, client):
         """Test logging of errors"""
         with patch('backend.utils.logging_middleware.logger') as mock_logger:
-            response = client.get("/error")
+            client.get("/error")
             
             # Should have error log
             assert mock_logger.error.call_count >= 1
@@ -127,10 +127,8 @@ class TestErrorTrackingMiddleware:
         
         assert response.status_code == 200
         # Get the middleware from app
-        error_middleware = None
         for middleware in client.app.user_middleware:
             if middleware.cls == ErrorTrackingMiddleware:
-                error_middleware = middleware
                 break
 
     def test_error_responses_tracked(self, client):
@@ -165,10 +163,8 @@ class TestPerformanceTrackingMiddleware:
         @app.get("/metrics")
         async def metrics_endpoint(request):
             # Access middleware from request
-            perf_middleware = None
             for m in request.app.user_middleware:
                 if m.cls == PerformanceTrackingMiddleware:
-                    perf_middleware = m
                     break
             return {"note": "metrics endpoint"}
         
@@ -265,7 +261,6 @@ class TestMiddlewareIntegration:
     @pytest.mark.asyncio
     async def test_concurrent_requests(self, client):
         """Test handling of concurrent requests"""
-        import asyncio
         
         async def make_request():
             return client.get("/test")
@@ -295,13 +290,13 @@ class TestLoggingEdgeCases:
 
     def test_path_parameters_logged(self, client):
         """Test that path parameters are logged correctly"""
-        with patch('backend.utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger'):
             response = client.get("/test/test-value")
             assert response.status_code == 200
 
     def test_query_parameters_logged(self, client):
         """Test that query parameters are logged"""
-        with patch('backend.utils.logging_middleware.logger') as mock_logger:
+        with patch('backend.utils.logging_middleware.logger'):
             response = client.get("/test/test?foo=bar&baz=qux")
             assert response.status_code == 200
 

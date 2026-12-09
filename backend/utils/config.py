@@ -30,6 +30,8 @@ class Config:
     PORT: int = int(os.getenv("PORT", "8000"))
     NODE_ENV: str = os.getenv("NODE_ENV", "development")
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3001")
+    # Extra browser origins allowed by CORS, comma-separated (e.g. a staging web app).
+    CORS_ORIGINS: list = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
     
     # API Keys
     GOOGLE_MAPS_API_KEY: Optional[str] = os.getenv("GOOGLE_MAPS_API_KEY")
@@ -74,6 +76,18 @@ class Config:
         return cls.NODE_ENV.lower() == "production"
     
     @classmethod
+    def cors_origins(cls) -> list:
+        """Browser origins allowed to call the API with credentials."""
+        origins = [cls.FRONTEND_URL, *cls.CORS_ORIGINS]
+        if not cls.is_production():
+            origins += [
+                "http://localhost:3000", "http://127.0.0.1:3000",
+                "http://localhost:3001", "http://127.0.0.1:3001",
+                "capacitor://localhost", "http://localhost", "https://localhost",
+            ]
+        return list(dict.fromkeys(origins))
+
+    @classmethod
     def validate(cls) -> None:
         """Validate required configuration"""
         if cls.STORAGE_BACKEND not in {"local", "s3"}:
@@ -83,6 +97,11 @@ class Config:
         ):
             raise ValueError("S3_BUCKET and S3 credentials are required when STORAGE_BACKEND=s3")
         if cls.is_production():
+            for name in ("JWT_SECRET_KEY", "AI_SERVICE_TOKEN"):
+                if getattr(cls, name, "").startswith("replace-with"):
+                    raise ValueError(f"{name} still has the example placeholder value in production!")
+            if not cls.FRONTEND_URL.startswith("https://"):
+                raise ValueError("FRONTEND_URL must be an https:// origin in production!")
             if not cls.JWT_SECRET_KEY:
                 raise ValueError("JWT_SECRET_KEY is required in production!")
             if cls.JWT_SECRET_KEY in {"travel-planner-secret-key-change-in-production", "your-secret-key-here-change-in-production"}:

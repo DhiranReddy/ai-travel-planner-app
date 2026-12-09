@@ -2,12 +2,11 @@
 Trip model for MongoDB using Beanie
 """
 
-from beanie import Document, Link
+from beanie import Document
 from pydantic import Field
 from datetime import datetime
 from typing import Optional, List
 from enum import Enum
-from bson import ObjectId
 
 
 class TripStatus(str, Enum):

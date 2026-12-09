@@ -95,6 +95,18 @@ def _require_trip_owner(trip: Trip, current_user: User) -> None:
         raise HTTPException(status_code=403, detail="Only the trip owner can change settlement state")
 
 
+def _ensure_split_matches_amount(amount: float, split_between) -> None:
+    """Reject splits whose shares do not add up to the expense total (compared in cents)."""
+    if not split_between:
+        return
+    split_cents = sum(round(split.amount * 100) for split in split_between)
+    if split_cents != round(amount * 100):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Split amounts must add up to the expense total",
+        )
+
+
 async def _validate_expense_references(trip: Trip, paid_by: str, split_between, receipt_file_id: Optional[str]) -> None:
     participant_ids = await _get_trip_participant_ids(trip)
     references = {paid_by, *(split.participant_id for split in split_between)}
@@ -186,6 +198,7 @@ async def create_expense(
     logger.info(f"[CREATE_EXPENSE] Creating expense for trip {expense_data.trip_id} by {current_user.email}")
     
     trip = await _get_trip_with_access(expense_data.trip_id, current_user)
+    _ensure_split_matches_amount(expense_data.amount, expense_data.split_between)
     await _validate_expense_references(
         trip,
         expense_data.paid_by,
@@ -691,6 +704,11 @@ async def update_expense(
     if "split_between" in update_data:
         update_data["split_between"] = [split.model_dump() for split in expense_data.split_between]
 
+    if "amount" in update_data or "split_between" in update_data:
+        _ensure_split_matches_amount(
+            update_data.get("amount", expense.amount),
+            expense_data.split_between if expense_data.split_between is not None else expense.split_between,
+        )
     await _validate_expense_references(
         trip,
         update_data.get("paid_by", expense.paid_by),

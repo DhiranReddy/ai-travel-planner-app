@@ -41,15 +41,15 @@ export default function SettingsPage() {
     queryFn: () => authService.getCurrentUser(),
   });
 
-  // Populate form when user data loads
-  useEffect(() => {
-    if (user) {
-      setName(user.name ?? '');
-      setPhone(user.phone ?? '');
-      setAvatarUrl(user.avatar_url ?? '');
-      setCurrencyPreference(user.currency_preference ?? 'USD');
-    }
-  }, [user]);
+  // Populate the form whenever fresh user data arrives (adjusting state during render).
+  const [formSource, setFormSource] = useState<typeof user>(undefined);
+  if (user && user !== formSource) {
+    setFormSource(user);
+    setName(user.name ?? '');
+    setPhone(user.phone ?? '');
+    setAvatarUrl(user.avatar_url ?? '');
+    setCurrencyPreference(user.currency_preference ?? 'USD');
+  }
 
   // Update profile mutation
   const profileMutation = useMutation({

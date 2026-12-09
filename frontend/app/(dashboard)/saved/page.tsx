@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { exploreService, type PublishedItinerary } from '@/lib/explore-service';
+import { exploreService } from '@/lib/explore-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
-import {
-  Bookmark, Heart, MapPin, Calendar, DollarSign, Eye, Copy, BookmarkCheck,
-} from 'lucide-react';
+import { Bookmark, Heart, MapPin, Calendar, Eye, BookmarkCheck } from 'lucide-react';
+import Pagination from '@/components/Pagination';
 
 export default function SavedPage() {
   const queryClient = useQueryClient();
@@ -139,6 +138,7 @@ export default function SavedPage() {
           ))}
         </div>
       )}
+      <Pagination page={page} totalPages={data?.total_pages || 1} onPageChange={setPage} />
     </div>
   );
 }

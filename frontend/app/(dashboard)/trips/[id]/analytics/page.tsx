@@ -1,28 +1,13 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { expenseService } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import {
-  ArrowLeft,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Calendar,
-  PieChart as PieChartIcon,
-  BarChart3,
-  Activity,
-  AlertCircle,
-  Sparkles,
-  Target,
-  Wallet,
-  Receipt,
-  Loader2,
-} from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, DollarSign, Calendar, PieChart as PieChartIcon, BarChart3, Activity, AlertCircle, Sparkles, Target, Wallet, Receipt, Loader2 } from 'lucide-react';
 
 // Category colors for consistent theming
 const CATEGORY_COLORS: Record<string, string> = {
@@ -46,7 +31,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function AnalyticsPage() {
-  const router = useRouter();
   const params = useParams();
   const tripId = params?.id as string;
 

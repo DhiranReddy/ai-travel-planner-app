@@ -30,12 +30,25 @@ const tripSchema = z.object({
 type TripFormData = z.infer<typeof tripSchema>;
 const TRIP_DRAFT_KEY = 'wandrai_new_trip_draft_v1';
 
+/** Unfinished input saved before an app restart or background eviction. */
+function readTripDraft(): Partial<TripFormData> | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const saved = localStorage.getItem(TRIP_DRAFT_KEY);
+    return saved ? JSON.parse(saved) : undefined;
+  } catch {
+    localStorage.removeItem(TRIP_DRAFT_KEY);
+    return undefined;
+  }
+}
+
 export default function NewTripPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userCurrency, setUserCurrency] = useState('USD');
-  const [draftRestored, setDraftRestored] = useState(false);
+  const [restoredDraft] = useState(readTripDraft);
+  const draftRestored = restoredDraft !== undefined;
 
   // Get user's currency preference
   useEffect(() => {
@@ -51,32 +64,20 @@ export default function NewTripPage() {
     register,
     handleSubmit,
     setValue,
-    reset,
-    watch,
+    subscribe,
     formState: { errors },
   } = useForm<TripFormData>({
     resolver: zodResolver(tripSchema),
+    defaultValues: restoredDraft,
   });
 
-  // Restore unfinished input after app restarts/background eviction.
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(TRIP_DRAFT_KEY);
-      if (!saved) return;
-      reset(JSON.parse(saved));
-      setDraftRestored(true);
-    } catch {
-      localStorage.removeItem(TRIP_DRAFT_KEY);
-    }
-  }, [reset]);
-
-  useEffect(() => {
-    const subscription = watch((value) => {
-      const hasContent = Object.values(value).some((entry) => entry !== undefined && entry !== '');
-      if (hasContent) localStorage.setItem(TRIP_DRAFT_KEY, JSON.stringify(value));
-    });
-    return () => subscription.unsubscribe();
-  }, [watch]);
+  useEffect(() => subscribe({
+    formState: { values: true },
+    callback: ({ values }) => {
+      const hasContent = Object.values(values).some((entry) => entry !== undefined && entry !== '');
+      if (hasContent) localStorage.setItem(TRIP_DRAFT_KEY, JSON.stringify(values));
+    },
+  }), [subscribe]);
 
   // Prefill form from URL search params (dashboard interactions)
   useEffect(() => {

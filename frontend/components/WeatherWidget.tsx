@@ -4,20 +4,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { weatherService, type TripWeatherSummary } from '@/lib/weather-service';
-import { 
-  Cloud, 
-  CloudRain, 
-  CloudSnow, 
-  Sun, 
-  CloudDrizzle, 
-  CloudLightning,
-  Wind,
-  Droplets,
-  AlertTriangle,
-  RefreshCw,
-  Thermometer,
-} from 'lucide-react';
+import { weatherService } from '@/lib/weather-service';
+import { Cloud, CloudRain, CloudSnow, Sun, CloudDrizzle, CloudLightning, Wind, Droplets, AlertTriangle, RefreshCw } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { useState } from 'react';
 

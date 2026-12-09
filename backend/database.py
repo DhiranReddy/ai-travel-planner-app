@@ -8,7 +8,6 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
 from backend.utils.config import config
 from backend.utils.logging_config import logger
-from typing import Optional
 
 # MongoDB client
 client = None

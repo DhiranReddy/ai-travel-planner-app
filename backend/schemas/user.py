@@ -4,7 +4,6 @@ User Pydantic schemas for validation
 
 from pydantic import BaseModel, EmailStr, Field, validator
 from typing import Optional
-from datetime import datetime
 
 
 class UserBase(BaseModel):

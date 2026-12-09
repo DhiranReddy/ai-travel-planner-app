@@ -303,7 +303,7 @@ async def generate_itinerary(
     logger.info(f"[GENERATE_ITINERARY] Request for trip {trip_id} by {current_user.email}")
     # Validate trip_id
     try:
-        trip_oid = ObjectId(trip_id)
+        ObjectId(trip_id)  # validates the ID format
     except InvalidId:
         logger.warning(f"[GENERATE_ITINERARY] X Invalid trip ID format: {trip_id}")
         raise HTTPException(
@@ -424,7 +424,7 @@ async def optimize_itinerary(
     """
     # Validate ID
     try:
-        itinerary_oid = ObjectId(itinerary_id)
+        ObjectId(itinerary_id)  # validates the ID format
     except InvalidId:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -481,7 +481,7 @@ async def delete_itinerary(
 ):
     """Delete an itinerary"""
     try:
-        itinerary_oid = ObjectId(itinerary_id)
+        ObjectId(itinerary_id)  # validates the ID format
     except InvalidId:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -502,7 +502,7 @@ async def update_itinerary_schedule(
 ):
     """Update itinerary schedule and return overlap warnings."""
     try:
-        itinerary_oid = ObjectId(itinerary_id)
+        ObjectId(itinerary_id)  # validates the ID format
     except InvalidId:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -538,7 +538,7 @@ async def generate_packing_list(
     logger.info(f"[PACKING_LIST] Generating for trip {trip_id} by {current_user.email}")
 
     try:
-        trip_oid = ObjectId(trip_id)
+        ObjectId(trip_id)  # validates the ID format
     except InvalidId:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

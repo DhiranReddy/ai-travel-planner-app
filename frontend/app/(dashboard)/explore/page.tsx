@@ -1,24 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { exploreService, type PublishedItinerary, type ExploreFilters } from '@/lib/explore-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
-import {
-  Search, Heart, Bookmark, MapPin, Calendar, DollarSign,
-  TrendingUp, Clock, Star, ArrowUpDown, ChevronRight,
-  Compass, Globe, Users, Eye, Copy,
-} from 'lucide-react';
-
-const SORT_OPTIONS = [
-  { value: 'trending', label: 'Trending', icon: TrendingUp },
-  { value: 'newest', label: 'Newest', icon: Clock },
-  { value: 'top_rated', label: 'Most Loved', icon: Star },
-  { value: 'budget_low', label: 'Budget ↑', icon: DollarSign },
-  { value: 'budget_high', label: 'Budget ↓', icon: DollarSign },
-] as const;
+import { Search, Heart, Bookmark, MapPin, Calendar, DollarSign, TrendingUp, Clock, Compass, Globe, Eye, Copy } from 'lucide-react';
+import Pagination from '@/components/Pagination';
 
 const POPULAR_DESTINATIONS = [
   'Tokyo', 'Paris', 'Bali', 'London', 'New York',
@@ -38,7 +27,7 @@ export default function ExplorePage() {
     limit: 12,
   };
 
-  const { data: trendingData, isLoading: isTrendingLoading } = useQuery({
+  const { data: trendingData } = useQuery({
     queryKey: ['explore-feed', 'trending'],
     queryFn: () => exploreService.getFeed({ sort_by: 'trending', limit: 4 }),
     staleTime: 5 * 60 * 1000,
@@ -100,8 +89,8 @@ export default function ExplorePage() {
         </div>
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-3">
-            <Globe className="w-5 h-5 text-ink" />
-            <span className="text-sm font-semibold text-ink tracking-wider uppercase">Community</span>
+            <Globe className="w-5 h-5 text-signal" />
+            <span className="text-sm font-semibold text-signal tracking-wider uppercase">Community</span>
           </div>
           <h1 className="text-3xl md:text-4xl font-serif font-bold text-white mb-3">
             Explore Itineraries
@@ -217,24 +206,7 @@ export default function ExplorePage() {
         </div>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-4">
-          {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => i + 1).map((p) => (
-            <button
-              key={p}
-              onClick={() => setPage(p)}
-              className={`w-10 h-10 rounded-xl text-sm font-semibold transition-all ${
-                page === p
-                  ? 'bg-neutral-900 text-white'
-                  : 'bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-50'
-              }`}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
   );
 }

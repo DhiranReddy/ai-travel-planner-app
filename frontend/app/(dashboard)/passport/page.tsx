@@ -2,15 +2,12 @@
 
 import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { passportService, type PassportStamp } from '@/lib/passport-service';
+import { passportService } from '@/lib/passport-service';
 import { tripService } from '@/lib/trip-service';
 import PassportCard from '@/components/PassportCard';
 import WorldMap from '@/components/WorldMap';
 import { toast } from 'sonner';
-import {
-  Plus, Stamp, Globe, MapPin, Camera, Download, Share2, Trash2,
-  Calendar, ChevronDown, ImageIcon, AlertTriangle, X, Award,
-} from 'lucide-react';
+import { Plus, Stamp, MapPin, Camera, Download, Share2, Trash2, AlertTriangle, X, Award } from 'lucide-react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 

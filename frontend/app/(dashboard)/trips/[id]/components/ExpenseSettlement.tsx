@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { expenseService, type TripSettlement } from '@/lib/expense-service';
+import { expenseService } from '@/lib/expense-service';
 import { participantService } from '@/lib/participant-service';
 import { formatCurrency } from '@/lib/currency';
 import { ArrowRight, Users, CheckCircle, DollarSign, AlertCircle, Lightbulb } from 'lucide-react';

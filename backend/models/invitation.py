@@ -7,7 +7,6 @@ from pydantic import Field, EmailStr
 from datetime import datetime
 from typing import Optional
 from enum import Enum
-from bson import ObjectId
 
 
 class InvitationStatus(str, Enum):

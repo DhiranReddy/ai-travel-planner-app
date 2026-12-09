@@ -4,7 +4,7 @@ Map-based itinerary builder service for drag-and-drop POI placement and route op
 
 from typing import List, Dict, Optional, Tuple
 from datetime import datetime, timedelta
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 import math
 import httpx
 from fastapi import HTTPException
@@ -82,8 +82,7 @@ class MapBuilderService:
     async def geocode_address(self, address: str) -> Coordinate:
         """Convert address to coordinates using Google Geocoding API"""
         if not self.google_maps_key:
-            logger.warning("Google Maps API key not configured, using mock geocoding")
-            return self._mock_geocode(address)
+            raise HTTPException(status_code=503, detail="Geocoding is not configured")
         
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
@@ -120,8 +119,7 @@ class MapBuilderService:
     ) -> Dict:
         """Calculate route between two coordinates using Google Directions API"""
         if not self.google_maps_key:
-            logger.warning("Google Maps API key not configured, using mock route calculation")
-            return self._mock_route_calculation(from_coord, to_coord, mode)
+            return self._estimate_route(from_coord, to_coord, mode)
         
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
@@ -232,8 +230,7 @@ class MapBuilderService:
     ) -> List[Dict]:
         """Find nearby POIs using Google Places API"""
         if not self.google_maps_key:
-            logger.warning("Google Maps API key not configured, returning mock POIs")
-            return self._mock_nearby_pois(coordinate, poi_type)
+            return []
         
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
@@ -285,17 +282,8 @@ class MapBuilderService:
         return R * c
     
     @staticmethod
-    def _mock_geocode(address: str) -> Coordinate:
-        """Mock geocoding for testing without API key"""
-        # Simple hash-based mock for consistent results
-        hash_val = hash(address)
-        lat = 20 + (hash_val % 60)  # 20-79
-        lon = -100 + (hash_val % 120)  # -100 to 20
-        return Coordinate(latitude=float(lat), longitude=float(lon))
-    
-    @staticmethod
-    def _mock_route_calculation(from_coord: Coordinate, to_coord: Coordinate, mode: str) -> Dict:
-        """Mock route calculation for testing without API key"""
+    def _estimate_route(from_coord: Coordinate, to_coord: Coordinate, mode: str) -> Dict:
+        """Straight-line estimate used when no directions provider is configured."""
         distance = MapBuilderService._haversine_distance(
             from_coord.latitude, from_coord.longitude,
             to_coord.latitude, to_coord.longitude
@@ -310,18 +298,3 @@ class MapBuilderService:
             "duration_minutes": max(5, duration_minutes),
             "steps": 1
         }
-    
-    @staticmethod
-    def _mock_nearby_pois(coordinate: Coordinate, poi_type: str) -> List[Dict]:
-        """Mock nearby POIs for testing without API key"""
-        mock_pois = {
-            "restaurant": [
-                {"id": "rest_1", "name": "Local Bistro", "latitude": coordinate.latitude + 0.01, "longitude": coordinate.longitude + 0.01, "address": "123 Main St", "rating": 4.5, "type": "restaurant"},
-                {"id": "rest_2", "name": "Scenic Cafe", "latitude": coordinate.latitude - 0.01, "longitude": coordinate.longitude + 0.01, "address": "456 Park Ave", "rating": 4.2, "type": "restaurant"},
-            ],
-            "attraction": [
-                {"id": "attr_1", "name": "Historic Museum", "latitude": coordinate.latitude + 0.02, "longitude": coordinate.longitude, "address": "789 Museum Rd", "rating": 4.7, "type": "attraction"},
-                {"id": "attr_2", "name": "City Park", "latitude": coordinate.latitude, "longitude": coordinate.longitude + 0.02, "address": "Park Area", "rating": 4.3, "type": "attraction"},
-            ]
-        }
-        return mock_pois.get(poi_type, [])

@@ -4,10 +4,9 @@ Handles WebSocket connections and live itinerary updates.
 """
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Depends
-from fastapi.responses import JSONResponse
 import json
 import logging
-from typing import Dict, List, Set
+from typing import Dict, List
 from datetime import datetime
 from bson import ObjectId
 
@@ -18,7 +17,6 @@ from backend.models.user import User
 from backend.models.auth_session import AuthSession
 from backend.dependencies.auth import get_current_user
 from backend.services.auth_service import decode_access_token
-from backend.database import get_database
 from bson.errors import InvalidId
 
 logger = logging.getLogger(__name__)

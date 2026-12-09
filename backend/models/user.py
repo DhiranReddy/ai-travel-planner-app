@@ -6,7 +6,6 @@ from beanie import Document, Indexed
 from pydantic import EmailStr, Field
 from datetime import datetime
 from typing import Optional
-from bson import ObjectId
 
 
 class User(Document):

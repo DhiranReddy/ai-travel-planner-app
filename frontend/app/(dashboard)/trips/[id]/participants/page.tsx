@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { participantService, type ParticipantCreate } from '@/lib/participant-service';
+import { participantService } from '@/lib/participant-service';
 import { invitationService, type InvitationCreate } from '@/lib/invitation-service';
 import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';

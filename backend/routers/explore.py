@@ -3,8 +3,8 @@ Explore router – Community feed of published itineraries.
 Supports publishing, browsing, liking, saving, and cloning.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
 from bson import ObjectId

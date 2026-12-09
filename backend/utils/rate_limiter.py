@@ -2,11 +2,10 @@
 Rate limiting middleware for API security
 """
 
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from fastapi import Request
-from typing import Callable
 import os
 
 # Initialize rate limiter

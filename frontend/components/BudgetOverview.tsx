@@ -1,9 +1,8 @@
 'use client';
 
-import React from 'react';
 import { TripExpenseSummary } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
-import { DollarSign, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface BudgetOverviewProps {
   summary: TripExpenseSummary;

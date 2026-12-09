@@ -1,48 +1,20 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  MapPin, 
-  Navigation, 
-  Cloud, 
-  CloudRain, 
-  DollarSign, 
-  Plane, 
-  Hotel, 
-  Car,
-  Search,
-  Route,
-  Calendar,
-  Users,
-  ArrowLeft,
-  Loader2,
-  ExternalLink,
-  MessageCircle,
-  Send,
-  Sparkles,
-  RotateCcw,
-  HandCoins,
-  CheckCircle2,
-  Luggage,
-  CheckSquare,
-  Square,
-  Plus,
-  X
-} from 'lucide-react';
+import { MapPin, Navigation, Cloud, Car, Search, Route, ArrowLeft, Loader2, ExternalLink, MessageCircle, Send, Sparkles, RotateCcw, HandCoins, CheckCircle2, Luggage, CheckSquare, Square, Plus, X } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { externalApiService } from '@/lib/external-api-service';
 import { mapsService } from '@/lib/maps-service';
-import type { TripMapLocation } from '@/lib/maps-service';
+import { TripMapLocation } from '@/lib/maps-service';
 import { chatbotService, ChatbotMessage, ChatDecisionSummary } from '@/lib/chatbot-service';
 import { expenseService } from '@/lib/expense-service';
 import { packingListService, type PackingItem } from '@/lib/packing-list-service';
-import { itineraryService, type Itinerary } from '@/lib/itinerary-service';
+import { itineraryService } from '@/lib/itinerary-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
-import { format } from 'date-fns';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -52,6 +24,8 @@ const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), 
     </div>
   ),
 });
+
+const LINKABLE_TOOLS = new Set(['maps', 'weather', 'distance', 'places', 'packing', 'settlement', 'chatbot']);
 
 export default function PlanningToolsPage() {
   const params = useParams();
@@ -74,6 +48,7 @@ export default function PlanningToolsPage() {
   const [weatherLocation, setWeatherLocation] = useState('');
   const [weatherData, setWeatherData] = useState<any>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
 
   // Distance calculator state
   const [distanceSource, setDistanceSource] = useState<'manual' | 'itinerary'>('manual');
@@ -96,27 +71,6 @@ export default function PlanningToolsPage() {
   const [placeQuery, setPlaceQuery] = useState('');
   const [placesData, setPlacesData] = useState<any>(null);
   const [placesLoading, setPlacesLoading] = useState(false);
-
-  // Pricing state
-  const [flightOrigin, setFlightOrigin] = useState('');
-  const [flightDestination, setFlightDestination] = useState('');
-  const [flightDate, setFlightDate] = useState('');
-  const [flightPassengers, setFlightPassengers] = useState(1);
-  const [flightEstimate, setFlightEstimate] = useState<any>(null);
-  const [flightLoading, setFlightLoading] = useState(false);
-
-  const [hotelLocation, setHotelLocation] = useState('');
-  const [hotelCheckIn, setHotelCheckIn] = useState('');
-  const [hotelCheckOut, setHotelCheckOut] = useState('');
-  const [hotelGuests, setHotelGuests] = useState(1);
-  const [hotelEstimate, setHotelEstimate] = useState<any>(null);
-  const [hotelLoading, setHotelLoading] = useState(false);
-
-  const [carLocation, setCarLocation] = useState('');
-  const [carPickupDate, setCarPickupDate] = useState('');
-  const [carDropoffDate, setCarDropoffDate] = useState('');
-  const [carEstimate, setCarEstimate] = useState<any>(null);
-  const [carLoading, setCarLoading] = useState(false);
 
   // Maps tool state
   const [mapData, setMapData] = useState<any>(null);
@@ -146,7 +100,6 @@ export default function PlanningToolsPage() {
   // Chatbot tool state
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
-  const [chatBootstrapping, setChatBootstrapping] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatbotMessage[]>([]);
   const [chatSuggestions, setChatSuggestions] = useState<string[]>([]);
   const [decisionSummary, setDecisionSummary] = useState<ChatDecisionSummary | null>(null);
@@ -155,92 +108,42 @@ export default function PlanningToolsPage() {
   const safeWeatherForecast = Array.isArray(weatherData?.forecast) ? weatherData.forecast : [];
 
   // ── Pre-fill all fields from trip data as soon as it loads ────────────────
-  useEffect(() => {
-    if (!trip) return;
+  const [prefilledFrom, setPrefilledFrom] = useState<typeof trip>(undefined);
+  if (trip && trip !== prefilledFrom) {
+    setPrefilledFrom(trip);
     const dest = trip.destinations?.[0] || trip.destination || '';
     const origin = trip.origin || '';
-    const startStr = trip.start_date ? format(new Date(trip.start_date), 'yyyy-MM-dd') : '';
-    const endStr   = trip.end_date   ? format(new Date(trip.end_date),   'yyyy-MM-dd') : '';
 
     setWeatherLocation(dest);
     if (origin) setOrigins([origin]);
     if (dest)   setDestinations([dest]);
-    if (origin) setFlightOrigin(origin);
-    if (dest)   setFlightDestination(dest);
-    if (startStr) setFlightDate(startStr);
-    if (dest)   setHotelLocation(dest);
-    if (startStr) setHotelCheckIn(startStr);
-    if (endStr)   setHotelCheckOut(endStr);
-    if (dest)   setCarLocation(dest);
-    if (startStr) setCarPickupDate(startStr);
-    if (endStr)   setCarDropoffDate(endStr);
-  }, [trip]);
+  }
 
-  const runToolAutoload = (id: string) => {
-    if (autoRan.current.has(id)) return;
-    autoRan.current.add(id);
-    setTimeout(() => {
-      if (id === 'weather') handleWeatherAutoSearch();
-      if (id === 'maps') handleMapsAutoLoad();
-      if (id === 'pricing') { handleFlightAutoEstimate(); handleHotelAutoEstimate(); handleCarAutoEstimate(); }
-      if (id === 'settlement') handleSettlementLoad();
-      if (id === 'packing') handlePackingLoad();
-    }, 50);
-  };
+  const chatHistory = useQuery({
+    queryKey: ['chat-history', tripId],
+    queryFn: () => chatbotService.getHistory(tripId).catch((error) => {
+      logger.error('Failed to load trip chatbot history', { component: 'PlanningTools', action: 'CHATBOT_LOAD_HISTORY' }, error);
+      throw error;
+    }),
+    enabled: activeTool === 'chatbot' && !!tripId,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const chatBootstrapping = chatHistory.isLoading;
 
-  // ── Open a tool and auto-run its primary query on first open ──────────────
-  const handleToolSelect = (id: string) => {
-    const opening = activeTool !== id;
-    setActiveTool(opening ? id : null);
-    if (!opening) return;
-    runToolAutoload(id);
-  };
-
-  useEffect(() => {
-    const requestedTool = searchParams.get('tool');
-    if (!requestedTool) return;
-
-    const allowed = new Set(['maps', 'weather', 'distance', 'places', 'pricing', 'packing', 'settlement', 'chatbot']);
-    if (!allowed.has(requestedTool)) return;
-    if (activeTool === requestedTool) return;
-
-    setActiveTool(requestedTool);
-    runToolAutoload(requestedTool);
-  }, [searchParams, activeTool]);
-
-  useEffect(() => {
-    if (activeTool !== 'chatbot') return;
-
-    let isCancelled = false;
-    setChatBootstrapping(true);
-
-    chatbotService.getHistory(tripId)
-      .then((history) => {
-        if (isCancelled) return;
-        if (history.messages?.length) {
-          setChatMessages(history.messages);
-        } else {
-          setChatMessages([
-            {
-              role: 'assistant',
-              content: `Hey! I can help you plan ${trip?.name || 'this trip'}. Ask me about daily plans, budget ideas, routes, food spots, or what to pack.`
-            }
-          ]);
-        }
-        setDecisionSummary(history.decision_summary || null);
-      })
-      .catch((error) => {
-        if (isCancelled) return;
-        logger.error('Failed to load trip chatbot history', { component: 'PlanningTools', action: 'CHATBOT_LOAD_HISTORY' }, error);
-      })
-      .finally(() => {
-        if (!isCancelled) setChatBootstrapping(false);
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [activeTool, tripId, trip?.name]);
+  // Seed the conversation once history arrives (adjusting state during render).
+  const [chatSeededFrom, setChatSeededFrom] = useState<typeof chatHistory.data>(undefined);
+  if (chatHistory.data && chatHistory.data !== chatSeededFrom) {
+    setChatSeededFrom(chatHistory.data);
+    setChatMessages(chatHistory.data.messages?.length ? chatHistory.data.messages : [
+      {
+        role: 'assistant',
+        content: `Hey! I can help you plan ${trip?.name || 'this trip'}. Ask me about daily plans, budget ideas, routes, food spots, or what to pack.`
+      }
+    ]);
+    setDecisionSummary(chatHistory.data.decision_summary || null);
+  }
 
   useEffect(() => {
     if (!chatEndRef.current) return;
@@ -533,6 +436,7 @@ export default function PlanningToolsPage() {
     if (!weatherLocation.trim()) return;
     
     setWeatherLoading(true);
+    setWeatherError(null);
     try {
       const [current, forecast] = await Promise.all([
         externalApiService.getCurrentWeather({ location: weatherLocation }),
@@ -577,6 +481,8 @@ export default function PlanningToolsPage() {
       logger.info('Weather data fetched', { component: 'PlanningTools' });
     } catch (error) {
       logger.error('Failed to fetch weather', { component: 'PlanningTools' }, error);
+      setWeatherData(null);
+      setWeatherError(extractErrorMessage(error));
     } finally {
       setWeatherLoading(false);
     }
@@ -669,74 +575,41 @@ export default function PlanningToolsPage() {
     }
   };
 
-  // Flight estimate handlers
-  const handleFlightEstimate = async () => {
-    if (!flightOrigin || !flightDestination || !flightDate) return;
-
-    setFlightLoading(true);
-    try {
-      const result = await externalApiService.estimateFlight({
-        origin: flightOrigin,
-        destination: flightDestination,
-        departure_date: flightDate,
-        passengers: flightPassengers
-      });
-      setFlightEstimate(result);
-      logger.info('Flight estimate received', { component: 'PlanningTools' });
-    } catch (error) {
-      logger.error('Failed to estimate flight', { component: 'PlanningTools' }, error);
-    } finally {
-      setFlightLoading(false);
-    }
-  };
-
-  // Hotel estimate handlers
-  const handleHotelEstimate = async () => {
-    if (!hotelLocation || !hotelCheckIn || !hotelCheckOut) return;
-
-    setHotelLoading(true);
-    try {
-      const result = await externalApiService.estimateHotel({
-        location: hotelLocation,
-        check_in: hotelCheckIn,
-        check_out: hotelCheckOut,
-        guests: hotelGuests
-      });
-      setHotelEstimate(result);
-      logger.info('Hotel estimate received', { component: 'PlanningTools' });
-    } catch (error) {
-      logger.error('Failed to estimate hotel', { component: 'PlanningTools' }, error);
-    } finally {
-      setHotelLoading(false);
-    }
-  };
-
-  // Car rental estimate handlers
-  const handleCarEstimate = async () => {
-    if (!carLocation || !carPickupDate || !carDropoffDate) return;
-
-    setCarLoading(true);
-    try {
-      const result = await externalApiService.estimateCarRental({
-        location: carLocation,
-        pickup_date: carPickupDate,
-        dropoff_date: carDropoffDate
-      });
-      setCarEstimate(result);
-      logger.info('Car rental estimate received', { component: 'PlanningTools' });
-    } catch (error) {
-      logger.error('Failed to estimate car rental', { component: 'PlanningTools' }, error);
-    } finally {
-      setCarLoading(false);
-    }
-  };
-
   // ── Auto-search helpers (called on first tool open) ─────────────────────
   const handleWeatherAutoSearch  = () => { if (weatherLocation)                                        handleWeatherSearch(); };
   const handleMapsAutoLoad = () => { handleMapsLoad(); };
-  const handleFlightAutoEstimate = () => { if (flightOrigin && flightDestination && flightDate)         handleFlightEstimate(); };
-  const handleHotelAutoEstimate  = () => { if (hotelLocation && hotelCheckIn && hotelCheckOut)          handleHotelEstimate(); };
-  const handleCarAutoEstimate    = () => { if (carLocation && carPickupDate && carDropoffDate)           handleCarEstimate(); };
+
+  const runToolAutoload = (id: string) => {
+    if (autoRan.current.has(id)) return;
+    autoRan.current.add(id);
+    setTimeout(() => {
+      if (id === 'weather') handleWeatherAutoSearch();
+      if (id === 'maps') handleMapsAutoLoad();
+      if (id === 'settlement') handleSettlementLoad();
+      if (id === 'packing') handlePackingLoad();
+    }, 50);
+  };
+
+  // ── Open a tool and auto-run its primary query on first open ──────────────
+  const handleToolSelect = (id: string) => {
+    const opening = activeTool !== id;
+    setActiveTool(opening ? id : null);
+    if (!opening) return;
+    runToolAutoload(id);
+  };
+
+  // Open the tool named in ?tool= once per URL value (the user can still close it).
+  const toolParam = searchParams.get('tool');
+  const requestedTool = toolParam && LINKABLE_TOOLS.has(toolParam) ? toolParam : null;
+  const [appliedToolParam, setAppliedToolParam] = useState<string | null>(null);
+  if (requestedTool !== appliedToolParam) {
+    setAppliedToolParam(requestedTool);
+    if (requestedTool) setActiveTool(requestedTool);
+  }
+  const autoloadRequestedTool = useEffectEvent((tool: string) => runToolAutoload(tool));
+  useEffect(() => {
+    if (requestedTool) autoloadRequestedTool(requestedTool);
+  }, [requestedTool]);
 
   // shared input / button classes
   const inp = 'w-full bg-white border border-neutral-200 text-neutral-900 text-sm placeholder-neutral-600 rounded-xl px-4 py-2.5 focus:outline-none focus:border-neutral-500 transition-colors';
@@ -756,7 +629,6 @@ export default function PlanningToolsPage() {
     { id: 'weather',  label: 'Weather',  sub: 'Check current weather and forecast',    icon: Cloud,      dot: 'bg-sky-500/15 text-sky-600'      },
     { id: 'distance', label: 'Distance', sub: 'Calculate distances between locations',  icon: Route,      dot: 'bg-emerald-500/15 text-emerald-600' },
     { id: 'places',   label: 'Places',   sub: 'Find restaurants, attractions & more',   icon: Search,     dot: 'bg-violet-500/15 text-violet-600'  },
-    { id: 'pricing',  label: 'Pricing',  sub: 'Estimate travel costs',                  icon: DollarSign, dot: 'bg-amber-500/15 text-amber-600'    },
     { id: 'packing',  label: 'Packing',  sub: 'Build and track your packing checklist', icon: Luggage,    dot: 'bg-indigo-500/15 text-indigo-600'   },
     { id: 'settlement', label: 'Settlement', sub: 'See who owes whom and next actions', icon: HandCoins, dot: 'bg-emerald-500/15 text-emerald-600' },
     { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-signal/10 text-ink' },
@@ -988,14 +860,20 @@ export default function PlanningToolsPage() {
             </button>
           </div>
 
+          {weatherError && (
+            <div className="bg-amber-500/10 border border-amber-400/30 rounded-xl px-4 py-3 text-xs text-amber-700">
+              {weatherError}
+            </div>
+          )}
+
           {weatherData && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[
-                  { label: 'Temperature', value: `${weatherData.current?.temperature ?? 'N/A'}°` },
+                  { label: 'Temperature', value: `${weatherData.current?.temperature ?? 'N/A'}°C` },
                   { label: 'Conditions',  value: weatherData.current?.conditions  ?? 'N/A' },
                   { label: 'Humidity',    value: `${weatherData.current?.humidity ?? 'N/A'}%` },
-                  { label: 'Wind',        value: `${weatherData.current?.wind_speed ?? 'N/A'} mph` },
+                  { label: 'Wind',        value: `${weatherData.current?.wind_speed ?? 'N/A'} m/s` },
                 ].map(({ label, value }) => (
                   <div key={label} className="bg-white rounded-xl p-4">
                     <p className="text-xs text-neutral-500 mb-1">{label}</p>
@@ -1011,7 +889,7 @@ export default function PlanningToolsPage() {
                     {safeWeatherForecast.map((day: any, i: number) => (
                       <div key={i} className="bg-white rounded-xl p-3 text-center">
                         <p className="text-xs text-neutral-500 mb-2">{day.date}</p>
-                        <p className="text-xl font-bold text-neutral-900 mb-1">{day.temperature}°</p>
+                        <p className="text-xl font-bold text-neutral-900 mb-1">{day.temperature}°C</p>
                         <p className="text-[10px] text-neutral-500">{day.conditions}</p>
                       </div>
                     ))}
@@ -1143,7 +1021,6 @@ export default function PlanningToolsPage() {
               ) : distanceData._source === 'itinerary' && distanceData._locations ? (
                 <div className="space-y-6">
                   {distanceData._locations.slice(0, -1).map((loc: string, i: number) => {
-                    const dest = distanceData._locations[i + 1];
                     const element = distanceData.rows?.[i]?.elements?.[i]; 
                     const status = element?.status;
                     const distance = element?.distance?.text;
@@ -1264,74 +1141,6 @@ export default function PlanningToolsPage() {
           </div>
         );
       })()}
-
-      {/* ── Pricing ─────────────────────────────────────────────────────── */}
-      {activeTool === 'pricing' && (
-        <div className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-6">
-          <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-amber-600" /> Cost Estimates
-          </h2>
-
-          {/* Flight */}
-          <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Plane className="w-4 h-4 text-amber-600" /> Flight Estimate</p>
-            <div className="grid md:grid-cols-2 gap-3">
-              <input type="text"   value={flightOrigin}      onChange={(e) => setFlightOrigin(e.target.value)}      placeholder="From (e.g. New York)"  className={inp} />
-              <input type="text"   value={flightDestination} onChange={(e) => setFlightDestination(e.target.value)} placeholder="To (e.g. Paris)"       className={inp} />
-              <input type="date"   value={flightDate}        onChange={(e) => setFlightDate(e.target.value)}        className={inp} />
-              <input type="number" value={flightPassengers}  onChange={(e) => setFlightPassengers(Number(e.target.value))} min="1" placeholder="Passengers" className={inp} />
-            </div>
-            <button onClick={handleFlightEstimate} disabled={flightLoading} className={btn}>
-              {flightLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Get Estimate'}
-            </button>
-            {flightEstimate && (
-              <div className="bg-white rounded-xl p-4">
-                <p className="text-2xl font-bold text-neutral-900">${flightEstimate.estimated_cost}</p>
-                <p className="text-xs text-neutral-500 mt-1">Estimated flight cost</p>
-              </div>
-            )}
-          </div>
-
-          {/* Hotel */}
-          <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Hotel className="w-4 h-4 text-sky-600" /> Hotel Estimate</p>
-            <div className="grid md:grid-cols-2 gap-3">
-              <input type="text"   value={hotelLocation}  onChange={(e) => setHotelLocation(e.target.value)}  placeholder="Location"  className={inp} />
-              <input type="number" value={hotelGuests}    onChange={(e) => setHotelGuests(Number(e.target.value))} min="1" placeholder="Guests" className={inp} />
-              <input type="date"   value={hotelCheckIn}   onChange={(e) => setHotelCheckIn(e.target.value)}   className={inp} />
-              <input type="date"   value={hotelCheckOut}  onChange={(e) => setHotelCheckOut(e.target.value)}  className={inp} />
-            </div>
-            <button onClick={handleHotelEstimate} disabled={hotelLoading} className={btn}>
-              {hotelLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Get Estimate'}
-            </button>
-            {hotelEstimate && (
-              <div className="bg-white rounded-xl p-4">
-                <p className="text-2xl font-bold text-neutral-900">${hotelEstimate.estimated_cost}</p>
-                <p className="text-xs text-neutral-500 mt-1">Estimated hotel cost per night</p>
-              </div>
-            )}
-          </div>
-
-          {/* Car */}
-          <div className="bg-white/50 border border-neutral-100 rounded-2xl p-5 space-y-4">
-            <p className="text-sm font-semibold text-neutral-900 flex items-center gap-2"><Car className="w-4 h-4 text-emerald-600" /> Car Rental Estimate</p>
-            <div className="grid md:grid-cols-3 gap-3">
-              <input type="text" value={carLocation}   onChange={(e) => setCarLocation(e.target.value)}   placeholder="Location"    className={inp} />
-              <input type="date" value={carPickupDate} onChange={(e) => setCarPickupDate(e.target.value)} className={inp} />
-              <input type="date" value={carDropoffDate}onChange={(e) => setCarDropoffDate(e.target.value)}className={inp} />
-            </div>
-            <button onClick={handleCarEstimate} disabled={carLoading} className={btn}>
-              {carLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Get Estimate'}
-            </button>
-            {carEstimate && (
-              <div className="bg-white rounded-xl p-4">
-                <p className="text-2xl font-bold text-neutral-900">${carEstimate.estimated_cost}</p>
-                <p className="text-xs text-neutral-500 mt-1">Estimated car rental cost per day</p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* ── AI Chatbot ───────────────────────────────────────────────────── */}
       {activeTool === 'chatbot' && (

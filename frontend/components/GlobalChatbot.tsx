@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { chatbotService, ChatbotMessage, ChatDecisionSummary } from '@/lib/chatbot-service';
 import { logger } from '@/lib/logger';
 import { MessageCircle, Send, Loader2, Sparkles, X, RotateCcw } from 'lucide-react';
@@ -27,7 +28,6 @@ export default function GlobalChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
-  const [chatBootstrapping, setChatBootstrapping] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatbotMessage[]>([buildWelcomeMessage()]);
   const [chatSuggestions, setChatSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
   const [decisionSummary, setDecisionSummary] = useState<ChatDecisionSummary | null>(null);
@@ -45,36 +45,28 @@ export default function GlobalChatbot() {
     chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages, chatLoading, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
+  const chatHistory = useQuery({
+    queryKey: ['chat-history', activeTripId ?? null],
+    queryFn: () => chatbotService.getHistory(activeTripId).catch((error) => {
+      logger.error('Failed to load global chatbot history', { component: 'GlobalChatbot', action: 'LOAD_HISTORY_ERROR' }, error);
+      throw error;
+    }),
+    enabled: isOpen,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const chatBootstrapping = chatHistory.isLoading;
 
-    let isCancelled = false;
-    setChatBootstrapping(true);
-
-    chatbotService.getHistory(activeTripId)
-      .then((history) => {
-        if (isCancelled) return;
-
-        if (history.messages?.length) {
-          setChatMessages(history.messages);
-        } else {
-          setChatMessages([buildWelcomeMessage(activeTripId)]);
-        }
-        setDecisionSummary(history.decision_summary || null);
-      })
-      .catch((error) => {
-        if (isCancelled) return;
-        logger.error('Failed to load global chatbot history', { component: 'GlobalChatbot', action: 'LOAD_HISTORY_ERROR' }, error);
-        setChatMessages([buildWelcomeMessage(activeTripId)]);
-      })
-      .finally(() => {
-        if (!isCancelled) setChatBootstrapping(false);
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [isOpen, activeTripId]);
+  // Seed the conversation when history (or a load failure) arrives for this trip.
+  const historyResult = chatHistory.data ?? (chatHistory.isError ? chatHistory.error : undefined);
+  const [seededFrom, setSeededFrom] = useState<unknown>(undefined);
+  if (historyResult && historyResult !== seededFrom) {
+    setSeededFrom(historyResult);
+    const history = chatHistory.data;
+    setChatMessages(history?.messages?.length ? history.messages : [buildWelcomeMessage(activeTripId)]);
+    setDecisionSummary(history?.decision_summary || null);
+  }
 
   const handleClearMemory = async () => {
     if (chatLoading || chatBootstrapping) return;

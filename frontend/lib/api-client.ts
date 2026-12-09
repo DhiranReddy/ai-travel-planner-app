@@ -1,12 +1,6 @@
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
 import { logger } from './logger';
-import {
-  clearNativeTokens,
-  getNativeAccessToken,
-  getNativeRefreshToken,
-  isNativeApp,
-  storeNativeTokens,
-} from './native-auth';
+import { clearNativeTokens, getNativeAccessToken, getNativeRefreshToken, isNativeApp, storeNativeTokens } from './native-auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 let refreshPromise: Promise<void> | null = null;
@@ -163,7 +157,8 @@ apiClient.interceptors.response.use(
         if (typeof window !== 'undefined') {
           localStorage.removeItem('user');
           await clearNativeTokens();
-          if (!window.location.pathname.startsWith('/login')) window.location.href = '/login';
+          // Full reload on purpose: drops all in-memory state of the signed-out session.
+          if (!window.location.pathname.startsWith('/login')) window.location.assign(new URL('/login', window.location.origin).href);
         }
       }
     } else if (error.request) {

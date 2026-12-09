@@ -5,7 +5,6 @@ ImageCache model – stores resolved image URLs keyed by search query.
 from beanie import Document
 from pydantic import Field
 from datetime import datetime, timedelta
-from typing import Optional
 
 
 class ImageCache(Document):

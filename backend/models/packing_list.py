@@ -5,7 +5,7 @@ Packing list model for MongoDB using Beanie
 from beanie import Document
 from pydantic import Field
 from datetime import datetime
-from typing import List, Optional
+from typing import Optional
 
 
 class PackingItem(Document):

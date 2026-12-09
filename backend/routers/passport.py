@@ -9,9 +9,9 @@ import os
 import uuid
 import secrets
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from bson import ObjectId
 from bson.errors import InvalidId
 from PIL import Image

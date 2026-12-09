@@ -10,7 +10,7 @@ from bson.errors import InvalidId
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from backend.dependencies.auth import get_current_user
-from backend.models.group_vote import GroupVote, VoteCategory, VoteOption
+from backend.models.group_vote import GroupVote, VoteOption
 from backend.models.participant import Participant, ParticipantRole
 from backend.models.trip import Trip
 from backend.models.user import User

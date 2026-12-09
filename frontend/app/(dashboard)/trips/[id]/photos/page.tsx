@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fileService, type TripFile } from '@/lib/file-service';
@@ -9,11 +9,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import AuthenticatedImage from '@/components/AuthenticatedImage';
-import { 
-  ArrowLeft, Upload, X, ChevronLeft, ChevronRight, 
-  Image as ImageIcon, Edit2, Check, MapPin, Calendar,
-  ZoomIn, Download, Trash2, Loader2
-} from 'lucide-react';
+import { ArrowLeft, Upload, X, ChevronLeft, ChevronRight, Image as ImageIcon, Edit2, MapPin, Calendar, Download, Trash2, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 
@@ -27,7 +23,6 @@ export default function TripPhotosPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [selectedFilePreviews, setSelectedFilePreviews] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   
   // Lightbox state
@@ -44,11 +39,11 @@ export default function TripPhotosPage() {
     return () => logger.componentUnmount('TripPhotosPage');
   }, [tripId]);
 
-  useEffect(() => {
-    const urls = selectedFiles.map((file) => URL.createObjectURL(file));
-    setSelectedFilePreviews(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, [selectedFiles]);
+  const selectedFilePreviews = useMemo(
+    () => selectedFiles.map((file) => URL.createObjectURL(file)),
+    [selectedFiles],
+  );
+  useEffect(() => () => selectedFilePreviews.forEach((url) => URL.revokeObjectURL(url)), [selectedFilePreviews]);
 
   const { data: trip } = useQuery({
     queryKey: ['trip', tripId],
@@ -239,18 +234,17 @@ export default function TripPhotosPage() {
   };
 
   // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!lightboxOpen) return;
-      
-      if (e.key === 'ArrowLeft') prevPhoto();
-      if (e.key === 'ArrowRight') nextPhoto();
-      if (e.key === 'Escape') closeLightbox();
-    };
+  const handleLightboxKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') prevPhoto();
+    if (e.key === 'ArrowRight') nextPhoto();
+    if (e.key === 'Escape') closeLightbox();
+  });
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxOpen, currentPhotoIndex]);
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    window.addEventListener('keydown', handleLightboxKey);
+    return () => window.removeEventListener('keydown', handleLightboxKey);
+  }, [lightboxOpen]);
 
   if (isLoading) {
     return (

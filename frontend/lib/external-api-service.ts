@@ -37,28 +37,6 @@ export interface WeatherRequest {
   date?: string;
 }
 
-// Pricing API Types
-export interface FlightEstimateRequest {
-  origin: string;
-  destination: string;
-  departure_date: string;
-  return_date?: string;
-  passengers?: number;
-}
-
-export interface HotelEstimateRequest {
-  location: string;
-  check_in: string;
-  check_out: string;
-  guests?: number;
-}
-
-export interface CarRentalEstimateRequest {
-  location: string;
-  pickup_date: string;
-  dropoff_date: string;
-}
-
 class ExternalApiService {
   // Maps APIs
   async getDistanceMatrix(data: DistanceMatrixRequest): Promise<any> {
@@ -136,37 +114,6 @@ class ExternalApiService {
   async getWeatherForecast(data: WeatherRequest): Promise<any> {
     try {
       const response = await apiClient.post('/external/weather/forecast', data);
-      return response.data;
-    } catch (error) {
-      logger.error('API request failed', { component: 'Service' }, error);
-      throw error;
-    }
-  }
-
-  // Pricing APIs
-  async estimateFlight(data: FlightEstimateRequest): Promise<any> {
-    try {
-      const response = await apiClient.post('/external/pricing/flight-estimate', data);
-      return response.data;
-    } catch (error) {
-      logger.error('API request failed', { component: 'Service' }, error);
-      throw error;
-    }
-  }
-
-  async estimateHotel(data: HotelEstimateRequest): Promise<any> {
-    try {
-      const response = await apiClient.post('/external/pricing/hotel-estimate', data);
-      return response.data;
-    } catch (error) {
-      logger.error('API request failed', { component: 'Service' }, error);
-      throw error;
-    }
-  }
-
-  async estimateCarRental(data: CarRentalEstimateRequest): Promise<any> {
-    try {
-      const response = await apiClient.post('/external/pricing/car-rental-estimate', data);
       return response.data;
     } catch (error) {
       logger.error('API request failed', { component: 'Service' }, error);

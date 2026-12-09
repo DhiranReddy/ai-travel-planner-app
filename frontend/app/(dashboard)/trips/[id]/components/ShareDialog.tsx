@@ -1,8 +1,8 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
-import { Copy, Check, Share2, Lock, Eye } from 'lucide-react'
-import { toast } from 'sonner'
+import { useState } from 'react';
+import { Copy, Check, Share2, Lock, Eye } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface ShareDialogProps {
   open: boolean
@@ -43,13 +43,14 @@ export default function ShareDialog({
   const [requiresPassword, setRequiresPassword] = useState(shareData?.share_settings?.requires_password ?? false)
   const [password, setPassword] = useState(shareData?.share_settings?.password ?? '')
 
-  useEffect(() => {
-    if (shareData) {
-      setAllowViewing(shareData.share_settings?.allow_viewing ?? true)
-      setRequiresPassword(shareData.share_settings?.requires_password ?? false)
-      setPassword(shareData.share_settings?.password ?? '')
-    }
-  }, [shareData])
+  // Re-sync local settings when new share data arrives (adjusting state during render).
+  const [settingsSource, setSettingsSource] = useState(shareData)
+  if (shareData && shareData !== settingsSource) {
+    setSettingsSource(shareData)
+    setAllowViewing(shareData.share_settings?.allow_viewing ?? true)
+    setRequiresPassword(shareData.share_settings?.requires_password ?? false)
+    setPassword(shareData.share_settings?.password ?? '')
+  }
 
   if (!open) return null
 

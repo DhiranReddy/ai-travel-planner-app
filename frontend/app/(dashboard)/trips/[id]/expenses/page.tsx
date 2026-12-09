@@ -11,27 +11,11 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import {
-  ArrowLeft,
-  Plus,
-  DollarSign,
-  TrendingUp,
-  Users,
-  Filter,
-  Calendar,
-  MapPin,
-  FileText,
-  Edit,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  Receipt,
-  PieChart,
-} from 'lucide-react';
+import { ArrowLeft, Plus, DollarSign, TrendingUp, Users, Filter, Calendar, MapPin, Edit, Trash2, CheckCircle2, XCircle, Loader2, Receipt, PieChart } from 'lucide-react';
 import BudgetOverview from '@/components/BudgetOverview';
 import ExpenseSettlement from '../components/ExpenseSettlement';
 import { CURRENCIES, formatCurrency } from '@/lib/currency';
+import { equalSplit, splitMatchesTotal } from '@/lib/expense-split';
 import { currencyConverterService } from '@/lib/currency-converter-service';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -590,7 +574,7 @@ function ExpenseFormModal({
     trip_id: tripId,
     title: editingExpense?.title || '',
     amount: editingExpense?.amount || 0,
-    currency: editingExpense?.currency || userCurrency,
+    currency: editingExpense?.currency,
     category: editingExpense?.category || 'other',
     date: editingExpense?.date || format(new Date(), 'yyyy-MM-dd'),
     paid_by: editingExpense?.paid_by || currentUserId || '',
@@ -599,30 +583,18 @@ function ExpenseFormModal({
     location: editingExpense?.location || '',
   });
 
-  const [splitEqually, setSplitEqually] = useState(true);
+  const [splitEqually, setSplitEqually] = useState(!editingExpense);
+  // New expenses split across everyone until the user changes the selection.
+  const [selectionTouched, setSelectionTouched] = useState(!!editingExpense);
 
-  // Update currency when user preference loads (only for new expenses)
-  useEffect(() => {
-    if (!editingExpense && userCurrency !== 'USD') {
-      setFormData(prev => ({
-        ...prev,
-        currency: userCurrency,
-      }));
-    }
-  }, [userCurrency, editingExpense]);
-
-  useEffect(() => {
-    if (splitEqually && formData.amount && participants.length > 0) {
-      const perPerson = formData.amount / participants.length;
-      setFormData(prev => ({
-        ...prev,
-        split_between: participants.map(p => ({
-          participant_id: p.id,
-          amount: perPerson,
-        })),
-      }));
-    }
-  }, [splitEqually, formData.amount, participants]);
+  // Until the user picks a currency, new expenses use their profile preference.
+  const currency = formData.currency || userCurrency;
+  const selectedSplits = selectionTouched
+    ? formData.split_between || []
+    : participants.map(p => ({ participant_id: p.id, amount: 0 }));
+  const splits = splitEqually
+    ? equalSplit(formData.amount || 0, selectedSplits.map(s => s.participant_id))
+    : selectedSplits;
 
   const createMutation = useMutation({
     mutationFn: (data: ExpenseCreate) => expenseService.createExpense(data),
@@ -653,18 +625,23 @@ function ExpenseFormModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.title || !formData.amount || !formData.paid_by || !formData.split_between?.length) {
+    if (!formData.title || !formData.amount || !formData.paid_by || !splits.length) {
       toast.error('Please fill in all required fields');
       return;
     }
+    if (!splitMatchesTotal(formData.amount, splits)) {
+      toast.error('The split amounts must add up to the expense total');
+      return;
+    }
 
+    const payload = { ...formData, currency, split_between: splits };
     if (editingExpense) {
       updateMutation.mutate({
         id: editingExpense.id,
-        update: formData,
+        update: payload,
       });
     } else {
-      createMutation.mutate(formData as ExpenseCreate);
+      createMutation.mutate(payload as ExpenseCreate);
     }
   };
 
@@ -713,7 +690,7 @@ function ExpenseFormModal({
                 Currency *
               </label>
               <select
-                value={formData.currency}
+                value={currency}
                 onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
                 className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
                 required
@@ -814,7 +791,12 @@ function ExpenseFormModal({
                 <input
                   type="checkbox"
                   checked={splitEqually}
-                  onChange={(e) => setSplitEqually(e.target.checked)}
+                  onChange={(e) => {
+                    // Start manual editing from the current equal shares.
+                    setSelectionTouched(true);
+                    setFormData(prev => ({ ...prev, split_between: splits }));
+                    setSplitEqually(e.target.checked);
+                  }}
                   className="rounded"
                 />
                 Split equally
@@ -825,25 +807,20 @@ function ExpenseFormModal({
             ) : (
               <div className="space-y-2 max-h-40 overflow-y-auto">
                 {participants.map(p => {
-                  const split = formData.split_between?.find(s => s.participant_id === p.id);
+                  const split = splits.find(s => s.participant_id === p.id);
                   return (
                     <div key={p.id} className="flex items-center gap-3 bg-white p-3 rounded-lg">
                       <input
                         type="checkbox"
                         checked={!!split}
                         onChange={(e) => {
-                          if (e.target.checked) {
-                            const newAmount = splitEqually ? (formData.amount || 0) / participants.length : 0;
-                            setFormData(prev => ({
-                              ...prev,
-                              split_between: [...(prev.split_between || []), { participant_id: p.id, amount: newAmount }]
-                            }));
-                          } else {
-                            setFormData(prev => ({
-                              ...prev,
-                              split_between: prev.split_between?.filter(s => s.participant_id !== p.id) || []
-                            }))
-                          }
+                          setSelectionTouched(true);
+                          setFormData(prev => ({
+                            ...prev,
+                            split_between: e.target.checked
+                              ? [...selectedSplits, { participant_id: p.id, amount: 0 }]
+                              : selectedSplits.filter(s => s.participant_id !== p.id),
+                          }));
                         }}
                         className="rounded"
                       />
@@ -867,7 +844,7 @@ function ExpenseFormModal({
                       )}
                       {split && (
                         <span className="text-sm text-neutral-500">
-                          {formData.currency} {split.amount.toFixed(2)}
+                          {currency} {split.amount.toFixed(2)}
                         </span>
                       )}
                     </div>

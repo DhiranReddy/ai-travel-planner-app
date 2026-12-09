@@ -3,9 +3,10 @@
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { tripService, Trip } from '@/lib/trip-service';
+import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { Plus, Search, MapPin, ArrowUpDown, ChevronDown } from 'lucide-react';
+import { authService } from '@/lib/auth-service';
 import { TripListSkeleton } from '@/components/LoadingSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { TripCard } from '@/components/TripCard';
@@ -23,14 +24,11 @@ export default function TripsPage() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [sortBy, setSortBy]             = useState<SortBy>('soonest');
   const [sortOpen, setSortOpen]         = useState(false);
-  const [currentUserEmail, setCurrentUserEmail] = useState('');
+  // The dashboard layout only renders pages once the stored user is available.
+  const [currentUserEmail] = useState(() => authService.getStoredUser()?.email ?? '');
 
   useEffect(() => {
     logger.componentMount('TripsPage');
-    try {
-      const raw = localStorage.getItem('user');
-      if (raw) setCurrentUserEmail(JSON.parse(raw).email ?? '');
-    } catch {}
     return () => logger.componentUnmount('TripsPage');
   }, []);
 

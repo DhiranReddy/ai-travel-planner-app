@@ -2,7 +2,7 @@
 Explore models – Published itineraries and user interactions for the community feed.
 """
 
-from beanie import Document, Indexed
+from beanie import Document
 from pydantic import Field
 from datetime import datetime
 from typing import Optional, List, Dict, Any

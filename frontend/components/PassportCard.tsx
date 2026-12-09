@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { type DigitalPassport, type PassportStamp } from '@/lib/passport-service';
-import { Globe, MapPin, Stamp, Plane, ShieldCheck, FileText, Calendar, BookOpen, Lock } from 'lucide-react';
+import { Globe, Stamp, Plane, BookOpen } from 'lucide-react';
 
 interface PassportCardProps {
   passport: DigitalPassport;
@@ -305,36 +305,6 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function StatBox({
-  value,
-  label,
-  icon,
-  accent = false,
-}: {
-  value: number;
-  label: string;
-  icon: React.ReactNode;
-  accent?: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-xl p-3 border transition-colors ${
-        accent
-          ? 'bg-gradient-to-br from-signal/10 to-transparent border-line/20'
-          : 'bg-fog/5 border-fog/5'
-      }`}
-    >
-      <div className={`mb-1.5 ${accent ? 'text-signal' : 'text-fog/30'}`}>
-        {icon}
-      </div>
-      <p className="text-fog text-xl font-bold leading-none mb-0.5">{value}</p>
-      <p className={`text-[9px] font-bold tracking-wider uppercase ${accent ? 'text-signal/80' : 'text-fog/30'}`}>
-        {label}
-      </p>
     </div>
   );
 }
