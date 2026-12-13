@@ -6,6 +6,8 @@ import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarDays, LockKeyhole, MapPin, Wallet } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
+import { format, parseISO } from 'date-fns';
+import { Logo } from '@/components/Logo';
 
 interface SharedTrip {
   name: string;
@@ -94,13 +96,13 @@ export default function SharedTripPage() {
   }
 
   const dates = trip.start_date && trip.end_date
-    ? `${new Date(trip.start_date).toLocaleDateString()} – ${new Date(trip.end_date).toLocaleDateString()}`
+    ? `${format(parseISO(trip.start_date), 'MMM d')} – ${format(parseISO(trip.end_date), 'MMM d, yyyy')}`
     : null;
 
   return (
     <main className="min-h-screen bg-fog px-4 py-8 text-ink sm:px-6">
       <div className="mx-auto max-w-4xl">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> WandrAI</Link>
+        <Logo />
         <article className="mt-6 overflow-hidden rounded-3xl border border-black/10 bg-white">
           <header className="border-b border-black/10 p-6 sm:p-9">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Shared trip</p>
@@ -118,7 +120,7 @@ export default function SharedTripPage() {
               <div className="mt-5 space-y-5">
                 {trip.daily_schedule.map((day, index) => (
                   <section key={`${day.day ?? index}-${day.date ?? ''}`} className="rounded-2xl border border-black/10 p-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted">Day {day.day ?? index + 1}{day.date ? ` · ${new Date(day.date).toLocaleDateString()}` : ''}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted">Day {day.day ?? index + 1}{day.date ? ` · ${format(parseISO(day.date), 'EEE, MMM d')}` : ''}</p>
                     {day.theme && <h3 className="mt-1 text-lg font-semibold">{day.theme}</h3>}
                     <ul className="mt-4 space-y-4">
                       {day.activities?.map((activity, itemIndex) => <li key={`activity-${itemIndex}`} className="border-l-2 border-signal pl-3"><p className="text-sm font-medium">{activity.time ? `${activity.time} · ` : ''}{activity.activity || activity.title || 'Activity'}</p>{activity.location && <p className="mt-1 text-xs text-muted">{activity.location}</p>}{activity.notes && <p className="mt-1 text-xs text-muted">{activity.notes}</p>}</li>)}

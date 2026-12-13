@@ -6,7 +6,7 @@ import { tripService } from '@/lib/trip-service';
 import { expenseService } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { ArrowLeft, TrendingUp, TrendingDown, DollarSign, Calendar, PieChart as PieChartIcon, BarChart3, Activity, AlertCircle, Sparkles, Target, Wallet, Receipt, Loader2 } from 'lucide-react';
 
 // Category colors for consistent theming
@@ -104,7 +104,7 @@ export default function AnalyticsPage() {
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Spent</p>
-            <Wallet className="w-4 h-4 text-blue-600" />
+            <Wallet className="w-4 h-4 text-signal" />
           </div>
           <p className="text-2xl font-bold text-neutral-900">
             {formatCurrency(analytics.total_spent, analytics.currency)}
@@ -168,7 +168,7 @@ export default function AnalyticsPage() {
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
-              <Target className="w-4 h-4 text-blue-600" />
+              <Target className="w-4 h-4 text-signal" />
               Budget Progress
             </h3>
             <span
@@ -229,7 +229,7 @@ export default function AnalyticsPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-neutral-500">Actual Spending</span>
-                <span className={`text-sm font-semibold ${isOverBudget ? 'text-red-600' : 'text-blue-600'}`}>
+                <span className={`text-sm font-semibold ${isOverBudget ? 'text-red-600' : 'text-signal'}`}>
                   {formatCurrency(analytics.total_spent, analytics.currency)}
                 </span>
               </div>
@@ -238,7 +238,7 @@ export default function AnalyticsPage() {
                   className={`h-full flex items-center justify-end pr-3 ${
                     isOverBudget
                       ? 'bg-gradient-to-r from-red-500 to-red-600'
-                      : 'bg-gradient-to-r from-blue-500 to-blue-600'
+                      : 'bg-signal'
                   }`}
                   style={{ width: `${Math.min(budgetProgress, 100)}%` }}
                 >
@@ -278,7 +278,7 @@ export default function AnalyticsPage() {
         {/* Category Breakdown - Pie Chart */}
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
-            <PieChartIcon className="w-4 h-4 text-blue-600" />
+            <PieChartIcon className="w-4 h-4 text-signal" />
             Spending by Category
           </h3>
 
@@ -386,7 +386,7 @@ export default function AnalyticsPage() {
                         {CATEGORY_LABELS[expense.category] || expense.category}
                       </span>
                       <span className="text-xs text-neutral-500">
-                        {format(new Date(expense.date), 'MMM dd')}
+                        {format(parseISO(expense.date), 'MMM dd')}
                       </span>
                     </div>
                   </div>
@@ -419,8 +419,8 @@ export default function AnalyticsPage() {
               <svg className="w-full h-full" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="lineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
-                    <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#0f5246" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="#0f5246" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 
@@ -430,7 +430,7 @@ export default function AnalyticsPage() {
                     const width = 100;
                     const height = 100;
                     const points = analytics.daily_spending.map((day, i) => {
-                      const x = (i / (analytics.daily_spending.length - 1)) * width;
+                      const x = (i / Math.max(1, analytics.daily_spending.length - 1)) * width;
                       const y = height - (day.amount / maxDailySpending) * height;
                       return `${x},${y}`;
                     });
@@ -443,12 +443,12 @@ export default function AnalyticsPage() {
                 {/* Line */}
                 <polyline
                   points={analytics.daily_spending.map((day, i) => {
-                    const x = (i / (analytics.daily_spending.length - 1)) * 100;
+                    const x = (i / Math.max(1, analytics.daily_spending.length - 1)) * 100;
                     const y = 100 - (day.amount / maxDailySpending) * 100;
                     return `${x},${y}`;
                   }).join(' ')}
                   fill="none"
-                  stroke="#3b82f6"
+                  stroke="#0f5246"
                   strokeWidth="0.5"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -458,7 +458,7 @@ export default function AnalyticsPage() {
               <div className="absolute inset-0 flex items-end">
                 {analytics.daily_spending.map((day, i) => {
                   const heightPercent = (day.amount / maxDailySpending) * 100;
-                  const widthPercent = (i / (analytics.daily_spending.length - 1)) * 100;
+                  const widthPercent = (i / Math.max(1, analytics.daily_spending.length - 1)) * 100;
                   return (
                     <div
                       key={day.date}
@@ -469,7 +469,7 @@ export default function AnalyticsPage() {
                         transform: 'translate(-50%, 50%)',
                       }}
                     >
-                      <div className="w-2 h-2 bg-blue-500 rounded-full border-2 border-neutral-900 cursor-pointer hover:scale-150 transition-transform" />
+                      <div className="w-2 h-2 bg-signal rounded-full border-2 border-white cursor-pointer hover:scale-150 transition-transform" />
                       
                       {/* Tooltip */}
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
@@ -478,7 +478,7 @@ export default function AnalyticsPage() {
                             {formatCurrency(day.amount, analytics.currency)}
                           </p>
                           <p className="text-[10px] text-neutral-500">
-                            {format(new Date(day.date), 'MMM dd, yyyy')}
+                            {format(parseISO(day.date), 'MMM dd, yyyy')}
                           </p>
                         </div>
                       </div>
@@ -495,7 +495,7 @@ export default function AnalyticsPage() {
                 const showLabel = analytics.daily_spending.length <= 7 || i % Math.ceil(analytics.daily_spending.length / 7) === 0 || i === analytics.daily_spending.length - 1;
                 return showLabel ? (
                   <span key={day.date} className="text-[10px] text-neutral-500 font-medium">
-                    {format(new Date(day.date), 'M/d')}
+                    {format(parseISO(day.date), 'M/d')}
                   </span>
                 ) : (
                   <span key={day.date} className="text-[10px]" />

@@ -9,6 +9,7 @@ import { ArrowRight, Users, CheckCircle, DollarSign, AlertCircle, Lightbulb } fr
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { parseTimestamp } from '@/lib/utils';
 
 interface ExpenseSettlementProps {
   tripId: string;
@@ -304,7 +305,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
                     {getParticipantName(item.from_participant)} {'->'} {getParticipantName(item.to_participant)} · {formatCurrency(item.amount_marked, item.currency || 'USD')}
                   </p>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    {format(new Date(item.created_at), 'MMM d, yyyy h:mm a')}
+                    {format(parseTimestamp(item.created_at), 'MMM d, yyyy h:mm a')}
                     {item.undone_at ? ' · Undone' : ''}
                   </p>
                 </div>

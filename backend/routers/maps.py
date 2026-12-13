@@ -125,73 +125,106 @@ _GENERIC_ACTIVITY_WORDS = {
     "sightseeing", "rest", "relax", "eat", "at", "the", "a", "an", "and", "in", "of"
 }
 
-async def _geocode_with_fallback(
-    name: str, context: str = ""
-) -> tuple[float | None, float | None]:
-    """Try Google geocoding first, then fallback to OpenStreetMap Nominatim.
+_POSTCODE = re.compile(r"\b\d{4,5}(?:-\d{3,4})?\b\s*")
+_STREET = re.compile(r"\s(?:R\.|Rua|Av\.|Avenida|Praça|Largo|Calle|Via|Rue|Street|St\.|Road|Rd\.)\s")
+# ponytail: per-process cache (misses included); move to Mongo if several API instances run.
+_GEOCODE_CACHE: Dict[tuple[str, str], tuple[float | None, float | None]] = {}
+_NOMINATIM_LOCK = asyncio.Lock()
+_nominatim_last = 0.0
+_google_disabled_reason: str | None = None
+_MAP_RESPONSE_BUDGET_S = 8.0
+_BACKGROUND_GEOCODES: set[asyncio.Task] = set()  # strong refs so pending lookups aren't GC'd
 
-    When *context* (e.g. the trip destination city) is provided and the bare
-    *name* query fails, a second attempt is made with *name + context* appended
-    so that generic place names like 'Charminar' resolve to 'Charminar Hyderabad'.
-    """
-    # Clean the name of generic verbs like "Explore Charminar" -> "Charminar"
-    words = name.split()
-    cleaned_name = " ".join([w for w in words if w.lower() not in _GENERIC_ACTIVITY_WORDS])
-    if not cleaned_name:
-        cleaned_name = name # Fallback if everything was stripped
 
-    # Build candidate queries
-    candidates = []
-    
-    # Best bet: Cleaned name with context (e.g. "Charminar Hyderabad")
-    if context and context.lower() not in cleaned_name.lower():
-        candidates.append(f"{cleaned_name} {context}")
-    
-    # Cleaned name alone
-    candidates.append(cleaned_name)
-    
-    # Original name
-    candidates.append(name)
-    if context and context.lower() not in name.lower():
-        candidates.append(f"{name} {context}")
-        
-    # Remove duplicates preserving order
-    candidates = list(dict.fromkeys(candidates))
-
-    for query in candidates:
+async def _nominatim(query: str) -> tuple[float | None, float | None]:
+    """One Nominatim lookup, spaced >= 1s apart process-wide (their usage policy)."""
+    global _nominatim_last
+    async with _NOMINATIM_LOCK:
+        wait = 1.0 - (asyncio.get_running_loop().time() - _nominatim_last)
+        if wait > 0:
+            await asyncio.sleep(wait)
         try:
-            geo_payload = await google_maps.geocode_address(query)
-            first = (geo_payload.get("results") or [None])[0]
-            if first and first.get("geometry", {}).get("location"):
-                coords = first["geometry"]["location"]
-                lat = coords.get("lat")
-                lng = coords.get("lng")
-                if lat is not None and lng is not None:
-                    return lat, lng
-        except Exception as exc:
-            logger.warning(f"[MAPS_GEOCODE] Google geocode failed for '{query}': {exc}")
-
-    for query in candidates:
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.get(
                     "https://nominatim.openstreetmap.org/search",
                     params={"q": query, "format": "json", "limit": 1},
                     headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
                 )
-                response.raise_for_status()
-                payload = response.json()
-                first = payload[0] if payload else None
-                if first:
-                    lat = float(first["lat"]) if first.get("lat") else None
-                    lng = float(first["lon"]) if first.get("lon") else None
-                    if lat is not None and lng is not None:
-                        logger.debug(f"[MAPS_GEOCODE] Nominatim resolved '{query}'")
-                        return lat, lng
+            response.raise_for_status()
+            first = (response.json() or [None])[0]
+            if first and first.get("lat") and first.get("lon"):
+                return float(first["lat"]), float(first["lon"])
         except Exception as exc:
             logger.warning(f"[MAPS_GEOCODE] Nominatim failed for '{query}': {exc}")
-
+        finally:
+            _nominatim_last = asyncio.get_running_loop().time()
     return None, None
+
+
+async def _geocode_with_fallback(
+    name: str, context: str = ""
+) -> tuple[float | None, float | None]:
+    """Try Google geocoding first, then fall back to OpenStreetMap Nominatim.
+
+    When *context* (e.g. the trip destination city) is provided and the bare
+    *name* query fails, a second attempt is made with *name + context* appended
+    so that generic place names like 'Charminar' resolve to 'Charminar Hyderabad'.
+    Results, misses included, are cached for the life of the process.
+    """
+    global _google_disabled_reason
+    key = (name, context)
+    if key in _GEOCODE_CACHE:
+        return _GEOCODE_CACHE[key]
+
+    # Clean the name of generic verbs like "Explore Charminar" -> "Charminar"
+    words = name.split()
+    cleaned_name = " ".join([w for w in words if w.lower() not in _GENERIC_ACTIVITY_WORDS]) or name
+
+    candidates = []
+    if context and context.lower() not in cleaned_name.lower():
+        candidates.append(f"{cleaned_name} {context}")
+    candidates.append(cleaned_name)
+    candidates.append(name)
+    if context and context.lower() not in name.lower():
+        candidates.append(f"{name} {context}")
+    candidates = list(dict.fromkeys(candidates))
+
+    result: tuple[float | None, float | None] = (None, None)
+    if not _google_disabled_reason:
+        for query in candidates:
+            try:
+                geo_payload = await google_maps.geocode_address(query)
+            except Exception as exc:
+                logger.warning(f"[MAPS_GEOCODE] Google geocode failed for '{query}': {exc}")
+                break
+            api_status = geo_payload.get("status", "OK")
+            if api_status not in ("OK", "ZERO_RESULTS"):
+                # e.g. REQUEST_DENIED for an invalid key: say so once, then stop paying for retries.
+                _google_disabled_reason = f"{api_status}: {geo_payload.get('error_message', '')}"
+                logger.error(f"[MAPS_GEOCODE] Google geocoding unavailable ({_google_disabled_reason}); using OpenStreetMap only")
+                break
+            first = (geo_payload.get("results") or [None])[0]
+            coords = (first or {}).get("geometry", {}).get("location") or {}
+            if coords.get("lat") is not None and coords.get("lng") is not None:
+                result = (coords["lat"], coords["lng"])
+                break
+
+    if result == (None, None):
+        # Nominatim is strict about load: at most two tries per place.
+        # "Café X Rua Y 12, 4050-178 Porto" -> drop the postcode, then try "Café X, Porto".
+        without_postcode = _POSTCODE.sub("", name).replace(" ,", ",").strip(", ")
+        head = name.split(",")[0]
+        street = _STREET.search(f" {head} ")
+        venue = head[: street.start()].strip() if street and street.start() > 0 else head
+        city = context or (_POSTCODE.sub("", name.split(",")[-2]).strip() if name.count(",") >= 2 else "")
+        for query in list(dict.fromkeys([without_postcode, f"{venue}, {city}" if city else venue]))[:2]:
+            result = await _nominatim(query)
+            if result != (None, None):
+                break
+
+    if len(_GEOCODE_CACHE) < 5000:
+        _GEOCODE_CACHE[key] = result
+    return result
 
 
 
@@ -360,7 +393,7 @@ async def get_trip_map_locations(
     unique_names = list(dict.fromkeys(name for name, _, _ in raw_locations))
     geocode_cache: Dict[str, tuple[float | None, float | None]] = {}
 
-    semaphore = asyncio.Semaphore(4)  # be polite to Nominatim
+    semaphore = asyncio.Semaphore(4)  # Google lookups run in parallel; Nominatim serialises itself
 
     async def _geocode_name(name: str) -> tuple[str, float | None, float | None]:
         async with semaphore:
@@ -374,8 +407,15 @@ async def get_trip_map_locations(
             lat, lng = await _geocode_with_fallback(name, context=ctx)
             return name, lat, lng
 
-    geocode_results = await asyncio.gather(*[_geocode_name(name) for name in unique_names])
-    for name, latitude, longitude in geocode_results:
+    # Answer within a few seconds; slow lookups (Nominatim is paced at 1/s) keep running
+    # in the background and land in _GEOCODE_CACHE, so the next load shows those pins too.
+    tasks = [asyncio.create_task(_geocode_name(name)) for name in unique_names]
+    done, pending = await asyncio.wait(tasks, timeout=_MAP_RESPONSE_BUDGET_S) if tasks else (set(), set())
+    _BACKGROUND_GEOCODES.update(pending)
+    for task in pending:
+        task.add_done_callback(_BACKGROUND_GEOCODES.discard)
+    for task in done:
+        name, latitude, longitude = task.result()
         geocode_cache[name] = (latitude, longitude)
 
     for name, kind, day in raw_locations:

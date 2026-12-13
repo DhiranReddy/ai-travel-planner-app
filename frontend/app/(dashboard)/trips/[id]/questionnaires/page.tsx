@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import { ArrowLeft, ClipboardList, Users, ChevronDown, ChevronUp, Trash2, CheckCircle2, Link2, Check, Edit2, Calendar as CalendarIcon } from 'lucide-react';
 import { format } from 'date-fns';
+import { parseTimestamp } from '@/lib/utils';
 
 function QuestionnaireCard({
   questionnaire,
@@ -133,7 +134,7 @@ function QuestionnaireCard({
                 <Users className="w-3.5 h-3.5" />
                 {existingResponses.length} response{existingResponses.length !== 1 ? 's' : ''}
               </span>
-              <span>Created {format(new Date(questionnaire.created_at), 'MMM d, yyyy')}</span>
+              <span>Created {format(parseTimestamp(questionnaire.created_at), 'MMM d, yyyy')}</span>
             </div>
           </div>
 

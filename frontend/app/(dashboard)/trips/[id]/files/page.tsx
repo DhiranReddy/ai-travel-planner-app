@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import { ArrowLeft, Upload, Download, Trash2, FileText, Image as ImageIcon, File, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
+import { parseTimestamp } from '@/lib/utils';
 
 export default function TripFilesPage() {
   const params = useParams();
@@ -272,7 +273,7 @@ export default function TripFilesPage() {
                       )}
                       <span className="text-xs text-neutral-600">{formatFileSize(file.file_size)}</span>
                       <span className="text-xs text-neutral-600">
-                        {format(new Date(file.created_at), 'MMM d, yyyy')}
+                        {format(parseTimestamp(file.created_at), 'MMM d, yyyy')}
                       </span>
                     </div>
                     {file.description && (

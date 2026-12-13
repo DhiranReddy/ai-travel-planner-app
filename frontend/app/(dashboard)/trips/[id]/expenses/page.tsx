@@ -10,7 +10,7 @@ import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { ArrowLeft, Plus, DollarSign, TrendingUp, Users, Filter, Calendar, MapPin, Edit, Trash2, CheckCircle2, XCircle, Loader2, Receipt, PieChart } from 'lucide-react';
 import BudgetOverview from '@/components/BudgetOverview';
 import ExpenseSettlement from '../components/ExpenseSettlement';
@@ -452,7 +452,7 @@ function ExpenseCard({
           <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500 mb-3">
             <div className="flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" />
-              {format(new Date(expense.date), 'MMM d, yyyy')}
+              {format(parseISO(expense.date), 'MMM d, yyyy')}
             </div>
             {expense.location && (
               <div className="flex items-center gap-1">
@@ -473,7 +473,7 @@ function ExpenseCard({
           {/* Split Details */}
           <button
             onClick={() => setShowDetails(!showDetails)}
-            className="text-xs text-blue-600 hover:text-blue-700 transition-colors"
+            className="text-xs text-signal hover:text-signal-hover transition-colors"
           >
             {showDetails ? 'Hide' : 'Show'} split details ({expense.split_between.length})
           </button>

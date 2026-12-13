@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { LoaderCircle, ShieldAlert } from 'lucide-react';
 import PassportCard from '@/components/PassportCard';
+import { Logo } from '@/components/Logo';
 import { passportService } from '@/lib/passport-service';
 
 export default function SharedPassportPage() {
@@ -20,7 +21,7 @@ export default function SharedPassportPage() {
     <main className="min-h-screen bg-fog px-4 py-12 text-ink">
       <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">WandrAI</p>
+          <div className="flex justify-center"><Logo /></div>
           <h1 className="mt-2 text-2xl font-semibold">Shared travel passport</h1>
           <p className="mt-2 max-w-xl text-sm text-muted">
             This passport was shared by its owner. Exact GPS coordinates and trip identifiers are hidden.

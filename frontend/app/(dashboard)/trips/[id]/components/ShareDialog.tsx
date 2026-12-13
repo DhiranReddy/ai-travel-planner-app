@@ -124,7 +124,7 @@ export default function ShareDialog({
         {!shareData?.is_active ? (
           <div className="text-center py-8">
             <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
-              <Share2 className="h-6 w-6 text-blue-600" />
+              <Share2 className="h-6 w-6 text-signal" />
             </div>
             <h3 className="text-lg font-semibold mb-2 text-neutral-900">Share Your Trip</h3>
             <p className="text-sm text-neutral-500 mb-6">

@@ -8,6 +8,7 @@ import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
 import { ArrowLeft, Heart, Bookmark, MapPin, Calendar, Wallet, Clock, Eye, Copy } from 'lucide-react';
 import { formatCurrencyCompact } from '@/lib/currency';
+import { parseTimestamp } from '@/lib/utils';
 
 export default function ExploreDetailPage() {
   const params = useParams();
@@ -104,7 +105,7 @@ export default function ExploreDetailPage() {
             <div>
               <p className="text-sm font-semibold text-neutral-900">{item.user_name}</p>
               <p className="text-xs text-neutral-500">
-                Published {item.published_at ? new Date(item.published_at).toLocaleDateString() : ''}
+                Published {item.published_at ? parseTimestamp(item.published_at).toLocaleDateString() : ''}
               </p>
             </div>
           </div>

@@ -14,7 +14,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { Sparkles, MapPin, Users, Calendar, Edit3, Eye, Share2, Download, Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
-import { format } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -109,9 +109,13 @@ export default function TripItineraryPage() {
 
   // Dynamic values
   const destination = trip?.destinations?.[0] || trip?.destination || 'Your Trip';
-  const durationText = trip ? `${Math.ceil((new Date(trip.end_date).getTime() - new Date(trip.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1} Days` : 'Planning';
-  const datesText = trip ? `${format(new Date(trip.start_date), 'MMM d')} — ${format(new Date(trip.end_date), 'MMM d, yyyy')}` : '';
-  const travelersCount = participants.length + 1;
+  const tripDays = trip ? differenceInCalendarDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1 : 0;
+  const durationText = trip ? `${tripDays} ${tripDays === 1 ? 'Day' : 'Days'}` : 'Planning';
+  const datesText = trip ? `${format(parseISO(trip.start_date), 'MMM d')} — ${format(parseISO(trip.end_date), 'MMM d, yyyy')}` : '';
+  const seasonText = trip ? format(parseISO(trip.start_date), 'MMMM yyyy') : '';
+  // The API already lists the owner, so an empty list still means one traveler.
+  const travelersCount = Math.max(1, participants.length);
+  const travelersLabel = `${travelersCount} ${travelersCount === 1 ? 'Traveler' : 'Travelers'}`;
   const activeItinerary = itineraries[0] || null;
 
   // Process itinerary schedule
@@ -281,12 +285,12 @@ export default function TripItineraryPage() {
 
             {/* Header Overlays */}
             <div className="absolute inset-0 flex flex-col justify-between p-8">
-              <div className="flex gap-2">
+              <div className="flex gap-2 pl-12">
                 <span className="bg-signal text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
                   AI Curated
                 </span>
                 <span className="bg-white/20 backdrop-blur border border-white/20 text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
-                  Spring 2026
+                  {seasonText}
                 </span>
               </div>
 
@@ -305,7 +309,7 @@ export default function TripItineraryPage() {
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5" />
-                      {travelersCount} Travelers
+                      {travelersLabel}
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
@@ -510,7 +514,7 @@ export default function TripItineraryPage() {
               <div className="flex flex-wrap items-center gap-3 text-neutral-500 text-xs font-semibold border-t border-neutral-50 pt-3">
                 <span>📅 {datesText}</span>
                 <span>•</span>
-                <span>👥 {travelersCount} Travelers</span>
+                <span>👥 {travelersLabel}</span>
               </div>
             </div>
 

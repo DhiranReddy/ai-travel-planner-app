@@ -7,8 +7,9 @@ import { invitationService } from '@/lib/invitation-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { MapPin, Calendar, Mail, CheckCircle, XCircle, Loader2, Plane } from 'lucide-react';
-import { format } from 'date-fns';
+import { MapPin, Calendar, Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Logo } from '@/components/Logo';
+import { format, parseISO } from 'date-fns';
 
 export default function InvitationPage() {
   const router = useRouter();
@@ -76,7 +77,7 @@ export default function InvitationPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-fog">
+      <div className="min-h-screen flex items-center justify-center landing-sky">
         <div className="text-center">
           <Loader2 className="w-10 h-10 text-neutral-500 animate-spin mx-auto mb-4" />
           <p className="text-neutral-500 text-sm">Loading invitation…</p>
@@ -87,7 +88,7 @@ export default function InvitationPage() {
 
   if (!invitation) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-fog px-4">
+      <div className="min-h-screen flex items-center justify-center landing-sky px-4">
         <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-2xl p-10 text-center">
           <div className="w-14 h-14 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
             <XCircle className="w-7 h-7 text-red-600" />
@@ -109,7 +110,7 @@ export default function InvitationPage() {
 
   if (invitation.status === 'accepted') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-fog px-4">
+      <div className="min-h-screen flex items-center justify-center landing-sky px-4">
         <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-2xl p-10 text-center">
           <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-7 h-7 text-emerald-600" />
@@ -129,7 +130,7 @@ export default function InvitationPage() {
 
   if (invitation.status === 'declined') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-fog px-4">
+      <div className="min-h-screen flex items-center justify-center landing-sky px-4">
         <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-2xl p-10 text-center">
           <div className="w-14 h-14 bg-fog rounded-2xl flex items-center justify-center mx-auto mb-5">
             <XCircle className="w-7 h-7 text-neutral-500" />
@@ -151,12 +152,11 @@ export default function InvitationPage() {
   const dest = trip?.destinations?.[0] ?? trip?.destination ?? 'Unknown';
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-fog px-4">
+    <div className="min-h-screen flex items-center justify-center landing-sky px-4">
       <div className="max-w-lg w-full">
         {/* Logo / brand */}
-        <div className="flex items-center justify-center gap-2 mb-8">
-          <Plane className="w-5 h-5 text-ink" />
-          <span className="text-ink font-semibold tracking-wide text-lg">WandrAI</span>
+        <div className="flex justify-center mb-8">
+          <Logo />
         </div>
 
         <div className="bg-white border border-black/10 shadow-sm rounded-2xl overflow-hidden">
@@ -196,7 +196,7 @@ export default function InvitationPage() {
                     <p className="text-xs text-neutral-500">Dates</p>
                   </div>
                   <p className="text-sm text-ink font-medium">
-                    {format(new Date(trip.start_date), 'MMM d')} – {format(new Date(trip.end_date), 'MMM d, yyyy')}
+                    {format(parseISO(trip.start_date), 'MMM d')} – {format(parseISO(trip.end_date), 'MMM d, yyyy')}
                   </p>
                 </div>
               )}

@@ -104,7 +104,7 @@ export default function TripParticipantsPage() {
       case 'owner':
         return <Crown className="w-4 h-4 text-yellow-600" />;
       case 'admin':
-        return <Shield className="w-4 h-4 text-blue-600" />;
+        return <Shield className="w-4 h-4 text-signal" />;
       default:
         return <User className="w-4 h-4 text-neutral-400" />;
     }
@@ -241,14 +241,15 @@ export default function TripParticipantsPage() {
               >
                 <div className="flex items-center space-x-4 flex-1">
                   <div className="flex-shrink-0">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg">
+                    <div className="w-10 h-10 bg-signal rounded-full flex items-center justify-center">
                       <span className="text-white font-semibold text-sm">
-                        {participant.email.charAt(0).toUpperCase()}
+                        {(participant.name || participant.email).charAt(0).toUpperCase()}
                       </span>
                     </div>
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-neutral-900">{participant.email}</p>
+                    <p className="text-sm font-medium text-neutral-900">{participant.name || participant.email}</p>
+                    {participant.name && <p className="text-xs text-neutral-500">{participant.email}</p>}
                     <div className="flex items-center gap-2 mt-1">
                       <div className="flex items-center gap-1">
                         {getRoleIcon(participant.role)}

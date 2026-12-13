@@ -1396,6 +1396,7 @@ export default function PlanningToolsPage() {
                 <button
                   key={item.id}
                   onClick={() => handlePackingToggle(item)}
+                  aria-pressed={item.is_packed}
                   className="w-full text-left bg-white border border-neutral-200 rounded-xl p-3 flex items-start gap-3 hover:bg-white/70 transition-colors"
                 >
                   <div className="pt-0.5">

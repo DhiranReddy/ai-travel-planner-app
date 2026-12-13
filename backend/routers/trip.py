@@ -83,11 +83,11 @@ async def create_trip(
 
         # Additional validation
         logger.debug(f"[CREATE_TRIP] Validating trip dates: {trip_data.start_date} to {trip_data.end_date}")
-        if trip_data.end_date <= trip_data.start_date:
+        if trip_data.end_date < trip_data.start_date:
             logger.warning(f"[CREATE_TRIP] X Invalid dates for user {current_user.email}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="End date must be after start date"
+                detail="End date can't be before the start date"
             )
         
         # Handle destinations - ensure we have at least one
@@ -274,7 +274,16 @@ async def update_trip(
                 detail="You do not have permission to update this trip"
             )
         
-        update_data = trip_data.model_dump(exclude_unset=True, exclude={"constraints"})
+        update_data = trip_data.model_dump(exclude_unset=True, exclude={"constraints", "destination"})
+        # The edit form sends a single `destination`; the model stores a list.
+        if trip_data.destination and trip_data.destination.strip() and not trip_data.destinations:
+            update_data["destinations"] = [trip_data.destination.strip()]
+        if "destinations" in update_data and not update_data["destinations"]:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one destination is required")
+        # setattr skips model validation, so store dates the way create does (datetime at midnight).
+        for field in ("start_date", "end_date"):
+            if update_data.get(field) is not None:
+                update_data[field] = datetime.combine(update_data[field], datetime.min.time())
         if trip_data.constraints:
             update_data["constraints"] = trip_data.constraints.model_dump()
         
@@ -283,11 +292,11 @@ async def update_trip(
             logger.debug(f"[UPDATE_TRIP] Validating updated dates for trip {trip_id}")
             start = update_data.get("start_date", trip.start_date)
             end = update_data.get("end_date", trip.end_date)
-            if end <= start:
+            if end < start:
                 logger.warning(f"[UPDATE_TRIP] X Invalid dates for trip {trip_id}")
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="End date must be after start date"
+                    detail="End date can't be before the start date"
                 )
         
         is_public_changed = "is_public" in update_data and update_data["is_public"] != trip.is_public
@@ -325,7 +334,7 @@ async def update_trip(
                         daily_schedule=itinerary.daily_schedule,
                         duration_days=duration,
                         budget_estimate=trip.budget,
-                        currency="USD",
+                        currency=(current_user.currency_preference or "USD").upper(),
                         tags=[],
                     )
                     await pub.insert()

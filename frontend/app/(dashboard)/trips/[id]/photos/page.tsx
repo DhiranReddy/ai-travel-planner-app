@@ -12,6 +12,9 @@ import AuthenticatedImage from '@/components/AuthenticatedImage';
 import { ArrowLeft, Upload, X, ChevronLeft, ChevronRight, Image as ImageIcon, Edit2, MapPin, Calendar, Download, Trash2, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import Image from 'next/image';
+import { parseTimestamp } from '@/lib/utils';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function TripPhotosPage() {
   const MAX_PHOTOS_PER_TRIP = 5;
@@ -66,7 +69,7 @@ export default function TripPhotosPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['photos', tripId] });
-      toast.success(`${selectedFiles.length} photo(s) uploaded successfully`);
+      toast.success(`${plural(selectedFiles.length, 'photo')} uploaded`);
       logger.success('Photos uploaded', { component: 'TripPhotosPage', count: selectedFiles.length });
       setSelectedFiles([]);
       setUploadModalOpen(false);
@@ -112,7 +115,7 @@ export default function TripPhotosPage() {
       // Limit: max 5 photos per trip
       const currentPhotoCount = photos.length;
       if (currentPhotoCount + selectedFiles.length + newFiles.length > MAX_PHOTOS_PER_TRIP) {
-        toast.error(`Photo limit reached. You can only add ${Math.max(0, MAX_PHOTOS_PER_TRIP - currentPhotoCount - selectedFiles.length)} more photo(s) to this trip.`);
+        toast.error(`Photo limit reached. You can add ${plural(Math.max(0, MAX_PHOTOS_PER_TRIP - currentPhotoCount - selectedFiles.length), 'more photo')} to this trip.`);
         return;
       }
 
@@ -144,7 +147,7 @@ export default function TripPhotosPage() {
     // Limit: max 5 photos per trip
     const currentPhotoCount = photos.length;
     if (currentPhotoCount + selectedFiles.length + droppedFiles.length > MAX_PHOTOS_PER_TRIP) {
-      toast.error(`Photo limit reached. You can only add ${Math.max(0, MAX_PHOTOS_PER_TRIP - currentPhotoCount - selectedFiles.length)} more photo(s) to this trip.`);
+      toast.error(`Photo limit reached. You can add ${plural(Math.max(0, MAX_PHOTOS_PER_TRIP - currentPhotoCount - selectedFiles.length), 'more photo')} to this trip.`);
       return;
     }
 
@@ -395,7 +398,7 @@ export default function TripPhotosPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-neutral-500">
-                      {selectedFiles.length} photo(s) selected
+                      {plural(selectedFiles.length, 'photo')} selected
                     </p>
                     <button
                       onClick={() => setSelectedFiles([])}
@@ -446,7 +449,7 @@ export default function TripPhotosPage() {
                 disabled={selectedFiles.length === 0 || uploadMutation.isPending}
                 className="px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {uploadMutation.isPending ? 'Uploading...' : `Upload ${selectedFiles.length} photo(s)`}
+                {uploadMutation.isPending ? 'Uploading...' : `Upload ${selectedFiles.length} ${selectedFiles.length === 1 ? 'photo' : 'photos'}`}
               </button>
             </div>
           </div>
@@ -578,7 +581,7 @@ export default function TripPhotosPage() {
                       {currentPhoto.created_at && (
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          <span>{format(new Date(currentPhoto.created_at), 'MMM d, yyyy')}</span>
+                          <span>{format(parseTimestamp(currentPhoto.created_at), 'MMM d, yyyy')}</span>
                         </div>
                       )}
                     </div>

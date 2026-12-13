@@ -12,7 +12,7 @@ import {
   Sparkles, UtensilsCrossed, Bed, Plane, ShoppingBag,
   Activity, MoreHorizontal
 } from 'lucide-react';
-import { format, differenceInDays, parseISO, isSameDay, addDays } from 'date-fns';
+import { format, differenceInCalendarDays, parseISO, isSameDay, addDays } from 'date-fns';
 
 export default function TripTimelinePage() {
   const params = useParams();
@@ -57,7 +57,7 @@ export default function TripTimelinePage() {
     
     const start = parseISO(timeline.start_date);
     const end = parseISO(timeline.end_date);
-    const days = differenceInDays(end, start) + 1;
+    const days = differenceInCalendarDays(end, start) + 1;
     
     return Array.from({ length: days }, (_, i) => addDays(start, i));
   };
@@ -83,7 +83,7 @@ export default function TripTimelinePage() {
   const tripDays = getTripDays();
   const today = new Date();
   const startDate = timeline.start_date ? parseISO(timeline.start_date) : null;
-  const daysUntilTrip = startDate ? differenceInDays(startDate, today) : null;
+  const daysUntilTrip = startDate ? differenceInCalendarDays(startDate, today) : null;
 
   return (
     <div className="space-y-6">
@@ -133,13 +133,13 @@ export default function TripTimelinePage() {
 
         {/* ── Countdown ───────────────────────────────────────────────────── */}
         {daysUntilTrip !== null && daysUntilTrip > 0 && (
-          <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 rounded-2xl p-6">
+          <div className="bg-mint-soft border border-mint/30 rounded-2xl p-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-neutral-500 mb-1">Trip starts in</p>
-                <p className="text-3xl font-bold text-neutral-900">{daysUntilTrip} days</p>
+                <p className="text-3xl font-bold text-neutral-900">{daysUntilTrip} {daysUntilTrip === 1 ? 'day' : 'days'}</p>
               </div>
-              <Clock className="w-12 h-12 text-blue-600" />
+              <Clock className="w-12 h-12 text-signal" />
             </div>
           </div>
         )}
@@ -190,8 +190,8 @@ export default function TripTimelinePage() {
                           key={actIndex}
                           className="flex items-start gap-3 p-3 bg-white/50 rounded-lg"
                         >
-                          <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center flex-shrink-0">
-                            <Sparkles className="w-4 h-4 text-blue-600" />
+                          <div className="w-8 h-8 rounded-lg bg-mint-soft border border-mint/30 flex items-center justify-center flex-shrink-0">
+                            <Sparkles className="w-4 h-4 text-signal" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-neutral-900">{activity.activity || activity.title}</p>

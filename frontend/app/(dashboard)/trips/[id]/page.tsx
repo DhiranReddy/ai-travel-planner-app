@@ -54,6 +54,7 @@ import {
   Globe,
   Lock,
 } from 'lucide-react';
+import { parseTimestamp } from '@/lib/utils';
 
 function tripLength(startDate: string, endDate: string) {
   return differenceInCalendarDays(parseISO(endDate), parseISO(startDate)) + 1;
@@ -376,7 +377,7 @@ export default function TripDetailPage() {
                   <Crown className="w-3 h-3" /> Owner
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-600 border border-blue-500/20">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-mint-soft text-signal border border-mint/30">
                   <Users className="w-3 h-3" /> Member
                 </span>
               )}
@@ -495,7 +496,7 @@ export default function TripDetailPage() {
             <div className="ml-auto text-right">
               <p className="text-xs text-neutral-500">{cd.sub}</p>
               <p className="text-xs text-neutral-600 mt-0.5">
-                {format(new Date(trip.start_date), 'MMM d')} &rarr; {format(new Date(trip.end_date), 'MMM d, yyyy')}
+                {format(parseISO(trip.start_date), 'MMM d')} &rarr; {format(parseISO(trip.end_date), 'MMM d, yyyy')}
               </p>
             </div>
           </div>
@@ -561,8 +562,8 @@ export default function TripDetailPage() {
                 <div>
                   <p className="text-xs text-neutral-500 mb-1">Dates</p>
                   <p className="text-base font-medium text-neutral-900">
-                    {format(new Date(trip.start_date), 'MMM dd, yyyy')} -{' '}
-                    {format(new Date(trip.end_date), 'MMM dd, yyyy')}
+                    {format(parseISO(trip.start_date), 'MMM dd, yyyy')} -{' '}
+                    {format(parseISO(trip.end_date), 'MMM dd, yyyy')}
                   </p>
                 </div>
               </div>
@@ -622,7 +623,7 @@ export default function TripDetailPage() {
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-neutral-500">
                     v{latestItinerary.version} &nbsp;&middot;&nbsp; {latestItinerary.daily_schedule.length} days
-                    &nbsp;&middot;&nbsp; Generated {format(new Date(latestItinerary.created_at), 'MMM dd, yyyy')}
+                    &nbsp;&middot;&nbsp; Generated {format(parseTimestamp(latestItinerary.created_at), 'MMM dd, yyyy')}
                   </span>
                   <span className="flex items-center gap-1 text-xs text-emerald-600">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Ready
@@ -646,7 +647,7 @@ export default function TripDetailPage() {
                           {day.theme ?? `Day ${day.day}`}
                         </p>
                         <p className="text-xs text-neutral-500 flex-shrink-0">
-                          {format(new Date(day.date), 'MMM dd')}
+                          {format(parseISO(day.date), 'MMM dd')}
                         </p>
                       </div>
 
@@ -709,7 +710,7 @@ export default function TripDetailPage() {
             type FeedItem = { key: string; icon: React.ReactNode; text: string; ts: Date };
             const feed: FeedItem[] = [];
 
-            feed.push({ key: 'trip-created', icon: <MapPin className="w-3.5 h-3.5 text-neutral-500" />, text: 'Trip created', ts: new Date(trip.created_at) });
+            feed.push({ key: 'trip-created', icon: <MapPin className="w-3.5 h-3.5 text-neutral-500" />, text: 'Trip created', ts: parseTimestamp(trip.created_at) });
 
             rawParticipants
               .filter((p) => p.status === 'accepted' && p.role !== 'owner')
@@ -718,7 +719,7 @@ export default function TripDetailPage() {
                   key: `joined-${p.id}`,
                   icon: <Users className="w-3.5 h-3.5 text-blue-600" />,
                   text: `${p.name} joined`,
-                  ts: new Date(p.joined_at ?? p.created_at),
+                  ts: parseTimestamp(p.joined_at ?? p.created_at),
                 });
               });
 
@@ -727,7 +728,7 @@ export default function TripDetailPage() {
                 key: `itinerary-${it.id}`,
                 icon: <Sparkles className="w-3.5 h-3.5 text-violet-600" />,
                 text: `Itinerary v${it.version} generated`,
-                ts: new Date(it.created_at),
+                ts: parseTimestamp(it.created_at),
               });
             });
 
@@ -882,7 +883,7 @@ export default function TripDetailPage() {
               <div className="space-y-1">
                 {participants.slice(0, 5).map((p) => {
                   const initials = p.name.split(' ').map((n: string) => n[0] ?? '').join('').slice(0, 2).toUpperCase();
-                  const roleColor = p.role === 'owner' ? 'text-amber-600' : p.role === 'admin' ? 'text-blue-600' : 'text-neutral-500';
+                  const roleColor = p.role === 'owner' ? 'text-amber-600' : p.role === 'admin' ? 'text-signal' : 'text-neutral-500';
                   return (
                     <div key={p.id} className="flex items-center gap-3 py-2">
                       <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-xs font-medium text-neutral-900 flex-shrink-0">
@@ -921,14 +922,14 @@ export default function TripDetailPage() {
               <div className="flex justify-between items-center py-3 border-b border-neutral-100">
                 <span className="text-sm text-neutral-500">Created</span>
                 <span className="text-sm font-medium text-neutral-900">
-                  {format(new Date(trip.created_at), 'MMM dd, yyyy')}
+                  {format(parseTimestamp(trip.created_at), 'MMM dd, yyyy')}
                 </span>
               </div>
               {trip.updated_at && trip.updated_at !== trip.created_at && (
                 <div className="flex justify-between items-center py-3">
                   <span className="text-sm text-neutral-500">Last Updated</span>
                   <span className="text-sm font-medium text-neutral-900">
-                    {format(new Date(trip.updated_at), 'MMM dd, yyyy')}
+                    {format(parseTimestamp(trip.updated_at), 'MMM dd, yyyy')}
                   </span>
                 </div>
               )}

@@ -22,6 +22,9 @@ import {
 import { tripService } from '@/lib/trip-service';
 import { authService } from '@/lib/auth-service';
 import { groupVotingService, type GroupVotePoll, type VoteCategory } from '@/lib/group-voting-service';
+import { parseTimestamp } from '@/lib/utils';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 interface ApiError {
   response?: { data?: { detail?: string } };
@@ -146,7 +149,7 @@ export default function TripVotingPage() {
     mutationFn: () => groupVotingService.autoPickTripWinners(tripId),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
-      toast.success(`Auto-picked ${result.processed_polls} poll winner(s)`);
+      toast.success(`Auto-picked ${plural(result.processed_polls, 'poll winner')}`);
     },
     onError: (error: ApiError) => {
       toast.error(error?.response?.data?.detail || 'Failed to auto-pick winners');
@@ -314,12 +317,12 @@ export default function TripVotingPage() {
                       {poll.is_closed ? (
                         <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700 font-medium">Closed</span>
                       ) : (
-                        <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-700 font-medium">Open</span>
+                        <span className="rounded-full border border-mint/30 bg-mint-soft px-2 py-0.5 text-signal font-medium">Open</span>
                       )}
                     </div>
                     <h3 className="mt-2 text-lg font-medium text-neutral-900">{poll.title}</h3>
                     <p className="mt-1 text-xs text-neutral-500">
-                      {poll.total_votes} vote(s) · Created {formatDistanceToNow(new Date(poll.created_at), { addSuffix: true })}
+                      {plural(poll.total_votes, 'vote')} · Created {formatDistanceToNow(parseTimestamp(poll.created_at), { addSuffix: true })}
                     </p>
                   </div>
 
@@ -354,16 +357,18 @@ export default function TripVotingPage() {
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm text-neutral-900">{option.label}</p>
-                            <p className="mt-0.5 text-xs text-neutral-500">{option.vote_count} vote(s)</p>
+                            <p className="mt-0.5 text-xs text-neutral-500">{plural(option.vote_count, 'vote')}</p>
                           </div>
 
                           {!poll.is_closed && (
                             <button
                               onClick={() => castVoteMutation.mutate({ pollId: poll.id, optionId: option.option_id })}
                               disabled={castVoteMutation.isPending}
+                              aria-pressed={isUserVote}
+                              aria-label={`Vote for ${option.label}`}
                               className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors ${
                                 isUserVote
-                                  ? 'border-white bg-white text-neutral-900 border border-neutral-200'
+                                  ? 'border-signal bg-signal text-white'
                                   : 'border-neutral-200 text-neutral-700 hover:bg-white'
                               }`}
                             >

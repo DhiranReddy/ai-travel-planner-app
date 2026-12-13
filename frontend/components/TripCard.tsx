@@ -147,7 +147,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
         <div className="flex items-center gap-1.5 text-sm text-neutral-500 mb-3">
           <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
           <span className="text-xs">
-            {format(new Date(trip.start_date), 'MMM dd')} – {format(new Date(trip.end_date), 'MMM dd, yyyy')}
+            {format(parseISO(trip.start_date), 'MMM dd')} – {format(parseISO(trip.end_date), 'MMM dd, yyyy')}
           </span>
         </div>
 

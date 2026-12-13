@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
+import { parseTimestamp } from '@/lib/utils';
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -331,7 +332,7 @@ export default function SettingsPage() {
               <Calendar className="w-4 h-4" /> Member Since
             </div>
             <span className="text-sm text-neutral-950">
-              {format(new Date(user.created_at), 'MMM dd, yyyy')}
+              {format(parseTimestamp(user.created_at), 'MMM dd, yyyy')}
             </span>
           </div>
           <div className="flex items-center justify-between py-3">
@@ -443,7 +444,7 @@ export default function SettingsPage() {
                   {session.current && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Current</span>}
                 </div>
                 <p className="mt-1 text-xs text-neutral-500">
-                  {session.ip_address || 'Unknown IP'} · Signed in {format(new Date(session.created_at), 'MMM d, yyyy')}
+                  {session.ip_address || 'Unknown IP'} · Signed in {format(parseTimestamp(session.created_at), 'MMM d, yyyy')}
                 </p>
               </div>
               <button

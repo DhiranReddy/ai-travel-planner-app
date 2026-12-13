@@ -40,8 +40,8 @@ class CreateTripRequest(BaseModel):
         """Validate that end_date is after start_date"""
         if 'start_date' in info.data:
             start_date = info.data['start_date']
-            if end_date <= start_date:
-                raise ValueError('end_date must be after start_date')
+            if end_date < start_date:
+                raise ValueError('end_date cannot be before start_date')
         return end_date
     
     @field_validator('destinations')

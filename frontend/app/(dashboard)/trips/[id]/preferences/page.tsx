@@ -126,14 +126,14 @@ export default function TravelPreferencesPage() {
             <div className="space-y-4 pt-4 border-t border-neutral-100/60">
               <div className="font-semibold text-neutral-900 text-sm">Your ideal trip pace</div>
               
-              <div className="rounded-full bg-neutral-100/80 flex p-1 items-center gap-1 w-fit border border-neutral-200/20">
+              <div className="rounded-full bg-neutral-100/80 grid grid-cols-3 p-1 items-center gap-1 w-full sm:w-fit sm:flex border border-neutral-200/20">
                 {PACE_OPTIONS.map(pace => {
                   const isSelected = selectedPace === pace.id;
                   return (
                     <button
                       key={pace.id}
                       onClick={() => setSelectedPace(pace.id)}
-                      className={`transition-all duration-200 font-medium rounded-full text-sm px-6 py-2.5 ${
+                      className={`transition-all duration-200 font-medium rounded-full text-sm px-3 sm:px-6 py-2.5 whitespace-nowrap ${
                         isSelected
                           ? 'bg-signal text-white shadow-md'
                           : 'text-neutral-500 hover:text-neutral-800'

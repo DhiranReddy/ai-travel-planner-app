@@ -7,7 +7,7 @@ import { tripService, Trip } from '@/lib/trip-service';
 import { itineraryService, Itinerary } from '@/lib/itinerary-service';
 import { logger } from '@/lib/logger';
 import { FileText, MapPin, Calendar, ArrowRight, Search, Sparkles } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 export default function ItinerariesPage() {
   const [search, setSearch] = useState('');
@@ -128,7 +128,7 @@ export default function ItinerariesPage() {
                         </span>
                         <span className="flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5" />
-                          {format(new Date(trip.start_date), 'MMM d')} – {format(new Date(trip.end_date), 'MMM d, yyyy')}
+                          {format(parseISO(trip.start_date), 'MMM d')} – {format(parseISO(trip.end_date), 'MMM d, yyyy')}
                         </span>
                       </div>
                     </div>
