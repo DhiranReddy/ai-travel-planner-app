@@ -4,7 +4,7 @@ services:
   - type: web
     name: wandrai-api
     runtime: docker
-    plan: starter            # free instances sleep after 15 min idle
+    plan: free               # sleeps after 15 min idle; first request then takes ~1 min
     region: oregon
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
@@ -17,6 +17,8 @@ services:
         sync: false
       - key: MONGODB_DB_NAME
         value: travel_planner
+      - key: AI_KEEPALIVE_SECONDS # keep the AI service awake while the API is (free plan)
+        value: "600"
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: AI_SERVICE_TOKEN     # shared with the AI service
@@ -60,7 +62,7 @@ services:
   - type: web
     name: wandrai-ai
     runtime: docker
-    plan: starter
+    plan: free
     region: oregon
     dockerfilePath: ./ai-model/Dockerfile
     dockerContext: ./ai-model

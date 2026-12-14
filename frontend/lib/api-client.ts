@@ -39,7 +39,8 @@ const readCookie = (name: string): string | null => {
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_URL,
   withCredentials: true,
-  timeout: 30000,
+  // Render's free plan wakes a sleeping API in up to about a minute.
+  timeout: 90_000,
   headers: {
     'Content-Type': 'application/json',
   },

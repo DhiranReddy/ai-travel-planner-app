@@ -45,7 +45,7 @@ The bucket can stay private and needs no CORS rules, because files are streamed 
 3. `wandrai-api` → **Settings → Custom Domains** → add `api.yourdomain.com` and create the DNS record Render shows.
 4. Check that `https://api.yourdomain.com/health/ready` reports MongoDB, AI and storage as healthy.
 
-Plans: the blueprint uses `starter`. Free instances sleep after 15 minutes, and the first request then takes about a minute.
+Plans: the blueprint uses Render's `free` plan. A service sleeps after 15 minutes without traffic, and the first request after that takes about a minute; the web app waits up to 90 seconds for it. While the API is awake it pings the AI service every 10 minutes (`AI_KEEPALIVE_SECONDS`) so the AI service is awake too. Free plans share 750 instance hours a month across the workspace; if both services are busy all month that runs out, so switch both to `starter` (about $7 a month each) when you have steady traffic.
 
 The rate limiter stores its counters in memory per instance. If you scale `wandrai-api` beyond one instance, add Render Key Value (Redis) and set `RATE_LIMIT_STORAGE` to its `redis://` URL.
 

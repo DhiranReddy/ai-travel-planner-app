@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from contextlib import asynccontextmanager
+import asyncio
 import uvicorn
 import uuid
 import time
@@ -30,7 +31,23 @@ async def lifespan(app: FastAPI):
     # Startup: Connect to MongoDB
     logger.info("Starting WandrAI API...")
     await connect_to_mongo()
+    # Render's free plan sleeps a service after 15 min without inbound traffic. While the API
+    # is awake, ping the AI service so an itinerary request doesn't also wait for its cold start.
+    keepalive = None
+    interval = float(os.getenv("AI_KEEPALIVE_SECONDS", "0"))
+    if interval > 0:
+        async def ping_ai():
+            while True:
+                try:
+                    async with httpx.AsyncClient(timeout=90.0) as client:
+                        await client.get(f"{config.AI_MODEL_URL}/health")
+                except Exception as exc:
+                    logger.warning(f"AI keepalive ping failed: {exc}")
+                await asyncio.sleep(interval)
+        keepalive = asyncio.create_task(ping_ai())
     yield
+    if keepalive:
+        keepalive.cancel()
     # Shutdown: Close MongoDB connection
     await close_mongo_connection()
     logger.info("Shutting down WandrAI API...")
