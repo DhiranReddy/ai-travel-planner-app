@@ -3,7 +3,7 @@
  * Registers service worker and tracks online/offline status
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 const subscribeToNetwork = (callback: () => void) => {
   window.addEventListener('online', callback);
@@ -20,14 +20,6 @@ const getOnlineServerSnapshot = () => true;
 export const useOfflineMode = () => {
   const isOnline = useSyncExternalStore(subscribeToNetwork, getOnlineSnapshot, getOnlineServerSnapshot);
   const [swRegistered, setSwRegistered] = useState(false);
-  const [pendingUpdates, setPendingUpdates] = useState(0);
-
-  const syncOfflineUpdates = useCallback(() => {
-    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({ type: 'SYNC_OFFLINE_UPDATES' });
-      setPendingUpdates(0);
-    }
-  }, []);
 
   // Register service worker and set up offline detection
   useEffect(() => {
@@ -52,48 +44,16 @@ export const useOfflineMode = () => {
         });
     }
 
-    const handleOnline = () => syncOfflineUpdates();
-    window.addEventListener('online', handleOnline);
-
     return () => {
       cancelled = true;
       if (updateInterval) clearInterval(updateInterval);
-      window.removeEventListener('online', handleOnline);
     };
-  }, [syncOfflineUpdates]);
-
-  // Queue an update for offline sync
-  const queueOfflineUpdate = (url: string, method = 'POST', body?: unknown) => {
-    if ('indexedDB' in window) {
-      const request = indexedDB.open('surfr-offline', 1);
-
-      request.onsuccess = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        const transaction = db.transaction('pending-updates', 'readwrite');
-        const store = transaction.objectStore('pending-updates');
-
-        store.add({
-          url,
-          method,
-          body: JSON.stringify(body),
-          headers: { 'Content-Type': 'application/json' },
-          timestamp: new Date().toISOString(),
-          synced: false,
-        });
-
-        setPendingUpdates((prev) => prev + 1);
-      };
-
-      request.onerror = () => {
-        console.error('Failed to queue offline update');
-      };
-    }
-  };
+  }, []);
 
   // Get offline indicator message
   const getOfflineMessage = () => {
     if (!isOnline) {
-      return `Offline mode enabled. ${pendingUpdates > 0 ? `${pendingUpdates} pending update(s).` : 'Changes will sync when online.'}`;
+      return "You're offline. Pages you've opened stay readable; changes need a connection.";
     }
     return null;
   };
@@ -101,9 +61,6 @@ export const useOfflineMode = () => {
   return {
     isOnline,
     swRegistered,
-    pendingUpdates,
-    queueOfflineUpdate,
-    syncOfflineUpdates,
     getOfflineMessage,
   };
 };

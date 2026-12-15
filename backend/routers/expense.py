@@ -27,6 +27,7 @@ from backend.schemas.expense import (
 )
 from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
+from backend.utils.validators import drop_required_nulls
 
 router = APIRouter()
 
@@ -61,7 +62,7 @@ async def _get_trip_with_access(trip_id: str, current_user: User) -> Trip:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": "accepted",
         }
     )
@@ -142,8 +143,12 @@ async def _mark_transfer_splits_paid(
     from_participant: str,
     to_participant: str,
     amount: Optional[float],
+    currency: str,
 ):
-    """Find matching unpaid splits and mark them paid until target amount is reached."""
+    """Find matching unpaid splits and mark them paid until target amount is reached.
+
+    `amount` is in `currency` (the settlement view's currency); splits are converted before comparing.
+    """
     expenses = await Expense.find({"trip_id": trip_id}).sort("+date").to_list()
 
     matching = []
@@ -152,7 +157,11 @@ async def _mark_transfer_splits_paid(
             continue
         for split in expense.split_between:
             if split.participant_id == from_participant and not split.paid:
-                matching.append((expense, split))
+                try:
+                    converted = (await currency_service.convert(split.amount, expense.currency, currency))["converted_amount"]
+                except Exception:
+                    converted = split.amount
+                matching.append((expense, split, converted))
 
     if not matching:
         raise HTTPException(
@@ -160,7 +169,7 @@ async def _mark_transfer_splits_paid(
             detail="No unpaid matching splits found for this transfer"
         )
 
-    available_amount = sum(split.amount for _, split in matching)
+    available_amount = sum(converted for _, _, converted in matching)
     target_amount = amount if amount is not None else available_amount
 
     if target_amount > available_amount + 0.01:
@@ -174,14 +183,14 @@ async def _mark_transfer_splits_paid(
     modified_expenses = {}
     refs = []
 
-    for expense, split in matching:
+    for expense, split, converted in matching:
         remaining = target_amount - marked_amount
         if remaining <= 0.01:
             break
 
-        if split.amount <= remaining + 0.01 or marked_splits == 0:
+        if converted <= remaining + 0.01 or marked_splits == 0:
             split.paid = True
-            marked_amount += split.amount
+            marked_amount += converted
             marked_splits += 1
             modified_expenses[str(expense.id)] = expense
             refs.append(
@@ -201,7 +210,7 @@ async def _mark_transfer_splits_paid(
         "marked_amount": round(marked_amount, 2),
         "marked_splits": marked_splits,
         "split_refs": refs,
-        "currency": expenses[0].currency if expenses else "USD",
+        "currency": currency,
     }
 
 
@@ -300,7 +309,7 @@ async def get_trip_expense_summary(
         category_summary[expense.category]["count"] += 1
         
         for split in expense.split_between:
-            if not split.paid:
+            if not split.paid and split.participant_id != expense.paid_by:
                 outstanding += split.amount * rate
                 
     by_category = [
@@ -386,13 +395,14 @@ async def get_trip_settlement(
             "is_settled": True
         }
     
-    # Calculate outstanding balances from unpaid splits only.
-    # Positive balance: should receive money. Negative: owes money.
+    # Outstanding balances from unpaid splits. Positive: should receive money. Negative: owes money.
+    # Suggestions are per (debtor, payer) pair rather than netted across everyone, because completing
+    # a transfer marks that debtor's splits on that payer's expenses as paid.
     balances = defaultdict(float)
-    
+    pair_debts = defaultdict(float)
     for expense in expenses:
         for split in expense.split_between:
-            if split.paid:
+            if split.paid or split.participant_id == expense.paid_by:
                 continue
             try:
                 conv = await currency_service.convert(split.amount, expense.currency, target_currency)
@@ -400,29 +410,14 @@ async def get_trip_settlement(
             except Exception as e:
                 logger.warning(f"[GET_SETTLEMENT] Conversion failed for {expense.currency} to {target_currency}: {e}")
                 converted_split_amount = split.amount
-            
             balances[expense.paid_by] += converted_split_amount
             balances[split.participant_id] -= converted_split_amount
-    
-    # Separate creditors (positive balance) and debtors (negative balance)
-    creditors = {k: v for k, v in balances.items() if v > 0.01}  # Small threshold for float precision
-    debtors = {k: abs(v) for k, v in balances.items() if v < -0.01}
-    
-    # Calculate optimal settlements (minimize number of transactions)
+            pair_debts[(split.participant_id, expense.paid_by)] += converted_split_amount
+
     settlements = []
-    
-    # Convert to lists for easier manipulation
-    creditor_list = [[person, amount] for person, amount in creditors.items()]
-    debtor_list = [[person, amount] for person, amount in debtors.items()]
-    
-    # Greedy algorithm for settlement
-    while creditor_list and debtor_list:
-        creditor_id, creditor_amount = creditor_list[0]
-        debtor_id, debtor_amount = debtor_list[0]
-        
-        # Transfer amount is minimum of what's owed and what's credited
-        transfer_amount = min(creditor_amount, debtor_amount)
-        
+    for (debtor_id, creditor_id), transfer_amount in sorted(pair_debts.items(), key=lambda kv: -kv[1]):
+        if transfer_amount < 0.01:
+            continue
         settlements.append({
             "from_participant": debtor_id,
             "to_participant": creditor_id,
@@ -432,17 +427,7 @@ async def get_trip_settlement(
             "currency": target_currency,
             "note": f"{participant_names.get(debtor_id, 'Unknown')} pays {participant_names.get(creditor_id, 'Unknown')} {round(transfer_amount, 2)} {target_currency}"
         })
-        
-        # Update balances
-        creditor_list[0][1] -= transfer_amount
-        debtor_list[0][1] -= transfer_amount
-        
-        # Remove if balance is settled
-        if creditor_list[0][1] < 0.01:
-            creditor_list.pop(0)
-        if debtor_list[0][1] < 0.01:
-            debtor_list.pop(0)
-    
+
     total_converted_expenses = 0.0
     for expense in expenses:
         try:
@@ -515,6 +500,7 @@ async def complete_settlement_transfer(
         from_participant=request.from_participant,
         to_participant=request.to_participant,
         amount=request.amount,
+        currency=(current_user.currency_preference or "USD"),
     )
 
     transfer = SettlementTransfer(
@@ -644,7 +630,8 @@ async def settle_all_transfers(
             trip_id=trip_id,
             from_participant=row["from_participant"],
             to_participant=row["to_participant"],
-            amount=row.get("amount"),
+            amount=None,  # every unpaid split behind this suggestion
+            currency=settlement["currency"],
         )
         transfer = SettlementTransfer(
             trip_id=trip_id,
@@ -717,7 +704,7 @@ async def update_expense(
     _require_expense_manager(expense, trip, current_user)
     
     # Update fields
-    update_data = expense_data.model_dump(exclude_unset=True)
+    update_data = drop_required_nulls(Expense, expense_data.model_dump(exclude_unset=True))
     if "split_between" in update_data:
         update_data["split_between"] = [split.model_dump() for split in expense_data.split_between]
 

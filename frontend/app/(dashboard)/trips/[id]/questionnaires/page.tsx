@@ -179,7 +179,7 @@ function QuestionnaireCard({
               {existingResponses[0]?.updated_at && (
                 <div className="pb-3 border-b border-neutral-100">
                   <p className="text-xs text-neutral-500">
-                    Last updated: {format(new Date(existingResponses[0].updated_at), 'MMM d, yyyy h:mm a')}
+                    Last updated: {format(parseTimestamp(existingResponses[0].updated_at), 'MMM d, yyyy h:mm a')}
                   </p>
                 </div>
               )}

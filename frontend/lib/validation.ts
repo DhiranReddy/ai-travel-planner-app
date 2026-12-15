@@ -172,11 +172,12 @@ export class FormValidator {
       case ValidationRule.PATTERN:
         return !value || validators.pattern(value, rule.params?.pattern);
 
+      // 0 is a real number to check, so only skip truly empty values here.
       case ValidationRule.MIN_VALUE:
-        return !value || validators.minValue(value, rule.params?.min || 0);
+        return value === null || value === undefined || value === '' || validators.minValue(value, rule.params?.min ?? 0);
 
       case ValidationRule.MAX_VALUE:
-        return !value || validators.maxValue(value, rule.params?.max || Infinity);
+        return value === null || value === undefined || value === '' || validators.maxValue(value, rule.params?.max ?? Infinity);
 
       case ValidationRule.MATCH:
         return !value || validators.match(value, this.values[rule.params?.field]);

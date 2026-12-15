@@ -33,7 +33,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
   const remaining = summary.budget_remaining || 0;
   const isOverBudget = summary.over_budget;
   const isNearLimit = utilizationPercent >= 80 && !isOverBudget;
-  const isHealthy = utilizationPercent < 80;
+  const isHealthy = !isOverBudget && utilizationPercent < 80;
 
   // Determine progress bar color
   const getProgressColor = () => {

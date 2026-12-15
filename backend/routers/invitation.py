@@ -36,7 +36,7 @@ async def _can_manage_invitations(trip: Trip, current_user: User) -> bool:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": str(current_user.id)}, {"email": current_user.email}],
+            "user_id": str(current_user.id),
             "status": "accepted",
             "role": {"$in": [ParticipantRole.ADMIN.value, ParticipantRole.OWNER.value]},
         }
@@ -182,6 +182,8 @@ async def get_invitation(
     try:
         trip = await Trip.get(ObjectId(invitation.trip_id))
     except (InvalidId, Exception):
+        trip = None
+    if not trip:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Trip not found"
@@ -251,7 +253,7 @@ async def accept_invitation(
     if invitation.status != InvitationStatus.PENDING:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invitation has already been {invitation.status}"
+            detail=f"Invitation has already been {invitation.status.value}"
         )
     
     # Check if expired
@@ -344,7 +346,7 @@ async def decline_invitation(token: str):
     if invitation.status != InvitationStatus.PENDING:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invitation has already been {invitation.status}"
+            detail=f"Invitation has already been {invitation.status.value}"
         )
 
     if invitation.is_expired():
@@ -369,36 +371,26 @@ async def resend_invitation(
     
     - **participant_id**: ID of the participant
     """
+    # Accepts the "invitation-<id>" rows from the participant list, or a participant id.
     try:
-        participant = await Participant.get(ObjectId(participant_id))
+        if participant_id.startswith("invitation-"):
+            invitation = await Invitation.get(ObjectId(participant_id.removeprefix("invitation-")))
+        else:
+            participant = await Participant.get(ObjectId(participant_id))
+            invitation = participant and await Invitation.find_one({
+                "trip_id": participant.trip_id, "email": participant.email,
+            })
     except InvalidId:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid participant ID format"
-        )
-    
-    if not participant:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Participant not found"
-        )
-    
-    # Get pending invitation
-    invitation = await Invitation.find_one({
-        "participant_id": participant_id,
-        "status": InvitationStatus.PENDING.value,
-    })
-    
-    if not invitation:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No pending invitation found for this participant"
-        )
-    
+        raise HTTPException(status_code=400, detail="Invalid participant ID format")
+    if not invitation or invitation.status != InvitationStatus.PENDING:
+        raise HTTPException(status_code=404, detail="No pending invitation found for this participant")
+
     # Get trip
     try:
-        trip = await Trip.get(ObjectId(participant.trip_id))
+        trip = await Trip.get(ObjectId(invitation.trip_id))
     except (InvalidId, Exception):
+        trip = None
+    if not trip:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Trip not found"
@@ -414,8 +406,8 @@ async def resend_invitation(
     try:
         await asyncio.to_thread(
             email_service.send_invitation_email,
-            to_email=participant.email,
-            to_name=participant.name,
+            to_email=invitation.email,
+            to_name=invitation.name,
             trip_name=trip.name,
             inviter_name=current_user.name,
             invitation_token=invitation.token

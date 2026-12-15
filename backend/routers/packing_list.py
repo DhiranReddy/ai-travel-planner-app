@@ -22,6 +22,7 @@ from backend.schemas.packing_list import (
 )
 from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
+from backend.utils.validators import drop_required_nulls
 
 router = APIRouter()
 
@@ -49,7 +50,7 @@ async def _get_trip_with_access(trip_id: str, current_user: User) -> Trip:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": "accepted",
         }
     )
@@ -347,7 +348,7 @@ async def update_packing_item(
     await _get_trip_with_access(item.trip_id, current_user)
     
     # Update fields
-    update_data = item_data.model_dump(exclude_unset=True)
+    update_data = drop_required_nulls(PackingItem, item_data.model_dump(exclude_unset=True))
     for field, value in update_data.items():
         setattr(item, field, value)
     

@@ -35,7 +35,7 @@ async def _can_access_trip(trip: Trip, current_user: dict) -> bool:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": "accepted",
         }
     )

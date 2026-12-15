@@ -85,6 +85,7 @@ async def _init_beanie(db) -> None:
 async def _try_connect() -> bool:
     """Attempt one connection. Returns True on success."""
     global client, database, is_connected
+    c = None
     try:
         c = AsyncIOMotorClient(
             config.MONGODB_URL,
@@ -100,6 +101,8 @@ async def _try_connect() -> bool:
         return True
     except Exception as exc:
         logger.error(f"MongoDB connection attempt failed: {exc}")
+        if c is not None:
+            c.close()  # otherwise each retry leaves a client polling in the background
         return False
 
 

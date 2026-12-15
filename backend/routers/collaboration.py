@@ -61,7 +61,7 @@ class ConnectionManager:
             return
         
         disconnected = []
-        for ws in self.active_connections[itinerary_id]:
+        for ws in list(self.active_connections[itinerary_id]):  # snapshot: sends await, others may join/leave
             if exclude_ws and ws == exclude_ws:
                 continue
             try:

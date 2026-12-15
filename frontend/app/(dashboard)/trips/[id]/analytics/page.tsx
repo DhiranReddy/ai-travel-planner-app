@@ -416,7 +416,7 @@ export default function AnalyticsPage() {
           <div className="space-y-4">
             {/* Line Chart */}
             <div className="relative h-48 pt-4">
-              <svg className="w-full h-full" preserveAspectRatio="none">
+              <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="lineGradient" x1="0%" y1="0%" x2="0%" y2="100%">
                     <stop offset="0%" stopColor="#0f5246" stopOpacity="0.3" />

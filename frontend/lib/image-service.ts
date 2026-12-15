@@ -13,7 +13,6 @@ class ImageService {
   async getImage(query: string): Promise<ImageResult> {
     const response = await apiClient.get<ImageResult>('/external/image', {
       params: { q: query },
-      timeout: 30000,
     });
     return response.data;
   }

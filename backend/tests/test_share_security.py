@@ -117,9 +117,9 @@ async def test_shared_link_requires_password_and_returns_itinerary_after_access(
         find_trip.assert_awaited_with({"share_token": "capability-token"})
 
     with patch.object(trip_router.Trip, "find_one", new=AsyncMock(return_value=trip)):
-        with patch.object(trip_router.Itinerary, "find_one", new=AsyncMock(return_value=itinerary)):
+        with patch.object(trip_router, "_latest_itinerary", new=AsyncMock(return_value=itinerary)), patch.object(trip_router, "_owner_currency", new=AsyncMock(return_value="EUR")):
             payload = await trip_router._get_shared_trip_payload("capability-token", "strong-link-password")
-        with patch.object(trip_router.Itinerary, "find_one", new=AsyncMock(return_value=itinerary)):
+        with patch.object(trip_router, "_latest_itinerary", new=AsyncMock(return_value=itinerary)), patch.object(trip_router, "_owner_currency", new=AsyncMock(return_value="EUR")):
             with pytest.raises(HTTPException) as denied:
                 await trip_router._get_shared_trip_payload("capability-token", "incorrect-password")
             assert denied.value.status_code == 400

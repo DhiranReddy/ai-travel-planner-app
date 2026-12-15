@@ -8,9 +8,18 @@ from slowapi.errors import RateLimitExceeded
 from fastapi import Request
 import os
 
+def client_ip(request: Request) -> str:
+    """The caller's IP for rate limiting.
+
+    Render appends to X-Forwarded-For without clearing it, so its leftmost value is whatever the
+    client sent. Render is fronted by Cloudflare, which always overwrites CF-Connecting-IP.
+    """
+    return request.headers.get("cf-connecting-ip") or get_remote_address(request)
+
+
 # Initialize rate limiter
 limiter = Limiter(
-    key_func=get_remote_address,
+    key_func=client_ip,
     default_limits=[os.getenv("RATE_LIMIT_DEFAULT", "100/minute")],
     storage_uri=os.getenv("RATE_LIMIT_STORAGE", "memory://"),
     strategy="fixed-window"
@@ -42,8 +51,8 @@ def get_user_identifier(request: Request) -> str:
         return f"user:{user.id}"
     
     # Fall back to IP address
-    return get_remote_address(request)
+    return client_ip(request)
 
 
 # Export for use in main.py
-__all__ = ["limiter", "get_rate_limit", "get_user_identifier", "RateLimitExceeded"]
+__all__ = ["limiter", "client_ip", "get_rate_limit", "get_user_identifier", "RateLimitExceeded"]

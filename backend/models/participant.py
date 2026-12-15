@@ -3,7 +3,8 @@ Participant model for MongoDB using Beanie
 """
 
 from beanie import Document
-from pydantic import Field, EmailStr
+from pydantic import Field
+from backend.utils.validators import LowerEmail
 from datetime import datetime
 from typing import Optional
 from enum import Enum
@@ -27,7 +28,7 @@ class Participant(Document):
     """Participant document model"""
     
     name: str
-    email: EmailStr
+    email: LowerEmail
     trip_id: str  # Reference to Trip ID
     user_id: Optional[str] = None  # Reference to User ID (null for invited but not registered users)
     role: ParticipantRole = ParticipantRole.MEMBER

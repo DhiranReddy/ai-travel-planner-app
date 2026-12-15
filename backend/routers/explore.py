@@ -16,6 +16,8 @@ from backend.models.trip import Trip
 from backend.models.itinerary import Itinerary
 from backend.models.explore import PublishedItinerary, ExploreInteraction, InteractionType
 from backend.utils.logging_config import logger
+import re
+from pymongo.errors import DuplicateKeyError
 
 router = APIRouter()
 
@@ -109,7 +111,7 @@ async def publish_itinerary(
         raise HTTPException(status_code=409, detail="This trip is already published")
 
     # Get itinerary
-    itinerary = await Itinerary.find_one({"trip_id": trip_id})
+    itinerary = await Itinerary.find({"trip_id": trip_id}).sort("-version").first_or_none()
     if not itinerary or not itinerary.daily_schedule:
         raise HTTPException(status_code=400, detail="Trip has no itinerary to publish")
 
@@ -157,6 +159,7 @@ async def get_explore_feed(
     query_filters = []
 
     if destination:
+        destination = re.escape(destination)  # user text, not a pattern
         query_filters.append(
             {"$or": [
                 {"destination": {"$regex": destination, "$options": "i"}},
@@ -220,15 +223,30 @@ async def get_published_itinerary(
     """Get full detail of a published itinerary. Increments view count."""
     pub = await _get_published_itinerary(itinerary_id)
 
-    # Increment views
+    # Increment views atomically (concurrent viewers would otherwise overwrite each other)
+    await PublishedItinerary.get_motor_collection().update_one({"_id": pub.id}, {"$inc": {"views_count": 1}})
     pub.views_count += 1
-    await pub.save()
 
     enriched = await _enrich_with_interaction(pub, str(current_user.id))
     return enriched
 
 
 # ── Like / Save ───────────────────────────────────────────────────────────
+
+async def _toggle_interaction(pub: PublishedItinerary, user_id: str, kind: InteractionType, counter: str) -> tuple[bool, int]:
+    """Toggle a like/save and return (now_active, count). The count is recounted, so races can't skew it."""
+    key = {"user_id": user_id, "published_itinerary_id": str(pub.id), "interaction_type": kind.value}
+    removed = await ExploreInteraction.get_motor_collection().delete_one(key)
+    active = removed.deleted_count == 0
+    if active:
+        try:
+            await ExploreInteraction(user_id=user_id, published_itinerary_id=str(pub.id), interaction_type=kind).insert()
+        except DuplicateKeyError:
+            pass  # a concurrent request already added it
+    count = await ExploreInteraction.find({"published_itinerary_id": str(pub.id), "interaction_type": kind.value}).count()
+    await PublishedItinerary.get_motor_collection().update_one({"_id": pub.id}, {"$set": {counter: count}})
+    return active, count
+
 
 @router.post("/{itinerary_id}/like")
 async def toggle_like(
@@ -237,28 +255,8 @@ async def toggle_like(
 ):
     """Toggle like on a published itinerary."""
     pub = await _get_published_itinerary(itinerary_id)
-
-    existing = await ExploreInteraction.find_one({
-        "user_id": str(current_user.id),
-        "published_itinerary_id": str(pub.id),
-        "interaction_type": InteractionType.LIKE.value,
-    })
-
-    if existing:
-        await existing.delete()
-        pub.likes_count = max(0, pub.likes_count - 1)
-        await pub.save()
-        return {"liked": False, "likes_count": pub.likes_count}
-    else:
-        interaction = ExploreInteraction(
-            user_id=str(current_user.id),
-            published_itinerary_id=itinerary_id,
-            interaction_type=InteractionType.LIKE,
-        )
-        await interaction.insert()
-        pub.likes_count += 1
-        await pub.save()
-        return {"liked": True, "likes_count": pub.likes_count}
+    liked, count = await _toggle_interaction(pub, str(current_user.id), InteractionType.LIKE, "likes_count")
+    return {"liked": liked, "likes_count": count}
 
 
 @router.post("/{itinerary_id}/save")
@@ -268,28 +266,8 @@ async def toggle_save(
 ):
     """Toggle save/bookmark on a published itinerary."""
     pub = await _get_published_itinerary(itinerary_id)
-
-    existing = await ExploreInteraction.find_one({
-        "user_id": str(current_user.id),
-        "published_itinerary_id": str(pub.id),
-        "interaction_type": InteractionType.SAVE.value,
-    })
-
-    if existing:
-        await existing.delete()
-        pub.saves_count = max(0, pub.saves_count - 1)
-        await pub.save()
-        return {"saved": False, "saves_count": pub.saves_count}
-    else:
-        interaction = ExploreInteraction(
-            user_id=str(current_user.id),
-            published_itinerary_id=itinerary_id,
-            interaction_type=InteractionType.SAVE,
-        )
-        await interaction.insert()
-        pub.saves_count += 1
-        await pub.save()
-        return {"saved": True, "saves_count": pub.saves_count}
+    saved, count = await _toggle_interaction(pub, str(current_user.id), InteractionType.SAVE, "saves_count")
+    return {"saved": saved, "saves_count": count}
 
 
 # ── Saved ─────────────────────────────────────────────────────────────────

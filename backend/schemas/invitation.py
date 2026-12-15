@@ -2,7 +2,8 @@
 Invitation Pydantic schemas for validation
 """
 
-from pydantic import BaseModel, EmailStr, model_validator
+from pydantic import BaseModel, model_validator
+from backend.utils.validators import LowerEmail
 from typing import Optional, Any
 from datetime import datetime
 
@@ -10,7 +11,7 @@ from datetime import datetime
 class SendInvitationRequest(BaseModel):
     """Schema for sending an invitation"""
     trip_id: str
-    email: EmailStr
+    email: LowerEmail
     name: str
     message: Optional[str] = None
 
@@ -55,7 +56,7 @@ class InvitationResponse(BaseModel):
             'email': get('email'),
             'name': get('name'),
             'token': get('token'),
-            'status': str(get('status')) if get('status') is not None else None,
+            'status': str(getattr(get('status'), 'value', get('status'))) if get('status') is not None else None,
             'message': get('message'),
             'created_at': to_str(get('created_at')),
             'expires_at': to_str(get('expires_at')),

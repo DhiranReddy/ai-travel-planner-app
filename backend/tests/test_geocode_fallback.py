@@ -25,3 +25,15 @@ async def test_denied_google_key_falls_back_once_and_caches():
     assert queries[0] == "Café Majestic Rua Santa Catarina 112, Porto, Portugal"
     assert queries[1] == "Café Majestic, Porto, Portugal"
     maps._google_disabled_reason = None
+
+
+@pytest.mark.asyncio
+async def test_failed_lookup_is_not_cached():
+    maps._GEOCODE_CACHE.clear()
+    maps._google_disabled_reason = "test: google off"
+    nominatim = AsyncMock(side_effect=[None, None, (17.36, 78.47)])  # outage twice, then found
+
+    with patch.object(maps, "_nominatim", nominatim):
+        assert await maps._geocode_with_fallback("Charminar", "Hyderabad") == (None, None)
+        assert await maps._geocode_with_fallback("Charminar", "Hyderabad") == (17.36, 78.47)
+    maps._google_disabled_reason = None

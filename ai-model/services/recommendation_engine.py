@@ -1,6 +1,5 @@
 from typing import List, Dict, Any
 import os
-import json
 from .destination_knowledge import get_destination_info, get_specific_activities
 from .hf_client import get_hf_client
 
@@ -87,36 +86,6 @@ class RecommendationEngine:
             recommendations.append(current_rec)
         
         return recommendations if recommendations else self._get_fallback_recommendations("location", "activities")
-    
-    async def get_alternative_suggestions(
-        self,
-        current_itinerary: Dict[str, Any],
-        optimization_type: str
-    ) -> List[Dict[str, Any]]:
-        """
-        Get alternative suggestions for itinerary optimization.
-        """
-        
-        prompt = f"""<s>[INST] You are a travel optimization expert. 
-        Suggest alternatives to make this itinerary more {optimization_type}.
-        
-        Current Itinerary:
-        {json.dumps(current_itinerary, indent=2)[:500]}
-        
-        Provide 3-5 alternative suggestions. [/INST]
-        
-        Here are suggestions to make this itinerary more {optimization_type}:
-        
-        """
-        
-        try:
-            result = await self._call_api(prompt)
-            if result:
-                return self._parse_recommendations(result)
-            return []
-        except Exception as e:
-            print(f"Error getting alternatives: {str(e)}")
-            return []
     
     def _get_fallback_recommendations(self, location: str, category: str) -> List[Dict[str, Any]]:
         """Provide fallback recommendations with SPECIFIC places if available."""

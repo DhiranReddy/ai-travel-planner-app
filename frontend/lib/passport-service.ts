@@ -54,7 +54,6 @@ class PassportService {
     formData.append('file', file);
     const response = await apiClient.post<PassportStamp>(`/passport/stamp/${tripId}`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 30000,
     });
     return response.data;
   }

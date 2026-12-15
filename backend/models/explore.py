@@ -3,6 +3,7 @@ Explore models – Published itineraries and user interactions for the community
 """
 
 from beanie import Document
+from pymongo import IndexModel
 from pydantic import Field
 from datetime import datetime
 from typing import Optional, List, Dict, Any
@@ -88,3 +89,7 @@ class ExploreInteraction(Document):
 
     class Settings:
         name = "explore_interactions"
+        # One like / one save per user per itinerary, even if a double click sends two requests.
+        indexes = [
+            IndexModel([("user_id", 1), ("published_itinerary_id", 1), ("interaction_type", 1)], unique=True),
+        ]

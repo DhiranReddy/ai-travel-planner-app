@@ -29,32 +29,11 @@ describe('useOfflineMode', () => {
     expect(result.current.isOnline).toBe(false);
   });
 
-  it('should generate offline message when pending updates exist', () => {
+  it('shows an offline message only while offline', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
     const { result } = renderHook(() => useOfflineMode());
-
-    // Manually set pending updates (in real usage, this comes from queuing)
-    // Note: This requires component state management
-    const message = result.current.getOfflineMessage();
-
-    if (result.current.pendingUpdates > 0) {
-      expect(message).toContain('pending update');
-    }
-  });
-
-  it('should queue offline updates to IndexedDB', async () => {
-    const { result } = renderHook(() => useOfflineMode());
-
-    const update = {
-      day: 1,
-      activity: 'Museum visit',
-    };
-
-    result.current.queueOfflineUpdate('/api/itineraries/123', 'PUT', update);
-
-    // Wait for indexedDB operation
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    expect(result.current.pendingUpdates).toBeGreaterThanOrEqual(0);
+    expect(result.current.getOfflineMessage()).toContain('offline');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
   });
 
   it('should handle service worker registration', async () => {

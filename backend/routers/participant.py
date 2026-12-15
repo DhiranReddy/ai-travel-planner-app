@@ -25,7 +25,7 @@ async def _can_access_trip(trip: Trip, current_user: User) -> bool:
         return True
     participant = await Participant.find_one(
         {"trip_id": str(trip.id),
-         "$or": [{"user_id": str(current_user.id)}, {"email": current_user.email}],
+         "user_id": str(current_user.id),
          "status": "accepted"}
     )
     return participant is not None
@@ -230,6 +230,19 @@ async def delete_participant(
 ):
     """Delete a participant (requires authentication and trip ownership)"""
     logger.info(f"[DELETE_PARTICIPANT] Delete request for participant {participant_id} by {current_user.email}")
+    if participant_id.startswith("invitation-"):
+        # The participant list shows invitees before they join as "invitation-<id>" rows.
+        try:
+            invitation = await Invitation.get(ObjectId(participant_id.removeprefix("invitation-")))
+        except InvalidId:
+            raise HTTPException(status_code=400, detail="Invalid participant ID format")
+        if not invitation:
+            raise HTTPException(status_code=404, detail="Invitation not found")
+        trip = await Trip.get(ObjectId(invitation.trip_id))
+        if not trip or trip.owner_id != str(current_user.id):
+            raise HTTPException(status_code=403, detail="You do not have permission to delete this participant")
+        await invitation.delete()
+        return None
     try:
         participant = await Participant.get(ObjectId(participant_id))
     except InvalidId:
@@ -257,6 +270,8 @@ async def delete_participant(
     
     logger.debug(f"[DELETE_PARTICIPANT] Deleting participant {participant_id}")
     await participant.delete()
+    # Otherwise the accepted invitation brings the member back into the participant list.
+    await Invitation.find({"trip_id": participant.trip_id, "email": participant.email}).delete()
     logger.info(f"[DELETE_PARTICIPANT] OK Participant {participant_id} deleted by {current_user.email}")
     logger.info(f"Participant deleted: {participant_id}")
     return None

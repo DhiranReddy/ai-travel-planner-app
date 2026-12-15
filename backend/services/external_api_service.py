@@ -3,14 +3,20 @@ External API Service - Google Maps, Weather, and other integrations
 """
 
 import httpx
-import os
 from typing import Dict, Any, List, Optional
-from dotenv import load_dotenv
 
-load_dotenv()
+from backend.utils.config import config
 
-GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "")
-WEATHER_API_KEY = os.getenv("WEATHER_API_KEY", "")
+# config reads OPENWEATHER_API_KEY (render.yaml) and falls back to WEATHER_API_KEY.
+GOOGLE_MAPS_API_KEY = config.GOOGLE_MAPS_API_KEY or ""
+WEATHER_API_KEY = config.OPENWEATHER_API_KEY or ""
+
+
+def _google_ok(data: Dict[str, Any], what: str) -> Dict[str, Any]:
+    """Google answers HTTP 200 even when the key is denied or over quota; surface that as an error."""
+    if data.get("status") not in {"OK", "ZERO_RESULTS"}:
+        raise ValueError(f"Google Maps {what} unavailable")
+    return data
 
 
 class GoogleMapsService:
@@ -90,13 +96,13 @@ class GoogleMapsService:
         if waypoints:
             params["waypoints"] = "|".join(waypoints)
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(
                 f"{self.base_url}/directions/json",
                 params=params
             )
             response.raise_for_status()
-            return response.json()
+            return _google_ok(response.json(), "directions")
     
     async def geocode_address(self, address: str) -> Dict[str, Any]:
         """
@@ -111,7 +117,7 @@ class GoogleMapsService:
         if not self.api_key:
             raise ValueError("Google Maps API key not configured")
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(
                 f"{self.base_url}/geocode/json",
                 params={
@@ -120,7 +126,7 @@ class GoogleMapsService:
                 }
             )
             response.raise_for_status()
-            return response.json()
+            return _google_ok(response.json(), "geocode address")
     
     async def reverse_geocode(self, lat: float, lng: float) -> Dict[str, Any]:
         """
@@ -136,7 +142,7 @@ class GoogleMapsService:
         if not self.api_key:
             raise ValueError("Google Maps API key not configured")
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(
                 f"{self.base_url}/geocode/json",
                 params={
@@ -145,7 +151,7 @@ class GoogleMapsService:
                 }
             )
             response.raise_for_status()
-            return response.json()
+            return _google_ok(response.json(), "reverse geocode")
     
     async def search_places(
         self,
@@ -199,7 +205,7 @@ class GoogleMapsService:
         if not self.api_key:
             raise ValueError("Google Maps API key not configured")
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(
                 f"{self.base_url}/place/details/json",
                 params={
@@ -209,7 +215,7 @@ class GoogleMapsService:
                 }
             )
             response.raise_for_status()
-            return response.json()
+            return _google_ok(response.json(), "place details")
 
 
 class WeatherService:
@@ -232,7 +238,7 @@ class WeatherService:
         if not self.api_key:
             raise ValueError("Weather API key not configured")
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(
                 f"{self.base_url}/weather",
                 params={
@@ -258,7 +264,7 @@ class WeatherService:
         if not self.api_key:
             raise ValueError("Weather API key not configured")
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(
                 f"{self.base_url}/forecast",
                 params={

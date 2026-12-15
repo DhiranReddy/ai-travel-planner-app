@@ -3,7 +3,7 @@ Expense schemas for request/response validation
 """
 
 from pydantic import BaseModel, Field, field_validator
-from typing import Optional, List, Union
+from typing import Optional, List
 from datetime import datetime
 from backend.models.expense import ExpenseCategory
 
@@ -29,7 +29,7 @@ class CreateExpenseRequest(BaseModel):
     amount: float = Field(gt=0, description="Total amount")
     currency: str = Field(default="USD", min_length=3, max_length=3)
     category: ExpenseCategory
-    date: Union[datetime, str]
+    date: datetime
     paid_by: str
     split_between: List[ExpenseSplitCreate] = []
     receipt_file_id: Optional[str] = None
@@ -73,7 +73,7 @@ class UpdateExpenseRequest(BaseModel):
     amount: Optional[float] = Field(None, gt=0)
     currency: Optional[str] = Field(None, min_length=3, max_length=3)
     category: Optional[ExpenseCategory] = None
-    date: Optional[Union[datetime, str]] = None
+    date: Optional[datetime] = None
     paid_by: Optional[str] = None
     split_between: Optional[List[ExpenseSplitCreate]] = None
     receipt_file_id: Optional[str] = None

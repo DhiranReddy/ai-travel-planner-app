@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
+import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
@@ -18,7 +19,8 @@ const tripSchema = z.object({
   start_date: z.string().min(1, 'Start date is required'),
   end_date: z.string().min(1, 'End date is required'),
   description: z.string().optional(),
-  budget: z.number().min(0).optional(),
+  // An empty number input gives NaN; treat it as "no budget" (null clears it on the server).
+  budget: z.preprocess((v) => (typeof v === 'number' && Number.isNaN(v) ? null : v), z.number().min(0).nullable().optional()),
   status: z.enum(['planning', 'confirmed', 'completed', 'cancelled']),
 }).refine((data) => new Date(data.end_date) >= new Date(data.start_date), {
   message: 'End date must be after start date',
@@ -40,10 +42,13 @@ export default function EditTripPage() {
     enabled: !!tripId,
   });
 
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => authService.getCurrentUser() });
+  const currency = (me?.currency_preference || 'USD').toUpperCase();
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
     reset,
   } = useForm<TripFormData>({
     resolver: zodResolver(tripSchema),
@@ -70,7 +75,7 @@ export default function EditTripPage() {
   }, [trip, reset]);
 
   const updateMutation = useMutation({
-    mutationFn: (data: Partial<TripFormData>) => tripService.updateTrip(tripId, data),
+    mutationFn: (data: Record<string, unknown>) => tripService.updateTrip(tripId, data),
     onSuccess: (updatedTrip) => {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
@@ -86,9 +91,17 @@ export default function EditTripPage() {
 
   const onSubmit = async (data: TripFormData) => {
     logger.formSubmit('EditTripForm', data, { component: 'EditTripPage', tripId });
+    // The form edits the first destination only; keep the rest of the list.
+    const { destination, status, ...rest } = data;
+    const payload: Record<string, unknown> = { ...rest, budget: data.budget ?? null };
+    if (dirtyFields.destination) {
+      payload.destinations = [destination.trim(), ...(trip?.destinations?.slice(1) ?? [])];
+    }
+    // Statuses the form doesn't list (draft, collecting_responses, ...) are left alone unless changed here.
+    if (dirtyFields.status) payload.status = status;
     setIsLoading(true);
     try {
-      await updateMutation.mutateAsync(data);
+      await updateMutation.mutateAsync(payload);
     } finally {
       setIsLoading(false);
     }
@@ -178,7 +191,7 @@ export default function EditTripPage() {
 
           {/* Budget */}
           <div>
-            <label htmlFor="budget" className={labelClass}>Budget (USD)</label>
+            <label htmlFor="budget" className={labelClass}>Budget ({currency})</label>
             <input {...register('budget', { valueAsNumber: true })} type="number" id="budget"
               className={inputClass} min="0" step="100" />
             {errors.budget && <p className={errorClass}>{errors.budget.message}</p>}

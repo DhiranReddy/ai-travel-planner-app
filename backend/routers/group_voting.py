@@ -50,7 +50,7 @@ async def _get_trip_with_access(trip_id: str, current_user: User) -> Trip:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": "accepted",
         }
     )
@@ -73,7 +73,7 @@ async def _can_manage_polls(trip: Trip, current_user: User) -> bool:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": "accepted",
             "role": {"$in": [ParticipantRole.ADMIN.value, ParticipantRole.OWNER.value]},
         }
@@ -179,15 +179,19 @@ async def cast_vote(
             detail="Poll is closed",
         )
 
-    try:
-        poll.cast_vote(str(current_user.id), payload.option_id)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        )
+    if not any(option.option_id == payload.option_id for option in poll.options):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid option_id")
 
-    await poll.save()
+    # Atomic updates: saving the whole document would drop votes cast by others at the same moment.
+    user_id = str(current_user.id)
+    collection = GroupVote.get_motor_collection()
+    await collection.update_one({"_id": poll.id}, {"$pull": {"options.$[].voter_ids": user_id}})
+    await collection.update_one(
+        {"_id": poll.id},
+        {"$addToSet": {"options.$[chosen].voter_ids": user_id}, "$set": {"updated_at": datetime.utcnow()}},
+        array_filters=[{"chosen.option_id": payload.option_id}],
+    )
+    poll = await GroupVote.get(poll.id)
     logger.info(f"[GROUP_VOTE] Vote cast by {current_user.email} on poll {poll_id}")
     return _serialize_poll(poll, str(current_user.id))
 

@@ -13,8 +13,10 @@ interface AuthenticatedImageProps {
 }
 
 export default function AuthenticatedImage({ src, alt, className, loading = 'lazy' }: AuthenticatedImageProps) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  // Results remember which src they belong to, so a new src never shows a stale error or a revoked URL.
+  const [loaded, setLoaded] = useState<{ src: string; url: string | null; error: boolean } | null>(null);
+  const imageUrl = loaded?.src === src ? loaded.url : null;
+  const error = loaded?.src === src && loaded.error;
 
   useEffect(() => {
     let objectUrl: string | null = null;
@@ -28,11 +30,11 @@ export default function AuthenticatedImage({ src, alt, className, loading = 'laz
           URL.revokeObjectURL(objectUrl);
           return;
         }
-        setImageUrl(objectUrl);
+        setLoaded({ src, url: objectUrl, error: false });
       } catch (err) {
         if (cancelled) return;
         console.error('Failed to load image:', err);
-        setError(true);
+        setLoaded({ src, url: null, error: true });
       }
     };
 

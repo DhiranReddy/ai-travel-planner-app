@@ -341,7 +341,7 @@ export default function SettingsPage() {
             </div>
             <span className="text-sm text-neutral-950">
               {user.last_login
-                ? format(new Date(user.last_login), "MMM dd, yyyy 'at' h:mm a")
+                ? format(parseTimestamp(user.last_login), "MMM dd, yyyy 'at' h:mm a")
                 : 'N/A'}
             </span>
           </div>

@@ -77,7 +77,7 @@ class TripService {
     }
   }
 
-  async updateTrip(id: string, data: Partial<CreateTripData>): Promise<Trip> {
+  async updateTrip(id: string, data: Partial<CreateTripData> | Record<string, unknown>): Promise<Trip> {
     logger.info('Updating trip', { component: 'TripService', action: 'UPDATE_TRIP', tripId: id }, data);
     
     try {

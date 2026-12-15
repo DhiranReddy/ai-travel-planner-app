@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { MapPin, Calendar, Crown, Users, PartyPopper } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Trip } from '@/lib/trip-service';
@@ -66,24 +66,22 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
   const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
   const countdown = getCountdown(trip.start_date, trip.end_date);
   const heroImage = (trip as any).image_url || FALLBACK_IMAGE;
-  const confettiFired = useRef(false);
-
-  // Fire confetti once when a completed trip card mounts
+  // Celebrate a completed trip once, not on every visit to the trips list.
   useEffect(() => {
-    if (trip.status === 'completed' && !confettiFired.current) {
-      confettiFired.current = true;
-      import('canvas-confetti').then(({ default: confetti }) => {
-        confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#C05C38', '#E9C38B', '#2E1E12', '#ffffff', '#F5A623'],
-          scalar: 0.9,
-          gravity: 1.1,
-        });
+    const key = `confetti-${trip.id}`;
+    if (trip.status !== 'completed' || localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    import('canvas-confetti').then(({ default: confetti }) => {
+      confetti({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#0f5246', '#46c98a', '#e8f6ef', '#ffffff'],
+        scalar: 0.9,
+        gravity: 1.1,
       });
-    }
-  }, [trip.status]);
+    });
+  }, [trip.id, trip.status]);
 
   return (
     <Link
@@ -155,7 +153,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
           <p className="text-xs text-neutral-500 line-clamp-2 mb-3">{trip.description}</p>
         )}
 
-        {trip.budget && (
+        {!!trip.budget && (
           <div className="pt-3 border-t border-neutral-100">
             <span className="text-xs text-neutral-500">
               Budget: <span className="text-neutral-800 font-semibold">{formatCurrency(trip.budget, userCurrency)}</span>

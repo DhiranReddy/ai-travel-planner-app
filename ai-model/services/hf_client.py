@@ -22,23 +22,33 @@ class HFClient:
         # Any OpenAI-compatible chat endpoint (e.g. NVIDIA: https://integrate.api.nvidia.com/v1).
         # Without LLM_BASE_URL, requests go to Hugging Face Inference Providers.
         self.base_url = os.getenv("LLM_BASE_URL") or None
-        self.model = os.getenv("LLM_MODEL") or os.getenv("HF_MODEL", "meta-llama/Llama-3.3-70B-Instruct")
-        # Never hardcode credentials. Token is loaded from the environment only.
-        self.token = os.getenv("LLM_API_KEY") or os.getenv("HF_API_TOKEN") or None
+        if self.base_url:
+            self.provider = self.base_url
+            self.model = os.getenv("LLM_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b"
+            # Only the custom endpoint's key: an HF token must never be sent to a third-party host.
+            self.token = os.getenv("LLM_API_KEY") or None
+        else:
+            self.provider = "Hugging Face"
+            self.model = os.getenv("HF_MODEL", "meta-llama/Llama-3.3-70B-Instruct")
+            self.token = os.getenv("HF_API_TOKEN") or None
         if not self.token:
             print("⚠ No LLM_API_KEY / HF_API_TOKEN set; model calls will fail or be heavily rate-limited.")
 
-        # Reasoning models (e.g. NVIDIA Nemotron) otherwise spend the whole token budget
-        # on hidden "thinking" and return an empty answer.
-        disable_thinking = os.getenv("LLM_DISABLE_THINKING", "true").lower() == "true"
+        # Reasoning models (e.g. NVIDIA Nemotron) otherwise spend the whole token budget on hidden
+        # "thinking". chat_template_kwargs is a vLLM/NVIDIA extension that other providers reject,
+        # so it is on by default only for NVIDIA.
+        default_disable = "true" if self.base_url and "nvidia" in self.base_url else "false"
+        disable_thinking = os.getenv("LLM_DISABLE_THINKING", default_disable).lower() == "true"
         self.extra_body = (
             {"chat_template_kwargs": {"enable_thinking": False}} if self.base_url and disable_thinking else None
         )
 
+        # Bounded so a stalled provider can't hold executor threads forever (the API gives up at 120s).
+        timeout = float(os.getenv("LLM_TIMEOUT", "110"))
         self.client = (
-            InferenceClient(base_url=self.base_url, api_key=self.token)
+            InferenceClient(base_url=self.base_url, api_key=self.token, timeout=timeout)
             if self.base_url
-            else InferenceClient(model=self.model, token=self.token)
+            else InferenceClient(model=self.model, token=self.token, timeout=timeout)
         )
     
     async def generate_text(
@@ -78,11 +88,11 @@ class HFClient:
             )
 
             result = response.choices[0].message.content or ""
-            print(f"✓ HF API Response received ({len(result)} chars)")
+            print(f"✓ LLM response received from {self.provider} ({len(result)} chars)")
             return result
 
         except Exception as e:
-            print(f"✗ Error calling Hugging Face API: {str(e)}")
+            print(f"✗ Error calling LLM provider {self.provider}: {str(e)}")
             return None
     
     def build_itinerary_prompt(
@@ -192,16 +202,16 @@ Output ONLY valid JSON in this exact shape (no ```json, no text outside braces):
         {{"name": "[REAL attraction]", "address": "[addr]", "cost": "[entry]", "duration": "[Xh]", "best_time": "Morning", "tip": "[tip]"}},
         {{"name": "[REAL attraction]", "address": "[addr]", "cost": "[entry]", "duration": "[Xh]", "best_time": "Afternoon", "tip": "[tip]"}}
       ],
-      "estimatedBudget": 200
+      "estimatedBudget": [number: your estimate for this day in local currency]
     }},
     ... (repeat for day 2 through day {duration} — ALL {duration} days required)
   ],
   "budgetEstimate": {{
-    "accommodation": {duration * 120},
-    "food": {duration * 80},
-    "activities": {duration * 60},
-    "transportation": {duration * 30},
-    "total": {duration * 290}
+    "accommodation": [number],
+    "food": [number],
+    "activities": [number],
+    "transportation": [number],
+    "total": [number]
   }},
   "travelTips": [
     "[specific tip for {destination_str}]",

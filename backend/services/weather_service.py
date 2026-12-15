@@ -3,7 +3,7 @@ Weather Service - Integration with OpenWeatherMap API
 """
 import httpx
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional, Union
 from backend.models.weather import DailyForecast
 from backend.utils.config import config
@@ -43,13 +43,17 @@ class WeatherService:
         """
         forecasts = []
         
-        # Check cache first
+        # Cache: only rows for the trip's current destinations and dates count, so editing the
+        # trip doesn't serve the old city's weather.
+        start = self._normalize_date(start_date).isoformat()
+        end = self._normalize_date(end_date).isoformat()
         cached_forecasts = await DailyForecast.find(
             DailyForecast.trip_id == trip_id,
-            DailyForecast.cached_at >= datetime.utcnow() - timedelta(hours=24)
+            DailyForecast.cached_at >= datetime.utcnow() - timedelta(hours=24),
+            {"destination": {"$in": list(destinations)}, "date": {"$gte": min(start, end), "$lte": max(start, end)}},
         ).to_list()
-        
-        if cached_forecasts:
+
+        if cached_forecasts and {f.destination for f in cached_forecasts} == set(destinations):
             return cached_forecasts
 
         if not self.api_key:
@@ -83,16 +87,6 @@ class WeatherService:
         end = self._normalize_date(end_date)
         if end < start:
             start, end = end, start
-
-        def _group_slots_by_day(slots: List[dict]) -> Dict[str, List[dict]]:
-            grouped: Dict[str, List[dict]] = defaultdict(list)
-            for slot in slots:
-                try:
-                    slot_dt = datetime.fromtimestamp(slot["dt"])
-                    grouped[slot_dt.date().isoformat()].append(slot)
-                except (KeyError, TypeError, ValueError, OSError):
-                    continue
-            return grouped
 
         def _build_daily_forecasts(day_buckets: Dict[str, List[dict]]) -> List[DailyForecast]:
             built: List[DailyForecast] = []
@@ -148,12 +142,14 @@ class WeatherService:
                 slots = data.get("list", [])
                 if not slots:
                     return []
+                # Bucket by the destination's local day, not the server's (UTC on Render).
+                tz_offset = int((data.get("city") or {}).get("timezone") or 0)
                 
                 # Aggregate 3-hour buckets into day-level summaries.
                 buckets: Dict[str, List[dict]] = defaultdict(list)
                 for slot in slots:
                     try:
-                        slot_dt = datetime.fromtimestamp(slot["dt"])
+                        slot_dt = datetime.fromtimestamp(slot["dt"] + tz_offset, tz=timezone.utc)
                     except (KeyError, TypeError, ValueError, OSError):
                         continue
                     slot_day = slot_dt.date()
@@ -166,6 +162,8 @@ class WeatherService:
                     return []
 
                 forecasts = _build_daily_forecasts(buckets)
+                # Replace, don't append: two concurrent misses would otherwise store every day twice.
+                await DailyForecast.find({"trip_id": trip_id, "destination": destination}).delete()
                 for forecast in forecasts:
                     await forecast.save()
                 

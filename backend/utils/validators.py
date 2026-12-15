@@ -3,8 +3,23 @@ Input validation utilities
 """
 
 import re
-from typing import Optional
+from typing import Annotated, Optional
 from datetime import datetime
+
+from pydantic import AfterValidator, EmailStr
+
+# Emails are compared as stored, so keep them lowercase everywhere they enter the system.
+LowerEmail = Annotated[EmailStr, AfterValidator(str.lower)]
+
+
+def drop_required_nulls(model, update_data: dict) -> dict:
+    """Remove explicit nulls for fields the document can't hold as null.
+
+    Update handlers setattr onto Beanie documents, which skips validation; a stored null in a
+    required or non-Optional field would make the document unreadable afterwards.
+    """
+    keep_null = {n for n, f in model.model_fields.items() if not f.is_required() and "Optional" in str(f.annotation)}
+    return {k: v for k, v in update_data.items() if v is not None or k in keep_null}
 
 
 def is_valid_email(email: str) -> bool:

@@ -44,7 +44,7 @@ async def _get_trip_with_access(trip_id: str, current_user) -> Trip:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": "accepted",
         }
     )
@@ -127,7 +127,7 @@ _GENERIC_ACTIVITY_WORDS = {
 
 _POSTCODE = re.compile(r"\b\d{4,5}(?:-\d{3,4})?\b\s*")
 _STREET = re.compile(r"\s(?:R\.|Rua|Av\.|Avenida|Praça|Largo|Calle|Via|Rue|Street|St\.|Road|Rd\.)\s")
-# ponytail: per-process cache (misses included); move to Mongo if several API instances run.
+# ponytail: per-process cache (real misses included, failed lookups not); move to Mongo if several API instances run.
 _GEOCODE_CACHE: Dict[tuple[str, str], tuple[float | None, float | None]] = {}
 _NOMINATIM_LOCK = asyncio.Lock()
 _nominatim_last = 0.0
@@ -136,8 +136,11 @@ _MAP_RESPONSE_BUDGET_S = 8.0
 _BACKGROUND_GEOCODES: set[asyncio.Task] = set()  # strong refs so pending lookups aren't GC'd
 
 
-async def _nominatim(query: str) -> tuple[float | None, float | None]:
-    """One Nominatim lookup, spaced >= 1s apart process-wide (their usage policy)."""
+async def _nominatim(query: str) -> tuple[float | None, float | None] | None:
+    """One Nominatim lookup, spaced >= 1s apart process-wide (their usage policy).
+
+    Returns (None, None) when the place isn't found and None when the lookup itself failed.
+    """
     global _nominatim_last
     async with _NOMINATIM_LOCK:
         wait = 1.0 - (asyncio.get_running_loop().time() - _nominatim_last)
@@ -156,6 +159,7 @@ async def _nominatim(query: str) -> tuple[float | None, float | None]:
                 return float(first["lat"]), float(first["lon"])
         except Exception as exc:
             logger.warning(f"[MAPS_GEOCODE] Nominatim failed for '{query}': {exc}")
+            return None
         finally:
             _nominatim_last = asyncio.get_running_loop().time()
     return None, None
@@ -190,12 +194,19 @@ async def _geocode_with_fallback(
     candidates = list(dict.fromkeys(candidates))
 
     result: tuple[float | None, float | None] = (None, None)
+    lookup_failed = False  # a timeout or outage, as opposed to "no such place": don't cache it
     if not _google_disabled_reason:
         for query in candidates:
             try:
                 geo_payload = await google_maps.geocode_address(query)
+            except ValueError as exc:
+                # The service raises ValueError for a missing, denied or over-quota key.
+                _google_disabled_reason = str(exc)
+                logger.error(f"[MAPS_GEOCODE] Google geocoding unavailable ({exc}); using OpenStreetMap only")
+                break
             except Exception as exc:
                 logger.warning(f"[MAPS_GEOCODE] Google geocode failed for '{query}': {exc}")
+                lookup_failed = True
                 break
             api_status = geo_payload.get("status", "OK")
             if api_status not in ("OK", "ZERO_RESULTS"):
@@ -218,12 +229,17 @@ async def _geocode_with_fallback(
         venue = head[: street.start()].strip() if street and street.start() > 0 else head
         city = context or (_POSTCODE.sub("", name.split(",")[-2]).strip() if name.count(",") >= 2 else "")
         for query in list(dict.fromkeys([without_postcode, f"{venue}, {city}" if city else venue]))[:2]:
-            result = await _nominatim(query)
+            found = await _nominatim(query)
+            if found is None:
+                lookup_failed = True
+                continue
+            result = found
             if result != (None, None):
                 break
 
-    if len(_GEOCODE_CACHE) < 5000:
-        _GEOCODE_CACHE[key] = result
+    if result != (None, None) or not lookup_failed:
+        if len(_GEOCODE_CACHE) < 5000:
+            _GEOCODE_CACHE[key] = result
     return result
 
 

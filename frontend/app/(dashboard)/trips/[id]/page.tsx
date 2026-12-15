@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { tripService } from '@/lib/trip-service';
+import { tripService, type Trip } from '@/lib/trip-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
 import { itineraryService } from '@/lib/itinerary-service';
 import { participantService } from '@/lib/participant-service';
@@ -204,6 +204,7 @@ export default function TripDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => tripService.deleteTrip(id),
     onSuccess: () => {
+      queryClient.setQueryData<Trip[]>(['trips'], (old) => old?.filter((t) => t.id !== tripId));
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       toast.success('Trip deleted successfully');
       logger.success('Trip deleted', { component: 'TripDetailPage', tripId });

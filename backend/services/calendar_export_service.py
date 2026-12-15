@@ -15,7 +15,7 @@ class CalendarExportService:
     def generate_ical(
         trip_name: str,
         itinerary: Dict[str, Any],
-        user_email: str = "user@surfr.travel"
+        user_email: str = "user@wandrai.travel"
     ) -> str:
         """
         Generate iCal (.ics) content from an itinerary.
@@ -34,9 +34,15 @@ class CalendarExportService:
         cal.add('calscale', 'GREGORIAN')
         cal.add('method', 'PUBLISH')
         cal.add('x-wr-calname', trip_name)
-        cal.add('x-wr-timezone', 'UTC')
-        
-        daily_plan = itinerary.get('dailyPlan', [])
+        # Times are left floating (no zone): they are the destination's local times.
+
+        daily_plan = itinerary.get('daily_schedule') or itinerary.get('dailyPlan') or []
+        # UIDs must be unique across trips, or importing a second trip overwrites the first.
+        uid_base = str(itinerary.get('id') or itinerary.get('_id') or trip_name)
+        counter = iter(range(1, 10_000))
+
+        def uid(kind: str) -> str:
+            return f"{uid_base}-{kind}-{next(counter)}@wandrai.travel"
         
         for day_plan in daily_plan:
             date_str = day_plan.get('date')
@@ -58,13 +64,13 @@ class CalendarExportService:
             day_event.add('dtstart', date_obj)
             day_event.add('dtend', date_obj + timedelta(days=1))
             day_event.add('dtstamp', datetime.now(pytz.UTC))
-            day_event.add('uid', f"day-{day_num}@surfr.travel")
+            day_event.add('uid', uid(f"day{day_num}"))
             day_event['transp'] = 'TRANSPARENT'  # Mark as all-day
             
             # Add activities
             activities = day_plan.get('activities', [])
             activity_desc = '\n'.join(
-                f"- {act['time']}: {act.get('activity', 'Activity')}"
+                f"- {act.get('time') or 'Any time'}: {act.get('activity', 'Activity')}"
                 for act in activities
             )
             if activity_desc:
@@ -108,7 +114,7 @@ class CalendarExportService:
                     description += f"\nNotes: {activity['notes']}"
                 act_event.add('description', description)
                 
-                act_event.add('uid', f"activity-{day_num}-{time_str}@surfr.travel")
+                act_event.add('uid', uid(f"activity{day_num}"))
                 act_event.add('dtstamp', datetime.now(pytz.UTC))
                 
                 cal.add_component(act_event)
@@ -143,7 +149,7 @@ class CalendarExportService:
                     description += f"\nCost: {cost}"
                 rest_event.add('description', description)
                 
-                rest_event.add('uid', f"restaurant-{day_num}-{meal}@surfr.travel")
+                rest_event.add('uid', uid(f"meal{day_num}"))
                 rest_event.add('dtstamp', datetime.now(pytz.UTC))
                 
                 cal.add_component(rest_event)
@@ -184,7 +190,7 @@ class CalendarExportService:
                     description += f"\nDuration: {duration}"
                 attr_event.add('description', description)
                 
-                attr_event.add('uid', f"attraction-{day_num}-{attr_name}@surfr.travel")
+                attr_event.add('uid', uid(f"attraction{day_num}"))
                 attr_event.add('dtstamp', datetime.now(pytz.UTC))
                 
                 cal.add_component(attr_event)
@@ -215,7 +221,8 @@ class CalendarExportService:
         base_url = "https://calendar.google.com/calendar/r/eventedit"
         params = {
             'text': trip_name,
-            'dates': f"{start_date.replace('-', '')}/{end_date.replace('-', '')}",
+            # All-day ranges end exclusively, so the event runs to the day after end_date.
+            'dates': f"{start_date.replace('-', '')}/{(datetime.strptime(end_date, '%Y-%m-%d') + timedelta(days=1)).strftime('%Y%m%d')}",
             'details': description or "Plan this trip with WandrAI",
         }
         

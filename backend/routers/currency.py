@@ -45,7 +45,7 @@ async def _get_trip_with_access(trip_id: str, current_user) -> Trip:
     participant = await Participant.find_one(
         {
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": "accepted",
         }
     )

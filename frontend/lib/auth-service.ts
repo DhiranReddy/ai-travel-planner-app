@@ -86,7 +86,10 @@ class AuthService {
     
     try {
       const refreshToken = isNativeApp() ? await getNativeRefreshToken() : null;
-      await apiClient.post('/auth/logout', refreshToken ? { refresh_token: refreshToken } : undefined);
+      // Short timeout: signing out locally must not wait on a sleeping or unreachable API.
+      await apiClient.post('/auth/logout', refreshToken ? { refresh_token: refreshToken } : undefined, { timeout: 15_000 });
+    } catch (error) {
+      logger.warn('Server sign-out failed; signing out on this device anyway', { component: 'AuthService' }, error);
     } finally {
       await clearNativeTokens();
       localStorage.removeItem('user');

@@ -2,13 +2,14 @@
 User Pydantic schemas for validation
 """
 
-from pydantic import BaseModel, EmailStr, Field, validator
+from pydantic import BaseModel, Field, validator
+from backend.utils.validators import LowerEmail
 from typing import Optional
 
 
 class UserBase(BaseModel):
     """Base user schema"""
-    email: EmailStr
+    email: LowerEmail
     name: str = Field(..., min_length=2, max_length=100)
 
 
@@ -29,7 +30,7 @@ class UserCreate(UserBase):
 
 class UserLogin(BaseModel):
     """Schema for user login"""
-    email: EmailStr
+    email: LowerEmail
     password: str
 
 
@@ -59,7 +60,7 @@ class ChangePassword(BaseModel):
 
 class PasswordResetRequest(BaseModel):
     """Schema for password reset request"""
-    email: EmailStr
+    email: LowerEmail
 
 
 class PasswordReset(BaseModel):

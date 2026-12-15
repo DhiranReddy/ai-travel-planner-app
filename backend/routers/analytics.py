@@ -4,6 +4,7 @@ Analytics router - endpoints for trip spending analysis and insights
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from bson import ObjectId
+from bson.errors import InvalidId
 from decimal import Decimal
 import logging
 
@@ -21,7 +22,10 @@ router = APIRouter()
 
 async def _load_analytics_context(trip_id: str, current_user: User):
     """Load an authorized trip, participants, and normalized persisted expenses."""
-    trip = await Trip.get(ObjectId(trip_id))
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid trip ID format") from exc
     if not trip:
         raise TripNotFound(f"Trip {trip_id} not found")
 
@@ -49,12 +53,14 @@ async def _load_analytics_context(trip_id: str, current_user: User):
             },
         })
 
-    participants = [
-        {"id": participant.user_id or str(participant.id), "name": participant.name}
+    # Expenses store canonical ids: the owner's user id, and the participant record id for members.
+    owner = current_user if trip.owner_id == str(current_user.id) else await User.get(ObjectId(trip.owner_id))
+    participants = [{"id": trip.owner_id, "name": (owner.name if owner else None) or trip.owner_email}]
+    participants += [
+        {"id": str(participant.id), "name": participant.name or participant.email}
         for participant in participant_docs
+        if participant.user_id != trip.owner_id
     ]
-    if not any(item["id"] == str(current_user.id) for item in participants) and trip.owner_id == str(current_user.id):
-        participants.append({"id": str(current_user.id), "name": current_user.name})
 
     return trip, participants, expenses
 
@@ -105,6 +111,8 @@ async def get_analytics_overview(
             "currency": "USD"
         }
     
+    except HTTPException:
+        raise
     except TripNotFound:
         logger.warning(f"Trip not found: {trip_id}")
         raise HTTPException(
@@ -162,6 +170,8 @@ async def get_spending_by_category(
             "currency": "USD"
         }
     
+    except HTTPException:
+        raise
     except TripNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -219,6 +229,8 @@ async def get_spending_by_person(
             "currency": "USD"
         }
     
+    except HTTPException:
+        raise
     except TripNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -283,6 +295,8 @@ async def get_budget_status(
             "currency": budget_status["currency"]
         }
     
+    except HTTPException:
+        raise
     except TripNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -342,6 +356,8 @@ async def get_settlements_summary(
             "currency": "USD"
         }
     
+    except HTTPException:
+        raise
     except TripNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -401,6 +417,8 @@ async def get_full_analytics_report(
         
         return report
     
+    except HTTPException:
+        raise
     except TripNotFound:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

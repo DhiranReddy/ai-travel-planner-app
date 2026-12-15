@@ -26,6 +26,8 @@ from backend.utils.logging_config import logger
 router = APIRouter()
 
 MAX_ITINERARY_VERSIONS_PER_DAY = 2
+# Trips are unlimited, so the AI budget is also capped per trip owner across all their trips.
+MAX_ITINERARY_VERSIONS_PER_OWNER_PER_DAY = 10
 
 
 async def _get_trip_with_access(trip_id: str, user: User, owner_only: bool = False) -> Trip:
@@ -60,18 +62,26 @@ async def _get_itinerary_with_access(itinerary_id: str, user: User, owner_only: 
     return itinerary, trip
 
 
-async def _enforce_daily_itinerary_version_limit(trip_id: str) -> None:
-    """Limit new itinerary versions per trip to a fixed number each UTC day."""
-    now_utc = datetime.utcnow()
-    day_start = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+async def _enforce_daily_itinerary_version_limit(trip: Trip) -> None:
+    """Limit new itinerary versions per trip, and per trip owner, each UTC day."""
+    day_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     count_today = await Itinerary.find(
-        {"trip_id": trip_id, "created_at": {"$gte": day_start}},
+        {"trip_id": str(trip.id), "created_at": {"$gte": day_start}},
     ).count()
-
     if count_today >= MAX_ITINERARY_VERSIONS_PER_DAY:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Daily itinerary version limit reached. You can create up to {MAX_ITINERARY_VERSIONS_PER_DAY} versions per day.",
+        )
+
+    owner_trip_ids = [str(t.id) for t in await Trip.find({"owner_id": trip.owner_id}).to_list()]
+    owner_count = await Itinerary.find(
+        {"trip_id": {"$in": owner_trip_ids}, "created_at": {"$gte": day_start}},
+    ).count()
+    if owner_count >= MAX_ITINERARY_VERSIONS_PER_OWNER_PER_DAY:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Daily AI limit reached: up to {MAX_ITINERARY_VERSIONS_PER_OWNER_PER_DAY} itinerary versions a day across your trips. Try again tomorrow.",
         )
 
 
@@ -267,7 +277,8 @@ async def get_trip_itineraries(
     logger.info(f"[GET_ITINERARIES] Fetching itineraries for trip {trip_id} by {current_user.email}")
     await _get_trip_with_access(trip_id, current_user)
     
-    itineraries = await Itinerary.find({"trip_id": trip_id}).to_list()
+    # Newest first: the UI treats the first entry as the current itinerary.
+    itineraries = await Itinerary.find({"trip_id": trip_id}).sort("-version").to_list()
     logger.info(f"[GET_ITINERARIES] OK Found {len(itineraries)} itineraries for trip {trip_id}")
     return [i.to_dict() for i in itineraries]
 
@@ -319,7 +330,7 @@ async def generate_itinerary(
     questionnaire_ids = [str(q.id) for q in questionnaires]
 
     # Enforce max new versions per day for this trip.
-    await _enforce_daily_itinerary_version_limit(trip_id)
+    await _enforce_daily_itinerary_version_limit(trip)
     
     # Get all responses for these questionnaires
     responses = await QuestionnaireResponse.find(
@@ -411,9 +422,11 @@ async def generate_itinerary(
 
 
 @router.post("/{itinerary_id}/optimize", response_model=ItineraryResponse)
+@limiter.limit(get_rate_limit("ai"))
 async def optimize_itinerary(
+    request: Request,
     itinerary_id: str,
-    request: OptimizeItineraryRequest,
+    optimize_request: OptimizeItineraryRequest,
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -432,10 +445,10 @@ async def optimize_itinerary(
         )
     
     # Get existing itinerary
-    itinerary, _ = await _get_itinerary_with_access(itinerary_id, current_user)
+    itinerary, trip = await _get_itinerary_with_access(itinerary_id, current_user)
 
     # Enforce max new versions per day for this trip.
-    await _enforce_daily_itinerary_version_limit(itinerary.trip_id)
+    await _enforce_daily_itinerary_version_limit(trip)
     
     try:
         # Call AI service to optimize
@@ -444,16 +457,23 @@ async def optimize_itinerary(
                 "dailyPlan": itinerary.daily_schedule,
                 "accommodations": itinerary.accommodations,
                 "transportation": itinerary.transportation,
-                "estimatedCost": itinerary.estimated_cost
+                "estimatedCost": itinerary.estimated_cost,
+                # Lets the AI service keep the trip's dates if it has to parse a text reply.
+                "trip": {
+                    "startDate": trip.start_date.strftime("%Y-%m-%d") if trip.start_date else None,
+                    "endDate": trip.end_date.strftime("%Y-%m-%d") if trip.end_date else None,
+                },
             },
-            feedback=request.feedback,
-            optimization_type=request.optimization_type
+            feedback=optimize_request.feedback,
+            optimization_type=optimize_request.optimization_type
         )
+        # Optimizing an older version must not reuse a version number that already exists.
+        latest = await Itinerary.find({"trip_id": itinerary.trip_id}).sort("-version").first_or_none()
         
         # Create new version
         new_itinerary = Itinerary(
             trip_id=itinerary.trip_id,
-            version=itinerary.version + 1,
+            version=(latest.version if latest else itinerary.version) + 1,
             daily_schedule=ai_result.get("daily_schedule", ai_result.get("dailyPlan", itinerary.daily_schedule)),
             accommodations=ai_result.get("accommodations", itinerary.accommodations),
             transportation=ai_result.get("transportation", itinerary.transportation),
@@ -525,9 +545,11 @@ async def update_itinerary_schedule(
 
 
 @router.post("/packing-list/{trip_id}")
+@limiter.limit(get_rate_limit("ai"))
 async def generate_packing_list(
+    request: Request,
     trip_id: str,
-    request: Optional[PackingListRequest] = Body(default=None),
+    packing_request: Optional[PackingListRequest] = Body(default=None),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -549,7 +571,7 @@ async def generate_packing_list(
 
     # Optionally fetch itinerary for richer context
     itinerary_data = None
-    itinerary_id = request.itinerary_id if request else None
+    itinerary_id = packing_request.itinerary_id if packing_request else None
     if itinerary_id:
         try:
             itinerary, _ = await _get_itinerary_with_access(itinerary_id, current_user)

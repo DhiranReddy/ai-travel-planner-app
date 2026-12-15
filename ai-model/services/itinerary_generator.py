@@ -2,6 +2,7 @@ from typing import List, Dict, Any, Optional
 import os
 import json
 import re
+import time
 from datetime import datetime, timedelta
 from .hf_client import get_hf_client
 
@@ -30,8 +31,8 @@ class ItineraryGenerator:
         try:
             start_date = datetime.fromisoformat(trip.get("startDate", "").replace("Z", "+00:00"))
             end_date = datetime.fromisoformat(trip.get("endDate", "").replace("Z", "+00:00"))
-            duration = (end_date - start_date).days + 1
-        except:
+            duration = max((end_date - start_date).days + 1, 1)
+        except Exception:
             start_date = datetime.now()
             duration = 3
         
@@ -58,23 +59,27 @@ class ItineraryGenerator:
             additional_instructions=additional_instructions
         )
         
-        try:
-            print(f"🤖 Generating {duration}-day itinerary for {', '.join(destinations)}...")
-            
-            # Call HuggingFace InferenceClient (pass system message for stronger instruction following)
-            result = await self.hf_client.generate_text(
-                prompt=prompt,
-                max_new_tokens=self.max_tokens,
-                temperature=self.temperature,
-                system_message=self.hf_client.get_last_system_message()
-            )
-            
-            if result and len(result.strip()) > 100:
-                print(f"✓ Itinerary generated successfully ({len(result)} chars)")
-                return self._parse_response(result, trip)
-        except Exception as e:
-            print(f"✗ Error generating itinerary: {str(e)}")
-            raise RuntimeError("Itinerary model call failed") from e
+        system_message = self.hf_client.get_last_system_message()
+        started = time.monotonic()
+        # The free NVIDIA tier sometimes answers empty or malformed. If that happens quickly,
+        # ask once more; a slow failure (timeout) has no time left in the API's 120s budget.
+        for attempt in (1, 2):
+            print(f"🤖 Generating {duration}-day itinerary for {', '.join(destinations)} (attempt {attempt})...")
+            try:
+                result = await self.hf_client.generate_text(
+                    prompt=prompt,
+                    max_new_tokens=self.max_tokens,
+                    temperature=self.temperature,
+                    system_message=system_message
+                )
+                if result and len(result.strip()) > 100:
+                    print(f"✓ Itinerary generated successfully ({len(result)} chars)")
+                    return self._parse_response(result, trip)
+                print("⚠ Model returned no usable output")
+            except Exception as e:
+                print(f"✗ Error generating itinerary: {str(e)}")
+            if time.monotonic() - started > 45:
+                break
         # Never substitute a template: callers must see the failure.
         raise RuntimeError("Itinerary model returned no usable output")
     
@@ -102,7 +107,8 @@ class ItineraryGenerator:
             result = await self.hf_client.generate_text(
                 prompt=prompt,
                 max_new_tokens=self.max_tokens,
-                temperature=self.temperature
+                temperature=self.temperature,
+                system_message=self.hf_client.get_last_system_message()
             )
             
             if result:
@@ -455,6 +461,10 @@ class ItineraryGenerator:
                             act.setdefault("notes", act.pop("details", ""))
                     parsed["daily_schedule"] = days
                     del parsed["dailyPlan"]
+
+                # A reply under some other key would otherwise be saved as an empty itinerary.
+                if not isinstance(parsed.get("daily_schedule"), list) or not parsed["daily_schedule"]:
+                    raise ValueError("JSON reply has no daily_schedule")
 
                 # Deduplicate restaurants, activities, attractions across days
                 parsed["daily_schedule"] = self._deduplicate_days(parsed.get("daily_schedule", []))

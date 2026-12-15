@@ -3,11 +3,12 @@ import { logger } from './logger';
 import { clearNativeTokens, getNativeAccessToken, getNativeRefreshToken, isNativeApp, storeNativeTokens } from './native-auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-// AI-backed endpoints wait on model inference (backend allows 120s).
-export const AI_REQUEST_TIMEOUT_MS = 150_000;
+// AI-backed endpoints wait on model inference (backend allows 120s), plus up to ~60s for a
+// sleeping Render free-plan API to wake.
+export const AI_REQUEST_TIMEOUT_MS = 200_000;
 
 // Pages a signed-out visitor may stay on when a request comes back 401.
-const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/shared/', '/invitations/'];
+const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/shared/', '/invitations/', '/passport/share/'];
 export const isPublicPath = (path: string) => path === '/' || PUBLIC_PATHS.some((p) => path.startsWith(p));
 
 let refreshPromise: Promise<void> | null = null;
@@ -151,8 +152,10 @@ apiClient.interceptors.response.use(
         try {
           await refreshSession();
           return apiClient(config);
-        } catch {
-          // Refresh failure is handled below.
+        } catch (refreshError) {
+          // Offline or timed out: keep the session (and native tokens) and let the caller retry.
+          // Only a refresh the server rejects falls through to signing out below.
+          if (!(refreshError as AxiosError).response) return Promise.reject(error);
         }
       }
 

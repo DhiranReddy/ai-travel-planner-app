@@ -114,7 +114,8 @@ export default function TripItineraryPage() {
   const datesText = trip ? `${format(parseISO(trip.start_date), 'MMM d')} — ${format(parseISO(trip.end_date), 'MMM d, yyyy')}` : '';
   const seasonText = trip ? format(parseISO(trip.start_date), 'MMMM yyyy') : '';
   // The API already lists the owner, so an empty list still means one traveler.
-  const travelersCount = Math.max(1, participants.length);
+  // Pending invitees aren't travelling yet.
+  const travelersCount = Math.max(1, participants.filter((p: { status?: string }) => p.status === 'accepted').length);
   const travelersLabel = `${travelersCount} ${travelersCount === 1 ? 'Traveler' : 'Travelers'}`;
   const activeItinerary = itineraries[0] || null;
 

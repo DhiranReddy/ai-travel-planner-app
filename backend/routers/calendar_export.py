@@ -7,6 +7,8 @@ from fastapi.responses import StreamingResponse
 from bson import ObjectId
 from bson.errors import InvalidId
 import logging
+import re
+from urllib.parse import quote
 
 from backend.dependencies.auth import get_current_user
 from backend.models.trip import Trip
@@ -85,12 +87,13 @@ async def export_itinerary_ical(
             )
         
         # Return as downloadable file
-        filename = f"{trip.name.replace(' ', '_')}-itinerary.ics"
+        ascii_name = re.sub(r"[^A-Za-z0-9_-]+", "_", trip.name).strip("_") or "trip"
+        utf8_name = quote(f"{trip.name}-itinerary.ics")
         return StreamingResponse(
             iter([ical_content.encode()]),
             media_type="text/calendar",
             headers={
-                "Content-Disposition": f"attachment; filename={filename}",
+                "Content-Disposition": f"attachment; filename=\"{ascii_name}-itinerary.ics\"; filename*=UTF-8''{utf8_name}",
                 "Charset": "utf-8"
             }
         )
@@ -103,7 +106,7 @@ async def export_itinerary_ical(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
-    except ValueError as e:
+    except (ValueError, InvalidId) as e:
         logger.error(f"Invalid ID format: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -170,7 +173,7 @@ async def create_google_calendar_event(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Trip {trip_id} not found"
         )
-    except ValueError as e:
+    except (ValueError, InvalidId) as e:
         logger.error(f"Invalid ID format: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -227,7 +230,7 @@ async def get_export_formats(
         raise
     except (ItineraryNotFound, TripNotFound):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-    except ValueError:
+    except (ValueError, InvalidId):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid ID format"

@@ -21,7 +21,7 @@ from backend.services.auth_service import (
     verify_password, get_password_hash,
     create_reset_token, verify_reset_token, reset_token_matches_password,
     create_email_verification_token, verify_email_verification_token,
-    issue_session, set_auth_cookies, clear_auth_cookies, rotate_session,
+    issue_session, set_auth_cookies, clear_auth_cookies, rotate_session, link_participants,
     revoke_refresh_token, revoke_user_sessions, REFRESH_COOKIE,
 )
 from backend.services.email_service import email_service
@@ -446,6 +446,7 @@ async def verify_email(token: str):
         user.is_verified = True
         user.updated_at = datetime.utcnow()
         await user.save()
+    await link_participants(user)
 
     return {"message": "Email verified successfully"}
 

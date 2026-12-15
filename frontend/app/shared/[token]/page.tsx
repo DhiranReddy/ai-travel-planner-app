@@ -8,6 +8,7 @@ import { ArrowLeft, CalendarDays, LockKeyhole, MapPin, Wallet } from 'lucide-rea
 import { tripService } from '@/lib/trip-service';
 import { format, parseISO } from 'date-fns';
 import { Logo } from '@/components/Logo';
+import { formatCurrency } from '@/lib/currency';
 
 interface SharedTrip {
   name: string;
@@ -17,6 +18,7 @@ interface SharedTrip {
   end_date?: string;
   description?: string;
   budget?: number;
+  currency?: string;
   daily_schedule: Array<{
     day?: number;
     date?: string;
@@ -111,7 +113,7 @@ export default function SharedTripPage() {
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm text-neutral-600">
               {trip.destinations?.length > 0 && <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4" />{trip.destinations.join(' · ')}</span>}
               {dates && <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4" />{dates}</span>}
-              {trip.budget != null && <span className="inline-flex items-center gap-2"><Wallet className="h-4 w-4" />Budget estimate: ${trip.budget.toLocaleString()}</span>}
+              {trip.budget != null && <span className="inline-flex items-center gap-2"><Wallet className="h-4 w-4" />Budget estimate: {formatCurrency(trip.budget, trip.currency || 'USD')}</span>}
             </div>
           </header>
           <section className="p-6 sm:p-9">

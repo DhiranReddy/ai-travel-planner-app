@@ -251,7 +251,7 @@ class TestCalendarExportService:
         assert "calendar.google.com" in url
         assert "Paris%20Vacation" in url or "Paris Vacation" in url
         assert "20241220" in url
-        assert "20241227" in url
+        assert "20241228" in url
     
     def test_generate_google_calendar_link_special_chars(self):
         """Test Google Calendar link with special characters"""
@@ -264,7 +264,7 @@ class TestCalendarExportService:
         
         assert "calendar.google.com" in url
         assert "20241220" in url
-        assert "20241227" in url
+        assert "20241228" in url
 
 
 class TestCalendarExportRouter:

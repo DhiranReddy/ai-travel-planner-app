@@ -87,28 +87,9 @@ async def upload_file(
     """
     logger.info(f"[UPLOAD_FILE] Uploading file '{file.filename}' to trip {trip_id} by {current_user.email}")
     try:
-        # Verify trip exists
-        logger.debug(f"[UPLOAD_FILE] Verifying trip {trip_id}")
-        try:
-            trip = await Trip.get(ObjectId(trip_id))
-        except InvalidId:
-            logger.warning(f"[UPLOAD_FILE] X Invalid trip ID format: {trip_id}")
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid trip ID format"
-            )
-        
-        if not trip:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Trip not found"
-            )
-        if trip.owner_id != str(current_user.id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="You do not have permission to upload files to this trip"
-            )
-        
+        # Any accepted member can add files (receipts, photos); deleting stays with the uploader or owner.
+        await _get_trip_with_file_access(trip_id, current_user)
+
         # Enforce gallery limits for image uploads.
         if category == 'image' or (file.content_type and file.content_type.startswith('image/')):
             existing_photo_count = await File.find(

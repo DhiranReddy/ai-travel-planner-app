@@ -12,6 +12,7 @@ from fastapi import Request, Response
 from backend.models.auth_session import AuthSession
 from backend.utils.config import config
 from backend.utils.logging_config import logger
+from backend.utils.rate_limiter import client_ip
 
 # Password hashing context - support both bcrypt and pbkdf2_sha256 for backward compatibility
 # New passwords use pbkdf2_sha256, but we can verify old bcrypt hashes
@@ -118,8 +119,20 @@ def hash_refresh_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+async def link_participants(user) -> None:
+    """Attach trip memberships recorded by email to this account once the address is verified.
+
+    Access checks match on user_id only, so an unverified signup can't claim someone else's trips.
+    """
+    if not getattr(user, "is_verified", False):
+        return
+    from backend.models.participant import Participant
+    await Participant.find({"email": user.email.lower(), "user_id": None}).update({"$set": {"user_id": str(user.id)}})
+
+
 async def issue_session(user, request: Request) -> tuple[str, str, str]:
     """Create an access token and a server-revocable opaque refresh token."""
+    await link_participants(user)
     refresh_token = secrets.token_urlsafe(48)
     csrf_token = secrets.token_urlsafe(32)
     session = AuthSession(
@@ -127,7 +140,7 @@ async def issue_session(user, request: Request) -> tuple[str, str, str]:
         token_hash=hash_refresh_token(refresh_token),
         expires_at=datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         user_agent=request.headers.get("user-agent"),
-        ip_address=request.client.host if request.client else None,
+        ip_address=client_ip(request),
     )
     await session.insert()
     access_token = create_access_token({
@@ -150,25 +163,39 @@ def clear_auth_cookies(response: Response) -> None:
         response.delete_cookie(name, path=path, domain=config.COOKIE_DOMAIN, secure=config.is_production(), samesite="lax")
 
 
+# Two tabs can refresh with the same token at the same moment; within this window the
+# loser gets a fresh session instead of tripping reuse detection.
+REFRESH_REUSE_GRACE = timedelta(seconds=30)
+
+
 async def rotate_session(refresh_token: str, request: Request) -> tuple[object, str, str, str] | None:
-    session = await AuthSession.find_one(AuthSession.token_hash == hash_refresh_token(refresh_token))
-    if not session:
-        return None
-    if session.revoked_at:
-        if session.replaced_by:
-            await revoke_user_sessions(session.user_id)
-        return None
-    if session.expires_at <= datetime.utcnow():
-        return None
+    token_hash = hash_refresh_token(refresh_token)
+    now = datetime.utcnow()
+    # Claim the session atomically so one token can't be rotated twice.
+    claimed = await AuthSession.get_motor_collection().find_one_and_update(
+        {"token_hash": token_hash, "revoked_at": None, "expires_at": {"$gt": now}},
+        {"$set": {"revoked_at": now, "replaced_by": "pending"}},  # marks rotation (vs logout) before the race window
+    )
+    if claimed:
+        user_id = claimed["user_id"]
+    else:
+        session = await AuthSession.find_one(AuthSession.token_hash == token_hash)
+        if not session or not session.revoked_at or not session.replaced_by:
+            return None
+        if now - session.revoked_at > REFRESH_REUSE_GRACE:
+            await revoke_user_sessions(session.user_id)  # a rotated token came back: treat as theft
+            return None
+        user_id = session.user_id
     from backend.models.user import User
     from bson import ObjectId
-    user = await User.get(ObjectId(session.user_id))
+    user = await User.get(ObjectId(user_id))
     if not user or not user.is_active:
         return None
     access, replacement, csrf = await issue_session(user, request)
-    session.revoked_at = datetime.utcnow()
-    session.replaced_by = hash_refresh_token(replacement)
-    await session.save()
+    if claimed:
+        await AuthSession.get_motor_collection().update_one(
+            {"_id": claimed["_id"]}, {"$set": {"replaced_by": hash_refresh_token(replacement)}}
+        )
     return user, access, replacement, csrf
 
 

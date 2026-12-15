@@ -2,6 +2,7 @@
 Email Service for sending emails (invitations, notifications, etc.)
 """
 
+import html
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -39,6 +40,12 @@ SMTP_FROM_NAME = _env_clean("SMTP_FROM_NAME", "WandrAI")
 FRONTEND_URL = _env_clean("FRONTEND_URL", "http://localhost:3001")
 
 
+
+def _h(value) -> str:
+    """Escape user-controlled text (names, trip names) before it goes into email HTML."""
+    return html.escape(str(value or ""))
+
+
 class EmailService:
     """Service for sending emails"""
     
@@ -73,7 +80,7 @@ class EmailService:
         try:
             # Create message
             msg = MIMEMultipart('alternative')
-            msg['Subject'] = subject
+            msg['Subject'] = ' '.join(subject.split())  # no line breaks from trip names in headers
             msg['From'] = f"{self.from_name} <{self.from_email}>"
             msg['To'] = to_email
             
@@ -206,13 +213,13 @@ class EmailService:
         subject = f"You're invited to join '{trip_name}'!"
         
         body_html = f"""
-        <div class="greeting">Hi {to_name},</div>
-        <p><span class="highlight">{inviter_name}</span> has invited you to join a trip!</p>
+        <div class="greeting">Hi {_h(to_name)},</div>
+        <p><span class="highlight">{_h(inviter_name)}</span> has invited you to join a trip!</p>
         
         <div class="trip-card">
           <div class="trip-icon">🗺️</div>
           <div class="trip-info">
-            <div class="trip-name">{trip_name}</div>
+            <div class="trip-name">{_h(trip_name)}</div>
             <div class="trip-meta">You've been invited as a collaborator.</div>
           </div>
         </div>
@@ -270,8 +277,8 @@ class EmailService:
         subject = f"Reminder: Complete your questionnaire for '{trip_name}'"
         
         body_html = f"""
-        <div class="greeting">Hi {to_name},</div>
-        <p>This is a friendly reminder to complete your travel questionnaire for: <strong class="highlight">{trip_name}</strong></p>
+        <div class="greeting">Hi {_h(to_name)},</div>
+        <p>This is a friendly reminder to complete your travel questionnaire for: <strong class="highlight">{_h(trip_name)}</strong></p>
         <p>Your preferences help us create the perfect itinerary for everyone in the group!</p>
         
         <div class="btn-container">
@@ -321,7 +328,7 @@ class EmailService:
         subject = "Reset Your Password - WandrAI"
         
         body_html = f"""
-        <div class="greeting">Hi {to_name},</div>
+        <div class="greeting">Hi {_h(to_name)},</div>
         <p>We received a request to reset the password for your WandrAI account.</p>
         <p>Click the button below to set a new password:</p>
         
@@ -381,7 +388,7 @@ class EmailService:
         subject = "Verify Your Email - WandrAI"
 
         body_html = f"""
-        <div class="greeting">Hi {to_name},</div>
+        <div class="greeting">Hi {_h(to_name)},</div>
         <p>Thanks for joining WandrAI! Please verify your email address to secure your account and unlock all features.</p>
         
         <div class="btn-container">

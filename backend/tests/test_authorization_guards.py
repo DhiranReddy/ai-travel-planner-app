@@ -130,7 +130,7 @@ async def test_questionnaire_response_update_rejects_non_member():
     q_id = ObjectId()
     trip_id = ObjectId()
     response = SimpleNamespace(id=response_id, questionnaire_id=str(q_id))
-    q_doc = SimpleNamespace(id=q_id, trip_id=str(trip_id))
+    q_doc = SimpleNamespace(id=q_id, trip_id=str(trip_id), is_active=True)
     trip = SimpleNamespace(id=trip_id, owner_id="trip-owner")
     user = SimpleNamespace(id="unrelated-user")
     payload = SimpleNamespace(answers={"q1": "Changed"})
@@ -149,7 +149,7 @@ async def test_questionnaire_response_update_rejects_non_member():
 async def test_member_cannot_edit_another_members_answers():
     q_id, trip_id = ObjectId(), ObjectId()
     response = SimpleNamespace(id=ObjectId(), questionnaire_id=str(q_id), participant_id="someone-else")
-    q_doc = SimpleNamespace(id=q_id, trip_id=str(trip_id))
+    q_doc = SimpleNamespace(id=q_id, trip_id=str(trip_id), is_active=True)
     trip = SimpleNamespace(id=trip_id, owner_id="trip-owner")
     member = SimpleNamespace(id=ObjectId())
 

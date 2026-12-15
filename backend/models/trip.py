@@ -14,7 +14,11 @@ class TripStatus(str, Enum):
     DRAFT = "draft"
     COLLECTING_RESPONSES = "collecting_responses"
     GENERATING_ITINERARY = "generating_itinerary"
+    # Statuses the owner picks on the edit page.
+    PLANNING = "planning"
+    CONFIRMED = "confirmed"
     COMPLETED = "completed"
+    CANCELLED = "cancelled"
 
 
 class Trip(Document):

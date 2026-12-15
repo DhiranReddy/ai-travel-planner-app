@@ -10,6 +10,7 @@ const ALLOWED_ROOTS = new Set([
   'reset-password',
   'saved',
   'settings',
+  'shared',
   'trips',
   'verify-email',
 ]);

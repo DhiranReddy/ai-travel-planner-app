@@ -157,16 +157,16 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
                     <p className="text-xs text-neutral-500 text-center mt-2 font-medium">
                       {mainForecast.description}
                     </p>
-                    {mainForecast.precipitation && mainForecast.precipitation > 20 && (
+                    {(mainForecast.precipitation ?? 0) > 20 && (
                       <div className="flex items-center justify-center gap-1 mt-2 text-xs text-blue-600">
                         <Droplets className="w-3 h-3" />
-                        <span>{Math.round(mainForecast.precipitation)}%</span>
+                        <span>{Math.round(mainForecast.precipitation ?? 0)}%</span>
                       </div>
                     )}
-                    {mainForecast.wind_speed && mainForecast.wind_speed > 10 && (
+                    {(mainForecast.wind_speed ?? 0) > 10 && (
                       <div className="flex items-center justify-center gap-1 mt-1 text-xs text-neutral-500">
                         <Wind className="w-3 h-3" />
-                        <span>{Math.round(mainForecast.wind_speed)} m/s</span>
+                        <span>{Math.round(mainForecast.wind_speed ?? 0)} m/s</span>
                       </div>
                     )}
                   </>

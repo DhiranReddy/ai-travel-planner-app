@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, MessageCircle, Map, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { chatbotService, ChatbotMessage } from '@/lib/chatbot-service';
 import { logger } from '@/lib/logger';
@@ -34,6 +34,11 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
   const [messages, setMessages] = useState<ChatbotMessage[]>([welcome(tripName)]);
   const [suggestions, setSuggestions] = useState(DEFAULT_SUGGESTIONS);
   const endRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
+  const tripRef = useRef(tripId ?? null);
+  useEffect(() => {
+    tripRef.current = tripId ?? null;
+  }, [tripId]);
 
   const history = useQuery({
     queryKey: ['chat-history', tripId ?? null],
@@ -62,16 +67,25 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
     const text = (preset ?? input).trim();
     if (!text || busy) return;
     const previous = messages;
+    const sentFor = tripId ?? null;
     setInput('');
     setMessages([...previous, { role: 'user', content: text }]);
     setSending(true);
     try {
       const response = await chatbotService.sendMessage({ message: text, trip_id: tripId, conversation_history: previous.slice(-12) });
-      setMessages((prev) => [...prev, { role: 'assistant', content: response.reply || 'I couldn’t come up with an answer. Try rephrasing the question.' }]);
-      if (response.suggestions?.length) setSuggestions(response.suggestions.slice(0, 4));
+      const reply: ChatbotMessage = { role: 'assistant', content: response.reply || 'I couldn’t come up with an answer. Try rephrasing the question.' };
+      // Write to the cache of the trip this was asked in: the panel re-seeds from it, so a reply
+      // that arrives after switching trips lands in its own conversation, not the open one.
+      queryClient.setQueryData(['chat-history', sentFor], (old: object | undefined) => ({
+        ...(old ?? {}),
+        messages: [...previous.filter((m) => !(m.role === 'assistant' && m.content === welcome(tripName).content)), { role: 'user', content: text }, reply],
+      }));
+      if (response.suggestions?.length && tripRef.current === sentFor) setSuggestions(response.suggestions.slice(0, 4));
     } catch (error) {
       logger.error('Assistant request failed', { component: 'AssistantPanel', action: 'CHAT_ERROR' }, error);
-      setMessages((prev) => [...prev, { role: 'assistant', content: 'The assistant is unavailable right now. Try again in a minute.' }]);
+      if (tripRef.current === sentFor) {
+        setMessages((prev) => [...prev, { role: 'assistant', content: 'The assistant is unavailable right now. Try again in a minute.' }]);
+      }
     } finally {
       setSending(false);
     }
@@ -82,6 +96,7 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
     setSending(true);
     try {
       await chatbotService.clearHistory(tripId);
+      queryClient.setQueryData(['chat-history', tripId ?? null], (old: object | undefined) => ({ ...(old ?? {}), messages: [] }));
       setMessages([welcome(tripName)]);
       setSuggestions(DEFAULT_SUGGESTIONS);
     } catch (error) {

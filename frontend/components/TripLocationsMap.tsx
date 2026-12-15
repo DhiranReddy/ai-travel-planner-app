@@ -14,10 +14,16 @@ interface TripLocationsMapProps {
 function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[]; reserveLeft?: number }) {
   const map = useMap();
 
+  // Re-fit only when the coordinates change, not on every parent render (that undid the user's pan/zoom).
+  const pointsKey = locations
+    .filter((loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number')
+    .map((loc) => `${loc.latitude},${loc.longitude}`)
+    .join('|');
+
   useEffect(() => {
-    const points = locations
-      .filter((loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number')
-      .map((loc) => [loc.latitude as number, loc.longitude as number] as [number, number]);
+    const points = pointsKey
+      ? pointsKey.split('|').map((p) => p.split(',').map(Number) as [number, number])
+      : [];
 
     if (points.length === 0) {
       map.setView([20, 0], 2);
@@ -34,7 +40,7 @@ function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[
 
     const bounds = L.latLngBounds(points);
     map.fitBounds(bounds, { paddingTopLeft: [24 + left, 24], paddingBottomRight: [24, 24] });
-  }, [locations, map, reserveLeft]);
+  }, [pointsKey, map, reserveLeft]);
 
   return null;
 }

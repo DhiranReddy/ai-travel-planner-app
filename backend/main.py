@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from contextlib import asynccontextmanager
+import contextlib
 import asyncio
 import uvicorn
 import uuid
@@ -34,13 +35,17 @@ async def lifespan(app: FastAPI):
     # Render's free plan sleeps a service after 15 min without inbound traffic. While the API
     # is awake, ping the AI service so an itinerary request doesn't also wait for its cold start.
     keepalive = None
-    interval = float(os.getenv("AI_KEEPALIVE_SECONDS", "0"))
+    try:
+        interval = float(os.getenv("AI_KEEPALIVE_SECONDS") or 0)
+    except ValueError:
+        logger.warning("AI_KEEPALIVE_SECONDS is not a number of seconds; keepalive is off")
+        interval = 0
     if interval > 0:
         async def ping_ai():
             while True:
                 try:
                     async with httpx.AsyncClient(timeout=90.0) as client:
-                        await client.get(f"{config.AI_MODEL_URL}/health")
+                        (await client.get(f"{config.AI_MODEL_URL}/health")).raise_for_status()
                 except Exception as exc:
                     logger.warning(f"AI keepalive ping failed: {exc}")
                 await asyncio.sleep(interval)
@@ -48,6 +53,8 @@ async def lifespan(app: FastAPI):
     yield
     if keepalive:
         keepalive.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await keepalive
     # Shutdown: Close MongoDB connection
     await close_mongo_connection()
     logger.info("Shutting down WandrAI API...")
@@ -97,14 +104,6 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     )
 
 
-# Configure CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=config.cors_origins(),
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 @app.middleware("http")
 async def db_connection_middleware(request: Request, call_next):
@@ -170,6 +169,17 @@ def _readable_validation_errors(errors) -> str:
         msg = str(err.get("msg", "Invalid value")).removeprefix("Value error, ")
         parts.append(f"{field}: {msg}" if field else msg)
     return "; ".join(parts) or "Invalid request data"
+
+
+# CORS is added last so it is the outermost layer: the 503/403 responses from the middleware
+# above then still carry CORS headers, and the browser shows the real error.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=config.cors_origins(),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(RequestValidationError)

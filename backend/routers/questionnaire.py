@@ -46,7 +46,10 @@ async def _member_access(trip: Trip, current_user: User) -> tuple[bool, str | No
     )
     if not is_owner and not participant:
         raise HTTPException(status_code=403, detail="You do not have access to this trip's questionnaires")
-    return is_owner, str(participant.id) if participant else None
+    if participant:
+        return is_owner, str(participant.id)
+    # The owner has no participant record; their user id is their questionnaire identity.
+    return is_owner, trip.owner_id if is_owner else None
 
 
 async def _questionnaire_trip(questionnaire: Questionnaire) -> Trip:
@@ -275,6 +278,8 @@ async def update_questionnaire_response(
         raise HTTPException(status_code=404, detail="Response questionnaire not found") from exc
     if not questionnaire:
         raise HTTPException(status_code=404, detail="Response questionnaire not found")
+    if not questionnaire.is_active:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Questionnaire is closed")
     is_owner, my_participant_id = await _member_access(await _questionnaire_trip(questionnaire), current_user)
     if not is_owner and response.participant_id != my_participant_id:
         raise HTTPException(status_code=403, detail="You can only edit your own answers")

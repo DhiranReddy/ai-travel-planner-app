@@ -70,16 +70,17 @@ class CreateTripRequest(BaseModel):
 
 class UpdateTripRequest(BaseModel):
     """Update trip request schema"""
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=3, max_length=100)
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     origin: Optional[str] = None
     destination: Optional[str] = None
-    destinations: Optional[List[str]] = None
+    destinations: Optional[List[str]] = Field(None, max_length=10)
     description: Optional[str] = None
-    budget: Optional[float] = None
+    budget: Optional[float] = Field(None, ge=0)
     constraints: Optional[TripConstraints] = None
     is_public: Optional[bool] = None
+    status: Optional[TripStatus] = None
 
 
 class TripResponse(BaseModel):

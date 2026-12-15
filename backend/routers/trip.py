@@ -2,7 +2,7 @@
 Trip router - handles all trip-related endpoints (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from typing import List
 from bson import ObjectId
@@ -15,10 +15,12 @@ from backend.models.participant import ParticipantStatus
 from backend.models.itinerary import Itinerary
 from backend.models.expense import Expense
 from backend.models.explore import PublishedItinerary
+from backend.services.currency_service import currency_service
 from backend.schemas.trip import CreateTripRequest, UpdateTripRequest, TripResponse
 from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
 from backend.utils.rate_limiter import limiter, get_rate_limit
+from backend.utils.validators import drop_required_nulls
 from backend.services.share_service import (
     apply_share_settings,
     sanitize_share_settings,
@@ -29,6 +31,20 @@ from datetime import datetime
 import secrets
 
 router = APIRouter()
+
+
+async def _latest_itinerary(trip_id: str):
+    """Versions are separate documents; the newest is what sharing and publishing should show."""
+    return await Itinerary.find({"trip_id": trip_id}).sort("-version").first_or_none()
+
+
+async def _owner_currency(trip: Trip) -> str:
+    """Trip budgets carry no currency; they are entered in the owner's preferred one."""
+    try:
+        owner = await User.get(ObjectId(trip.owner_id))
+    except InvalidId:
+        owner = None
+    return ((owner.currency_preference if owner else None) or "USD").upper()
 
 
 async def _get_trip_with_access(trip_id: str, user: User) -> Trip:
@@ -42,7 +58,7 @@ async def _get_trip_with_access(trip_id: str, user: User) -> Trip:
         return trip
     participant = await Participant.find_one({
         "trip_id": str(trip.id),
-        "$or": [{"user_id": str(user.id)}, {"email": user.email}],
+        "user_id": str(user.id),
         "status": ParticipantStatus.ACCEPTED.value,
     })
     if not participant:
@@ -62,7 +78,9 @@ class SharedTripAccessRequest(BaseModel):
 
 
 @router.post("", response_model=TripResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("30/hour")  # each trip unlocks AI generations; stops scripted trip spam
 async def create_trip(
+    request: Request,
     trip_data: CreateTripRequest,
     current_user: User = Depends(get_current_user)
 ):
@@ -139,13 +157,9 @@ async def get_all_trips(
     # Trips the user owns
     owned_trips = await Trip.find({"owner_id": user_id}).to_list()
 
-    # Trips the user joined as a participant (match by user_id or email)
+    # Trips the user joined as a participant
     participant_records = await Participant.find(
-        {"$or": [
-            {"user_id": user_id},
-            {"email": current_user.email}
-        ],
-        "status": "accepted"}
+        {"user_id": user_id, "status": "accepted"}
     ).to_list()
 
     owned_trip_ids = {str(t.id) for t in owned_trips}
@@ -212,7 +226,7 @@ async def get_trip(
     if not is_owner:
         participant = await Participant.find_one({
             "trip_id": str(trip.id),
-            "$or": [{"user_id": user_id}, {"email": current_user.email}],
+            "user_id": user_id,
             "status": ParticipantStatus.ACCEPTED.value,
         })
         if not participant:
@@ -263,6 +277,7 @@ async def update_trip(
             )
         
         update_data = trip_data.model_dump(exclude_unset=True, exclude={"constraints", "destination"})
+        update_data = drop_required_nulls(Trip, update_data)
         # The edit form sends a single `destination`; the model stores a list.
         if trip_data.destination and trip_data.destination.strip() and not trip_data.destinations:
             update_data["destinations"] = [trip_data.destination.strip()]
@@ -300,7 +315,7 @@ async def update_trip(
                     "user_id": str(current_user.id),
                 })
                 if not existing:
-                    itinerary = await Itinerary.find_one({"trip_id": str(trip.id)})
+                    itinerary = await _latest_itinerary(str(trip.id))
                     if not itinerary or not itinerary.daily_schedule:
                         # Revert if no itinerary
                         trip.is_public = False
@@ -345,11 +360,11 @@ async def update_trip(
 @router.put("/{trip_id}/status", response_model=TripResponse)
 async def update_trip_status(
     trip_id: str,
-    status: TripStatus,
+    new_status: TripStatus = Query(..., alias="status"),
     current_user: User = Depends(get_current_user)
 ):
     """Update trip status (requires authentication and ownership)"""
-    logger.info(f"[UPDATE_TRIP_STATUS] Status update to '{status}' for trip {trip_id} by {current_user.email}")
+    logger.info(f"[UPDATE_TRIP_STATUS] Status update to '{new_status}' for trip {trip_id} by {current_user.email}")
     try:
         trip = await Trip.get(ObjectId(trip_id))
     except InvalidId:
@@ -371,9 +386,9 @@ async def update_trip_status(
             detail="You do not have permission to update this trip"
         )
     
-    trip.status = status
+    trip.status = new_status
     await trip.save()
-    logger.info(f"[UPDATE_TRIP_STATUS] OK Trip status updated: {trip.id} -> {status}")
+    logger.info(f"[UPDATE_TRIP_STATUS] OK Trip status updated: {trip.id} -> {new_status}")
     return trip.to_dict()
 
 
@@ -410,6 +425,30 @@ async def duplicate_trip(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to duplicate trip")
 
 
+async def _delete_trip_data(trip_id: str) -> None:
+    """Remove everything that belongs to a trip. Passport stamps stay: they are the user's travel history."""
+    from backend.models.advanced_expense import AdvancedExpense
+    from backend.models.chat_memory import ChatMemory
+    from backend.models.file import File
+    from backend.models.group_vote import GroupVote
+    from backend.models.invitation import Invitation
+    from backend.models.packing_list import PackingItem
+    from backend.models.questionnaire import Questionnaire, QuestionnaireResponse
+    from backend.models.settlement_transfer import SettlementTransfer
+    from backend.models.weather import DailyForecast
+    from backend.services.file_storage_service import file_storage
+
+    for db_file in await File.find({"trip_id": trip_id}).to_list():
+        if not await file_storage.delete_file(db_file.file_path):
+            logger.error(f"[DELETE_TRIP] Could not delete stored object {db_file.file_path}")
+    questionnaire_ids = [str(q.id) for q in await Questionnaire.find({"trip_id": trip_id}).to_list()]
+    if questionnaire_ids:
+        await QuestionnaireResponse.find({"questionnaire_id": {"$in": questionnaire_ids}}).delete()
+    for model in (File, Questionnaire, PublishedItinerary, Participant, Invitation, Expense, AdvancedExpense,
+                  SettlementTransfer, Itinerary, GroupVote, PackingItem, ChatMemory, DailyForecast):
+        await model.find({"trip_id": trip_id}).delete()
+
+
 @router.delete("/{trip_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_trip(
     trip_id: str,
@@ -442,6 +481,7 @@ async def delete_trip(
             )
         
         logger.debug(f"[DELETE_TRIP] Deleting trip {trip_id}")
+        await _delete_trip_data(str(trip.id))
         await trip.delete()
         logger.info(f"[DELETE_TRIP] OK Trip deleted successfully: {trip_id} by {current_user.email}")
         logger.info(f"Trip deleted: {trip_id}")
@@ -490,7 +530,7 @@ async def get_trip_timeline(
     
     # Add expenses
     for expense in expenses:
-        expense_date = expense.date.isoformat() if expense.date else None
+        expense_date = expense.date.date().isoformat() if expense.date else None
         if expense_date:
             timeline_data[expense_date]["expenses"].append({
                 "id": str(expense.id),
@@ -653,6 +693,8 @@ async def revoke_share_link(
     
     trip.share_token = None
     trip.share_password_hash = None
+    if getattr(trip, "share_settings", None):
+        trip.share_settings = {**trip.share_settings, "requires_password": False}
     await trip.save()
     
     return {"message": "Share link revoked"}
@@ -701,7 +743,7 @@ async def _get_shared_trip_payload(share_token: str, password: str | None = None
         if not verify_share_password(password, trip.share_password_hash):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect share password")
 
-    itinerary = await Itinerary.find_one({"trip_id": str(trip.id)})
+    itinerary = await _latest_itinerary(str(trip.id))
     
     # Return limited trip information for public viewing
     return {
@@ -712,6 +754,7 @@ async def _get_shared_trip_payload(share_token: str, password: str | None = None
         "destinations": trip.destinations,
         "description": trip.description,
         "budget": trip.budget,
+        "currency": await _owner_currency(trip),
         "daily_schedule": itinerary.daily_schedule if itinerary else [],
         "share_settings": settings,
     }
@@ -744,7 +787,7 @@ async def get_budget_alerts(
     if trip.owner_id != str(current_user.id):
         participant = await Participant.find_one({
             "trip_id": str(trip.id),
-            "$or": [{"user_id": str(current_user.id)}, {"email": current_user.email}],
+            "user_id": str(current_user.id),
             "status": ParticipantStatus.ACCEPTED.value,
         })
         if not participant:
@@ -755,10 +798,16 @@ async def get_budget_alerts(
     
     # Get all expenses for this trip
     expenses = await Expense.find({"trip_id": str(trip.id)}).to_list()
-    currency = expenses[0].currency if expenses else "USD"
-    
-    # Calculate total expenses
-    total_expenses = sum(expense.amount for expense in expenses)
+    # The budget has no currency of its own; like the expense summary, use the viewer's.
+    currency = (current_user.currency_preference or "USD").upper()
+    amounts = []
+    for expense in expenses:
+        try:
+            amounts.append((await currency_service.convert(expense.amount, expense.currency, currency))["converted_amount"])
+        except Exception as e:
+            logger.warning(f"[BUDGET_ALERTS] Conversion {expense.currency}->{currency} failed: {e}")
+            amounts.append(expense.amount)
+    total_expenses = sum(amounts)
     
     alerts = []
     
@@ -802,7 +851,7 @@ async def get_budget_alerts(
     
     # Check for high-value expenses (over 20% of budget in a single expense)
     high_value_threshold = budget * 0.2
-    high_value_expenses = [e for e in expenses if e.amount >= high_value_threshold]
+    high_value_expenses = [a for a in amounts if a >= high_value_threshold]
     
     if high_value_expenses:
         alerts.append({

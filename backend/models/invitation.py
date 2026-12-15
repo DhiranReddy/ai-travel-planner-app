@@ -3,7 +3,8 @@ Invitation model for MongoDB using Beanie
 """
 
 from beanie import Document, Indexed
-from pydantic import Field, EmailStr
+from pydantic import Field
+from backend.utils.validators import LowerEmail
 from datetime import datetime
 from typing import Optional
 from enum import Enum
@@ -25,7 +26,7 @@ class Invitation(Document):
     invited_by: str  # Reference to User ID
     
     # Invitee information
-    email: EmailStr
+    email: LowerEmail
     name: str
     
     # Invitation details

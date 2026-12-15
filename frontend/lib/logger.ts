@@ -112,7 +112,11 @@ class Logger {
       }
 
       const entries = Object.entries(data);
-      const trimmedEntries = entries.slice(0, this.maxObjectKeys).map(([k, v]) => [k, this.summarizeData(v, depth + 1, seen)]);
+      // Never print secrets (login/register forms pass whole form objects here).
+      const trimmedEntries = entries.slice(0, this.maxObjectKeys).map(([k, v]) => [
+        k,
+        /password|token|secret/i.test(k) ? '[redacted]' : this.summarizeData(v, depth + 1, seen),
+      ]);
       const out = Object.fromEntries(trimmedEntries);
       if (entries.length > this.maxObjectKeys) {
         (out as any).__truncatedKeys = entries.length - this.maxObjectKeys;
