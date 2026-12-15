@@ -16,6 +16,10 @@ import { packingListService, type PackingItem } from '@/lib/packing-list-service
 import { itineraryService } from '@/lib/itinerary-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
+import { toast } from 'sonner';
+
+const apiErrorMessage = (error: unknown, fallback: string) =>
+  (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail?.toString() || fallback;
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -167,6 +171,7 @@ export default function PlanningToolsPage() {
       setDecisionSummary(null);
     } catch (error) {
       logger.error('Failed to clear trip chatbot history', { component: 'PlanningTools', action: 'CHATBOT_CLEAR_HISTORY' }, error);
+      toast.error(apiErrorMessage(error, 'Couldn’t clear the chat. Try again.'));
     } finally {
       setChatLoading(false);
     }
@@ -362,6 +367,7 @@ export default function PlanningToolsPage() {
       await handleSettlementLoad();
     } catch (error) {
       logger.error('Failed to complete settlement transfer', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Couldn’t mark that payment. Try again.'));
     }
   };
 
@@ -390,6 +396,7 @@ export default function PlanningToolsPage() {
       logger.info('Trip packing list generated', { component: 'PlanningTools', action: 'PACKING_GENERATE' });
     } catch (error) {
       logger.error('Failed to generate packing list', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Couldn’t generate a packing list. Try again in a minute.'));
     } finally {
       setPackingGenerating(false);
     }
@@ -401,6 +408,7 @@ export default function PlanningToolsPage() {
       await handlePackingLoad();
     } catch (error) {
       logger.error('Failed to update packing item', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Couldn’t update that item.'));
     }
   };
 
@@ -423,6 +431,7 @@ export default function PlanningToolsPage() {
       await handlePackingLoad();
     } catch (error) {
       logger.error('Failed to create packing item', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Couldn’t add that item.'));
     } finally {
       setPackingCreatingItem(false);
     }
@@ -482,6 +491,7 @@ export default function PlanningToolsPage() {
       logger.info('Weather data fetched', { component: 'PlanningTools' });
     } catch (error) {
       logger.error('Failed to fetch weather', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Weather is unavailable right now.'));
       setWeatherData(null);
       setWeatherError(extractErrorMessage(error));
     } finally {
@@ -551,6 +561,7 @@ export default function PlanningToolsPage() {
       logger.info('Distance calculated', { component: 'PlanningTools', source: distanceSource });
     } catch (error) {
       logger.error('Failed to calculate distance', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Couldn’t calculate distances right now.'));
     } finally {
       setDistanceLoading(false);
     }
@@ -571,6 +582,7 @@ export default function PlanningToolsPage() {
       logger.info('Places searched', { component: 'PlanningTools' });
     } catch (error) {
       logger.error('Failed to search places', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Place search is unavailable right now.'));
     } finally {
       setPlacesLoading(false);
     }
@@ -653,7 +665,7 @@ export default function PlanningToolsPage() {
       </div>
 
       {/* Tool selector */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-8 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
         {tools.map(({ id, label, sub, icon: Icon, dot }) => (
           <button
             key={id}
@@ -1091,7 +1103,7 @@ export default function PlanningToolsPage() {
           setPlacesLoading(true);
           externalApiService.searchPlaces({ query: q, location: dest, radius: 5000 })
             .then((r) => setPlacesData(r))
-            .catch((e) => logger.error('Places search failed', { component: 'PlanningTools' }, e))
+            .catch((e) => { logger.error('Places search failed', { component: 'PlanningTools' }, e); toast.error(apiErrorMessage(e, 'Place search is unavailable right now.')); })
             .finally(() => setPlacesLoading(false));
         };
         return (

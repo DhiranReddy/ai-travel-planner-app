@@ -19,6 +19,7 @@ from backend.models.group_vote import GroupVote
 from backend.models.questionnaire import QuestionnaireResponse, Questionnaire
 from backend.schemas.itinerary import ItineraryResponse
 from backend.services.ai_client import ai_client
+from backend.routers.trip import _owner_currency
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
 from backend.utils.logging_config import logger
@@ -346,6 +347,8 @@ async def generate_itinerary(
         "origin": trip.origin,
         "destinations": trip.destinations,
         "constraints": trip.constraints,
+        "budget": trip.budget,
+        "currency": await _owner_currency(trip),
         "groupVoting": await _build_group_voting_context(trip_id),
     }
     

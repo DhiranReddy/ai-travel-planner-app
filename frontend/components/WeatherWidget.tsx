@@ -114,7 +114,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
       )}
 
       {/* Overall Summary */}
-      {!compact && (
+      {!compact && hasForecasts && (
         <div className="mb-5 px-4 py-3 rounded-2xl bg-fog text-center border border-neutral-100">
           <p className="text-xs font-medium text-neutral-500 mb-1">Average Temperature</p>
           <p className="text-3xl font-bold text-neutral-900">

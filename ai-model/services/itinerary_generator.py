@@ -56,7 +56,9 @@ class ItineraryGenerator:
             preferences=preferences,
             group_voting_context=group_voting_context,
             optimization_criteria=optimization_criteria,
-            additional_instructions=additional_instructions
+            additional_instructions=additional_instructions,
+            budget=trip.get("budget"),
+            currency=(trip.get("currency") or "USD").upper(),
         )
         
         system_message = self.hf_client.get_last_system_message()

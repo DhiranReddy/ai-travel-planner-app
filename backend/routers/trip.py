@@ -528,6 +528,9 @@ async def get_trip_timeline(
                 timeline_data[day_date]["activities"].extend(activities)
                 timeline_data[day_date]["day_number"] = day_schedule.get("day", 0)
     
+    # Day totals are shown in the viewer's currency, like the expense summary.
+    currency = (current_user.currency_preference or "USD").upper()
+
     # Add expenses
     for expense in expenses:
         expense_date = expense.date.date().isoformat() if expense.date else None
@@ -540,7 +543,12 @@ async def get_trip_timeline(
                 "category": expense.category,
                 "location": expense.location
             })
-            timeline_data[expense_date]["total_cost"] += expense.amount
+            try:
+                converted = (await currency_service.convert(expense.amount, expense.currency, currency))["converted_amount"]
+            except Exception as e:
+                logger.warning(f"[GET_TIMELINE] Conversion {expense.currency}->{currency} failed: {e}")
+                converted = expense.amount
+            timeline_data[expense_date]["total_cost"] += converted
     
     # Convert to list and sort by date
     timeline = []
@@ -550,7 +558,7 @@ async def get_trip_timeline(
             "day_number": data.get("day_number"),
             "activities": data["activities"],
             "expenses": data["expenses"],
-            "total_cost": data["total_cost"]
+            "total_cost": round(data["total_cost"], 2)
         })
     
     return {
@@ -558,6 +566,7 @@ async def get_trip_timeline(
         "trip_name": trip.name,
         "start_date": trip.start_date.isoformat() if trip.start_date else None,
         "end_date": trip.end_date.isoformat() if trip.end_date else None,
+        "currency": currency,
         "timeline": timeline
     }
 

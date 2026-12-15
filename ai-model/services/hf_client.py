@@ -105,7 +105,9 @@ class HFClient:
         preferences: str,
       group_voting_context: Optional[str] = None,
         optimization_criteria: Optional[str] = None,
-        additional_instructions: Optional[str] = None
+        additional_instructions: Optional[str] = None,
+        budget: Optional[float] = None,
+        currency: str = "USD",
     ) -> str:
         """
         Build a dynamic prompt for itinerary generation.
@@ -158,6 +160,7 @@ class HFClient:
 Trip: {trip_name}
 From: {origin} → {destination_str}
 Start date: {start_date} | Total days: {duration}
+{f"Total budget: {budget:g} {currency} — keep the plan within it." if budget else ""}
 Traveller preferences:
 {preferences}
 
@@ -170,7 +173,7 @@ RULES (strictly enforced):
    GOOD: "Nobu Dubai, Atlantis The Palm" | BAD: "upscale restaurant"
    GOOD: "Gold Souk, Deira, Sikkat Al Khail St" | BAD: "local souk"
 2. Each day: 3 activities (with times), 3 restaurants (Breakfast/Lunch/Dinner), 2 attractions.
-3. Include realistic costs in local currency or USD.
+3. Give every cost as a realistic amount in {currency}.
 4. YOU MUST OUTPUT ALL {duration} DAYS — the slots below define exactly which days are needed.
 5. If group voting winners are present, treat them as constraints:
   - destination winner: prioritize that destination in the plan.
@@ -202,7 +205,7 @@ Output ONLY valid JSON in this exact shape (no ```json, no text outside braces):
         {{"name": "[REAL attraction]", "address": "[addr]", "cost": "[entry]", "duration": "[Xh]", "best_time": "Morning", "tip": "[tip]"}},
         {{"name": "[REAL attraction]", "address": "[addr]", "cost": "[entry]", "duration": "[Xh]", "best_time": "Afternoon", "tip": "[tip]"}}
       ],
-      "estimatedBudget": [number: your estimate for this day in local currency]
+      "estimatedBudget": [number: your estimate for this day in {currency}]
     }},
     ... (repeat for day 2 through day {duration} — ALL {duration} days required)
   ],

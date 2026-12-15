@@ -29,16 +29,14 @@ export default function DynamicImage({
   size = '400x300',
 }: DynamicImageProps) {
   const query = imageService.buildQuery(title, destination);
-  const seed = Math.abs(query.split('').reduce((a, b) => { a = ((a << 5) - a) + b.charCodeAt(0); return a & a; }, 0)) % 1000;
-  const fallbackUrl = `https://picsum.photos/seed/${seed}/800/500`;
 
   const { data: imgUrl, isLoading } = useQuery({
     queryKey: ['external-image', query],
     queryFn: async () => {
       try {
-        return (await imageService.getImage(query))?.url || fallbackUrl;
+        return (await imageService.getImage(query))?.url ?? null;
       } catch {
-        return fallbackUrl;
+        return null;
       }
     },
     staleTime: 7 * 24 * 60 * 60 * 1000,
@@ -54,9 +52,14 @@ export default function DynamicImage({
     );
   }
 
+  if (!imgUrl) {
+    // No photo found: a quiet brand tint beats an unrelated random stock photo.
+    return <div aria-hidden className={`bg-gradient-to-br from-signal via-signal-hover to-neutral-800 ${className}`} />;
+  }
+
   return (
     <Image
-      src={imgUrl || fallbackUrl}
+      src={imgUrl}
       alt={alt ?? title}
       width={800}
       height={500}

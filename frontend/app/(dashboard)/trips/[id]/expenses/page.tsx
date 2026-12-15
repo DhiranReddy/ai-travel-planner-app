@@ -100,6 +100,8 @@ export default function TripExpensesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
       toast.success('Expense deleted successfully');
     },
     onError: (error: any) => {
@@ -113,6 +115,8 @@ export default function TripExpensesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
       toast.success('Payment status updated');
     },
     onError: (error: any) => {
@@ -602,6 +606,8 @@ function ExpenseFormModal({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
       toast.success('Expense added successfully');
       onClose();
     },
@@ -615,6 +621,8 @@ function ExpenseFormModal({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
       toast.success('Expense updated successfully');
       onClose();
     },

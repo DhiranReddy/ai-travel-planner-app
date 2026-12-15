@@ -30,7 +30,7 @@ export function ChatMarkdown({ text }: { text: string }) {
     if (bullet || numbered) {
       const ordered = !!numbered;
       if (!list || list.ordered !== ordered) { flush(); list = { ordered, items: [] }; }
-      list.items.push((bullet || numbered)![1]);
+      list.items.push((bullet || numbered)![1].replace(/^\[[ xX]\]\s*/, '')); // "- [ ] item" checklists read as plain bullets
       continue;
     }
     flush();

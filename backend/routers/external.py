@@ -8,13 +8,18 @@ from typing import Annotated, List, Literal, Optional
 import logging
 import re
 import httpx
-import urllib.parse
+import asyncio
 
 from backend.services.external_api_service import google_maps, weather_service
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
 from backend.models.image_cache import ImageCache
 from backend.utils.rate_limiter import limiter, get_user_identifier
+from backend.utils.config import config
+
+# Wikimedia throttles anonymous/generic clients; identify the app and keep bursts small.
+_WIKIMEDIA_UA = f"WandrAI/1.0 ({config.FRONTEND_URL}) httpx"
+_WIKIMEDIA_SLOTS = asyncio.Semaphore(3)
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +88,7 @@ async def calculate_distance_matrix(
     except Exception as e:
         logger.error("[DISTANCE_MATRIX] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to calculate distances right now"
         )
 
@@ -115,7 +120,7 @@ async def get_directions(
     except Exception as e:
         logger.error("[DIRECTIONS] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to get directions right now"
         )
 
@@ -138,7 +143,7 @@ async def geocode_address(
     except Exception as e:
         logger.error("[GEOCODE] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to geocode address right now"
         )
 
@@ -162,7 +167,7 @@ async def reverse_geocode(
     except Exception as e:
         logger.error("[REVERSE_GEOCODE] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to reverse geocode right now"
         )
 
@@ -196,7 +201,7 @@ async def search_places(
     except Exception as e:
         logger.error("[SEARCH_PLACES] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to search places right now"
         )
 
@@ -221,7 +226,7 @@ async def get_place_details(
     except Exception as e:
         logger.error("[PLACE_DETAILS] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to get place details right now"
         )
 
@@ -246,7 +251,7 @@ async def get_current_weather(
     except Exception as e:
         logger.error("[CURRENT_WEATHER] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to get weather right now"
         )
 
@@ -273,7 +278,7 @@ async def get_weather_forecast(
     except Exception as e:
         logger.error("[WEATHER_FORECAST] Provider failure: %s", type(e).__name__)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to get forecast right now"
         )
 
@@ -316,10 +321,9 @@ async def get_image(
     1. Normalise and clean the query (removes generic verbs).
     2. Check `image_cache` collection in MongoDB.
     3. If valid cache hit → return immediately.
-    4. Try DuckDuckGo Image Search (free, relevant, high-quality travel photos).
-    5. On failure, fall back to Wikimedia Commons search.
-    6. On failure, fall back to a Picsum Photos URL (deterministic fallback).
-    7. Persist the resolved URL in MongoDB (7-day TTL) and return it.
+    4. Search Wikimedia Commons, then retry with just the destination word.
+    5. Nothing found → url None (not cached, so a later view retries).
+    6. Persist the resolved URL in MongoDB (7-day TTL) and return it.
     """
     normalised = _normalise_image_query(q)
     cleaned = _clean_travel_query(q)
@@ -334,60 +338,10 @@ async def get_image(
 
     resolved_url: str | None = None
 
-    # ── 2. Try DuckDuckGo Image Search (stunning, relevant photos) ───────────
-    async def _search_duckduckgo(search_term: str) -> str | None:
-        try:
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
-            }
-            # Step 1: Get vqd search token
-            token_url = f"https://duckduckgo.com/?q={urllib.parse.quote(search_term)}&iax=images&ia=images"
-            async with httpx.AsyncClient(timeout=6.0, follow_redirects=True) as client:
-                r = await client.get(token_url, headers=headers)
-                m = re.search(r"vqd=([0-9-]+)", r.text)
-                if not m:
-                    m = re.search(r'vqd=["\']([^"\']+)["\']', r.text)
-                if not m:
-                    return None
-                vqd = m.group(1)
-
-                # Step 2: Query JSON API
-                api_url = "https://duckduckgo.com/i.js"
-                params = {
-                    "l": "us-en",
-                    "o": "json",
-                    "q": search_term,
-                    "vqd": vqd,
-                    "f": ",,,",
-                    "p": "1"
-                }
-                r2 = await client.get(api_url, params=params, headers=headers)
-                if r2.status_code == 200:
-                    data = r2.json()
-                    results = data.get("results", [])
-                    # Find first valid image link
-                    for res in results:
-                        img_url = res.get("image")
-                        if img_url and img_url.lower().startswith("http") and not img_url.lower().endswith((".svg", ".pdf", ".gif")):
-                            return img_url
-        except Exception as exc:
-            logger.warning(f"[IMAGE_CACHE] DuckDuckGo failed for '{search_term}': {exc}")
-        return None
-
-    # Try searching with the cleaned query
-    resolved_url = await _search_duckduckgo(cleaned)
-
-    # If the cleaned query failed, try the original query
-    if not resolved_url and cleaned != normalised:
-        resolved_url = await _search_duckduckgo(normalised)
-
     # ── 3. Try Wikimedia Commons (Secondary Fallback) ────────────────────────
     async def _search_wikimedia(search_term: str) -> str | None:
         try:
-            async with httpx.AsyncClient(
-                timeout=6.0,
-                headers={"User-Agent": "WandrAI-Travel-Planner/1.0 (travel-planner app)"},
-            ) as client:
+            async with _WIKIMEDIA_SLOTS, httpx.AsyncClient(timeout=6.0, headers={"User-Agent": _WIKIMEDIA_UA}) as client:
                 resp = await client.get(
                     "https://commons.wikimedia.org/w/api.php",
                     params={
@@ -415,9 +369,7 @@ async def get_image(
             logger.warning(f"[IMAGE_CACHE] Wikimedia failed for '{search_term}': {exc}")
         return None
 
-    if not resolved_url:
-        logger.debug(f"[IMAGE_CACHE] DDG search failed, attempting Wikimedia for '{cleaned}'")
-        resolved_url = await _search_wikimedia(cleaned)
+    resolved_url = await _search_wikimedia(cleaned)
 
     # If everything failed, try just the destination word in Wikimedia
     if not resolved_url:
@@ -427,11 +379,9 @@ async def get_image(
             logger.debug(f"[IMAGE_CACHE] Retrying Wikimedia with fallback '{fallback_q}'")
             resolved_url = await _search_wikimedia(fallback_q)
 
-    # ── 4. Picsum fallback (always returns a valid 800×500 photo) ────────────
     if not resolved_url:
-        seed = abs(hash(normalised)) % 1000
-        resolved_url = f"https://picsum.photos/seed/{seed}/800/500"
-        logger.debug(f"[IMAGE_CACHE] Picsum fallback for '{normalised}' seed={seed}")
+        # Not cached, so the next view retries; the client shows a neutral placeholder.
+        return {"url": None, "cached": False}
 
     # ── 5. Persist in MongoDB (upsert) ───────────────────────────────────────
     from datetime import datetime, timedelta

@@ -83,7 +83,8 @@ async def register(request: Request, response: Response, user_data: UserCreate, 
             hashed_password=hashed_password,
             name=user_data.name,
             is_active=True,
-            is_verified=False
+            is_verified=False,
+            last_login=datetime.utcnow(),
         )
         
         logger.debug(f"[REGISTER] Inserting user into database: {user_data.email}")

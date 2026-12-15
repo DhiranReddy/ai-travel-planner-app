@@ -51,10 +51,10 @@ const CATEGORY_META: Record<VoteCategory, { label: string; icon: LucideIcon; hin
 
 const CATEGORY_ORDER: VoteCategory[] = ['destination', 'activity', 'date'];
 
-const TEMPLATE_OPTIONS: Record<VoteCategory, string[]> = {
-  destination: ['Bali', 'Tokyo', 'Lisbon'],
-  activity: ['Scuba Diving', 'Food Tour', 'Hiking'],
-  date: ['2026-06-10', '2026-06-17', '2026-06-24'],
+const OPTION_EXAMPLES: Record<VoteCategory, string> = {
+  destination: 'Old Town\nBeach district\nMountain village',
+  activity: 'Food tour\nSnorkelling\nMuseum day',
+  date: 'First weekend\nSecond weekend',
 };
 
 const parseOptionsInput = (input: string): string[] => {
@@ -76,7 +76,7 @@ export default function TripVotingPage() {
 
   const [category, setCategory] = useState<VoteCategory>('destination');
   const [title, setTitle] = useState('');
-  const [optionsInput, setOptionsInput] = useState(TEMPLATE_OPTIONS.destination.join('\n'));
+  const [optionsInput, setOptionsInput] = useState('');
 
   const { data: trip, isLoading: tripLoading } = useQuery({
     queryKey: ['trip', tripId],
@@ -156,10 +156,6 @@ export default function TripVotingPage() {
     },
   });
 
-  const handleUseTemplate = (nextCategory: VoteCategory) => {
-    setCategory(nextCategory);
-    setOptionsInput(TEMPLATE_OPTIONS[nextCategory].join('\n'));
-  };
 
   const handleCreatePoll = () => {
     const options = parseOptionsInput(optionsInput);
@@ -247,7 +243,8 @@ export default function TripVotingPage() {
             return (
               <button
                 key={voteCategory}
-                onClick={() => handleUseTemplate(voteCategory)}
+                onClick={() => setCategory(voteCategory)}
+                aria-pressed={active}
                 className={`rounded-xl border px-4 py-3 text-left transition-colors ${
                   active
                     ? 'border-ink bg-signal/8 text-neutral-900 ring-1 ring-signal/20'
@@ -258,7 +255,7 @@ export default function TripVotingPage() {
                   <Icon className="h-4 w-4" />
                   {CATEGORY_META[voteCategory].label}
                 </div>
-                <p className="mt-1 text-xs text-neutral-500">Use template</p>
+                <p className="mt-1 text-xs text-neutral-500">{active ? 'Selected' : 'Choose'}</p>
               </button>
             );
           })}
@@ -275,7 +272,7 @@ export default function TripVotingPage() {
             value={optionsInput}
             onChange={(event) => setOptionsInput(event.target.value)}
             rows={5}
-            placeholder="One option per line"
+            placeholder={`One option per line, e.g.\n${OPTION_EXAMPLES[category]}`}
             className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
           />
         </div>

@@ -126,7 +126,7 @@ export default function TripParticipantsPage() {
   };
 
   const canRemoveParticipant = (participantId: string, role: string) => {
-    const isRealParticipantId = /^[a-fA-F0-9]{24}$/.test(participantId);
+    const isRealParticipantId = /^(invitation-)?[a-fA-F0-9]{24}$/.test(participantId); // pending invites are 'invitation-<id>'
     return role !== 'owner' && isRealParticipantId;
   };
 
@@ -229,7 +229,7 @@ export default function TripParticipantsPage() {
       <div className="bg-white border border-neutral-100 rounded-2xl overflow-hidden">
         <div className="px-6 py-4 border-b border-neutral-100">
           <h2 className="text-lg font-semibold text-neutral-900">
-            {participants?.length || 0} Participant{participants?.length !== 1 ? 's' : ''}
+            {participants?.length || 0} other participant{participants?.length !== 1 ? 's' : ''}
           </h2>
         </div>
         <div className="divide-y divide-neutral-100">

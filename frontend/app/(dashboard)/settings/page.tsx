@@ -12,6 +12,16 @@ import Image from 'next/image';
 import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 
+/** "Chrome on macOS" from a user-agent string; the raw string is unreadable. */
+function describeDevice(ua?: string | null) {
+  if (!ua) return 'Unknown device';
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Dalvik/i.test(ua) ? 'Android app' : /CFNetwork/.test(ua) ? 'iOS app' : 'Browser';
+  const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS'
+    : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
+  return os ? `${browser} on ${os}` : browser;
+}
+
 export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -440,7 +450,7 @@ export default function SettingsPage() {
             <div key={session.id} className="flex items-start justify-between gap-4 p-5 sm:p-6">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate text-sm font-medium text-neutral-900">{session.user_agent || 'Unknown device'}</p>
+                  <p className="truncate text-sm font-medium text-neutral-900">{describeDevice(session.user_agent)}</p>
                   {session.current && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Current</span>}
                 </div>
                 <p className="mt-1 text-xs text-neutral-500">
