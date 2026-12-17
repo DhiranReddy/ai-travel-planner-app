@@ -16,13 +16,16 @@ export default {
         ink: { DEFAULT: "#121212", soft: "#2b2b2b" },
         signal: { DEFAULT: "#0f5246", hover: "#0b4037" },
         mint: { DEFAULT: "#46c98a", soft: "#e8f6ef" },
-        fog: "#f6f7f6",
-        line: "#ebebeb",
+        fog: "#f4f5f2",
+        line: "#e6e8e4",
         muted: "#737373",
+        // Passport palette: the cover green for dark surfaces, brass foil for small highlights only.
+        forest: { DEFAULT: "#0b2e28", soft: "#123c34" },
+        brass: { DEFAULT: "#b08a52", soft: "#f3ece1" },
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
-        serif: ['var(--font-inter)', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-display)', 'Newsreader', 'Georgia', 'serif'],
       },
       // Lighter type across the app, as in the reference design.
       fontWeight: {

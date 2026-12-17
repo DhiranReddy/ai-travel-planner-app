@@ -14,12 +14,12 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { Sparkles, MapPin, Users, Calendar, Edit3, Eye, Share2, Download, Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
-import { differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full min-h-[220px] rounded-2xl border border-neutral-200 bg-white flex items-center justify-center text-neutral-500 text-sm">
+    <div className="w-full h-[260px] rounded-3xl border border-line bg-white flex items-center justify-center text-neutral-500 text-sm">
       <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading map...
     </div>
   ),
@@ -36,7 +36,7 @@ function MapWidget({ tripId }: { tripId: string }) {
 
   if (isLoading) {
     return (
-      <div className="w-full h-[260px] rounded-2xl border border-neutral-200 bg-white flex items-center justify-center text-neutral-500 text-sm">
+      <div className="w-full h-[260px] rounded-3xl border border-line bg-white flex items-center justify-center text-neutral-500 text-sm">
         <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading map...
       </div>
     );
@@ -45,9 +45,7 @@ function MapWidget({ tripId }: { tripId: string }) {
   const locations = mapData?.locations ?? [];
 
   return (
-    <div className="w-full h-[260px]">
-      <TripLocationsMap locations={locations} />
-    </div>
+    <TripLocationsMap locations={locations} heightClass="h-[260px]" />
   );
 }
 
@@ -110,13 +108,13 @@ export default function TripItineraryPage() {
   // Dynamic values
   const destination = trip?.destinations?.[0] || trip?.destination || 'Your Trip';
   const tripDays = trip ? differenceInCalendarDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1 : 0;
-  const durationText = trip ? `${tripDays} ${tripDays === 1 ? 'Day' : 'Days'}` : 'Planning';
+  const durationText = trip ? `${tripDays} ${tripDays === 1 ? 'day' : 'days'}` : 'Planning';
   const datesText = trip ? `${format(parseISO(trip.start_date), 'MMM d')} — ${format(parseISO(trip.end_date), 'MMM d, yyyy')}` : '';
   const seasonText = trip ? format(parseISO(trip.start_date), 'MMMM yyyy') : '';
   // The API already lists the owner, so an empty list still means one traveler.
   // Pending invitees aren't travelling yet.
   const travelersCount = Math.max(1, participants.filter((p: { status?: string }) => p.status === 'accepted').length);
-  const travelersLabel = `${travelersCount} ${travelersCount === 1 ? 'Traveler' : 'Travelers'}`;
+  const travelersLabel = `${travelersCount} ${travelersCount === 1 ? 'traveller' : 'travellers'}`;
   const activeItinerary = itineraries[0] || null;
 
   // Process itinerary schedule
@@ -222,10 +220,9 @@ export default function TripItineraryPage() {
           <div className="w-16 h-16 bg-signal/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <Sparkles className="w-8 h-8 text-ink" />
           </div>
-          <h3 className="text-xl font-bold text-neutral-900 mb-2">Create your AI Itinerary</h3>
+          <h3 className="mb-2 font-serif text-2xl text-neutral-950">No plan yet</h3>
           <p className="text-neutral-500 text-sm mb-6">
-            Let our AI scan your group preferences and craft a fully custom travel schedule for{trip ? ` ${destination}` : ' your trip'}.
-          </p>
+            Generate a day-by-day plan from your dates, destination and the group&apos;s preferences.</p>
           {!hasQuestionnaire ? (
             <div className="w-full space-y-3">
               <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl text-left">
@@ -247,7 +244,7 @@ export default function TripItineraryPage() {
             >
               {generateMutation.isPending
                 ? <><Loader2 className="w-4 h-4 animate-spin" /> Planning itinerary...</>
-                : <><Sparkles className="w-4 h-4" /> Generate Itinerary with AI</>}
+                : <><Sparkles className="w-4 h-4" /> Generate the plan</>}
             </button>
           )}
           {trip && hasQuestionnaire && (
@@ -269,6 +266,21 @@ export default function TripItineraryPage() {
     );
   }
 
+  const handleShare = async () => {
+    const token = trip?.share_token;
+    const url = token ? `${window.location.origin}/shared/${token}` : window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: trip?.name || destination, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast.success(token ? 'Public link copied' : 'Link copied. Only people on this trip can open it.');
+    } catch (err) {
+      if ((err as DOMException)?.name !== 'AbortError') toast.error('Could not share the link. Copy it from the address bar instead.');
+    }
+  };
+
   return (
     <div className="w-full min-h-screen bg-fog font-sans">
       
@@ -277,90 +289,91 @@ export default function TripItineraryPage() {
         <div className="space-y-8 pb-16">
           
           {/* Header Cover Banner */}
-          <div className="relative rounded-3xl overflow-hidden min-h-[22rem] bg-white shadow-md">
+          <div className="relative isolate overflow-hidden rounded-[28px] bg-forest shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)] print:min-h-0 print:rounded-none print:bg-white print:shadow-none">
             <DynamicImage
               title={destination}
-              destination={destination}
-              className="absolute inset-0 w-full h-full object-cover"
+              destination=""
+              size="800x500"
+              className="absolute inset-0 -z-10 w-full h-full object-cover print:hidden"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest via-forest/45 to-forest/10 print:hidden" />
             
             <Link 
               href={`/trips/${tripId}`} 
-              className="absolute top-6 left-6 p-2 bg-black/30 hover:bg-black/50 backdrop-blur-sm rounded-xl transition-colors z-20"
+              aria-label="Back to trip"
+              className="absolute left-6 top-6 z-20 rounded-full md:left-8 md:top-8 border border-white/25 bg-white/10 p-2 backdrop-blur-md transition-colors hover:bg-white/20 print:hidden"
             >
               <ArrowLeft className="w-5 h-5 text-white" />
             </Link>
 
             {/* Header Overlays */}
-            <div className="absolute inset-0 flex flex-col justify-between p-8">
-              <div className="flex gap-2 pl-12">
-                <span className="bg-signal text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
-                  AI Curated
+            <div className="flex min-h-[22rem] flex-col justify-between gap-10 p-6 md:p-8 print:min-h-0 print:p-0">
+              <div className="flex flex-wrap gap-2 pl-12 print:hidden">
+                <span className="inline-flex items-center gap-1 rounded-full bg-brass px-3 py-1 text-xs font-medium text-white">
+                  <Sparkles className="h-3 w-3" /> Planned with AI
                 </span>
-                <span className="bg-white/20 backdrop-blur border border-white/20 text-white font-bold text-[10px] uppercase px-3 py-1 rounded-md tracking-wider">
+                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
                   {seasonText}
                 </span>
               </div>
 
               <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-                <div className="text-white space-y-1">
-                  <h1 className="text-4xl md:text-5xl font-serif font-bold tracking-tight drop-shadow-lg">
+                <div className="space-y-1 text-white print:text-neutral-950">
+                  <p className="text-lg text-white/80 first-letter:uppercase print:text-neutral-600">{durationText} in</p>
+                  <h1 className="font-serif text-5xl capitalize md:text-6xl">
                     {destination}
                   </h1>
-                  <p className="text-white/80 text-lg font-medium drop-shadow">{durationText}</p>
                   
-                  <div className="flex flex-wrap items-center gap-3 text-white/70 text-xs font-semibold pt-2">
-                    <span className="flex items-center gap-1">
+                  <div className="figures flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 text-sm text-white/75 print:text-neutral-600">
+                    <span className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5" />
                       {datesText}
                     </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center gap-1.5">
                       <Users className="w-3.5 h-3.5" />
                       {travelersLabel}
                     </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5" />
-                      {stopsCount} Stops
+                      {stopsCount} {stopsCount === 1 ? 'stop' : 'stops'}
                     </span>
                   </div>
                 </div>
 
                 {/* Banner Buttons */}
-                <div className="flex flex-wrap gap-2.5">
-                  <button className="h-10 px-4 rounded-xl bg-white/10 backdrop-blur border border-white/20 text-white text-xs font-semibold hover:bg-white/20 transition flex items-center gap-2">
+                <div className="flex flex-wrap gap-2.5 print:hidden">
+                  <button type="button" onClick={handleShare} className="flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/20">
                     <Share2 className="w-3.5 h-3.5" />
                     Share
                   </button>
-                  <button className="h-10 px-4 rounded-xl bg-white/10 backdrop-blur border border-white/20 text-white text-xs font-semibold hover:bg-white/20 transition flex items-center gap-2">
+                  <button type="button" onClick={() => window.print()} className="flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/20">
                     <Download className="w-3.5 h-3.5" />
-                    Export PDF
+                    Save as PDF
                   </button>
                   <button
+                    type="button"
                     onClick={() => setLayoutMode('builder')}
-                    className="h-10 px-5 rounded-xl bg-signal text-white text-xs font-semibold hover:bg-signal-hover shadow-md transition flex items-center gap-2"
+                    className="flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-ink transition hover:bg-white/90"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    Edit Trip
+                    Edit plan
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Sticky JUMP TO Tabs */}
-          <div className="sticky top-16 z-10 bg-fog/95 backdrop-blur py-3 border-b border-neutral-200/50 flex items-center gap-4">
-            <span className="text-neutral-500 font-bold text-xs uppercase tracking-wider">Jump To</span>
+          {/* Sticky day tabs */}
+          <div className="sticky top-14 z-10 flex items-center gap-4 border-b border-line bg-fog/90 md:top-0 py-3 backdrop-blur-md print:hidden">
+            <span className="shrink-0 whitespace-nowrap text-sm text-neutral-500">Jump to</span>
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {currentItineraryDays.map((day) => (
                 <button
                   key={day.day}
                   onClick={() => scrollToDaySection(day.day)}
-                  className={`h-9 px-4 rounded-full text-xs font-semibold transition ${
+                  className={`h-9 shrink-0 whitespace-nowrap px-4 rounded-full text-sm font-medium transition ${
                     selectedDay === day.day
-                      ? 'bg-signal text-white shadow-md'
+                      ? 'bg-forest text-white'
                       : 'bg-white hover:bg-neutral-100 text-neutral-600 border border-neutral-200/40'
                   }`}
                 >
@@ -384,15 +397,15 @@ export default function TripItineraryPage() {
                 >
                   {/* Day Divider Head */}
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-signal text-white font-bold text-base flex items-center justify-center flex-shrink-0 shadow-md">
+                    <div className="figures flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-forest text-base font-medium text-white">
                       {day.day}
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-neutral-900 leading-tight">
+                      <h2 className="font-serif text-2xl leading-tight text-neutral-950">
                         {day.title}
                       </h2>
                       <p className="text-xs text-neutral-500 font-medium">
-                        {day.activities.length} activities • {day.date}
+                        {day.activities.length} {day.activities.length === 1 ? 'stop' : 'stops'}{day.date && isValid(parseISO(day.date)) ? `, ${format(parseISO(day.date), 'EEEE d MMMM')}` : ''}
                       </p>
                     </div>
                   </div>
@@ -408,7 +421,7 @@ export default function TripItineraryPage() {
                         <div className="flex-1 space-y-1 pr-4 min-w-0">
                           <div className="flex items-center gap-2.5 text-xs">
                             <span className="font-semibold text-neutral-800">{act.time}</span>
-                            <span className="px-2 py-0.5 rounded-md font-bold uppercase text-[9px] bg-signal/10 text-ink">
+                            <span className="rounded-full bg-signal/10 px-2 py-0.5 text-[11px] font-medium capitalize text-ink">
                               {act.category}
                             </span>
                           </div>
@@ -456,9 +469,9 @@ export default function TripItineraryPage() {
               
 
               {/* Trip Summary Widget */}
-              <div className="bg-white rounded-3xl border border-neutral-100 p-6 shadow-[0_10px_40px_rgba(87,72,53,0.02)] space-y-4">
-                <h3 className="font-bold text-neutral-900 text-lg pb-2 border-b border-neutral-100">
-                  Trip Summary
+              <div className="space-y-4 rounded-3xl border border-line bg-white p-6">
+                <h3 className="border-b border-line pb-2 font-serif text-xl text-neutral-950">
+                  Trip summary
                 </h3>
                 
                 <div className="space-y-3">
@@ -483,7 +496,7 @@ export default function TripItineraryPage() {
                       )}
                       {activeItinerary && (
                         <div className="flex justify-between items-center text-sm">
-                          <span className="text-neutral-500 font-medium">AI Version</span>
+                          <span className="text-neutral-500 font-medium">Plan version</span>
                           <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs">v{activeItinerary.version}</span>
                         </div>
                       )}
@@ -529,8 +542,8 @@ export default function TripItineraryPage() {
 
             {/* Days list selector menu */}
             <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-4 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-2 flex-1">
-              <span className="text-neutral-500 font-bold text-[10px] uppercase tracking-wider px-1 block mb-2">
-                Itinerary Days
+              <span className="mb-2 block px-1 text-sm text-neutral-500">
+                Days
               </span>
               
               <div className="space-y-1.5">
@@ -583,7 +596,7 @@ export default function TripItineraryPage() {
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-neutral-100 mb-6">
                 <div>
-                  <span className="text-neutral-500 font-semibold text-xs tracking-wider uppercase">
+                  <span className="text-sm text-neutral-500">
                     Day {selectedDay}
                   </span>
                   <h2 className="text-2xl font-serif font-bold text-neutral-900 mt-0.5">
@@ -613,7 +626,7 @@ export default function TripItineraryPage() {
                           <h4 className="font-bold text-neutral-950 text-base truncate">
                             {act.title}
                           </h4>
-                          <span className="text-[9px] font-bold uppercase bg-neutral-200/50 text-neutral-500 px-1.5 py-0.5 rounded">
+                          <span className="rounded-full bg-neutral-200/60 px-2 py-0.5 text-[11px] capitalize text-neutral-600">
                             {act.category}
                           </span>
                         </div>
@@ -685,8 +698,8 @@ export default function TripItineraryPage() {
 
             {/* Day Summary statistics card */}
             <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-4">
-              <h3 className="font-bold text-neutral-900 text-base pb-2 border-b border-neutral-100">
-                Day Summary
+              <h3 className="border-b border-line pb-2 font-serif text-xl text-neutral-950">
+                Day summary
               </h3>
               
               <div className="space-y-3 text-sm font-semibold">

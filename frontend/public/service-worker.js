@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'wandrai-v3';
+const CACHE_VERSION = 'wandrai-v4';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const STATIC_ASSETS = ['/offline.html', '/manifest.json', '/wandrai-icon.svg'];

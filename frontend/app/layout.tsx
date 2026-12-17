@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// Editorial serif for destination names and page titles; optical sizing keeps it crisp large and small.
+const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-display", display: "swap", axes: ["opsz"], style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   title: "WandrAI - Plan less. Wander more.",
@@ -34,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${newsreader.variable}`} suppressHydrationWarning>
       <body suppressHydrationWarning>
         <Providers>
           {children}

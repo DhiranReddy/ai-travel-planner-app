@@ -63,23 +63,23 @@ export default function TripsPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-end justify-between gap-5">
         <div>
-          <h1 className="text-3xl font-semibold text-neutral-950">My Trips</h1>
-          <p className="text-neutral-500 text-sm mt-1">Manage and organize all your travel plans</p>
+          <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">My trips</h1>
+          <p className="mt-2 text-sm text-neutral-500">Everything you are planning, travelling on or have come home from.</p>
         </div>
         <Link
           href="/trips/new"
-          className="inline-flex items-center gap-2 bg-signal text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-signal-hover transition-all shadow-sm"
+          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-signal px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
         >
           <Plus className="w-4 h-4" />
-          New Trip
+          New trip
         </Link>
       </div>
 
       {/* Filters + Sort */}
-      <div className="bg-white rounded-2xl p-4 border border-neutral-100 shadow-[0_4px_20px_rgba(87,72,53,0.04)]">
-        <div className="flex flex-col md:flex-row gap-4">
+      <div className="border-y border-line py-4">
+        <div className="flex flex-col md:flex-row gap-5">
           {/* Search */}
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-4 h-4" />
@@ -88,7 +88,7 @@ export default function TripsPage() {
               placeholder="Search trips..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-neutral-100 bg-neutral-50 py-3 pl-10 pr-4 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-ink focus:ring-2 focus:ring-signal/10"
+              className="w-full rounded-full border border-line bg-white py-3 pl-10 pr-4 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-ink focus:ring-2 focus:ring-signal/10"
             />
           </div>
 
@@ -143,7 +143,7 @@ export default function TripsPage() {
         {isLoading ? (
           <TripListSkeleton />
         ) : filteredTrips.length > 0 ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredTrips.map((trip) => (
               <TripCard
                 key={trip.id}

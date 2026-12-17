@@ -22,8 +22,9 @@ async def test_denied_google_key_falls_back_once_and_caches():
 
     assert denied.await_count == 1  # Google is not retried after REQUEST_DENIED
     queries = [call.args[0] for call in nominatim.await_args_list]
-    assert queries[0] == "Café Majestic Rua Santa Catarina 112, Porto, Portugal"
-    assert queries[1] == "Café Majestic, Porto, Portugal"
+    # The city-qualified venue goes first so a bare name cannot match a namesake abroad.
+    assert queries[0] == "Café Majestic, Porto, Portugal"
+    assert queries[1] == "Café Majestic Rua Santa Catarina 112, Porto, Portugal"
     maps._google_disabled_reason = None
 
 
@@ -37,3 +38,11 @@ async def test_failed_lookup_is_not_cached():
         assert await maps._geocode_with_fallback("Charminar", "Hyderabad") == (None, None)
         assert await maps._geocode_with_fallback("Charminar", "Hyderabad") == (17.36, 78.47)
     maps._google_disabled_reason = None
+
+
+def test_distance_km_separates_nearby_from_namesakes_abroad():
+    lisbon = (38.72, -9.14)
+    sintra = (38.80, -9.38)
+    rio = (-22.91, -43.17)
+    assert maps._distance_km(lisbon, sintra) < 30
+    assert maps._distance_km(lisbon, rio) > maps._MAX_PIN_DISTANCE_KM

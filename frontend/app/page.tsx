@@ -208,7 +208,7 @@ function AppMockup() {
           <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-[13px] font-medium"><LogoMark size="sm" />WandrAI</span><PanelLeft className="h-3.5 w-3.5 text-muted" /></div>
           <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-muted"><Search className="h-3 w-3" /> Search…</div>
           <span className="mt-2.5 rounded-lg bg-signal py-1.5 text-center font-medium text-white">New trip</span>
-          <p className="mt-4 text-[9px] font-medium text-muted">NAVIGATION</p>
+          <div className="mt-3" />
           <div className="mt-1.5 space-y-0.5">
             {[{ i: MessageCircle, l: 'Travel assistant', a: true }, { i: Map, l: 'My trips', n: '6' }, { i: Globe2, l: 'Explore' }, { i: Stamp, l: 'Passport' }, { i: Bookmark, l: 'Saved' }].map(({ i: Icon, l, a, n }) => (
               <span key={l} className={`flex items-center gap-2 rounded-md px-2 py-1.5 ${a ? 'bg-mint-soft font-medium' : 'text-ink/70'}`}>
@@ -217,7 +217,7 @@ function AppMockup() {
               </span>
             ))}
           </div>
-          <p className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[9px] font-medium text-muted">RECENT TRIPS <ChevronDown className="h-3 w-3" /></p>
+          <p className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[9px] font-medium text-muted">Recent trips <ChevronDown className="h-3 w-3" /></p>
           <div className="mt-1.5 space-y-1.5 text-muted"><p className="truncate">Kyoto in 5 days, spring</p><p className="truncate">Iceland ring road</p><p className="truncate">Weekend in Lisbon</p></div>
         </aside>
 
@@ -395,7 +395,7 @@ export default function HomePage() {
       <main>
         <section id="overview" className="landing-sky scroll-mt-20 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:pb-24">
           <div className="mx-auto max-w-[1200px] text-center">
-            <h1 className="mx-auto max-w-3xl text-[40px] font-medium leading-[1.08] tracking-[-.04em] sm:text-6xl lg:text-[64px]">
+            <h1 className="mx-auto max-w-3xl text-[40px] font-medium leading-[1.08] tracking-[-.02em] sm:text-6xl lg:text-[64px]">
               Discover every smart feature behind WandrAI
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-[15px] leading-6 text-muted sm:text-base">

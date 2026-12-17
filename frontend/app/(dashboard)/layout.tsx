@@ -82,7 +82,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-white font-sans text-ink md:flex">
-      <aside className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
+      <aside data-app-chrome className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
         <div className={`flex items-center ${collapsed ? 'flex-col gap-4' : 'justify-between'}`}>
           {collapsed ? <Link href="/dashboard" aria-label="WandrAI home"><LogoMark size="sm" /></Link> : <Logo href="/dashboard" size="sm" />}
           <button type="button" onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-fog hover:text-ink">
@@ -102,7 +102,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </>
         )}
 
-        {!collapsed && <p className="mt-6 px-2 text-[11px] font-medium tracking-wide text-muted">NAVIGATION</p>}
+        <div className="mt-5" />
         <nav className={`flex flex-col gap-0.5 ${collapsed ? 'mt-5 items-center' : 'mt-2'}`} aria-label="Main navigation">
           {navigation.map(({ name, href, icon: Icon, matches, count }) => {
             const active = matches(pathname);
@@ -118,8 +118,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {!collapsed && (
           <div className="mt-5 min-h-0 flex-1 border-t border-line pt-4">
-            <button type="button" onClick={() => setRecentOpen((v) => !v)} aria-expanded={recentOpen} className="flex w-full items-center justify-between px-2 text-[11px] font-medium tracking-wide text-muted hover:text-ink">
-              {search ? 'SEARCH RESULTS' : 'RECENT TRIPS'} <ChevronDown className={`h-3.5 w-3.5 transition ${recentOpen ? '' : '-rotate-90'}`} />
+            <button type="button" onClick={() => setRecentOpen((v) => !v)} aria-expanded={recentOpen} className="flex w-full items-center justify-between px-2 text-xs font-medium text-muted hover:text-ink">
+              {search ? 'Search results' : 'Recent trips'} <ChevronDown className={`h-3.5 w-3.5 transition ${recentOpen ? '' : '-rotate-90'}`} />
             </button>
             {recentOpen && (
               <div className="mt-2 max-h-full space-y-0.5 overflow-y-auto pb-2">
@@ -148,7 +148,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur md:hidden">
+        <header data-app-chrome className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur md:hidden">
           <Logo href="/dashboard" size="sm" />
           <div className="flex items-center gap-2">
             <Link href="/saved" className="grid h-9 w-9 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>

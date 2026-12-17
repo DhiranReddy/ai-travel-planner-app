@@ -22,34 +22,23 @@ interface ApiError {
 import ShareDialog from './components/ShareDialog';
 import WeatherWidget from '@/components/WeatherWidget';
 import DynamicImage from '@/components/DynamicImage';
+import TripSectionNav from '@/components/TripSectionNav';
 import {
   ArrowLeft,
   MapPin,
-  Calendar,
-  DollarSign,
   Users,
   Edit,
   Trash2,
-  CheckCircle,
   CheckCircle2,
-  Clock,
-  XCircle,
   Sparkles,
-  FileText,
   ClipboardList,
-  Compass,
   ChevronRight,
   ChevronDown,
   ChevronUp,
   MessageSquareDot,
-  MapPinned,
-  UtensilsCrossed,
-  Timer,
   Copy,
   Loader2,
   Crown,
-  Activity,
-  Image as ImageIcon,
   Share2,
   Globe,
   Lock,
@@ -293,40 +282,6 @@ export default function TripDetailPage() {
     );
   }
 
-  const getStatusIcon = () => {
-    switch (trip.status) {
-      case 'confirmed':
-        return <CheckCircle className="w-4 h-4 text-neutral-900" />;
-      case 'completed':
-        return <CheckCircle className="w-4 h-4 text-neutral-500" />;
-      case 'cancelled':
-        return <XCircle className="w-4 h-4 text-neutral-500" />;
-      case 'collecting_responses':
-        return <Clock className="w-4 h-4 text-blue-600" />;
-      case 'generating_itinerary':
-        return <Clock className="w-4 h-4 text-violet-600" />;
-      default:
-        return <Clock className="w-4 h-4 text-neutral-500" />;
-    }
-  };
-
-  const getStatusColor = () => {
-    switch (trip.status) {
-      case 'confirmed':
-        return 'bg-white text-neutral-900 border border-neutral-200 border-white';
-      case 'completed':
-        return 'bg-transparent text-neutral-500 border-neutral-200';
-      case 'cancelled':
-        return 'bg-transparent text-neutral-500 border-neutral-200';
-      case 'collecting_responses':
-        return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
-      case 'generating_itinerary':
-        return 'bg-violet-500/10 text-violet-600 border-violet-500/20';
-      default:
-        return 'bg-transparent text-neutral-500 border-neutral-200';
-    }
-  };
-
   const TRIP_STATUS_LABELS: Record<string, string> = {
     draft:                'Draft',
     collecting_responses: 'Collecting responses',
@@ -345,366 +300,202 @@ export default function TripDetailPage() {
   return (
     <div className="space-y-8 animate-fade-in">
 
-      {/* Hero Banner */}
-      <div className="relative h-52 md:h-64 rounded-3xl overflow-hidden -mt-2 shadow-md">
+      {/* Hero: the destination is the page's one bold moment. */}
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-forest text-white shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)]">
         <DynamicImage
           title={trip.destinations?.[0] || trip.destination || trip.name}
           destination=""
-          className="w-full h-full object-cover"
+          size="800x500"
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-        <div className="absolute bottom-5 left-6">
-          <p className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-1">
-            {trip.destinations?.[0] || trip.destination}
-          </p>
-          <h1 className="text-3xl font-bold text-white drop-shadow">{trip.name}</h1>
-        </div>
-        <Link href="/trips" className="absolute top-4 left-4 p-2 bg-black/30 hover:bg-black/50 backdrop-blur-sm rounded-xl transition-colors">
-          <ArrowLeft className="w-5 h-5 text-white" />
-        </Link>
-      </div>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest via-forest/45 to-forest/10" />
 
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div>
-            <div className="flex items-center gap-2 mt-1">
-              {getStatusIcon()}
-              <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor()}`}>
-                {tripStatusLabel}
+        <div className="flex min-h-[22rem] flex-col justify-between gap-10 p-6 md:min-h-[26rem] md:p-9">
+          <div className="flex items-start justify-between gap-3">
+            <Link href="/trips" aria-label="Back to trips" className="rounded-full border border-white/25 bg-white/10 p-2 backdrop-blur-md transition-colors hover:bg-white/20">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1 backdrop-blur-md">{tripStatusLabel}</span>
+              <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 ${isOwner ? 'bg-brass text-white' : 'border border-white/25 bg-white/10 backdrop-blur-md'}`}>
+                {isOwner ? <><Crown className="h-3 w-3" /> Owner</> : <><Users className="h-3 w-3" /> Member</>}
               </span>
-              {isOwner ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                  <Crown className="w-3 h-3" /> Owner
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-mint-soft text-signal border border-mint/30">
-                  <Users className="w-3 h-3" /> Member
-                </span>
-              )}
             </div>
           </div>
-        </div>
 
-        {isOwner && (
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={() => {
-                const newIsPublic = !trip.is_public;
-                const action = newIsPublic ? 'publish this itinerary to the public Explore feed' : 'remove this itinerary from the public Explore feed';
-                const detail = newIsPublic
-                  ? `“${trip.name}”, its itinerary, destination, description, and budget will be visible to everyone.`
-                  : 'People will no longer find this itinerary in Explore.';
-                if (!window.confirm(`Are you sure you want to ${action}? ${detail}`)) return;
-                toast.promise(
-                  tripService.updateTrip(tripId, { is_public: newIsPublic }),
-                  {
-                    loading: newIsPublic ? 'Publishing to Explore...' : 'Making trip private...',
-                    success: () => {
-                      queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
-                      return newIsPublic ? 'Trip published to Explore!' : 'Trip is now private.';
-                    },
-                    error: (err) => err.response?.data?.detail || 'Failed to update visibility',
-                  }
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-sm capitalize text-white/75">{trip.destinations?.[0] || trip.destination}</p>
+              <h1 className="mt-1 font-serif text-5xl leading-[1.02] first-letter:uppercase md:text-7xl">{trip.name}</h1>
+              {(() => {
+                const cd = getCountdownInfo(trip.start_date, trip.end_date);
+                return (
+                  <p className="figures mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/80">
+                    <span className="whitespace-nowrap">{format(parseISO(trip.start_date), 'EEE d MMM')} to {format(parseISO(trip.end_date), 'EEE d MMM yyyy')}</span>
+                    <span className="whitespace-nowrap">{tripLength(trip.start_date, trip.end_date)} days</span>
+                    {cd && (
+                      <span className="whitespace-nowrap text-white">{cd.days != null ? `Departs in ${cd.days} ${cd.days === 1 ? 'day' : 'days'}` : cd.label}</span>
+                    )}
+                  </p>
                 );
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 border ${
-                trip.is_public 
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'
-                  : 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300'
-              }`}
-              title={trip.is_public ? 'Public on Explore page' : 'Not listed on Explore'}
-            >
-              {trip.is_public ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-              <span className="hidden md:inline">{trip.is_public ? 'Explore' : 'Private'}</span>
-            </button>
-            <button
-              onClick={() => setShareDialogOpen(true)}
-              className="inline-flex items-center gap-2 px-3 md:px-4 py-2 border border-neutral-200 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:border-neutral-400 transition-colors"
-              title="Share"
-            >
-              <Share2 className="w-4 h-4" />
-              <span className="hidden md:inline">Share</span>
-            </button>
-            <button
-              onClick={() => router.push(`/trips/${tripId}/edit`)}
-              className="inline-flex items-center gap-2 px-3 md:px-4 py-2 border border-neutral-200 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:border-neutral-400 transition-colors"
-              title="Edit"
-            >
-              <Edit className="w-4 h-4" />
-              <span className="hidden md:inline">Edit</span>
-            </button>
-            <button
-              onClick={() => duplicateMutation.mutate()}
-              disabled={duplicateMutation.isPending}
-              className="hidden md:inline-flex items-center gap-2 px-4 py-2 border border-neutral-200 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:border-neutral-400 transition-colors disabled:opacity-50"
-              title="Duplicate"
-            >
-              {duplicateMutation.isPending
-                ? <><Loader2 className="w-4 h-4 animate-spin" /> Duplicating…</>
-                : <><Copy className="w-4 h-4" /> Duplicate</>}
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleteMutation.isPending}
-              className={`inline-flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-colors disabled:opacity-50 ${
-                deleteConfirming
-                  ? 'bg-red-600 text-white border border-red-600 hover:bg-red-700'
-                  : 'border border-neutral-200 text-neutral-700 hover:bg-red-50 hover:border-red-300 hover:text-red-600'
-              }`}
-              title={deleteConfirming ? 'Click again to confirm deletion' : 'Delete trip'}
-            >
-              <Trash2 className="w-4 h-4" />
-              <span className="hidden md:inline">
-                {deleteMutation.isPending ? 'Deleting…' : deleteConfirming ? 'Confirm?' : 'Delete'}
-              </span>
-            </button>
-            {deleteConfirming && (
-              <button
-                onClick={() => setDeleteConfirming(false)}
-                className="text-xs text-neutral-500 hover:text-neutral-900 transition-colors px-1"
-              >
-                Cancel
-              </button>
+              })()}
+            </div>
+
+            {isOwner && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => {
+                    const newIsPublic = !trip.is_public;
+                    const action = newIsPublic ? 'publish this itinerary to the public Explore feed' : 'remove this itinerary from the public Explore feed';
+                    const detail = newIsPublic
+                      ? `“${trip.name}”, its itinerary, destination, description, and budget will be visible to everyone.`
+                      : 'People will no longer find this itinerary in Explore.';
+                    if (!window.confirm(`Are you sure you want to ${action}? ${detail}`)) return;
+                    toast.promise(
+                      tripService.updateTrip(tripId, { is_public: newIsPublic }),
+                      {
+                        loading: newIsPublic ? 'Publishing to Explore...' : 'Making trip private...',
+                        success: () => {
+                          queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
+                          return newIsPublic ? 'Trip published to Explore!' : 'Trip is now private.';
+                        },
+                        error: (err) => err.response?.data?.detail || 'Failed to update visibility',
+                      }
+                    );
+                  }}
+                  className="inline-flex items-center rounded-full p-2.5 transition-colors border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
+                  title={trip.is_public ? 'Public on Explore page' : 'Not listed on Explore'}
+                  aria-label={trip.is_public ? 'Remove from Explore' : 'Publish to Explore'}
+                >
+                  {trip.is_public ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                </button>
+                <button
+                  onClick={() => setShareDialogOpen(true)}
+                  className="inline-flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-colors border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
+                  title="Share"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span className="hidden md:inline">Share</span>
+                </button>
+                <button
+                  onClick={() => router.push(`/trips/${tripId}/edit`)}
+                  className="inline-flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-colors bg-white text-ink hover:bg-white/90"
+                  title="Edit"
+                >
+                  <Edit className="w-4 h-4" />
+                  <span className="hidden md:inline">Edit</span>
+                </button>
+                <button
+                  onClick={() => duplicateMutation.mutate()}
+                  disabled={duplicateMutation.isPending}
+                  className="hidden md:inline-flex items-center rounded-full p-2.5 transition-colors disabled:opacity-50 border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
+                  title="Duplicate"
+                  aria-label="Duplicate trip"
+                >
+                  {duplicateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Copy className="w-4 h-4" />}
+                </button>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteMutation.isPending}
+                  className={`inline-flex items-center gap-2 rounded-full text-sm font-medium transition-colors disabled:opacity-50 ${deleteConfirming || deleteMutation.isPending ? 'px-4 py-2' : 'p-2.5'} ${
+                    deleteConfirming
+                      ? 'bg-red-600 text-white border border-red-600 hover:bg-red-700'
+                      : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20 hover:!bg-red-600 hover:!border-red-600'
+                  }`}
+                  title={deleteConfirming ? 'Click again to confirm deletion' : 'Delete trip'}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {(deleteConfirming || deleteMutation.isPending) && <span>{deleteMutation.isPending ? 'Deleting…' : 'Delete trip?'}</span>}
+                </button>
+                {deleteConfirming && (
+                  <button
+                    onClick={() => setDeleteConfirming(false)}
+                    className="text-xs text-white/80 hover:text-white transition-colors px-1"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      </section>
 
-      {/* Countdown banner */}
-      {(() => {
-        const cd = getCountdownInfo(trip.start_date, trip.end_date);
-        if (!cd) return null;
-        const base = cd.kind === 'active' ? 'border-emerald-200 bg-emerald-50'
-                   : cd.kind === 'urgent' ? 'border-amber-200 bg-amber-50'
-                   : 'border-neutral-100 bg-white';
-        const numColor = cd.kind === 'active' ? 'text-emerald-600'
-                       : cd.kind === 'urgent' ? 'text-amber-600'
-                       : 'text-neutral-900';
-        return (
-          <div className={`flex items-center gap-5 rounded-2xl border p-5 ${base}`}>
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-              cd.kind === 'active' ? 'bg-emerald-500/20' : cd.kind === 'urgent' ? 'bg-amber-500/20' : 'bg-white'
-            }`}>
-              <Timer className={`w-5 h-5 ${numColor}`} />
-            </div>
-            <div className="flex items-baseline gap-2">
-              {cd.days != null && (
-                <span className={`text-4xl font-bold tabular-nums leading-none ${numColor}`}>{cd.days}</span>
-              )}
-              <span className="text-sm font-medium text-neutral-600">{cd.label}</span>
-            </div>
-            <div className="ml-auto text-right">
-              <p className="text-xs text-neutral-500">{cd.sub}</p>
-              <p className="text-xs text-neutral-600 mt-0.5">
-                {format(parseISO(trip.start_date), 'MMM d')} &rarr; {format(parseISO(trip.end_date), 'MMM d, yyyy')}
-              </p>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* Quick Access Tiles */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4 w-full pb-6">
-        {[
-          { href: `/trips/${tripId}/itinerary`,       icon: Sparkles,     label: 'AI Itinerary',    sub: 'Day-by-day plans'    },
-          { href: `/trips/${tripId}/timeline`,        icon: Calendar,     label: 'Timeline',        sub: 'Calendar overview'   },
-          { href: `/trips/${tripId}/expenses`,        icon: DollarSign,   label: 'Expenses',        sub: 'Track & view analytics' },
-          { href: `/trips/${tripId}/participants`,    icon: Users,        label: 'Participants',     sub: 'Manage members'      },
-          { href: `/trips/${tripId}/voting`,          icon: Activity,     label: 'Group Voting',    sub: 'Vote & pick winners' },
-          { href: `/trips/${tripId}/planning-tools`,  icon: Compass,      label: 'Planning Tools',  sub: 'Weather & maps'     },
-          { href: `/trips/${tripId}/questionnaires`,  icon: ClipboardList,label: 'Questionnaires',  sub: 'Group preferences'   },
-          { href: `/trips/${tripId}/photos`,          icon: ImageIcon,    label: 'Photos',          sub: 'Travel memories'     },
-          { href: `/trips/${tripId}/files`,           icon: FileText,     label: 'Files',           sub: 'Docs & bookings'     },
-        ].map(({ href, icon: Icon, label, sub }) => (
-          <Link
-            key={href}
-            href={href}
-            className="flex items-center bg-white border border-neutral-100 shadow-[0_4px_12px_rgba(0,0,0,0.02)] rounded-3xl p-4 transition-all duration-300 hover:scale-[1.03] hover:shadow-[0_12px_24px_rgba(192,92,56,0.06)] hover:border-ink/20 group"
-          >
-            {/* Brand Accent Icon Container */}
-            <div className="w-11 h-11 rounded-2xl bg-fog border border-neutral-100 flex items-center justify-center flex-shrink-0 group-hover:bg-signal transition-all duration-300">
-              <Icon className="w-5 h-5 text-ink group-hover:text-white transition-colors duration-300" />
-            </div>
-            
-            {/* Label & Description */}
-            <div className="ml-3.5 min-w-0 flex-1">
-              <p className="text-sm font-semibold text-neutral-900 leading-snug group-hover:text-ink transition-colors duration-300 truncate">
-                {label}
-              </p>
-              <p className="text-[11px] text-neutral-500 leading-snug truncate mt-0.5">
-                {sub}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
+      <TripSectionNav tripId={tripId} />
 
       {/* Trip Details */}
       <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-3 gap-6">
         {/* Main Info */}
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
-            <h2 className="text-lg font-semibold text-neutral-900 mb-6">Trip Information</h2>
-            <div className="space-y-6">
-              <div className="flex items-start">
-                <div className="w-10 h-10 rounded-2xl bg-fog border border-neutral-100 flex items-center justify-center mr-4 flex-shrink-0">
-                  <MapPin className="w-4 h-4 text-ink" />
-                </div>
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">Destination</p>
-                  <p className="text-base font-medium text-neutral-900">{trip.destinations?.[0] || trip.destination || 'Unknown'}</p>
-                </div>
-              </div>
-              <div className="flex items-start">
-                <div className="w-10 h-10 rounded-2xl bg-fog border border-neutral-100 flex items-center justify-center mr-4 flex-shrink-0">
-                  <Calendar className="w-4 h-4 text-ink" />
-                </div>
-                <div>
-                  <p className="text-xs text-neutral-500 mb-1">Dates</p>
-                  <p className="text-base font-medium text-neutral-900">
-                    {format(parseISO(trip.start_date), 'MMM dd, yyyy')} -{' '}
-                    {format(parseISO(trip.end_date), 'MMM dd, yyyy')}
-                  </p>
-                </div>
-              </div>
-              {trip.budget && (
-                <div className="flex items-start">
-                  <div className="w-10 h-10 rounded-2xl bg-fog border border-neutral-100 flex items-center justify-center mr-4 flex-shrink-0">
-                    <DollarSign className="w-4 h-4 text-ink" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-neutral-500 mb-1">Budget</p>
-                    <p className="text-base font-medium text-neutral-900">{formatCurrency(trip.budget, expenseSummary?.currency || storedUser?.currency_preference || 'USD')}</p>
-                  </div>
-                </div>
-              )}
-              {trip.description && (
-                <div className="pt-5 border-t border-neutral-100">
-                  <p className="text-xs text-neutral-500 mb-2">Description</p>
-                  <p className="text-sm text-neutral-600">{trip.description}</p>
-                </div>
-              )}
-            </div>
-          </div>
+          {trip.description && (
+            <p className="max-w-2xl font-serif text-2xl leading-snug text-neutral-800 first-letter:uppercase">{trip.description}</p>
+          )}
 
-          {/* Itinerary Preview */}
-          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-semibold text-neutral-900">Itinerary</h2>
-              <Link
-                href={`/trips/${tripId}/itinerary`}
-                className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
-              >
-                {latestItinerary ? 'View full plan' : 'Generate with AI'}
-              </Link>
+          {/* The plan, day by day */}
+          <section className="rounded-3xl border border-line bg-white p-7">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-lg font-semibold text-neutral-900">The plan</h2>
+              {latestItinerary && (
+                <span className="text-xs text-neutral-500">
+                  Version {latestItinerary.version}, made {format(parseTimestamp(latestItinerary.created_at), 'd MMM')}
+                </span>
+              )}
             </div>
 
             {!latestItinerary ? (
-              <div className="text-center py-12">
-                <div className="w-14 h-14 rounded-2xl bg-fog border border-neutral-100 flex items-center justify-center mx-auto mb-4">
-                  <Calendar className="w-6 h-6 text-ink" />
-                </div>
-                <p className="text-sm font-medium text-neutral-900 mb-1">No itinerary yet</p>
-                <p className="text-xs text-neutral-500 mb-4">Create a day-by-day plan for your trip</p>
-                <p className="text-[11px] text-neutral-600 mb-4">
-                  AI uses questionnaire responses and group voting winners when generating your plan.
+              <div className="py-12 text-center">
+                <p className="font-serif text-2xl text-neutral-900">No plan yet</p>
+                <p className="mx-auto mt-2 max-w-sm text-sm text-neutral-500">
+                  WandrAI writes a day-by-day plan from your dates, the group&rsquo;s answers and any poll winners.
                 </p>
                 <Link
                   href={`/trips/${tripId}/itinerary`}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-full text-xs font-medium hover:bg-neutral-200 transition-colors"
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Generate with AI
+                  <Sparkles className="h-4 w-4" />
+                  Generate the plan
                 </Link>
               </div>
             ) : (
-              <div className="space-y-3">
-                {/* Version badge */}
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs text-neutral-500">
-                    v{latestItinerary.version} &nbsp;&middot;&nbsp; {latestItinerary.daily_schedule.length} days
-                    &nbsp;&middot;&nbsp; Generated {format(parseTimestamp(latestItinerary.created_at), 'MMM dd, yyyy')}
-                  </span>
-                  <span className="flex items-center gap-1 text-xs text-emerald-600">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Ready
-                  </span>
-                </div>
-
-                {/* Day-by-day preview rows */}
-                {latestItinerary.daily_schedule.slice(0, 4).map((day) => (
-                  <div
-                    key={day.day}
-                    className="flex items-start gap-3 p-3 rounded-xl bg-white/60 border border-neutral-100 hover:border-neutral-200 transition-colors"
-                  >
-                    {/* Day number pill */}
-                    <div className="w-9 h-9 rounded-xl bg-white border border-neutral-200 flex-shrink-0 flex items-center justify-center">
-                      <span className="text-xs font-semibold text-neutral-900">{day.day}</span>
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-medium text-neutral-900 truncate">
-                          {day.theme ?? `Day ${day.day}`}
-                        </p>
-                        <p className="text-xs text-neutral-500 flex-shrink-0">
-                          {format(parseISO(day.date), 'MMM dd')}
-                        </p>
-                      </div>
-
-                      {/* First activity */}
-                      {day.activities?.[0] && (
-                        <p className="text-xs text-neutral-500 mt-1 truncate flex items-center gap-1">
-                          <MapPinned className="w-3 h-3 flex-shrink-0 text-neutral-500" />
-                          {day.activities[0].activity}
-                        </p>
-                      )}
-
-                      {/* Restaurant count + attraction count badges */}
-                      <div className="flex items-center gap-2 mt-1.5">
-                        {(day.restaurants?.length ?? 0) > 0 && (
-                          <span className="flex items-center gap-1 text-[10px] text-neutral-500">
-                            <UtensilsCrossed className="w-3 h-3" />
-                            {day.restaurants!.length} meals
+              <>
+                <ol className="mt-5 divide-y divide-line">
+                  {latestItinerary.daily_schedule.slice(0, 5).map((day) => {
+                    const title = (day as { title?: string }).title ?? day.theme;
+                    return (
+                      <li key={day.day}>
+                        <Link href={`/trips/${tripId}/itinerary`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)_auto]">
+                          <span className="figures col-span-2 text-sm text-neutral-500 sm:col-span-1">{format(parseISO(day.date), 'EEE d MMM')}</span>
+                          <span className="min-w-0">
+                            <span className="block font-serif text-xl leading-snug text-neutral-900 group-hover:text-signal sm:truncate">{title || `Day ${day.day}`}</span>
+                            {day.activities?.[0] && (
+                              <span className="mt-0.5 block text-sm text-neutral-500 sm:truncate">
+                                Starts with {day.activities[0].activity}
+                                {(day.restaurants?.length ?? 0) > 0 && `, ${day.restaurants!.length} meals planned`}
+                              </span>
+                            )}
                           </span>
-                        )}
-                        {(day.attractions?.length ?? 0) > 0 && (
-                          <span className="flex items-center gap-1 text-[10px] text-neutral-500">
-                            <MapPin className="w-3 h-3" />
-                            {day.attractions!.length} attractions
-                          </span>
-                        )}
-                        {day.estimatedBudget && (
-                          <span className="flex items-center gap-1 text-[10px] text-neutral-500">
-                            <DollarSign className="w-3 h-3" />
-                            ~{formatCurrency(Number(day.estimatedBudget), expenseSummary?.currency || storedUser?.currency_preference || 'USD')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Show overflow indicator if more than 4 days */}
-                {latestItinerary.daily_schedule.length > 4 && (
-                  <p className="text-xs text-neutral-500 text-center pt-1">
-                    +{latestItinerary.daily_schedule.length - 4} more days
-                  </p>
-                )}
-
-                <p className="text-[11px] text-neutral-600 text-center">
-                  Future AI regenerations prioritize group voting winners.
-                </p>
-
+                          {day.estimatedBudget ? (
+                            <span className="figures text-sm text-neutral-500">
+                              ~{formatCurrency(Number(day.estimatedBudget), expenseSummary?.currency || storedUser?.currency_preference || 'USD')}
+                            </span>
+                          ) : <span />}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
                 <Link
                   href={`/trips/${tripId}/itinerary`}
-                  className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-neutral-200 text-neutral-900 rounded-xl text-xs font-medium hover:bg-white transition-colors"
+                  className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-signal hover:text-signal-hover"
                 >
-                  View full itinerary <ChevronRight className="w-3.5 h-3.5" />
+                  {latestItinerary.daily_schedule.length > 5
+                    ? `See all ${latestItinerary.daily_schedule.length} days`
+                    : 'Open the full itinerary'}
+                  <ChevronRight className="h-4 w-4" />
                 </Link>
-              </div>
+              </>
             )}
-          </div>
+          </section>
 
           {/* Activity */}
           {(() => {
@@ -910,91 +701,35 @@ export default function TripDetailPage() {
             )}
           </div>
 
-          {/* Quick Stats */}
-          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
-            <h3 className="text-lg font-semibold text-neutral-900 mb-4">Quick Stats</h3>
-            <div className="space-y-1">
-              <div className="flex justify-between items-center py-3 border-b border-neutral-100">
-                <span className="text-sm text-neutral-500">Duration</span>
-                <span className="text-sm font-medium text-neutral-900">
-                  {tripLength(trip.start_date, trip.end_date)} days
-                </span>
-              </div>
-              <div className="flex justify-between items-center py-3 border-b border-neutral-100">
-                <span className="text-sm text-neutral-500">Created</span>
-                <span className="text-sm font-medium text-neutral-900">
-                  {format(parseTimestamp(trip.created_at), 'MMM dd, yyyy')}
-                </span>
-              </div>
-              {trip.updated_at && trip.updated_at !== trip.created_at && (
-                <div className="flex justify-between items-center py-3">
-                  <span className="text-sm text-neutral-500">Last Updated</span>
-                  <span className="text-sm font-medium text-neutral-900">
-                    {format(parseTimestamp(trip.updated_at), 'MMM dd, yyyy')}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Budget Summary */}
-          {expenseSummary && trip.budget && (
-            <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-neutral-900">Budget</h3>
-                <Link
-                  href={`/trips/${tripId}/expenses`}
-                  className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
-                >
-                  View all
-                </Link>
-              </div>
-              
-              <div className="space-y-4">
-                {/* Budget Progress Bar */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-neutral-500">Spent</span>
-                    <span className="text-xs text-neutral-500">
-                      {formatCurrency(expenseSummary.total_expenses, expenseSummary.currency)} / {formatCurrency(trip.budget, expenseSummary.currency)}
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-500 ${
-                        expenseSummary.over_budget 
-                          ? 'bg-red-500' 
-                          : (expenseSummary.budget_utilization_percent ?? 0) >= 80 
-                            ? 'bg-amber-500' 
-                            : 'bg-emerald-500'
-                      }`}
-                      style={{ width: `${Math.min(expenseSummary.budget_utilization_percent ?? 0, 100)}%` }}
-                    />
-                  </div>
-                  <p className="text-xs text-neutral-500 mt-1">
-                    {expenseSummary.budget_utilization_percent?.toFixed(1)}% used
-                  </p>
+          {expenseSummary && trip.budget && (() => {
+            const used = expenseSummary.budget_utilization_percent ?? 0;
+            const over = !!expenseSummary.over_budget;
+            const remaining = expenseSummary.budget_remaining ?? trip.budget - expenseSummary.total_expenses;
+            return (
+              <section className="rounded-3xl border border-line bg-white p-7">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="text-lg font-semibold text-neutral-900">Budget</h3>
+                  <Link href={`/trips/${tripId}/expenses`} className="text-sm font-medium text-signal hover:text-signal-hover">
+                    Expenses
+                  </Link>
                 </div>
-
-                {/* Status Alert */}
-                {expenseSummary.over_budget && (
-                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200">
-                    <p className="text-xs text-red-700 font-medium">Over budget by {formatCurrency(Math.abs(expenseSummary.budget_remaining ?? 0), expenseSummary.currency)}</p>
-                  </div>
-                )}
-                {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) >= 80 && (
-                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
-                    <p className="text-xs text-amber-700 font-medium">Approaching budget limit</p>
-                  </div>
-                )}
-                {!expenseSummary.over_budget && (expenseSummary.budget_utilization_percent ?? 0) < 80 && (
-                  <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
-                    <p className="text-xs text-emerald-700 font-medium">{formatCurrency(expenseSummary.budget_remaining ?? 0, expenseSummary.currency)} remaining</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+                <p className={`figures mt-5 font-serif text-4xl ${over ? 'text-red-700' : 'text-neutral-900'}`}>
+                  {formatCurrency(Math.abs(remaining), expenseSummary.currency)}
+                </p>
+                <p className="mt-1 text-sm text-neutral-500">{over ? 'over budget' : 'left to spend'}</p>
+                <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-fog">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${over ? 'bg-red-600' : used >= 80 ? 'bg-brass' : 'bg-signal'}`}
+                    style={{ width: `${Math.min(used, 100)}%` }}
+                  />
+                </div>
+                <p className="figures mt-2 text-xs text-neutral-500">
+                  {formatCurrency(expenseSummary.total_expenses, expenseSummary.currency)} spent of {formatCurrency(trip.budget, expenseSummary.currency)}
+                </p>
+              </section>
+            );
+          })()}
 
           {/* Weather Forecast */}
           <WeatherWidget tripId={tripId} />

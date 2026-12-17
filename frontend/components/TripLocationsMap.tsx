@@ -9,6 +9,8 @@ interface TripLocationsMapProps {
   locations: TripMapLocation[];
   /** Fill the positioned parent edge to edge (no frame, no legend). */
   fill?: boolean;
+  /** Height of the framed (non-fill) map. */
+  heightClass?: string;
 }
 
 function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[]; reserveLeft?: number }) {
@@ -63,7 +65,7 @@ const getMarkerColor = (kind?: string) => {
   }
 };
 
-export default function TripLocationsMap({ locations, fill = false }: TripLocationsMapProps) {
+export default function TripLocationsMap({ locations, fill = false, heightClass = 'h-[420px]' }: TripLocationsMapProps) {
   const markerLocations = locations.filter(
     (loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
   );
@@ -72,7 +74,7 @@ export default function TripLocationsMap({ locations, fill = false }: TripLocati
   const coordCounts: Record<string, number> = {};
 
   return (
-    <div className={fill ? 'absolute inset-0 z-0 bg-[#eef0ec]' : 'relative w-full h-[420px] rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50 shadow-sm'}>
+    <div className={fill ? 'absolute inset-0 z-0 bg-[#eef0ec]' : `relative w-full ${heightClass} rounded-3xl overflow-hidden border border-line bg-neutral-50`}>
       <MapContainer center={[20, 0]} zoom={2} className="h-full w-full" scrollWheelZoom={!fill} zoomControl={!fill}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

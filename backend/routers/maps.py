@@ -6,6 +6,7 @@ from bson.errors import InvalidId
 from typing import Dict, List, Tuple
 from urllib.parse import quote_plus
 import httpx
+import math
 import re
 import asyncio
 
@@ -228,7 +229,10 @@ async def _geocode_with_fallback(
         street = _STREET.search(f" {head} ")
         venue = head[: street.start()].strip() if street and street.start() > 0 else head
         city = context or (_POSTCODE.sub("", name.split(",")[-2]).strip() if name.count(",") >= 2 else "")
-        for query in list(dict.fromkeys([without_postcode, f"{venue}, {city}" if city else venue]))[:2]:
+        # With a trip city, ask for "venue, city" first: a bare name like "Taberna da Rua das Flores"
+        # otherwise matches a street of the same name on another continent.
+        ordered = [f"{venue}, {city}", without_postcode] if city else [without_postcode, venue]
+        for query in list(dict.fromkeys(ordered))[:2]:
             found = await _nominatim(query)
             if found is None:
                 lookup_failed = True
@@ -242,6 +246,16 @@ async def _geocode_with_fallback(
             _GEOCODE_CACHE[key] = result
     return result
 
+
+
+# A pin further than this from every trip destination is almost certainly a namesake elsewhere.
+_MAX_PIN_DISTANCE_KM = 250
+
+
+def _distance_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    lat1, lng1, lat2, lng2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h))
 
 
 def _is_geocodable(label: str) -> bool:
@@ -434,8 +448,19 @@ async def get_trip_map_locations(
         name, latitude, longitude = task.result()
         geocode_cache[name] = (latitude, longitude)
 
+    anchors = [
+        geocode_cache[d] for d in (trip.destinations or [])
+        if geocode_cache.get(d, (None, None))[0] is not None
+    ]
+
     for name, kind, day in raw_locations:
         latitude, longitude = geocode_cache.get(name, (None, None))
+        if (
+            anchors and kind != "destination" and latitude is not None and longitude is not None
+            and min(_distance_km((latitude, longitude), a) for a in anchors) > _MAX_PIN_DISTANCE_KM
+        ):
+            logger.info(f"[TRIP_MAP_LOCATIONS] dropping '{name}': geocoded too far from the trip destinations")
+            latitude, longitude = None, None
 
         if latitude is not None and longitude is not None:
             has_coordinates = True

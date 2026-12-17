@@ -16,6 +16,7 @@ import { participantService } from '@/lib/participant-service';
 import { AssistantPanel } from '@/components/dashboard/AssistantPanel';
 import { MapBackdrop } from '@/components/MapBackdrop';
 import DynamicImage from '@/components/DynamicImage';
+import { formatCurrency } from '@/lib/currency';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), { ssr: false });
 
@@ -31,6 +32,15 @@ function dateRange(trip: Trip) {
   const end = safeDate(trip.end_date);
   if (!start || !end) return 'Dates not set';
   return start.getMonth() === end.getMonth() ? `${format(start, 'MMM d')} – ${format(end, 'd')}` : `${format(start, 'MMM d')} – ${format(end, 'MMM d')}`;
+}
+
+/** Activity costs arrive as free text ("15", "Free", "€10–15"); bare numbers get the user's currency. */
+function costLabel(cost?: string) {
+  if (!cost) return '';
+  const n = Number(cost);
+  if (!Number.isFinite(n)) return cost;
+  if (n === 0) return 'Free';
+  return `about ${formatCurrency(n, authService.getStoredUser()?.currency_preference || 'USD')}`;
 }
 
 function isPast(trip: Trip) {
@@ -94,7 +104,7 @@ function PlanPanel({ trip }: { trip: Trip }) {
     <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Trip plan">
       <div className="px-4 pt-4">
         <p className="flex items-center gap-1.5 text-sm font-medium"><Sparkles className="h-4 w-4 text-signal" /> AI recommendation</p>
-        <h2 className="mt-3 text-lg font-medium leading-snug">{latest ? `${days.length}-day plan for ${destination || tripTitle(trip)}` : tripTitle(trip)}</h2>
+        <h2 className="mt-3 font-serif text-2xl leading-snug">{latest ? `${days.length}-day plan for ${destination || tripTitle(trip)}` : tripTitle(trip)}</h2>
         <p className="mt-1 text-sm leading-6 text-muted">{trip.description || (destination ? `Places, food and timings for your trip to ${destination}.` : 'Add a destination to get a plan.')}</p>
       </div>
 
@@ -117,7 +127,7 @@ function PlanPanel({ trip }: { trip: Trip }) {
                           : <span className="grid h-12 w-14 shrink-0 place-items-center rounded-lg bg-fog text-xs text-muted">{a.time}</span>}
                         <div className="min-w-0">
                           <p className="text-sm font-medium leading-snug">{a.activity}</p>
-                          <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">{[a.time, a.location, a.cost].filter(Boolean).join(', ')}</p>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">{[a.time, a.location, costLabel(a.cost)].filter(Boolean).join(', ')}</p>
                         </div>
                       </div>
                     ))}

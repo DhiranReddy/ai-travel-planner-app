@@ -38,7 +38,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7 animate-pulse">
+      <div className="rounded-3xl border border-line bg-white p-7 animate-pulse">
         <div className="h-5 bg-neutral-200 rounded w-32 mb-4" />
         <div className="grid grid-cols-4 gap-3">
           {[1, 2, 3, 4].map((i) => (
@@ -51,18 +51,11 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
 
   if (error || !weather) {
     return (
-      <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
+      <div className="rounded-3xl border border-line bg-white p-7">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-neutral-900 flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-neutral-500" />
-            Weather Forecast
-          </h3>
+          <h3 className="text-lg font-medium text-neutral-950">Weather</h3>
         </div>
-        <div className="text-center py-6 text-neutral-500 text-sm">
-          <AlertTriangle className="w-5 h-5 mx-auto mb-2 text-amber-500" />
-          <p>Weather data unavailable</p>
-          <p className="text-xs mt-1">Check your API key configuration</p>
-        </div>
+        <p className="text-sm leading-6 text-neutral-500">The forecast could not be loaded. Try again in a few minutes.</p>
       </div>
     );
   }
@@ -81,13 +74,10 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
   const hasForecasts = displayDates.length > 0;
 
   return (
-    <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
+    <div className="rounded-3xl border border-line bg-white p-7">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-neutral-900 flex items-center gap-2">
-          <Cloud className="w-5 h-5 text-neutral-500" />
-          Weather Forecast
-        </h3>
+        <h3 className="text-lg font-medium text-neutral-950">Weather</h3>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setTempUnit(tempUnit === 'C' ? 'F' : 'C')}
@@ -116,7 +106,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
       {/* Overall Summary */}
       {!compact && hasForecasts && (
         <div className="mb-5 px-4 py-3 rounded-2xl bg-fog text-center border border-neutral-100">
-          <p className="text-xs font-medium text-neutral-500 mb-1">Average Temperature</p>
+          <p className="text-xs font-medium text-neutral-500 mb-1">Average temperature</p>
           <p className="text-3xl font-bold text-neutral-900">
             {weatherService.formatTemperature(weather.avg_temp, tempUnit)}
           </p>
@@ -176,10 +166,9 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
           })}
         </div>
       ) : (
-        <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-5 text-center">
-          <AlertTriangle className="w-5 h-5 mx-auto mb-2 text-amber-500" />
-          <p className="text-sm font-medium text-neutral-900">No forecast available for this trip window.</p>
-          <p className="text-xs text-neutral-500 mt-1">{weather.warning || 'OpenWeather provides short-range forecasts only. Try refreshing closer to your travel dates.'}</p>
+        <div className="flex items-start gap-3 rounded-2xl bg-fog p-4">
+          <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-neutral-400" />
+          <p className="text-sm leading-6 text-neutral-600">Forecasts appear about five days before you leave. Check back closer to your trip.</p>
         </div>
       )}
 

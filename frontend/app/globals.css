@@ -8,12 +8,12 @@
    colours in tailwind.config.ts; use the Tailwind names in components. */
 :root {
   color-scheme: light;
-  --background: #f6f7f6;
+  --background: #f4f5f2;
   --foreground: #121212;
   --ui-ink: #121212;
   --ui-signal: #0f5246;
-  --ui-fog: #f6f7f6;
-  --ui-line: #ebebeb;
+  --ui-fog: #f4f5f2;
+  --ui-line: #e6e8e4;
 }
 
 body {
@@ -63,6 +63,11 @@ textarea {
   .text-balance {
     text-wrap: balance;
   }
+
+  /* Money and counts line up in columns. */
+  .figures {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @keyframes shimmer {
@@ -87,6 +92,14 @@ textarea {
   h1, h2, h3, h4, h5, h6 {
     @apply font-medium;
     letter-spacing: -0.02em;
+  }
+
+  /* Page titles and destination names are set in the display serif, like a travel guide. */
+  h1 {
+    font-family: var(--font-display), Newsreader, Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    font-optical-sizing: auto;
   }
 
   /* Ensure all interactive elements are fully functional */
@@ -114,7 +127,7 @@ textarea {
   }
 
   .page-shell__title {
-    @apply text-3xl font-semibold tracking-tight text-neutral-950 sm:text-4xl;
+    @apply font-serif text-4xl text-neutral-950 sm:text-5xl;
   }
 
   .page-shell__description {
@@ -199,3 +212,9 @@ textarea {
 }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Printing (Save as PDF): drop the app chrome so only the page content prints. */
+@media print {
+  [data-app-chrome] { display: none !important; }
+  body { background: #fff; }
+}

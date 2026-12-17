@@ -321,7 +321,7 @@ async def get_image(
     1. Normalise and clean the query (removes generic verbs).
     2. Check `image_cache` collection in MongoDB.
     3. If valid cache hit → return immediately.
-    4. Search Wikimedia Commons, then retry with just the destination word.
+    4. Lead photo of the best-matching Wikipedia article, then Wikimedia Commons, then just the destination word.
     5. Nothing found → url None (not cached, so a later view retries).
     6. Persist the resolved URL in MongoDB (7-day TTL) and return it.
     """
@@ -369,7 +369,25 @@ async def get_image(
             logger.warning(f"[IMAGE_CACHE] Wikimedia failed for '{search_term}': {exc}")
         return None
 
-    resolved_url = await _search_wikimedia(cleaned)
+    async def _search_wikipedia(search_term: str) -> str | None:
+        """Lead photo of the best-matching Wikipedia article: "lisbon" -> the city, "pena palace" -> the palace."""
+        try:
+            async with _WIKIMEDIA_SLOTS, httpx.AsyncClient(timeout=6.0, headers={"User-Agent": _WIKIMEDIA_UA}) as client:
+                resp = await client.get(
+                    "https://en.wikipedia.org/w/api.php",
+                    params={"action": "query", "generator": "search", "gsrsearch": search_term, "gsrlimit": "1",
+                            "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": "1200", "format": "json"},
+                )
+                resp.raise_for_status()
+                for page in ((resp.json().get("query") or {}).get("pages") or {}).values():
+                    src = (page.get("thumbnail") or {}).get("source")
+                    if src and ".svg" not in src.lower():  # maps, flags and logos are SVGs
+                        return src
+        except Exception as exc:
+            logger.warning(f"[IMAGE_CACHE] Wikipedia failed for '{search_term}': {exc}")
+        return None
+
+    resolved_url = await _search_wikipedia(cleaned) or await _search_wikimedia(cleaned)
 
     # If everything failed, try just the destination word in Wikimedia
     if not resolved_url:
