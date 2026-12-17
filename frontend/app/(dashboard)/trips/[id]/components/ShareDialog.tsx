@@ -1,8 +1,10 @@
 "use client"
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Copy, Check, Share2, Lock, Eye } from 'lucide-react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 interface ShareDialogProps {
   open: boolean
@@ -52,6 +54,8 @@ export default function ShareDialog({
     setPassword(shareData.share_settings?.password ?? '')
   }
 
+  const askConfirm = useConfirm()
+
   if (!open) return null
 
   const handleCopyLink = async () => {
@@ -95,7 +99,12 @@ export default function ShareDialog({
   }
 
   const handleRevokeLink = async () => {
-    if (!confirm('Are you sure you want to revoke this share link?')) return
+    if (!(await askConfirm({
+      title: 'Turn off this link?',
+      description: 'Anyone who opens the current link will see an error. You can create a new link later.',
+      confirmLabel: 'Turn off link',
+      destructive: true,
+    }))) return
     
     setLoading(true)
     try {
@@ -107,8 +116,8 @@ export default function ShareDialog({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/50 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
+  return createPortal((
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-forest/40 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
       <div className="bg-white border border-neutral-100 rounded-2xl max-w-lg w-full p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div>
@@ -144,7 +153,7 @@ export default function ShareDialog({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-neutral-900">Share Link</label>
-                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   Link active
                 </span>
               </div>
@@ -244,6 +253,6 @@ export default function ShareDialog({
           Close
         </button>
       </div>
-    </div>
+    </div>), document.body
   )
 }

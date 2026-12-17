@@ -107,7 +107,7 @@ const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
 
       <button
         onClick={retry}
-        className="w-full bg-neutral-950 text-fog font-medium py-3 px-4 rounded-full hover:bg-neutral-800 transition-colors mb-3"
+        className="w-full bg-signal text-white font-medium py-3 px-4 rounded-full hover:bg-signal-hover transition-colors mb-3"
       >
         Try Again
       </button>
@@ -141,7 +141,7 @@ const SectionErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
 
         <button
           onClick={retry}
-          className="px-4 py-2 bg-neutral-950 text-fog rounded-full hover:bg-neutral-800 transition-colors text-sm font-medium"
+          className="px-4 py-2 bg-signal text-white rounded-full hover:bg-signal-hover transition-colors text-sm font-medium"
         >
           Retry
         </button>
@@ -160,7 +160,7 @@ const ComponentErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
     )}
     <button
       onClick={retry}
-      className="text-xs px-3 py-1.5 bg-neutral-950 text-fog rounded-full hover:bg-neutral-800 transition-colors"
+      className="text-xs px-3 py-1.5 bg-signal text-white rounded-full hover:bg-signal-hover transition-colors"
     >
       Retry
     </button>

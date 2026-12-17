@@ -10,7 +10,7 @@ Use Python 3.11, install `requirements.txt`, copy `.env.example` to `.env`, set 
 python -m uvicorn main:app --reload --host 127.0.0.1 --port 8001
 ```
 
-Local health endpoint: <http://localhost:8001/health>. `/api/*` requests require the shared `X-Service-Token` header and should only be reachable by the backend on a private network.
+Health: <http://localhost:8001/health> (503 until a model API key is set) and `/health/live` (process only). `/api/*` requests require the shared `X-Service-Token` header and should only be reachable by the backend on a private network.
 
 ## Configuration
 

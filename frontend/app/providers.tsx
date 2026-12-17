@@ -1,11 +1,16 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
+import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import { useEffect, useState } from 'react';
 import { logger } from '@/lib/logger';
 import { useOfflineMode } from '@/lib/useOfflineMode';
 import { NativeAppBridge } from '@/components/NativeAppBridge';
+
+// Errors stay up long enough to read (and act on); successes still clear quickly.
+const showError = toast.error;
+toast.error = ((message, data) => showError(message, { duration: 10000, ...data })) as typeof toast.error;
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useOfflineMode();
@@ -16,15 +21,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
           queries: {
             staleTime: 60 * 1000,
             refetchOnWindowFocus: false,
+            // Retry only what can succeed on a second try: no response, or a server error.
+            // A 404 or 403 is an answer; retrying it just delays "not found" by seconds.
             retry: (failureCount, error: any) => {
-              logger.warn('Query retry', {
-                component: 'QueryClient',
-                action: 'RETRY',
-              }, {
-                failureCount,
-                error: error?.message,
-              });
-              return failureCount < 3;
+              const status: number | undefined = error?.response?.status;
+              return failureCount < 2 && (status === undefined || status >= 500);
             },
           },
           mutations: {
@@ -132,9 +133,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <NativeAppBridge />
-      {children}
-      <Toaster position="top-right" />
+      <ConfirmProvider>
+        <NativeAppBridge />
+        {children}
+        <Toaster position="top-right" closeButton containerAriaLabel="Notifications" />
+      </ConfirmProvider>
     </QueryClientProvider>
   );
 }

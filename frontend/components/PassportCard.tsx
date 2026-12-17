@@ -168,24 +168,24 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                   {/* Traveler info lines */}
                   <div className="space-y-2 text-xs">
                     <div>
-                      <p className="text-[8px] text-neutral-400 font-mono tracking-wider uppercase">Surname</p>
+                      <p className="text-[8px] text-neutral-500 font-mono tracking-wider uppercase">Surname</p>
                       <p className="font-bold text-neutral-800 text-sm tracking-wide">
                         {passport.user_name?.split(' ')[1] || passport.user_name || 'Traveler'}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[8px] text-neutral-400 font-mono tracking-wider uppercase">Given Name</p>
+                      <p className="text-[8px] text-neutral-500 font-mono tracking-wider uppercase">Given Name</p>
                       <p className="font-semibold text-neutral-700">
                         {passport.user_name?.split(' ')[0] || 'World'}
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <p className="text-[8px] text-neutral-400 font-mono tracking-wider uppercase">Nationality</p>
+                        <p className="text-[8px] text-neutral-500 font-mono tracking-wider uppercase">Nationality</p>
                         <p className="font-bold text-neutral-700 text-[10px]">GLOBETROTTER</p>
                       </div>
                       <div>
-                        <p className="text-[8px] text-neutral-400 font-mono tracking-wider uppercase">Passport No.</p>
+                        <p className="text-[8px] text-neutral-500 font-mono tracking-wider uppercase">Passport No.</p>
                         <p className="font-mono font-bold text-neutral-800 text-[10px]">WNDR-{passport.id ? passport.id.slice(-6).toUpperCase() : '0028A'}</p>
                       </div>
                     </div>
@@ -195,19 +195,19 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                 {/* Traveler Stats Grid (Passport Theme) */}
                 <div className="grid grid-cols-4 gap-2 bg-neutral-100/60 border border-neutral-300/30 rounded-xl p-3 shadow-inner">
                   <div className="text-center">
-                    <p className="text-[7px] text-neutral-400 font-bold uppercase tracking-wider">Countries</p>
+                    <p className="text-[7px] text-neutral-500 font-bold uppercase tracking-wider">Countries</p>
                     <p className="text-lg font-black text-neutral-800 mt-0.5">{passport.total_countries}</p>
                   </div>
                   <div className="text-center border-l border-neutral-200">
-                    <p className="text-[7px] text-neutral-400 font-bold uppercase tracking-wider">Cities</p>
+                    <p className="text-[7px] text-neutral-500 font-bold uppercase tracking-wider">Cities</p>
                     <p className="text-lg font-black text-neutral-800 mt-0.5">{passport.total_cities}</p>
                   </div>
                   <div className="text-center border-l border-neutral-200">
-                    <p className="text-[7px] text-neutral-400 font-bold uppercase tracking-wider">Trips</p>
+                    <p className="text-[7px] text-neutral-500 font-bold uppercase tracking-wider">Trips</p>
                     <p className="text-lg font-black text-neutral-800 mt-0.5">{passport.total_trips}</p>
                   </div>
                   <div className="text-center border-l border-neutral-200">
-                    <p className="text-[7px] text-neutral-400 font-bold uppercase tracking-wider">Stamps</p>
+                    <p className="text-[7px] text-neutral-500 font-bold uppercase tracking-wider">Stamps</p>
                     <p className="text-lg font-black text-neutral-800 mt-0.5">{passport.total_stamps}</p>
                   </div>
                 </div>
@@ -216,7 +216,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
               {/* Bottom signature and barcode */}
               <div className="relative z-10 space-y-3">
                 <div className="flex justify-between items-end border-b border-neutral-300 pb-1">
-                  <span className="text-[7px] text-neutral-400 font-mono tracking-widest uppercase">Signature of Holder</span>
+                  <span className="text-[7px] text-neutral-500 font-mono tracking-widest uppercase">Signature of Holder</span>
                   <span className="font-serif italic text-sm text-neutral-800">{passport.user_name}</span>
                 </div>
                 <div className="flex justify-center">
@@ -229,7 +229,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                         return <div key={i} className={`${w} h-full ${bg}`} />;
                       })}
                     </div>
-                    <span className="text-[6px] text-neutral-400 font-mono tracking-[4px] mt-1">WANDRAI-MEMBER-CARD</span>
+                    <span className="text-[6px] text-neutral-500 font-mono tracking-[4px] mt-1">WANDRAI-MEMBER-CARD</span>
                   </div>
                 </div>
               </div>
@@ -250,17 +250,17 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                   {/* Page header */}
                   <div className="flex justify-between items-center border-b border-neutral-300/80 pb-2.5 mb-6">
                     <span className="text-neutral-500 font-mono text-[9px] tracking-widest uppercase">Visas & Entry Stamps</span>
-                    <span className="text-neutral-400 font-mono text-[9px]">Page 2</span>
+                    <span className="text-neutral-500 font-mono text-[9px]">Page 2</span>
                   </div>
 
                   {/* Stamp grid */}
                   {stamps.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-16 text-center opacity-60">
-                      <div className="w-12 h-12 rounded-full border-2 border-dashed border-neutral-400 flex items-center justify-center text-neutral-400 mb-2">
+                      <div className="w-12 h-12 rounded-full border-2 border-dashed border-neutral-400 flex items-center justify-center text-neutral-500 mb-2">
                         <Stamp className="w-5 h-5" />
                       </div>
                       <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider">No Visa Stamps</p>
-                      <p className="text-[9px] text-neutral-400 max-w-[160px] mt-1">
+                      <p className="text-[9px] text-neutral-500 max-w-[160px] mt-1">
                         Collect GPS verified stamps from your trips to fill this page.
                       </p>
                     </div>
@@ -280,7 +280,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                             <span className="text-[6px] font-bold font-mono my-0.5">
                               {stamp.date_taken ? format(new Date(stamp.date_taken), 'dd.MM.yy') : '—'}
                             </span>
-                            <span className="text-[5px] font-bold tracking-widest text-neutral-400/80">
+                            <span className="text-[5px] font-bold tracking-widest text-neutral-500/80">
                               {stamp.country || 'ENTRY'}
                             </span>
                             {/* Inner border line inside stamp */}
@@ -293,7 +293,7 @@ export default function PassportCard({ passport, stamps }: PassportCardProps) {
                 </div>
 
                 {/* Return toggle guide */}
-                <div className="border-t border-neutral-200 pt-4 flex items-center justify-between text-neutral-400">
+                <div className="border-t border-neutral-200 pt-4 flex items-center justify-between text-neutral-500">
                   <span className="text-[8px] font-mono tracking-widest uppercase">wandrai.com</span>
                   <span className="text-[8px] font-bold hover:text-neutral-600 transition flex items-center gap-1">
                     Click to Close <Plane className="w-3 h-3 rotate-90" />

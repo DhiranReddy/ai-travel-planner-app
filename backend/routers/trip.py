@@ -131,9 +131,10 @@ async def create_trip(
             budget=trip_data.budget,
             owner_id=str(current_user.id),
             owner_email=current_user.email,
-            status=TripStatus.DRAFT
+            status=TripStatus.PLANNING
         )
         await trip.insert()
+        await _attach_default_questionnaire(trip, current_user)
         logger.info(f"[CREATE_TRIP] OK Trip created successfully: {trip.id} by {current_user.email} | Destinations: {', '.join(destinations)}")
         return trip.to_dict()
     except HTTPException:
@@ -319,7 +320,7 @@ async def update_trip(
                     if not itinerary or not itinerary.daily_schedule:
                         # Revert if no itinerary
                         trip.is_public = False
-                        raise HTTPException(status_code=400, detail="Trip must have an AI generated itinerary before it can be made public.")
+                        raise HTTPException(status_code=400, detail="Generate a plan for this trip first, then publish it.")
                     
                     destination = trip.destinations[0] if trip.destinations else trip.origin
                     duration = len(itinerary.daily_schedule)
@@ -397,7 +398,7 @@ async def duplicate_trip(
     trip_id: str,
     current_user: User = Depends(get_current_user)
 ):
-    """Duplicate a trip, creating a new copy in DRAFT status."""
+    """Duplicate a trip, creating a new copy in planning status."""
     logger.info(f"[DUPLICATE_TRIP] Request for trip {trip_id} by {current_user.email}")
     try:
         original = await _get_trip_with_access(trip_id, current_user)
@@ -413,9 +414,10 @@ async def duplicate_trip(
             constraints=original.constraints,
             owner_id=str(current_user.id),
             owner_email=current_user.email,
-            status=TripStatus.DRAFT,
+            status=TripStatus.PLANNING,
         )
         await copy.insert()
+        await _attach_default_questionnaire(copy, current_user)
         logger.info(f"[DUPLICATE_TRIP] OK Created copy {copy.id} from {trip_id}")
         return copy.to_dict()
     except HTTPException:
@@ -423,6 +425,20 @@ async def duplicate_trip(
     except Exception as e:
         logger.error(f"[DUPLICATE_TRIP] X {str(e)}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to duplicate trip")
+
+
+async def _attach_default_questionnaire(trip: Trip, current_user: User) -> None:
+    """Give a new trip its preferences questionnaire, or undo the trip if that fails.
+
+    MongoDB on the free tier has no multi-document transactions, so the trip is
+    removed again rather than left without the questionnaire the plan depends on.
+    """
+    from backend.services.default_questionnaire import build_default_questionnaire
+    try:
+        await build_default_questionnaire(str(trip.id), str(current_user.id)).insert()
+    except Exception:
+        await trip.delete()
+        raise
 
 
 async def _delete_trip_data(trip_id: str) -> None:

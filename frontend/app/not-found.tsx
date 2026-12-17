@@ -19,7 +19,7 @@ export default function NotFound() {
         <div className="space-y-4">
           <Link
             href="/"
-            className="inline-flex items-center justify-center w-full bg-neutral-950 text-fog px-8 py-3 rounded-full font-medium hover:bg-neutral-800 transition-colors"
+            className="inline-flex items-center justify-center w-full bg-signal text-white px-8 py-3 rounded-full font-medium hover:bg-signal-hover transition-colors"
           >
             <Home className="w-5 h-5 mr-2" />
             Back to Home

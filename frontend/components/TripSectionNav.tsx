@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 const SECTIONS = [
   { path: '', label: 'Overview' },
   { path: '/itinerary', label: 'Itinerary' },
-  { path: '/timeline', label: 'Timeline' },
   { path: '/expenses', label: 'Expenses' },
   { path: '/participants', label: 'People' },
   { path: '/voting', label: 'Voting' },
@@ -22,7 +21,7 @@ export default function TripSectionNav({ tripId }: { tripId: string }) {
   const base = `/trips/${tripId}`;
 
   return (
-    <nav aria-label="Trip sections" className="sticky top-14 z-20 -mx-1 md:top-0 bg-fog/90 px-1 backdrop-blur-md">
+    <nav aria-label="Trip sections" className="sticky top-14 z-20 -mx-1 bg-white/90 px-1 backdrop-blur-md md:top-0 print:hidden">
       <ul className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
         {SECTIONS.map(({ path, label }) => {
           const href = base + path;

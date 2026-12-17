@@ -14,16 +14,16 @@ import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
 
 const tripSchema = z.object({
-  name: z.string().min(3, 'Trip name must be at least 3 characters'),
-  destination: z.string().min(2, 'Destination is required'),
-  start_date: z.string().min(1, 'Start date is required'),
-  end_date: z.string().min(1, 'End date is required'),
+  name: z.string().trim().min(3, 'Give the trip a name of at least 3 characters').max(100, 'Keep the name under 100 characters'),
+  destination: z.string().trim().min(2, 'Add a destination'),
+  start_date: z.string().min(1, 'Pick a start date'),
+  end_date: z.string().min(1, 'Pick an end date'),
   description: z.string().optional(),
   // An empty number input gives NaN; treat it as "no budget" (null clears it on the server).
   budget: z.preprocess((v) => (typeof v === 'number' && Number.isNaN(v) ? null : v), z.number().min(0).nullable().optional()),
   status: z.enum(['planning', 'confirmed', 'completed', 'cancelled']),
 }).refine((data) => new Date(data.end_date) >= new Date(data.start_date), {
-  message: 'End date must be after start date',
+  message: 'The trip has to end on or after the day it starts',
   path: ['end_date'],
 });
 
@@ -42,7 +42,7 @@ export default function EditTripPage() {
     enabled: !!tripId,
   });
 
-  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => authService.getCurrentUser() });
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => authService.getCurrentUser(), staleTime: 5 * 60 * 1000 });
   const currency = (me?.currency_preference || 'USD').toUpperCase();
 
   const {
@@ -50,7 +50,7 @@ export default function EditTripPage() {
     handleSubmit,
     formState: { errors, dirtyFields },
     reset,
-  } = useForm<TripFormData>({
+  } = useForm<z.input<typeof tripSchema>, unknown, TripFormData>({
     resolver: zodResolver(tripSchema),
   });
 
@@ -108,14 +108,14 @@ export default function EditTripPage() {
   };
 
   const inputClass =
-    'w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl text-neutral-900 placeholder-neutral-600 text-sm focus:outline-none focus:border-neutral-500 transition-colors';
-  const labelClass = 'block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide';
-  const errorClass = 'mt-1.5 text-xs text-red-600';
+    'w-full rounded-2xl border border-line bg-white px-4 py-3 text-[15px] text-neutral-950 placeholder:text-neutral-400 transition-colors focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/15';
+  const labelClass = 'mb-2 block text-sm font-medium text-neutral-800';
+  const errorClass = 'mt-1.5 text-sm text-red-700';
 
   if (isLoadingTrip) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-white" />
+        <div className="animate-spin rounded-full h-10 w-10 border-2 border-line border-t-signal" />
       </div>
     );
   }
@@ -123,9 +123,10 @@ export default function EditTripPage() {
   if (!trip) {
     return (
       <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-neutral-900 mb-2">Trip Not Found</h2>
-        <Link href="/trips" className="text-sm text-neutral-500 hover:text-neutral-900 transition-colors">
-          ← Back to Trips
+        <h2 className="mb-2 text-xl font-medium text-neutral-950">Trip not found</h2>
+        <p className="mb-4 text-sm text-neutral-500">It may have been deleted, or you are no longer on it.</p>
+        <Link href="/trips" className="text-sm font-medium text-signal hover:underline">
+          Go to My trips
         </Link>
       </div>
     );
@@ -134,51 +135,51 @@ export default function EditTripPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link href={`/trips/${tripId}`} className="p-2 hover:bg-white rounded-xl transition-colors">
-          <ArrowLeft className="w-5 h-5 text-neutral-500" />
+      <div className="space-y-4">
+        <Link href={`/trips/${tripId}`} className="inline-flex items-center gap-1.5 text-sm text-neutral-600 transition-colors hover:text-neutral-950">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {trip.name}
         </Link>
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Edit Trip</h1>
-          <p className="text-sm text-neutral-500 mt-0.5">Update your trip details</p>
+          <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Edit trip</h1>
+          <p className="mt-2 text-sm text-neutral-500">Change the details. Changing the dates or place doesn&rsquo;t rewrite an existing plan; generate a new one from the plan page.</p>
         </div>
       </div>
 
       {/* Form card */}
-      <div className="bg-white border border-neutral-100 rounded-2xl p-8">
+      <div className="rounded-3xl border border-line bg-white p-6 sm:p-8">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
           {/* Trip Name */}
           <div>
-            <label htmlFor="name" className={labelClass}>Trip Name *</label>
+            <label htmlFor="name" className={labelClass}>Trip name</label>
             <input {...register('name')} type="text" id="name" className={inputClass} />
-            {errors.name && <p className={errorClass}>{errors.name.message}</p>}
+            {errors.name && <p role="alert" className={errorClass}>{errors.name.message}</p>}
           </div>
 
           {/* Destination */}
           <div>
-            <label htmlFor="destination" className={labelClass}>Destination *</label>
+            <label htmlFor="destination" className={labelClass}>Destination</label>
             <input {...register('destination')} type="text" id="destination" className={inputClass} />
-            {errors.destination && <p className={errorClass}>{errors.destination.message}</p>}
+            {errors.destination && <p role="alert" className={errorClass}>{errors.destination.message}</p>}
           </div>
 
           {/* Dates */}
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="start_date" className={labelClass}>Start Date *</label>
-              <input {...register('start_date')} type="date" id="start_date" className={`${inputClass} [color-scheme:dark]`} />
-              {errors.start_date && <p className={errorClass}>{errors.start_date.message}</p>}
+              <label htmlFor="start_date" className={labelClass}>Start date</label>
+              <input {...register('start_date')} type="date" id="start_date" className={`${inputClass}`} />
+              {errors.start_date && <p role="alert" className={errorClass}>{errors.start_date.message}</p>}
             </div>
             <div>
-              <label htmlFor="end_date" className={labelClass}>End Date *</label>
-              <input {...register('end_date')} type="date" id="end_date" className={`${inputClass} [color-scheme:dark]`} />
-              {errors.end_date && <p className={errorClass}>{errors.end_date.message}</p>}
+              <label htmlFor="end_date" className={labelClass}>End date</label>
+              <input {...register('end_date')} type="date" id="end_date" className={`${inputClass}`} />
+              {errors.end_date && <p role="alert" className={errorClass}>{errors.end_date.message}</p>}
             </div>
           </div>
 
           {/* Status */}
           <div>
-            <label htmlFor="status" className={labelClass}>Status *</label>
+            <label htmlFor="status" className={labelClass}>Status</label>
             <select {...register('status')} id="status"
               className={`${inputClass} appearance-none cursor-pointer`}>
               <option value="planning">Planning</option>
@@ -186,7 +187,7 @@ export default function EditTripPage() {
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
             </select>
-            {errors.status && <p className={errorClass}>{errors.status.message}</p>}
+            {errors.status && <p role="alert" className={errorClass}>{errors.status.message}</p>}
           </div>
 
           {/* Budget */}
@@ -194,7 +195,7 @@ export default function EditTripPage() {
             <label htmlFor="budget" className={labelClass}>Budget ({currency})</label>
             <input {...register('budget', { valueAsNumber: true })} type="number" id="budget"
               className={inputClass} min="0" step="100" />
-            {errors.budget && <p className={errorClass}>{errors.budget.message}</p>}
+            {errors.budget && <p role="alert" className={errorClass}>{errors.budget.message}</p>}
           </div>
 
           {/* Description */}
@@ -202,19 +203,19 @@ export default function EditTripPage() {
             <label htmlFor="description" className={labelClass}>Description</label>
             <textarea {...register('description')} id="description" rows={4}
               className={`${inputClass} resize-none`} />
-            {errors.description && <p className={errorClass}>{errors.description.message}</p>}
+            {errors.description && <p role="alert" className={errorClass}>{errors.description.message}</p>}
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-3 border-t border-line pt-6">
             <Link href={`/trips/${tripId}`}
-              className="px-5 py-2.5 border border-neutral-200 text-neutral-500 rounded-full text-sm font-medium hover:bg-white hover:text-neutral-900 transition-colors">
+              className="rounded-full border border-line px-5 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-fog hover:text-neutral-950">
               Cancel
             </Link>
             <button type="submit" disabled={isLoading || updateMutation.isPending}
-              className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-6 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-              <Save className="w-4 h-4" />
-              {isLoading || updateMutation.isPending ? 'Saving…' : 'Save Changes'}
+              className="inline-flex items-center gap-2 rounded-full bg-signal px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-50">
+              <Save className="h-4 w-4" aria-hidden="true" />
+              {isLoading || updateMutation.isPending ? 'Saving…' : 'Save changes'}
             </button>
           </div>
 

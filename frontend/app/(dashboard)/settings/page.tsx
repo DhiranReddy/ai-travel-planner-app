@@ -9,14 +9,15 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
-import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
+import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
+import { Modal } from '@/components/ui/modal';
 
 /** "Chrome on macOS" from a user-agent string; the raw string is unreadable. */
 function describeDevice(ua?: string | null) {
   if (!ua) return 'Unknown device';
   const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
-    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Dalvik/i.test(ua) ? 'Android app' : /CFNetwork/.test(ua) ? 'iOS app' : 'Browser';
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Dalvik/i.test(ua) ? 'Android app' : /CFNetwork/.test(ua) ? 'iOS app' : 'Unknown browser';
   const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS'
     : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
   return os ? `${browser} on ${os}` : browser;
@@ -35,6 +36,7 @@ export default function SettingsPage() {
 
   // Password form state
   const [currentPassword, setCurrentPassword] = useState('');
+  const [confirmSignOutHere, setConfirmSignOutHere] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showCurrent, setShowCurrent] = useState(false);
@@ -114,9 +116,9 @@ export default function SettingsPage() {
     mutationFn: (sessionId: string) => authService.revokeSession(sessionId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['auth-sessions'] });
-      toast.success('Device session revoked');
+      toast.success('Device signed out');
     },
-    onError: () => toast.error('Failed to revoke device session'),
+    onError: () => toast.error("Couldn't sign that device out. Try again."),
   });
 
   const handleProfileSave = (e: React.FormEvent) => {
@@ -165,7 +167,7 @@ export default function SettingsPage() {
         reader.readAsDataURL(file);
       });
       setAvatarUrl(dataUrl);
-      toast.success('Profile photo selected. Click Save Changes to apply.');
+      toast.success('Photo chosen. Save changes to keep it.');
     } catch {
       toast.error('Failed to load selected image');
     } finally {
@@ -176,7 +178,7 @@ export default function SettingsPage() {
 
   const handleLogout = async () => {
     await authService.logout();
-    toast.success('Logged out successfully');
+    toast.success('Signed out');
     router.push('/login');
   };
 
@@ -201,29 +203,30 @@ export default function SettingsPage() {
     <div className="space-y-8 animate-fade-in max-w-3xl">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-semibold text-neutral-950">Settings</h1>
-        <p className="text-neutral-500 mt-1 text-sm">Manage your account and preferences</p>
+        <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Settings</h1>
+        <p className="mt-2 text-sm text-neutral-500">Your profile, password and the devices you are signed in on.</p>
       </div>
 
       {/* Profile Information */}
-      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white">
+        <div className="p-6 border-b border-line flex items-center gap-3">
           <User className="w-5 h-5 text-neutral-500" />
-          <h2 className="text-base font-semibold text-neutral-950">Profile Information</h2>
+          <h2 className="text-base font-medium text-neutral-950">Profile</h2>
         </div>
         <form onSubmit={handleProfileSave} className="p-6 space-y-5">
           {/* Avatar preview */}
           <div className="flex items-center gap-4">
             <div className="relative w-14 h-14">
-              <div className="w-14 h-14 rounded-2xl bg-neutral-950 border border-neutral-800 flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <div className="w-14 h-14 rounded-2xl bg-ink border border-line flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {avatarUrl ? (
                   <Image src={avatarUrl} alt="Avatar" width={56} height={56} unoptimized className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-lg font-semibold text-fog">{initials}</span>
                 )}
               </div>
-              <label className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-ink text-white flex items-center justify-center cursor-pointer hover:bg-black transition-colors border border-white">
-                <Pencil className="w-3.5 h-3.5" />
+              <label className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-signal text-white flex items-center justify-center cursor-pointer hover:bg-signal-hover transition-colors border border-white">
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="sr-only">Choose a profile photo</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -235,14 +238,15 @@ export default function SettingsPage() {
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-neutral-950">{user.name}</p>
               <p className="text-xs text-neutral-500">{user.email}</p>
-              <p className="text-[11px] text-neutral-400 mt-1">Click the edit icon to choose a local profile photo.</p>
+              <p className="mt-1 text-xs text-neutral-500">Use the pencil to choose a photo (up to 2 MB).</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1.5">Full Name</label>
+              <label htmlFor="settings-name" className="block text-xs font-medium text-neutral-600 mb-1.5">Name</label>
               <input
+                id="settings-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -251,19 +255,21 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1.5">Email Address</label>
+              <label htmlFor="settings-email" className="block text-xs font-medium text-neutral-600 mb-1.5">Email</label>
               <input
+                id="settings-email"
                 type="email"
                 value={user.email}
                 readOnly
-                className="corporate-input w-full opacity-50 cursor-not-allowed"
+                className="corporate-input w-full cursor-not-allowed bg-neutral-50 text-neutral-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1.5 flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5" /> Phone Number
+              <label htmlFor="settings-phone" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-neutral-600">
+                <Phone className="w-3.5 h-3.5" aria-hidden="true" /> Phone
               </label>
               <input
+                id="settings-phone"
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -272,13 +278,14 @@ export default function SettingsPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1.5 flex items-center gap-1.5">
-                <DollarSign className="w-3.5 h-3.5" /> Currency Preference
+              <label htmlFor="settings-currency" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-neutral-600">
+                <DollarSign className="w-3.5 h-3.5" aria-hidden="true" /> Currency
               </label>
               <select
+                id="settings-currency"
                 value={currencyPreference}
                 onChange={(e) => setCurrencyPreference(e.target.value)}
-                className="w-full bg-white/80 text-neutral-950 rounded-lg px-4 py-2.5 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-ink/10"
+                className="corporate-input w-full"
               >
                 {CURRENCIES.map(curr => (
                   <option key={curr.code} value={curr.code}>
@@ -293,25 +300,25 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={profileMutation.isPending || isUploadingAvatar}
-              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-colors disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              {isUploadingAvatar ? 'Processing image...' : profileMutation.isPending ? 'Saving...' : 'Save Changes'}
+              {isUploadingAvatar ? 'Processing image...' : profileMutation.isPending ? 'Saving...' : 'Save changes'}
             </button>
           </div>
         </form>
       </div>
 
       {/* Account Details */}
-      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white">
+        <div className="p-6 border-b border-line flex items-center gap-3">
           <ShieldCheck className="w-5 h-5 text-neutral-500" />
-          <h2 className="text-base font-semibold text-neutral-950">Account Details</h2>
+          <h2 className="text-base font-medium text-neutral-950">Account</h2>
         </div>
         <div className="p-6 space-y-1">
-          <div className="flex items-center justify-between py-3 border-b border-neutral-200">
+          <div className="flex items-center justify-between py-3 border-b border-line">
             <div className="flex items-center gap-2 text-sm text-neutral-600">
-              <ShieldCheck className="w-4 h-4" /> Account Status
+              <ShieldCheck className="w-4 h-4" /> Status
             </div>
             <div className="flex items-center gap-2">
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
@@ -332,47 +339,49 @@ export default function SettingsPage() {
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100 disabled:opacity-50 transition-colors"
                 >
                   <MailCheck className="w-3.5 h-3.5" />
-                  {verifyEmailMutation.isPending ? 'Sending...' : 'Verify'}
+                  {verifyEmailMutation.isPending ? 'Sending…' : 'Verify email'}
                 </button>
               )}
             </div>
           </div>
-          <div className="flex items-center justify-between py-3 border-b border-neutral-200">
+          <div className="flex items-center justify-between py-3 border-b border-line">
             <div className="flex items-center gap-2 text-sm text-neutral-600">
-              <Calendar className="w-4 h-4" /> Member Since
+              <Calendar className="w-4 h-4" /> Member since
             </div>
             <span className="text-sm text-neutral-950">
-              {format(parseTimestamp(user.created_at), 'MMM dd, yyyy')}
+              {format(parseTimestamp(user.created_at), 'd MMM yyyy')}
             </span>
           </div>
           <div className="flex items-center justify-between py-3">
             <div className="flex items-center gap-2 text-sm text-neutral-600">
-              <Clock className="w-4 h-4" /> Last Login
+              <Clock className="w-4 h-4" /> Last signed in
             </div>
             <span className="text-sm text-neutral-950">
               {user.last_login
-                ? format(parseTimestamp(user.last_login), "MMM dd, yyyy 'at' h:mm a")
-                : 'N/A'}
+                ? format(parseTimestamp(user.last_login), "d MMM yyyy 'at' h:mm a")
+                : 'Not yet'}
             </span>
           </div>
         </div>
       </div>
 
       {/* Change Password */}
-      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white">
+        <div className="p-6 border-b border-line flex items-center gap-3">
           <Lock className="w-5 h-5 text-neutral-500" />
-          <h2 className="text-base font-semibold text-neutral-950">Change Password</h2>
+          <h2 className="text-base font-medium text-neutral-950">Password</h2>
         </div>
         <form onSubmit={handlePasswordChange} className="p-6 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-1.5">Current Password</label>
+            <label htmlFor="settings-current-password" className="block text-xs font-medium text-neutral-600 mb-1.5">Current password</label>
             <div className="relative">
               <input
+                id="settings-current-password"
+                autoComplete="current-password"
                 type={showCurrent ? 'text' : 'password'}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Enter current password"
+                placeholder="Your current password"
                 required
                 className="corporate-input w-full pr-10"
               />
@@ -383,13 +392,15 @@ export default function SettingsPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1.5">New Password</label>
+              <label htmlFor="settings-new-password" className="block text-xs font-medium text-neutral-600 mb-1.5">New password</label>
               <div className="relative">
                 <input
+                  id="settings-new-password"
+                  autoComplete="new-password"
                   type={showNew ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Min 8 chars, upper, lower, digit"
+                  placeholder="At least 8 characters"
                   required
                   className="corporate-input w-full pr-10"
                 />
@@ -399,13 +410,15 @@ export default function SettingsPage() {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-neutral-600 mb-1.5">Confirm New Password</label>
+              <label htmlFor="settings-confirm-password" className="block text-xs font-medium text-neutral-600 mb-1.5">Confirm new password</label>
               <div className="relative">
                 <input
+                  id="settings-confirm-password"
+                  autoComplete="new-password"
                   type={showConfirm ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter new password"
+                  placeholder="Type it again"
                   required
                   className={`corporate-input w-full pr-10 ${
                     confirmPassword && confirmPassword !== newPassword ? 'border-red-800' : ''
@@ -416,74 +429,91 @@ export default function SettingsPage() {
                 </button>
               </div>
               {confirmPassword && confirmPassword !== newPassword && (
-                <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
+                <p className="text-xs text-red-700 mt-1" role="alert">The two passwords don&rsquo;t match.</p>
               )}
             </div>
           </div>
-          <p className="text-xs text-neutral-500">Password must be at least 8 characters with 1 uppercase, 1 lowercase, and 1 digit.</p>
+          <p className="text-xs text-neutral-500">Use at least 8 characters, with an uppercase letter, a lowercase letter and a number.</p>
           <div className="flex justify-end pt-1">
             <button
               type="submit"
               disabled={passwordMutation.isPending || !currentPassword || !newPassword || newPassword !== confirmPassword}
-              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-colors disabled:opacity-50"
             >
               <Lock className="w-4 h-4" />
-              {passwordMutation.isPending ? 'Updating...' : 'Update Password'}
+              {passwordMutation.isPending ? 'Updating...' : 'Update password'}
             </button>
           </div>
         </form>
       </div>
 
       {/* Active sessions */}
-      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
-        <div className="p-6 border-b border-neutral-200 flex items-center gap-3">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white">
+        <div className="p-6 border-b border-line flex items-center gap-3">
           <MonitorSmartphone className="w-5 h-5 text-neutral-500" />
           <div>
-            <h2 className="text-base font-semibold text-neutral-950">Signed-in Devices</h2>
-            <p className="text-xs text-neutral-500 mt-0.5">Review and revoke active browser or mobile sessions.</p>
+            <h2 className="text-base font-medium text-neutral-950">Signed-in devices</h2>
+            <p className="text-xs text-neutral-500 mt-0.5">Sign out any device you no longer use.</p>
           </div>
         </div>
-        <div className="divide-y divide-neutral-200">
-          {sessionsLoading && <p className="p-6 text-sm text-neutral-500">Loading sessions…</p>}
-          {!sessionsLoading && sessions.length === 0 && <p className="p-6 text-sm text-neutral-500">No active sessions found.</p>}
+        <div className="divide-y divide-line">
+          {sessionsLoading && <p className="p-6 text-sm text-neutral-500">Loading devices…</p>}
+          {!sessionsLoading && sessions.length === 0 && <p className="p-6 text-sm text-neutral-500">No other devices are signed in.</p>}
           {sessions.map((session) => (
             <div key={session.id} className="flex items-start justify-between gap-4 p-5 sm:p-6">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate text-sm font-medium text-neutral-900">{describeDevice(session.user_agent)}</p>
-                  {session.current && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Current</span>}
+                  {session.current && <span className="rounded-full bg-mint-soft px-2 py-0.5 text-xs font-medium text-ink">This device</span>}
                 </div>
                 <p className="mt-1 text-xs text-neutral-500">
-                  {session.ip_address || 'Unknown IP'} · Signed in {format(parseTimestamp(session.created_at), 'MMM d, yyyy')}
+                  {session.ip_address || 'Unknown IP'} · Signed in {format(parseTimestamp(session.created_at), 'd MMM yyyy')}
                 </p>
               </div>
               <button
                 type="button"
                 disabled={revokeSessionMutation.isPending}
-                onClick={() => revokeSessionMutation.mutate(session.id)}
-                className="inline-flex min-h-10 flex-shrink-0 items-center gap-1.5 rounded-full border border-neutral-300 px-3 text-xs font-semibold text-neutral-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
-                aria-label="Revoke this device session"
+                onClick={() => (session.current ? setConfirmSignOutHere(true) : revokeSessionMutation.mutate(session.id))}
+                className="inline-flex min-h-10 flex-shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-medium text-neutral-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                aria-label={`Sign out ${describeDevice(session.user_agent)}${session.current ? ' (this device)' : ''}`}
               >
-                <Trash2 className="h-3.5 w-3.5" /> Revoke
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Sign out
               </button>
             </div>
           ))}
         </div>
       </div>
 
+      <Modal
+        open={confirmSignOutHere}
+        onClose={() => setConfirmSignOutHere(false)}
+        title="Sign out of this device?"
+        description="This is the device you are using now. You will go back to the sign-in page."
+        footer={
+          <>
+            <button type="button" onClick={() => setConfirmSignOutHere(false)} className="rounded-full border border-line px-5 py-2.5 text-sm font-medium text-neutral-700 hover:bg-fog">
+              Stay signed in
+            </button>
+            <button type="button" onClick={() => { setConfirmSignOutHere(false); void handleLogout(); }} className="rounded-full bg-red-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-red-800">
+              Sign out
+            </button>
+          </>
+        }
+      />
+
       {/* Sign Out */}
-      <div className="bg-fog rounded-2xl border border-neutral-200 overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white">
         <div className="p-6 flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-neutral-950">Sign Out</p>
-            <p className="text-xs text-neutral-500 mt-0.5">Sign out of your account on this device</p>
+            <p className="text-sm font-medium text-neutral-950">Sign out</p>
+            <p className="text-xs text-neutral-500 mt-0.5">Sign out of WandrAI on this device.</p>
           </div>
           <button
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-neutral-300 text-neutral-700 rounded-full text-sm font-medium hover:bg-white hover:text-neutral-950 transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 border border-line text-neutral-700 rounded-full text-sm font-medium hover:bg-fog hover:text-neutral-950 transition-colors"
           >
-            <LogOut className="w-4 h-4" />
-            Sign Out
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+            Sign out
           </button>
         </div>
       </div>

@@ -5,9 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { expenseService } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
-import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
-import { ArrowLeft, TrendingUp, TrendingDown, DollarSign, Calendar, PieChart as PieChartIcon, BarChart3, Activity, AlertCircle, Sparkles, Target, Wallet, Receipt, Loader2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, Calendar, PieChart as PieChartIcon, Activity, AlertCircle, Sparkles, Target, Wallet, Receipt, Loader2 } from 'lucide-react';
 
 // Category colors for consistent theming
 const CATEGORY_COLORS: Record<string, string> = {
@@ -82,18 +81,10 @@ export default function AnalyticsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link
-            href={`/trips/${tripId}`}
-            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-neutral-50 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 text-neutral-500" />
-          </Link>
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-ink" />
-              <h1 className="text-xl font-semibold text-neutral-900">Budget Analytics</h1>
+              <h2 className="text-2xl font-medium text-neutral-950">Spending</h2>
             </div>
-            <p className="text-xs text-neutral-500 mt-0.5">{trip.name}</p>
           </div>
         </div>
       </div>
@@ -103,7 +94,7 @@ export default function AnalyticsPage() {
         {/* Total Spent */}
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Spent</p>
+            <p className="text-xs font-medium text-neutral-500">Total spent</p>
             <Wallet className="w-4 h-4 text-signal" />
           </div>
           <p className="text-2xl font-bold text-neutral-900">
@@ -120,7 +111,7 @@ export default function AnalyticsPage() {
         {analytics.budget && (
           <div className="bg-white border border-neutral-100 rounded-2xl p-5">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <p className="text-xs font-medium text-neutral-500">
                 {isOverBudget ? 'Over Budget' : 'Remaining'}
               </p>
               {isOverBudget ? (
@@ -141,7 +132,7 @@ export default function AnalyticsPage() {
         {/* Average Daily */}
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Daily Average</p>
+            <p className="text-xs font-medium text-neutral-500">Daily average</p>
             <Calendar className="w-4 h-4 text-violet-600" />
           </div>
           <p className="text-2xl font-bold text-neutral-900">
@@ -155,7 +146,7 @@ export default function AnalyticsPage() {
         {/* Total Expenses Count */}
         <div className="bg-white border border-neutral-100 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Expenses</p>
+            <p className="text-xs font-medium text-neutral-500">Expenses</p>
             <Receipt className="w-4 h-4 text-amber-600" />
           </div>
           <p className="text-2xl font-bold text-neutral-900">{analytics.top_expenses.length}</p>

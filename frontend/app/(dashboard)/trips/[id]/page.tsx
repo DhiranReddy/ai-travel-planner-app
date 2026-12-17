@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useRouter, useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripService, type Trip } from '@/lib/trip-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
@@ -11,6 +11,7 @@ import { expenseService } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { authService } from '@/lib/auth-service';
+import { tripStatusLabel } from '@/lib/trip-status';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { differenceInCalendarDays, format, formatDistanceToNow, parseISO } from 'date-fns';
@@ -20,6 +21,8 @@ interface ApiError {
   message?: string;
 }
 import ShareDialog from './components/ShareDialog';
+import { Modal } from '@/components/ui/modal';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import WeatherWidget from '@/components/WeatherWidget';
 import DynamicImage from '@/components/DynamicImage';
 import TripSectionNav from '@/components/TripSectionNav';
@@ -65,14 +68,13 @@ function getCountdownInfo(startDate: string, endDate: string) {
 export default function TripDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const tripId = params?.id as string;
-  const isNewTrip = searchParams?.get('new') === 'true';
-  const questionnaireAttempted = useRef<string | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
-  const [deleteConfirming, setDeleteConfirming] = useState(false);
+  const askConfirm = useConfirm();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteTyped, setDeleteTyped] = useState('');
 
   useEffect(() => {
     logger.componentMount('TripDetailPage', { tripId });
@@ -118,12 +120,10 @@ export default function TripDetailPage() {
     enabled: !!tripId,
   });
 
-  // Exclude the current user from the visible participants list
-  const currentUserEmail: string = (() => {
-    try { return JSON.parse(localStorage.getItem('user') || '{}').email ?? ''; } catch { return ''; }
-  })();
-  const participants = rawParticipants.filter(
-    (p) => p.email.toLowerCase() !== currentUserEmail.toLowerCase()
+  // Everyone on the trip, owner first; the current user is marked "You".
+  const currentUserEmail = (authService.getStoredUser()?.email ?? '').toLowerCase();
+  const participants = [...rawParticipants].sort(
+    (a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')
   );
 
   // Fetch expense summary for budget tracking
@@ -147,55 +147,13 @@ export default function TripDetailPage() {
   const questionnaireResponses =
     directResponses.length > 0 ? directResponses : (firstQuestionnaire?.responses ?? []);
 
-  const createDefaultQuestionnaire = useCallback(async () => {
-    try {
-      const defaultQuestions = [
-        { question_text: 'Are you traveling solo or with a group?', question_type: 'multiple_choice', options: ['Solo trip', 'Couple', 'Small group (3–5)', 'Large group (6+)', 'Family with kids'], required: true },
-        { question_text: 'What is your budget range per person?', question_type: 'multiple_choice', options: ['Under $500', '$500–1,000', '$1,000–2,000', '$2,000–5,000', '$5,000+'], help_text: 'This helps us recommend appropriate accommodations and activities', required: true },
-        { question_text: 'What type of accommodation do you prefer?', question_type: 'multiple_choice', options: ['Budget hostel', 'Mid-range hotel', 'Luxury hotel', 'Airbnb/Vacation rental', 'Boutique hotel'], required: true },
-        { question_text: 'What is your preferred travel pace?', question_type: 'multiple_choice', options: ['Relaxed — lots of downtime', 'Moderate — balanced itinerary', 'Fast-paced — see everything'], required: true },
-        { question_text: 'What activities interest you most?', question_type: 'multi_select', options: ['Cultural sites & museums', 'Adventure & outdoor activities', 'Food & dining experiences', 'Shopping & markets', 'Nightlife & entertainment', 'Beach & relaxation', 'Photography & sightseeing'], help_text: 'Select all that apply', required: false },
-        { question_text: 'What is your physical activity level?', question_type: 'multiple_choice', options: ['Low — prefer easy walks & rides', 'Moderate — some walking & hiking', 'High — happy with long hikes & active days'], required: false },
-        { question_text: 'What time do you usually start your day?', question_type: 'multiple_choice', options: ['Early bird (before 8am)', 'Morning (8–10am)', 'Late starter (after 10am)'], required: false },
-        { question_text: 'How do you prefer to get around at the destination?', question_type: 'multi_select', options: ['Public transport', 'Taxi / ride-share', 'Rental car', 'Walking / cycling', 'Organised tours'], help_text: 'You can select multiple options', required: false },
-        { question_text: 'When would you prefer arrival and departure?', question_type: 'date', help_text: 'Optional: Specific date preference for key activities', required: false },
-        { question_text: 'Maximum daily walking distance (km)?', question_type: 'number', min_value: 1, max_value: 30, help_text: 'This helps us plan appropriate itineraries', required: false },
-        { question_text: 'Do you have any dietary restrictions or food preferences?', question_type: 'text', required: false },
-        { question_text: 'Any specific places, experiences, or events you want to include?', question_type: 'text', required: false },
-        { question_text: 'Is this trip for a special occasion? (birthday, anniversary, honeymoon, etc.)', question_type: 'text', required: false },
-        { question_text: 'Anything the AI should avoid planning? (e.g. crowded spots, clubs, spicy food)', question_type: 'text', required: false },
-      ];
-
-      await questionnaireService.createQuestionnaire({
-        trip_id: tripId,
-        title: 'Trip Preferences',
-        description: 'Help us create the perfect itinerary by answering these questions',
-        questions: defaultQuestions as any,
-      });
-      
-      toast.success('Questionnaire created! Share it with participants.');
-      logger.success('Default questionnaire created', { component: 'TripDetailPage', tripId });
-    } catch (error: any) {
-      logger.error('Failed to create questionnaire', { component: 'TripDetailPage' }, error);
-      // Don&apos;t show error toast, it&apos;s not critical
-    }
-  }, [tripId]);
-
-  // Auto-create questionnaire for new trips (only if none exist yet).
-  useEffect(() => {
-    if (!isNewTrip || !tripId || questionnaireAttempted.current === tripId) return;
-    questionnaireAttempted.current = tripId;
-    void questionnaireService.getTripQuestionnaires(tripId).then((existing) => {
-      if (existing.length === 0) void createDefaultQuestionnaire();
-    }).catch(() => createDefaultQuestionnaire());
-  }, [createDefaultQuestionnaire, isNewTrip, tripId]);
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => tripService.deleteTrip(id),
     onSuccess: () => {
       queryClient.setQueryData<Trip[]>(['trips'], (old) => old?.filter((t) => t.id !== tripId));
       queryClient.invalidateQueries({ queryKey: ['trips'] });
-      toast.success('Trip deleted successfully');
+      toast.success('Trip deleted');
       logger.success('Trip deleted', { component: 'TripDetailPage', tripId });
       router.push('/trips');
     },
@@ -207,10 +165,6 @@ export default function TripDetailPage() {
   });
 
   const handleDelete = () => {
-    if (!deleteConfirming) {
-      setDeleteConfirming(true);
-      return;
-    }
     logger.userAction('Delete trip', 'Trip detail delete button', { component: 'TripDetailPage', tripId });
     deleteMutation.mutate(tripId);
   };
@@ -282,16 +236,7 @@ export default function TripDetailPage() {
     );
   }
 
-  const TRIP_STATUS_LABELS: Record<string, string> = {
-    draft:                'Draft',
-    collecting_responses: 'Collecting responses',
-    generating_itinerary: 'Generating itinerary',
-    completed:            'Completed',
-    cancelled:            'Cancelled',
-    planning:             'Planning',
-    confirmed:            'Confirmed',
-  };
-  const tripStatusLabel = TRIP_STATUS_LABELS[trip.status] ?? trip.status;
+  const statusText = tripStatusLabel(trip.status);
 
   // Determine if the current logged-in user is the trip owner
   const storedUser = authService.getStoredUser();
@@ -316,7 +261,7 @@ export default function TripDetailPage() {
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="flex items-center gap-2 text-xs">
-              <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1 backdrop-blur-md">{tripStatusLabel}</span>
+              <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1 backdrop-blur-md">{statusText}</span>
               <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 ${isOwner ? 'bg-brass text-white' : 'border border-white/25 bg-white/10 backdrop-blur-md'}`}>
                 {isOwner ? <><Crown className="h-3 w-3" /> Owner</> : <><Users className="h-3 w-3" /> Member</>}
               </span>
@@ -325,8 +270,8 @@ export default function TripDetailPage() {
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <p className="text-sm capitalize text-white/75">{trip.destinations?.[0] || trip.destination}</p>
-              <h1 className="mt-1 font-serif text-5xl leading-[1.02] first-letter:uppercase md:text-7xl">{trip.name}</h1>
+              <p className="text-sm text-white/75">{trip.destinations?.[0] || trip.destination}</p>
+              <h1 className={`mt-1 line-clamp-3 break-words font-serif leading-[1.04] ${trip.name.length > 32 ? 'text-4xl md:text-5xl' : 'text-5xl md:text-7xl'}`} title={trip.name}>{trip.name}</h1>
               {(() => {
                 const cd = getCountdownInfo(trip.start_date, trip.end_date);
                 return (
@@ -344,22 +289,29 @@ export default function TripDetailPage() {
             {isOwner && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     const newIsPublic = !trip.is_public;
-                    const action = newIsPublic ? 'publish this itinerary to the public Explore feed' : 'remove this itinerary from the public Explore feed';
-                    const detail = newIsPublic
-                      ? `“${trip.name}”, its itinerary, destination, description, and budget will be visible to everyone.`
-                      : 'People will no longer find this itinerary in Explore.';
-                    if (!window.confirm(`Are you sure you want to ${action}? ${detail}`)) return;
+                    const ok = await askConfirm(newIsPublic
+                      ? {
+                          title: 'Publish to Explore?',
+                          description: `Anyone using WandrAI will see “${trip.name}”: its day-by-day plan, destination, description and budget. Expenses, files, photos and people stay private.`,
+                          confirmLabel: 'Publish',
+                        }
+                      : {
+                          title: 'Remove from Explore?',
+                          description: 'People will no longer find this itinerary in Explore. Copies others already made stay with them.',
+                          confirmLabel: 'Remove from Explore',
+                        });
+                    if (!ok) return;
                     toast.promise(
                       tripService.updateTrip(tripId, { is_public: newIsPublic }),
                       {
-                        loading: newIsPublic ? 'Publishing to Explore...' : 'Making trip private...',
+                        loading: newIsPublic ? 'Publishing to Explore…' : 'Removing from Explore…',
                         success: () => {
                           queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
-                          return newIsPublic ? 'Trip published to Explore!' : 'Trip is now private.';
+                          return newIsPublic ? 'Published to Explore' : 'Removed from Explore';
                         },
-                        error: (err) => err.response?.data?.detail || 'Failed to update visibility',
+                        error: (err) => err.response?.data?.detail || "Couldn't change that. Try again.",
                       }
                     );
                   }}
@@ -395,26 +347,14 @@ export default function TripDetailPage() {
                   {duplicateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Copy className="w-4 h-4" />}
                 </button>
                 <button
-                  onClick={handleDelete}
-                  disabled={deleteMutation.isPending}
-                  className={`inline-flex items-center gap-2 rounded-full text-sm font-medium transition-colors disabled:opacity-50 ${deleteConfirming || deleteMutation.isPending ? 'px-4 py-2' : 'p-2.5'} ${
-                    deleteConfirming
-                      ? 'bg-red-600 text-white border border-red-600 hover:bg-red-700'
-                      : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20 hover:!bg-red-600 hover:!border-red-600'
-                  }`}
-                  title={deleteConfirming ? 'Click again to confirm deletion' : 'Delete trip'}
+                  type="button"
+                  onClick={() => { setDeleteTyped(''); setDeleteOpen(true); }}
+                  className="inline-flex items-center rounded-full border border-white/25 bg-white/10 p-2.5 text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                  title="Delete trip"
+                  aria-label="Delete trip"
                 >
                   <Trash2 className="w-4 h-4" />
-                  {(deleteConfirming || deleteMutation.isPending) && <span>{deleteMutation.isPending ? 'Deleting…' : 'Delete trip?'}</span>}
                 </button>
-                {deleteConfirming && (
-                  <button
-                    onClick={() => setDeleteConfirming(false)}
-                    className="text-xs text-white/80 hover:text-white transition-colors px-1"
-                  >
-                    Cancel
-                  </button>
-                )}
               </div>
             )}
           </div>
@@ -656,6 +596,9 @@ export default function TripDetailPage() {
                 {isOwner ? 'Manage' : 'View all'}
               </Link>
             </div>
+            {participants.length <= 1 && isOwner && (
+              <p className="mb-2 text-sm text-neutral-500">Just you so far. Invite people to plan together.</p>
+            )}
             {participants.length === 0 ? (
               <div className="text-center py-8">
                 <div className="w-12 h-12 rounded-2xl bg-fog border border-neutral-100 flex items-center justify-center mx-auto mb-4">
@@ -675,17 +618,18 @@ export default function TripDetailPage() {
               <div className="space-y-1">
                 {participants.slice(0, 5).map((p) => {
                   const initials = p.name.split(' ').map((n: string) => n[0] ?? '').join('').slice(0, 2).toUpperCase();
-                  const roleColor = p.role === 'owner' ? 'text-amber-600' : p.role === 'admin' ? 'text-signal' : 'text-neutral-500';
+                  const isMe = p.email.toLowerCase() === currentUserEmail;
+                  const roleLabel = p.role === 'owner' ? 'Owner' : p.role === 'admin' ? 'Admin' : p.status === 'invited' ? 'Invited' : 'Member';
                   return (
                     <div key={p.id} className="flex items-center gap-3 py-2">
                       <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-xs font-medium text-neutral-900 flex-shrink-0">
                         {initials}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-neutral-900 truncate">{p.name}</p>
+                        <p className="text-sm text-neutral-900 truncate">{p.name}{isMe && <span className="text-neutral-500"> (you)</span>}</p>
                         <p className="text-xs text-neutral-500 truncate">{p.email}</p>
                       </div>
-                      <span className={`text-xs ${roleColor} flex-shrink-0`}>{p.role}</span>
+                      <span className={`flex-shrink-0 text-xs ${p.role === 'owner' ? 'text-brass' : 'text-neutral-500'}`}>{roleLabel}</span>
                     </div>
                   );
                 })}
@@ -735,6 +679,41 @@ export default function TripDetailPage() {
           <WeatherWidget tripId={tripId} />
         </div>
       </div>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => !deleteMutation.isPending && setDeleteOpen(false)}
+        title="Delete this trip?"
+        size="sm"
+        description={<>This removes the plan, expenses, photos, files and everyone&apos;s answers for <strong className="font-medium text-neutral-900">{trip.name}</strong>. It can&apos;t be undone.</>}
+        footer={
+          <>
+            <button type="button" onClick={() => setDeleteOpen(false)} disabled={deleteMutation.isPending} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-fog">
+              Keep trip
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleteTyped.trim() !== trip.name.trim() || deleteMutation.isPending}
+              className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {deleteMutation.isPending ? 'Deleting…' : 'Delete trip'}
+            </button>
+          </>
+        }
+      >
+        <label htmlFor="confirm-trip-name" className="block text-sm text-neutral-700">
+          Type the trip name to confirm
+        </label>
+        <input
+          id="confirm-trip-name"
+          value={deleteTyped}
+          onChange={(e) => setDeleteTyped(e.target.value)}
+          autoComplete="off"
+          placeholder={trip.name}
+          className="mt-2 w-full rounded-xl border border-line px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-ink focus:outline-none focus:ring-2 focus:ring-signal/15"
+        />
+      </Modal>
 
       {/* Share Dialog */}
       <ShareDialog

@@ -15,7 +15,10 @@ interface LogContext {
 
 class Logger {
   private isDevelopment = process.env.NODE_ENV === 'development';
-  private enabledLevels: Set<LogLevel> = new Set(['info', 'warn', 'error', 'success']);
+  // Production keeps only warnings and errors: no request logs, no API shapes or IDs.
+  private enabledLevels: Set<LogLevel> = new Set(
+    process.env.NODE_ENV === 'production' ? ['warn', 'error'] : ['info', 'warn', 'error', 'success'],
+  );
   private readonly maxStringLength = 1000;
   private readonly maxArrayPreview = 5;
   private readonly maxObjectKeys = 12;
@@ -129,6 +132,13 @@ class Logger {
 
   private log(level: LogLevel, message: string, context?: LogContext, data?: any) {
     if (!this.enabledLevels.has(level)) {
+      return;
+    }
+
+    if (!this.isDevelopment && process.env.NODE_ENV === 'production') {
+      // Plain one-line message; request data stays out of the production console.
+      (level === 'error' ? console.error : console.warn)(`[WandrAI] ${message}`);
+      if (level === 'error') this.sendToRemote(level, message, context, data);
       return;
     }
 

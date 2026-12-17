@@ -121,7 +121,7 @@ export default function SavedPage() {
                 </Link>
                 <p className="text-xs text-neutral-500 mb-3">by {item.user_name}</p>
                 <div className="flex items-center justify-between pt-3 border-t border-neutral-100">
-                  <div className="flex items-center gap-3 text-neutral-400 text-xs">
+                  <div className="flex items-center gap-3 text-neutral-500 text-xs">
                     <span className="flex items-center gap-1"><Heart className="w-3 h-3" /> {item.likes_count}</span>
                     <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {item.views_count}</span>
                   </div>

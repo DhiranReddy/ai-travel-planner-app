@@ -121,7 +121,7 @@ export default function WorldMap({ visitedCountries }: WorldMapProps) {
         {totalVisited > 0 && (
           <div className="text-right">
             <p className="text-3xl font-black text-ink">{totalVisited}</p>
-            <p className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider">Countries</p>
+            <p className="text-xs font-medium text-neutral-500">Countries</p>
           </div>
         )}
       </div>

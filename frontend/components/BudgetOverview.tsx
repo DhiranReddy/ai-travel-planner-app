@@ -148,9 +148,9 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
           <div className="flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-emerald-600">Budget On Track</p>
+              <p className="text-sm font-medium text-emerald-600">Budget on track</p>
               <p className="text-xs text-emerald-600 mt-0.5">
-                You&apos;re managing your budget well. Keep it up!
+                Spending is within the budget so far.
               </p>
             </div>
           </div>

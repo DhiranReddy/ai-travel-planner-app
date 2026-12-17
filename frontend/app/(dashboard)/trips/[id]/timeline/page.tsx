@@ -6,11 +6,18 @@ import { useQuery } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
-import Link from 'next/link';
-import { 
-  ArrowLeft, Calendar, MapPin, DollarSign, Clock,
-  Sparkles, UtensilsCrossed, Bed, Plane, ShoppingBag,
-  Activity, MoreHorizontal
+import {
+  Calendar,
+  MapPin,
+  DollarSign,
+  Clock,
+  Sparkles,
+  UtensilsCrossed,
+  Bed,
+  Plane,
+  ShoppingBag,
+  Activity,
+  MoreHorizontal,
 } from 'lucide-react';
 import { format, differenceInCalendarDays, parseISO, isSameDay, addDays } from 'date-fns';
 
@@ -92,16 +99,9 @@ export default function TripTimelinePage() {
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link
-              href={`/trips/${tripId}`}
-              className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-neutral-50 transition-colors flex-shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 text-neutral-500" />
-            </Link>
             <div>
               <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-ink" />
-                <h1 className="text-xl font-semibold text-neutral-900">Trip Timeline</h1>
+                <h2 className="text-2xl font-medium text-neutral-950">Timeline</h2>
               </div>
               <p className="text-sm text-neutral-500">{timeline.trip_name}</p>
             </div>
@@ -184,7 +184,7 @@ export default function TripTimelinePage() {
                   {/* Activities */}
                   {day.activities.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Activities</p>
+                      <p className="text-xs font-medium text-neutral-500">Activities</p>
                       {day.activities.map((activity: any, actIndex: number) => (
                         <div
                           key={actIndex}
@@ -213,7 +213,7 @@ export default function TripTimelinePage() {
                   {/* Expenses */}
                   {day.expenses.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Expenses</p>
+                      <p className="text-xs font-medium text-neutral-500">Expenses</p>
                       {day.expenses.map((expense: any) => (
                         <div
                           key={expense.id}

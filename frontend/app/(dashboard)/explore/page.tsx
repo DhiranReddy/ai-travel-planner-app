@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { exploreService, type PublishedItinerary, type ExploreFilters } from '@/lib/explore-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
 import { formatCurrencyCompact } from '@/lib/currency';
-import { Search, Heart, Bookmark, MapPin, Calendar, TrendingUp, Clock, Compass, Globe, Eye, Copy } from 'lucide-react';
+import { Search, Heart, Bookmark, MapPin, Calendar, TrendingUp, Clock, Compass, Globe, Eye, Copy, X } from 'lucide-react';
 import Pagination from '@/components/Pagination';
+import { EmptyState } from '@/components/EmptyState';
 
 const POPULAR_DESTINATIONS = [
   'Tokyo', 'Paris', 'Bali', 'London', 'New York',
@@ -18,11 +19,16 @@ const POPULAR_DESTINATIONS = [
 export default function ExplorePage() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeDestination, setActiveDestination] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const query = searchQuery.trim();
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(query), 300);
+    return () => clearTimeout(t);
+  }, [query]);
 
   const feedFilters: ExploreFilters = {
-    destination: activeDestination || searchQuery || undefined,
+    destination: debouncedQuery || undefined,
     sort_by: 'newest',
     page,
     limit: 12,
@@ -43,36 +49,35 @@ export default function ExplorePage() {
   const likeMutation = useMutation({
     mutationFn: (id: string) => exploreService.toggleLike(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['explore-feed'] }),
+    onError: () => toast.error("Couldn't like that itinerary. Try again."),
   });
 
   const saveMutation = useMutation({
     mutationFn: (id: string) => exploreService.toggleSave(id),
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ['explore-feed'] });
-      toast.success('Updated saved itineraries');
+      toast.success('Saved list updated');
     },
+    onError: () => toast.error("Couldn't update your saved list. Try again."),
   });
 
   const cloneMutation = useMutation({
     mutationFn: (id: string) => exploreService.cloneItinerary(id),
-    onSuccess: (result) => {
-      toast.success('Itinerary cloned to your trips!');
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['trips'] });
+      toast.success('Copied to your trips');
     },
+    onError: () => toast.error("Couldn't copy that itinerary. Try again."),
   });
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setActiveDestination(null);
     setPage(1);
   };
 
+  // A chip fills the search box, so what is being searched is always visible.
   const handleDestinationClick = (dest: string) => {
-    if (activeDestination === dest) {
-      setActiveDestination(null);
-    } else {
-      setActiveDestination(dest);
-      setSearchQuery('');
-    }
+    setSearchQuery(query.toLowerCase() === dest.toLowerCase() ? '' : dest);
     setPage(1);
   };
 
@@ -90,41 +95,55 @@ export default function ExplorePage() {
         </div>
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-3">
-            <Globe className="w-5 h-5 text-mint" />
-            <span className="text-sm font-semibold text-mint tracking-wider uppercase">Community</span>
+            <Globe className="w-5 h-5 text-mint" aria-hidden="true" />
+            <span className="text-sm font-medium text-mint">Community</span>
           </div>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold text-white mb-3">
-            Explore Itineraries
+          <h1 className="mb-3 font-serif text-4xl text-white sm:text-5xl">
+            Explore itineraries
           </h1>
           <p className="text-white/60 text-sm md:text-base max-w-xl mb-8">
-            Discover travel plans crafted by fellow wanderers. Save your favourites, 
-            get inspired, and clone entire itineraries into your own trips.
+            Day-by-day plans other travellers have published. Save the ones you like,
+            or copy one into your own trips and adjust it.
           </p>
 
           {/* Search Bar */}
           <form onSubmit={handleSearch} className="relative max-w-lg">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
             <input
-              type="text"
+              type="search"
+              aria-label="Search itineraries by destination"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by destination..."
-              className="w-full pl-12 pr-4 py-3.5 bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl text-white placeholder:text-white/30 focus:outline-none focus:border-ink/50 focus:ring-1 focus:ring-signal/30 transition text-sm"
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+              placeholder="Search by destination"
+              className="w-full rounded-2xl border border-white/15 bg-white/10 py-3.5 pl-12 pr-11 text-sm text-white placeholder:text-white/60 transition focus:border-white/40 focus:outline-none focus:ring-2 focus:ring-white/20 [&::-webkit-search-cancel-button]:hidden"
             />
+            {/* After the input so its backdrop blur doesn't blur the icon. */}
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/70" aria-hidden="true" />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => { setSearchQuery(''); setPage(1); }}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-white/70 transition hover:bg-white/15 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </form>
 
           {/* Destination Pills */}
           <div className="mt-5 space-y-2">
-            <span className="text-[10px] font-bold text-white/40 tracking-wider uppercase block">Trending Destinations</span>
+            <span className="block text-xs font-medium text-white/70">Try a place</span>
             <div className="flex flex-wrap gap-2">
               {POPULAR_DESTINATIONS.map((dest) => (
                 <button
                   key={dest}
+                  type="button"
+                  aria-pressed={query.toLowerCase() === dest.toLowerCase()}
                   onClick={() => handleDestinationClick(dest)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                    activeDestination === dest
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    query.toLowerCase() === dest.toLowerCase()
                       ? 'bg-signal text-white shadow-lg'
-                      : 'bg-white/10 text-white/70 hover:bg-white/20 hover:text-white'
+                      : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white'
                   }`}
                 >
                   {dest}
@@ -136,11 +155,11 @@ export default function ExplorePage() {
       </div>
 
       {/* Trending Trips Section */}
-      {!searchQuery && trendingItems.length > 0 && (
+      {!query && trendingItems.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-ink" />
-            <h2 className="text-xl font-serif font-bold text-neutral-900">Trending Trips</h2>
+            <h2 className="text-xl font-medium text-neutral-950">Popular right now</h2>
           </div>
           <div className="flex overflow-x-auto pb-6 -mx-4 px-4 snap-x snap-mandatory hide-scrollbar gap-4">
             {trendingItems.map((item) => (
@@ -161,12 +180,12 @@ export default function ExplorePage() {
       <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
         <div className="flex items-center gap-2">
           <Clock className="w-5 h-5 text-ink" />
-          <h2 className="text-xl font-serif font-bold text-neutral-900">
-            {searchQuery || activeDestination ? 'Search Results' : 'Recent Feed'}
+          <h2 className="text-xl font-medium text-neutral-950">
+            {query ? `Itineraries for “${query}”` : 'Latest itineraries'}
           </h2>
         </div>
         <p className="text-xs text-neutral-500 font-medium">
-          {feedData?.total ?? 0} trips
+          {feedData?.total ?? 0} {(feedData?.total ?? 0) === 1 ? 'itinerary' : 'itineraries'}
         </p>
       </div>
 
@@ -185,13 +204,15 @@ export default function ExplorePage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-3xl border border-neutral-100">
-          <Compass className="w-12 h-12 text-neutral-300 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-neutral-900 mb-2">No itineraries yet</h3>
-          <p className="text-sm text-neutral-500 max-w-md mx-auto">
-            Be the first to share your travel plans! Publish an itinerary from any of your completed trips.
-          </p>
-        </div>
+        <EmptyState
+          icon={Compass}
+          title={query ? `Nothing published for “${query}” yet` : 'No itineraries yet'}
+          description={query
+            ? 'Try another place, or clear the search to see everything.'
+            : 'Publish one of your own: open a trip with an AI plan and use the globe button to list it here.'}
+          actionLabel={query ? 'Clear search' : undefined}
+          onAction={() => { setSearchQuery(''); setPage(1); }}
+        />
       ) : (
         <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-0">
           {items.map((item) => (
@@ -298,7 +319,7 @@ function ItineraryCard({
           {/* Actions */}
           <div className="flex items-center gap-1">
             {/* Views */}
-            <div className="flex items-center gap-1 text-neutral-400 mr-1">
+            <div className="flex items-center gap-1 text-neutral-500 mr-1">
               <Eye className="w-3 h-3" />
               <span className="text-[10px] font-medium">{item.views_count}</span>
             </div>

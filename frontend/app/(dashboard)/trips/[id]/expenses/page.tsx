@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { expenseService, type Expense, type ExpenseCreate, type TripExpenseSummary } from '@/lib/expense-service';
@@ -11,12 +12,13 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
-import { ArrowLeft, Plus, DollarSign, TrendingUp, Users, Filter, Calendar, MapPin, Edit, Trash2, CheckCircle2, XCircle, Loader2, Receipt, PieChart } from 'lucide-react';
+import { ArrowRight, Plus, Users, Filter, Calendar, MapPin, Edit, Trash2, CheckCircle2, XCircle, Loader2, Receipt, PieChart } from 'lucide-react';
 import BudgetOverview from '@/components/BudgetOverview';
 import ExpenseSettlement from '../components/ExpenseSettlement';
 import { CURRENCIES, formatCurrency } from '@/lib/currency';
 import { equalSplit, splitMatchesTotal } from '@/lib/expense-split';
 import { currencyConverterService } from '@/lib/currency-converter-service';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const CATEGORY_LABELS: Record<string, string> = {
   accommodation: 'Accommodation',
@@ -124,8 +126,14 @@ export default function TripExpensesPage() {
     },
   });
 
-  const handleDeleteExpense = (expenseId: string) => {
-    if (confirm('Are you sure you want to delete this expense?')) {
+  const askConfirm = useConfirm();
+  const handleDeleteExpense = async (expenseId: string) => {
+    if (await askConfirm({
+      title: 'Delete this expense?',
+      description: 'It will be removed from the totals and from who owes whom.',
+      confirmLabel: 'Delete expense',
+      destructive: true,
+    })) {
       deleteExpenseMutation.mutate(expenseId);
     }
   };
@@ -145,98 +153,74 @@ export default function TripExpensesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <Link
-            href={`/trips/${tripId}`}
-            className="inline-flex items-center gap-2 text-neutral-500 hover:text-neutral-900 transition-colors mb-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Trip
-          </Link>
-          <h1 className="text-2xl font-bold text-neutral-900">Expense Tracking</h1>
-          {trip && (
-            <p className="text-neutral-500 text-sm mt-1">{trip.destination}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="text-2xl font-medium text-neutral-950">Expenses</h2>
+        <div className="flex items-center gap-2">
+          {!!summary?.total_count && (
+            <Link
+              href={`/trips/${tripId}/analytics`}
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-fog"
+            >
+              <PieChart className="h-4 w-4" />
+              Spending breakdown
+            </Link>
           )}
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/trips/${tripId}/analytics`}
-            className="inline-flex items-center gap-2 bg-ink text-fog px-4 py-2 rounded-full text-sm font-medium hover:bg-ink transition-colors shadow-sm"
-          >
-            <PieChart className="w-4 h-4" />
-            View Analytics
-          </Link>
           <button
             onClick={() => {
               setEditingExpense(null);
               setShowAddForm(true);
             }}
-            className="inline-flex items-center gap-2 bg-signal text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-signal-hover transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-full bg-signal px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
           >
-            <Plus className="w-4 h-4" />
-            Add Expense
+            <Plus className="h-4 w-4" />
+            Add expense
           </button>
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary */}
       {summary && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white border border-neutral-100 rounded-xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-neutral-500 text-sm mb-1">Total Expenses</p>
-                <p className="text-3xl font-bold text-neutral-900">
-                  {formatCurrency(summary.total_expenses, summary.currency)}
-                </p>
-                <p className="text-neutral-500 text-xs mt-1">{summary.total_count} transactions</p>
-              </div>
-              <DollarSign className="w-10 h-10 text-emerald-500" />
-            </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="rounded-3xl border border-line bg-white p-6">
+            <p className="text-sm text-neutral-500">Spent so far</p>
+            <p className="figures mt-2 font-serif text-3xl text-neutral-950">
+              {formatCurrency(summary.total_expenses, summary.currency)}
+            </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {summary.total_count} {summary.total_count === 1 ? 'expense' : 'expenses'}
+            </p>
           </div>
 
-          <div className="bg-white border border-neutral-100 rounded-xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-neutral-500 text-sm mb-1">Outstanding</p>
-                <p className="text-3xl font-bold text-amber-600">
-                  {formatCurrency(summary.outstanding_amount, summary.currency)}
-                </p>
-                <p className="text-neutral-500 text-xs mt-1">Pending payment</p>
-              </div>
-              <TrendingUp className="w-10 h-10 text-amber-500" />
-            </div>
+          <div className="rounded-3xl border border-line bg-white p-6">
+            <p className="text-sm text-neutral-500">Still to settle</p>
+            <p className={`figures mt-2 font-serif text-3xl ${summary.outstanding_amount > 0 ? 'text-brass' : 'text-neutral-950'}`}>
+              {formatCurrency(summary.outstanding_amount, summary.currency)}
+            </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              {summary.outstanding_amount > 0 ? 'Owed between people on the trip' : 'Nothing owed'}
+            </p>
           </div>
 
-          <div className="bg-white border border-neutral-100 rounded-xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-neutral-500 text-sm mb-1">Split Between</p>
-                <p className="text-3xl font-bold text-neutral-900">{participants.length}</p>
-                <p className="text-neutral-500 text-xs mt-1">
-                  {formatCurrency(summary.total_expenses / Math.max(participants.length, 1), summary.currency)} per person
-                </p>
-              </div>
-              <Users className="w-10 h-10 text-blue-500" />
-            </div>
+          <div className="rounded-3xl border border-line bg-white p-6">
+            <p className="text-sm text-neutral-500">Per person</p>
+            <p className="figures mt-2 font-serif text-3xl text-neutral-950">
+              {formatCurrency(summary.total_expenses / Math.max(participants.length, 1), summary.currency)}
+            </p>
+            <p className="mt-1 text-xs text-neutral-500">
+              Split between {participants.length} {participants.length === 1 ? 'person' : 'people'}
+            </p>
           </div>
         </div>
       )}
 
-      {/* Budget Overview */}
-      {summary && <BudgetOverview summary={summary} />}
-
-      {/* Currency Converter */}
-      {summary && (
-        <CurrencyConverterPanel
-          tripId={tripId}
-          summary={summary}
-        />
+      {/* Budget, conversion and settlement only mean something once there is spending. */}
+      {summary && summary.total_count > 0 && (
+        <>
+          <BudgetOverview summary={summary} />
+          <CurrencyConverterPanel tripId={tripId} summary={summary} />
+          {participants.length > 1 && <ExpenseSettlement tripId={tripId} />}
+        </>
       )}
-
-      {/* Expense Settlement */}
-      <ExpenseSettlement tripId={tripId} />
 
       {/* Category Breakdown */}
       {summary && summary.by_category.length > 0 && (
@@ -310,6 +294,8 @@ export default function TripExpensesPage() {
           tripId={tripId}
           participants={participants}
           currentUserId={currentUser?.id}
+          tripStartDate={trip?.start_date}
+          tripEndDate={trip?.end_date}
           editingExpense={editingExpense}
           onClose={() => {
             setShowAddForm(false);
@@ -343,12 +329,12 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
     <div className="bg-white border border-neutral-100 rounded-xl p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-neutral-900">Currency Converter</h2>
+          <h3 className="text-lg font-medium text-neutral-950">Currency converter</h3>
           <p className="text-xs text-neutral-500 mt-1">Convert trip totals and quick amounts in real time</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-neutral-500">
           <span className="px-2 py-1 rounded bg-white">Base: {summary.currency}</span>
-          <ArrowLeft className="w-3 h-3 rotate-180 text-neutral-600" />
+          <ArrowRight className="h-3 w-3 text-neutral-500" aria-hidden />
           <select
             value={targetCurrency}
             onChange={(e) => setTargetCurrency(e.target.value)}
@@ -549,30 +535,35 @@ function ExpenseCard({
 }
 
 // Expense Form Modal Component
+/** Today while the trip is on; otherwise its first day, so a pre-trip entry lands on the trip. */
+function defaultExpenseDate(start?: string, end?: string) {
+  const today = format(new Date(), 'yyyy-MM-dd');
+  if (!start) return today;
+  const first = start.slice(0, 10);
+  const last = (end ?? start).slice(0, 10);
+  return today >= first && today <= last ? today : first;
+}
+
 function ExpenseFormModal({
   tripId,
   participants,
   currentUserId,
+  tripStartDate,
+  tripEndDate,
   editingExpense,
   onClose,
 }: {
   tripId: string;
   participants: Participant[];
+  tripStartDate?: string;
+  tripEndDate?: string;
   currentUserId?: string;
   editingExpense: Expense | null;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [userCurrency, setUserCurrency] = useState('USD');
-
-  // Get user's currency preference
-  useEffect(() => {
-    authService.getCurrentUser().then(user => {
-      setUserCurrency(user.currency_preference || 'USD');
-    }).catch(() => {
-      setUserCurrency('USD');
-    });
-  }, []);
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => authService.getCurrentUser(), staleTime: 5 * 60 * 1000 });
+  const userCurrency = me?.currency_preference || 'USD';
 
   const [formData, setFormData] = useState<Partial<ExpenseCreate>>({
     trip_id: tripId,
@@ -580,7 +571,7 @@ function ExpenseFormModal({
     amount: editingExpense?.amount || 0,
     currency: editingExpense?.currency,
     category: editingExpense?.category || 'other',
-    date: editingExpense?.date || format(new Date(), 'yyyy-MM-dd'),
+    date: editingExpense?.date || defaultExpenseDate(tripStartDate, tripEndDate),
     // Default to the user's own trip identity so the select shows what will be saved.
     paid_by: editingExpense?.paid_by || participants.find((p) => p.user_id === currentUserId)?.id || currentUserId || '',
     split_between: editingExpense?.split_between.map(s => ({ participant_id: s.participant_id, amount: s.amount })) || [],
@@ -654,12 +645,12 @@ function ExpenseFormModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 bg-neutral-900/80 flex items-center justify-center z-50 p-4">
+  return createPortal((
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-forest/40 p-4 backdrop-blur-sm">
       <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-neutral-100 p-6">
           <h2 className="text-xl font-bold text-neutral-900">
-            {editingExpense ? 'Edit Expense' : 'Add New Expense'}
+            {editingExpense ? 'Edit expense' : 'Add expense'}
           </h2>
         </div>
 
@@ -888,6 +879,6 @@ function ExpenseFormModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>), document.body
   );
 }

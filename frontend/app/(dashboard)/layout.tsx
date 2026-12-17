@@ -6,11 +6,24 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, ChevronDown, Globe2, LogOut, Map, MessageCircle, PanelLeft, Plus, Search, Settings, Stamp } from 'lucide-react';
 import { toast } from 'sonner';
-import { authService, User } from '@/lib/auth-service';
+import { authService } from '@/lib/auth-service';
 import { tripService } from '@/lib/trip-service';
+import { sortTripsSoonest } from '@/lib/trip-order';
 import { logger } from '@/lib/logger';
+import { usePageTitle } from '@/lib/use-page-title';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { Logo, LogoMark } from '@/components/Logo';
+import { AiStatusBanner } from '@/components/AiStatusBanner';
+
+const PAGE_TITLES: Record<string, string> = {
+  '/dashboard': 'Travel assistant',
+  '/trips': 'My trips',
+  '/trips/new': 'New trip',
+  '/explore': 'Explore',
+  '/passport': 'Passport',
+  '/saved': 'Saved',
+  '/settings': 'Settings',
+};
 
 const navigation = [
   { name: 'Travel assistant', href: '/dashboard', icon: MessageCircle, matches: (path: string) => path === '/dashboard' },
@@ -23,8 +36,19 @@ const navigation = [
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || '';
-  // Start empty so the server and first client render match; fill from storage after mount.
-  const [user, setUser] = useState<User | null>(null);
+  // One shared ['me'] query: pages that need the profile read the same cache instead of
+  // calling /auth/me again. Pages render only once it has confirmed the session, so their
+  // own requests don't all hit 401, refresh and retry.
+  const { data: user = null, isError: authFailed } = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const current = await authService.getCurrentUser();
+      localStorage.setItem('user', JSON.stringify(current));
+      return current;
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
   const [collapsed, setCollapsed] = useState(false);
   const [recentOpen, setRecentOpen] = useState(true);
   const [search, setSearch] = useState('');
@@ -32,17 +56,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let active = true;
-    const stored = authService.getStoredUser();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the cached profile after hydration
-    if (stored) setUser(stored);
-    authService.getCurrentUser().then((current) => {
-      if (!active) return;
-      setUser(current);
-      localStorage.setItem('user', JSON.stringify(current));
-    }).catch(() => active && router.replace('/login'));
-    return () => { active = false; };
-  }, [router]);
+    if (authFailed) router.replace('/login');
+  }, [authFailed, router]);
+
+  // Trip pages set their own title ("Expenses · Goa trip · WandrAI") in the trip layout.
+  const isTripPage = /^\/trips\/(?!new$)[^/]+/.test(pathname);
+  usePageTitle(isTripPage ? [] : [PAGE_TITLES[pathname] ?? null], !isTripPage);
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -55,11 +74,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { data: trips = [] } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips(), enabled: !!user });
   const recentTrips = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...trips]
+    return sortTripsSoonest(trips)
       .filter((t) => t.status !== 'cancelled')
       .filter((t) => !q || `${t.name} ${t.destinations?.join(' ')} ${t.destination ?? ''}`.toLowerCase().includes(q))
-      .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''))
-      .slice(0, q ? 12 : 6);
+      .slice(0, q ? 12 : 5);
   }, [trips, search]);
 
   const handleLogout = async () => {
@@ -82,6 +100,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-white font-sans text-ink md:flex">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-white">Skip to content</a>
       <aside data-app-chrome className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
         <div className={`flex items-center ${collapsed ? 'flex-col gap-4' : 'justify-between'}`}>
           {collapsed ? <Link href="/dashboard" aria-label="WandrAI home"><LogoMark size="sm" /></Link> : <Logo href="/dashboard" size="sm" />}
@@ -94,9 +113,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Link href="/trips/new" aria-label="New trip" title="New trip" className="mt-5 grid h-10 w-10 place-items-center rounded-[10px] bg-signal text-white hover:bg-signal-hover"><Plus className="h-[18px] w-[18px]" /></Link>
         ) : (
           <>
-            <label className="mt-5 flex items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-sm text-muted focus-within:border-ink">
-              <Search className="h-4 w-4 shrink-0" />
-              <input value={search} onChange={(e) => { setSearch(e.target.value); setRecentOpen(true); }} placeholder="Search trips…" aria-label="Search trips" className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted focus:ring-0" />
+            <label className="mt-5 flex items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-sm text-muted focus-within:border-signal focus-within:ring-2 focus-within:ring-signal/15">
+              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <input value={search} onChange={(e) => { setSearch(e.target.value); setRecentOpen(true); }} placeholder="Search trips…" aria-label="Search trips" className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted focus:ring-0 focus-visible:outline-none" />
             </label>
             <Link href="/trips/new" className="mt-3 flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-signal text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" /> New trip</Link>
           </>
@@ -119,7 +138,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {!collapsed && (
           <div className="mt-5 min-h-0 flex-1 border-t border-line pt-4">
             <button type="button" onClick={() => setRecentOpen((v) => !v)} aria-expanded={recentOpen} className="flex w-full items-center justify-between px-2 text-xs font-medium text-muted hover:text-ink">
-              {search ? 'Search results' : 'Recent trips'} <ChevronDown className={`h-3.5 w-3.5 transition ${recentOpen ? '' : '-rotate-90'}`} />
+              {search ? 'Search results' : 'Your trips'} <ChevronDown className={`h-3.5 w-3.5 transition ${recentOpen ? '' : '-rotate-90'}`} />
             </button>
             {recentOpen && (
               <div className="mt-2 max-h-full space-y-0.5 overflow-y-auto pb-2">
@@ -152,11 +171,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Logo href="/dashboard" size="sm" />
           <div className="flex items-center gap-2">
             <Link href="/saved" className="grid h-9 w-9 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>
-            <Link href="/trips/new" className="grid h-9 w-9 place-items-center rounded-[10px] bg-signal text-white" aria-label="Plan a new trip"><Plus className="h-[18px] w-[18px]" /></Link>
             <Link href="/settings" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-[11px] font-medium text-white" aria-label="Account settings">{initials}</Link>
           </div>
         </header>
-        <main className="min-h-[calc(100vh-3.5rem)] md:min-h-screen">
+        <AiStatusBanner />
+        <main id="main" tabIndex={-1} className="min-h-[calc(100vh-3.5rem)] outline-none md:min-h-screen">
           {isWorkspace ? children : (
             <div className="px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-10">
               <div className="mx-auto w-full max-w-7xl">{children}</div>

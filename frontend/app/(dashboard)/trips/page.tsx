@@ -5,18 +5,19 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
-import { Plus, Search, MapPin, ArrowUpDown, ChevronDown } from 'lucide-react';
+import { Plus, Search, MapPin, ArrowUpDown, ChevronDown, X } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { TripListSkeleton } from '@/components/LoadingSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { TripCard } from '@/components/TripCard';
+import { sortTripsSoonest } from '@/lib/trip-order';
 
 type SortBy = 'soonest' | 'latest' | 'az';
 
 const SORT_LABELS: Record<SortBy, string> = {
   soonest: 'Soonest',
   latest:  'Latest',
-  az:      'A → Z',
+  az:      'Name A–Z',
 };
 
 export default function TripsPage() {
@@ -52,8 +53,8 @@ export default function TripsPage() {
       return matchesSearch && matchesFilter;
     });
 
+    if (sortBy === 'soonest') return sortTripsSoonest(filtered);
     return [...filtered].sort((a, b) => {
-      if (sortBy === 'soonest') return new Date(a.start_date).getTime() - new Date(b.start_date).getTime();
       if (sortBy === 'latest')  return new Date(b.start_date).getTime() - new Date(a.start_date).getTime();
       if (sortBy === 'az')      return a.name.localeCompare(b.name);
       return 0;
@@ -82,14 +83,25 @@ export default function TripsPage() {
         <div className="flex flex-col md:flex-row gap-5">
           {/* Search */}
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
             <input
-              type="text"
-              placeholder="Search trips..."
+              type="search"
+              aria-label="Search your trips"
+              placeholder="Search by name or place"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-full border border-line bg-white py-3 pl-10 pr-4 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-ink focus:ring-2 focus:ring-signal/10"
+              className="w-full rounded-full border border-line bg-white py-3 pl-10 pr-10 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-ink focus:ring-2 focus:ring-signal/10 [&::-webkit-search-cancel-button]:hidden"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-950"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
           {/* Status filter pills */}
@@ -97,6 +109,8 @@ export default function TripsPage() {
             {(['all', 'active', 'completed', 'cancelled'] as const).map((status) => (
               <button
                 key={status}
+                type="button"
+                aria-pressed={filterStatus === status}
                 onClick={() => setFilterStatus(status)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors capitalize ${
                   filterStatus === status
@@ -111,6 +125,10 @@ export default function TripsPage() {
             {/* Sort dropdown */}
             <div className="relative ml-1">
               <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={sortOpen}
+                aria-label={`Sort trips: ${SORT_LABELS[sortBy]}`}
                 onClick={() => setSortOpen((o) => !o)}
                 className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950 transition-colors"
               >
@@ -158,11 +176,12 @@ export default function TripsPage() {
             title={searchQuery || filterStatus !== 'all' ? 'No trips found' : 'No trips yet'}
             description={
               searchQuery || filterStatus !== 'all'
-                ? 'Try adjusting your search or filters'
-                : 'Start planning your next adventure!'
+                ? 'Nothing matches that search and filter. Clear them to see all your trips.'
+                : 'Add a destination and dates, and WandrAI plans the days for you.'
             }
-            actionLabel={!searchQuery && filterStatus === 'all' ? 'Create Your First Trip' : undefined}
-            actionHref={!searchQuery && filterStatus === 'all' ? '/trips/new' : undefined}
+            actionLabel={searchQuery || filterStatus !== 'all' ? 'Clear filters' : 'New trip'}
+            actionHref={searchQuery || filterStatus !== 'all' ? undefined : '/trips/new'}
+            onAction={() => { setSearchQuery(''); setFilterStatus('all'); }}
           />
         )}
       </div>

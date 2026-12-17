@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI):
             while True:
                 try:
                     async with httpx.AsyncClient(timeout=90.0) as client:
-                        (await client.get(f"{config.AI_MODEL_URL}/health")).raise_for_status()
+                        (await client.get(f"{config.AI_MODEL_URL}/health/live")).raise_for_status()
                 except Exception as exc:
                     logger.warning(f"AI keepalive ping failed: {exc}")
                 await asyncio.sleep(interval)
@@ -161,14 +161,62 @@ async def add_request_id_and_logging(request: Request, call_next):
         raise
 
 # Global exception handlers
+_FIELD_LABELS = {
+    "split_between": "Split",
+    "paid_by": "Paid by",
+    "start_date": "Start date",
+    "end_date": "End date",
+    "currency_preference": "Currency",
+}
+
+
+def _field_label(loc) -> str:
+    names = [str(x) for x in loc if x not in ("body", "query", "path") and not isinstance(x, int)]
+    if not names:
+        return ""
+    if len(names) > 1 and names[0] in _FIELD_LABELS:  # split_between.0.amount -> "Split amount"
+        return f"{_FIELD_LABELS[names[0]]} {names[-1].replace('_', ' ')}"
+    last = names[-1]
+    return _FIELD_LABELS.get(last, last.replace("_", " ").capitalize())
+
+
+def _readable_validation_error(err) -> str:
+    field = _field_label(err.get("loc", ()))
+    ctx = err.get("ctx") or {}
+    kind = err.get("type", "")
+    msg = str(err.get("msg", "Invalid value"))
+    if kind == "value_error" or msg.startswith("Value error, "):
+        # Our own validators already speak in sentences ("At least 2 unique options are required").
+        return msg.removeprefix("Value error, ")
+    subject = field or "This value"
+    friendly = {
+        "missing": f"{subject} is required",
+        "greater_than": f"{subject} must be more than {ctx.get('gt')}",
+        "greater_than_equal": f"{subject} must be {ctx.get('ge')} or more",
+        "less_than": f"{subject} must be less than {ctx.get('lt')}",
+        "less_than_equal": f"{subject} must be {ctx.get('le')} or less",
+        "string_too_short": f"{subject} needs at least {ctx.get('min_length')} characters",
+        "string_too_long": f"{subject} must be at most {ctx.get('max_length')} characters",
+        "too_short": f"{subject} needs at least {ctx.get('min_length')} items",
+        "too_long": f"{subject} can have at most {ctx.get('max_length')} items",
+        "date_from_datetime_parsing": f"{subject} must be a valid date",
+        "date_parsing": f"{subject} must be a valid date",
+        "float_parsing": f"{subject} must be a number",
+        "int_parsing": f"{subject} must be a whole number",
+        "enum": f"{subject} has an unsupported value",
+        "literal_error": f"{subject} has an unsupported value",
+        "string_pattern_mismatch": f"{subject} is not in the expected format",
+    }.get(kind)
+    return friendly or (f"{field}: {msg}" if field else msg)
+
+
 def _readable_validation_errors(errors) -> str:
-    """'password: Password must contain a digit; name: ...' for display in the UI."""
-    parts = []
-    for err in errors:
-        field = ".".join(str(x) for x in err.get("loc", ()) if x not in ("body", "query", "path"))
-        msg = str(err.get("msg", "Invalid value")).removeprefix("Value error, ")
-        parts.append(f"{field}: {msg}" if field else msg)
-    return "; ".join(parts) or "Invalid request data"
+    """One or two plain sentences for the UI, e.g. "Amount must be more than 0." """
+    parts = list(dict.fromkeys(_readable_validation_error(err) for err in errors))
+    if not parts:
+        return "Some of the details are not valid."
+    text = ". ".join(p.rstrip(".") for p in parts[:2]) + "."
+    return text if len(parts) <= 2 else f"{text} ({len(parts) - 2} more)"
 
 
 # CORS is added last so it is the outermost layer: the 503/403 responses from the middleware
@@ -244,10 +292,6 @@ async def root():
     }
 
 
-@app.get("/health")
-async def health_check():
-    """Backward-compatible process liveness endpoint."""
-    return {"status": "healthy", "service": "api"}
 
 
 @app.get("/health/live")
@@ -256,18 +300,25 @@ async def liveness_check():
     return {"status": "healthy", "service": "api"}
 
 
+@app.get("/health")
 @app.get("/health/ready")
 async def readiness_check():
-    """Verify critical dependencies before accepting production traffic."""
+    """Report whether the API and everything it needs (database, AI, storage) work.
+
+    /health/live stays a bare process check for the platform's restart probe.
+    """
     dependencies = {"mongodb": "healthy" if check_db_connected() else "unavailable"}
 
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(f"{config.AI_MODEL_URL}/health")
-            response.raise_for_status()
-        dependencies["ai_service"] = "healthy"
+        # The AI service answers 503 when it has no model key: reachable but useless.
+        dependencies["ai_service"] = "healthy" if response.status_code == 200 else (
+            response.json().get("detail") or "unavailable" if response.headers.get("content-type", "").startswith("application/json")
+            else "unavailable"
+        )
     except Exception:
-        dependencies["ai_service"] = "unavailable"
+        dependencies["ai_service"] = "unreachable"
 
     dependencies["storage"] = "healthy" if await file_storage.healthcheck() else "unavailable"
 

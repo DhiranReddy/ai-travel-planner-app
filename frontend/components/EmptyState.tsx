@@ -19,25 +19,25 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <div className="bg-fog rounded-2xl border border-neutral-200 py-20 shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+    <div className="rounded-3xl border border-line bg-fog py-16">
       <div className="flex flex-col items-center justify-center text-center max-w-md mx-auto px-4">
-        <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mb-6">
-          <Icon className="w-8 h-8 text-neutral-500" />
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-mint-soft">
+          <Icon className="h-7 w-7 text-ink" aria-hidden="true" />
         </div>
-        <h3 className="text-lg font-semibold text-neutral-950 mb-2">{title}</h3>
-        <p className="text-sm text-neutral-500 mb-6">{description}</p>
+        <h3 className="mb-2 text-lg font-medium text-neutral-950">{title}</h3>
+        <p className="mb-6 text-sm text-neutral-600">{description}</p>
         {(actionLabel && (actionHref || onAction)) && (
           actionHref ? (
             <Link
               href={actionHref}
-              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-signal px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
             >
               {actionLabel}
             </Link>
           ) : (
             <button
               onClick={onAction}
-              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-800 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-signal px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
             >
               {actionLabel}
             </button>

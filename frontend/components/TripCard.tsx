@@ -9,24 +9,11 @@ import { Trip } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 import { authService } from '@/lib/auth-service';
 import DynamicImage from '@/components/DynamicImage';
+import { tripStatusLabel } from '@/lib/trip-status';
 
 interface TripCardProps {
   trip: Trip;
   isOwner?: boolean;
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  draft:                 'Draft',
-  collecting_responses:  'Collecting',
-  generating_itinerary:  'Generating',
-  completed:             'Completed',
-  cancelled:             'Cancelled',
-  planning:              'Planning',
-  confirmed:             'Confirmed',
-};
-
-function statusLabel(s: string) {
-  return STATUS_LABELS[s] ?? s;
 }
 
 function getCountdown(startDate: string, endDate: string) {
@@ -104,7 +91,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
           <div className="flex items-start justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium backdrop-blur-md">
               {trip.status === 'completed' && <PartyPopper className="h-3 w-3" />}
-              {statusLabel(trip.status)}
+              {tripStatusLabel(trip.status)}
             </span>
             {isOwner !== undefined && (
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -118,9 +105,9 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
           <div>
             <p className="flex items-center gap-1 text-sm text-white/80">
               <MapPin className="h-3.5 w-3.5" />
-              <span className="capitalize">{displayDestination}</span>
+              <span>{displayDestination}</span>
             </p>
-            <h3 className="mt-1 line-clamp-2 font-serif text-[1.65rem] leading-tight first-letter:uppercase">
+            <h3 className="mt-1 line-clamp-2 font-serif text-[1.65rem] leading-tight">
               {trip.name}
             </h3>
           </div>

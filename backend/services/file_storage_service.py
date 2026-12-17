@@ -103,6 +103,11 @@ class FileStorageService:
         if not self._mime_allowed(extension, detected_mime):
             raise ValueError(f"File content does not match an allowed type ({detected_mime})")
 
+        if detected_mime.startswith("image/"):
+            # Trip photos are visible to everyone on the trip: drop GPS and camera EXIF.
+            from backend.services.image_privacy import strip_image_metadata
+            data = strip_image_metadata(data)
+            size = len(data)
         unique_filename = f"{uuid.uuid4()}{extension}"
         object_key = f"{self._category(extension)}/{trip_id}/{unique_filename}"
         await self.save_bytes(data, object_key, detected_mime)

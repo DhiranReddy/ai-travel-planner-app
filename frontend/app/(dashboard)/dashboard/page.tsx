@@ -17,6 +17,7 @@ import { AssistantPanel } from '@/components/dashboard/AssistantPanel';
 import { MapBackdrop } from '@/components/MapBackdrop';
 import DynamicImage from '@/components/DynamicImage';
 import { formatCurrency } from '@/lib/currency';
+import { sortTripsSoonest } from '@/lib/trip-order';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), { ssr: false });
 
@@ -113,24 +114,27 @@ function PlanPanel({ trip }: { trip: Trip }) {
           <div className="space-y-3">{[1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-fog" />)}</div>
         ) : latest ? (
           <>
-            {firstDate && <p className="mb-3 flex items-center gap-1.5 text-sm text-muted"><Clock className="h-4 w-4" /> {format(firstDate, 'MMMM d, yyyy')}</p>}
+            {firstDate && <p className="mb-3 flex items-center gap-1.5 text-sm text-muted"><Clock className="h-4 w-4" /> {format(firstDate, 'd MMMM yyyy')}</p>}
             <div className="space-y-3">
-              {days.map((day, dayIndex) => (
+              {days.map((day) => (
                 <div key={day.day} className="rounded-xl border border-line p-3">
                   <p className="text-sm font-medium">Day {day.day}</p>
                   {day.theme && <p className="text-xs text-muted">{day.theme}</p>}
                   <div className="mt-3 space-y-3">
-                    {day.activities.slice(0, dayIndex < 2 ? 4 : 3).map((a, i) => (
+                    {day.activities.slice(0, STOPS_PER_DAY).map((a, i) => (
                       <div key={`${a.time}-${i}`} className="flex gap-3">
-                        {dayIndex < 2
-                          ? <DynamicImage title={a.activity} destination={destination} className="h-12 w-14 shrink-0 rounded-lg" />
-                          : <span className="grid h-12 w-14 shrink-0 place-items-center rounded-lg bg-fog text-xs text-muted">{a.time}</span>}
+                        <DynamicImage title={a.activity} destination={destination} className="h-12 w-14 shrink-0 rounded-lg" />
                         <div className="min-w-0">
                           <p className="text-sm font-medium leading-snug">{a.activity}</p>
                           <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">{[a.time, a.location, costLabel(a.cost)].filter(Boolean).join(', ')}</p>
                         </div>
                       </div>
                     ))}
+                    {day.activities.length > STOPS_PER_DAY && (
+                      <Link href={`/trips/${trip.id}/itinerary`} className="block text-xs font-medium text-signal hover:underline">
+                        {day.activities.length - STOPS_PER_DAY} more {day.activities.length - STOPS_PER_DAY === 1 ? 'stop' : 'stops'} on day {day.day}
+                      </Link>
+                    )}
                   </div>
                 </div>
               ))}
@@ -146,7 +150,7 @@ function PlanPanel({ trip }: { trip: Trip }) {
               className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-hover disabled:opacity-60">
               {generate.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Writing your plan…</> : <><Sparkles className="h-4 w-4" /> Generate itinerary</>}
             </button>
-            {generate.isPending && <p className="mt-2 text-xs text-muted">This usually takes about 30 seconds.</p>}
+            {generate.isPending && <p className="mt-2 text-xs text-muted">This usually takes under a minute.</p>}
           </div>
         )}
       </div>
@@ -154,9 +158,20 @@ function PlanPanel({ trip }: { trip: Trip }) {
   );
 }
 
+const SELECTED_TRIP_KEY = 'wandrai_dashboard_trip';
+/** Every day gets the same preview: its first stops, then a link to the rest. */
+const STOPS_PER_DAY = 3;
+
 export default function DashboardPage() {
   const [user] = useState(() => authService.getStoredUser());
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The chosen trip survives reloads; a stale id (deleted trip) just falls back to the next one.
+  const [selectedId, setSelectedIdState] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : localStorage.getItem(SELECTED_TRIP_KEY),
+  );
+  const setSelectedId = (id: string) => {
+    setSelectedIdState(id);
+    localStorage.setItem(SELECTED_TRIP_KEY, id);
+  };
 
   useEffect(() => {
     logger.componentMount('DashboardPage');
@@ -164,7 +179,7 @@ export default function DashboardPage() {
   }, []);
 
   const { data: allTrips = [], isLoading } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips() });
-  const trips = useMemo(() => allTrips.filter((t) => t.status !== 'cancelled'), [allTrips]);
+  const trips = useMemo(() => sortTripsSoonest(allTrips.filter((t) => t.status !== 'cancelled')), [allTrips]);
   const selected = trips.find((t) => t.id === selectedId) || trips.find((t) => !isPast(t)) || trips[0];
 
   const { data: participants } = useQuery({
@@ -214,7 +229,7 @@ export default function DashboardPage() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
             {selected && <Link href={`/trips/${selected.id}/participants`} className="hidden items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm hover:bg-fog sm:flex"><UserPlus className="h-4 w-4" /> Invite</Link>}
             {selected && <Link href={`/trips/${selected.id}`} className="hidden items-center rounded-[10px] px-3 py-2 text-sm hover:bg-fog sm:flex">Open trip</Link>}
-            <Link href="/trips/new" className="flex items-center gap-1.5 rounded-[10px] bg-signal px-3.5 py-2 text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Create a trip</span><span className="sm:hidden">New</span></Link>
+            <Link href="/trips/new" className="flex items-center gap-1.5 rounded-[10px] bg-signal px-3.5 py-2 text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" aria-hidden="true" /> New trip</Link>
           </div>
         </div>
         {selected && (
@@ -249,7 +264,7 @@ export default function DashboardPage() {
                 <h2 className="mt-4 text-lg font-medium">{isLoading ? 'Loading your trips…' : 'Plan your first trip'}</h2>
                 {!isLoading && <>
                   <p className="mt-1 max-w-xs text-sm leading-6 text-muted">Tell WandrAI where and when, and get a day-by-day plan you can share with your group.</p>
-                  <Link href="/trips/new" className="mt-5 inline-flex items-center gap-1.5 rounded-[10px] bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" /> Create a trip</Link>
+                  <Link href="/trips/new" className="mt-5 inline-flex items-center gap-1.5 rounded-[10px] bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" aria-hidden="true" /> New trip</Link>
                 </>}
               </section>
             )}

@@ -4,13 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fileService } from '@/lib/file-service';
-import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
-import Link from 'next/link';
-import { ArrowLeft, Upload, Download, Trash2, FileText, Image as ImageIcon, File, Loader2 } from 'lucide-react';
+import { Upload, Download, Trash2, FileText, Image as ImageIcon, File, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { parseTimestamp } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+
+// Matches the API's allow-list and MAX_FILE_SIZE (backend/services/file_storage_service.py).
+const ACCEPTED_FILES = '.jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.xlsx,.xls,.zip,.rar';
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export default function TripFilesPage() {
   const params = useParams();
@@ -25,12 +28,6 @@ export default function TripFilesPage() {
     logger.componentMount('TripFilesPage', { tripId });
     return () => logger.componentUnmount('TripFilesPage');
   }, [tripId]);
-
-  const { data: trip } = useQuery({
-    queryKey: ['trip', tripId],
-    queryFn: () => tripService.getTrip(tripId),
-    enabled: !!tripId,
-  });
 
   const { data: files, isLoading } = useQuery({
     queryKey: ['files', tripId],
@@ -72,15 +69,20 @@ export default function TripFilesPage() {
   });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      toast.error(`${file.name} is ${formatFileSize(file.size)}. Files can be up to 10 MB.`);
+      e.target.value = '';
+      return;
     }
+    setSelectedFile(file);
   };
 
   const handleUpload = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedFile) {
-      toast.error('Please select a file');
+      toast.error('Choose a file to upload');
       return;
     }
     logger.userAction('Upload file', 'Upload form submit', { component: 'TripFilesPage', filename: selectedFile.name });
@@ -106,8 +108,14 @@ export default function TripFilesPage() {
     }
   };
 
-  const handleDelete = (fileId: string, filename: string) => {
-    if (confirm(`Delete ${filename}? This cannot be undone.`)) {
+  const askConfirm = useConfirm();
+  const handleDelete = async (fileId: string, filename: string) => {
+    if (await askConfirm({
+      title: 'Delete this file?',
+      description: `${filename} will be deleted for everyone on the trip. This can't be undone.`,
+      confirmLabel: 'Delete file',
+      destructive: true,
+    })) {
       logger.userAction('Delete file', 'Delete button', { component: 'TripFilesPage', fileId });
       deleteMutation.mutate(fileId);
     }
@@ -139,37 +147,28 @@ export default function TripFilesPage() {
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="flex items-center gap-3">
-          <Link
-            href={`/trips/${tripId}`}
-            className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-neutral-50 transition-colors flex-shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4 text-neutral-500" />
-          </Link>
           <div>
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-ink" />
-              <h1 className="text-xl font-semibold text-neutral-900">Files &amp; Documents</h1>
+              <h2 className="text-2xl font-medium text-neutral-950">Files</h2>
             </div>
-            <p className="text-xs text-neutral-500 mt-0.5">{trip?.name}</p>
           </div>
         </div>
 
         {/* ── Upload Form ──────────────────────────────────────────────────── */}
-        <div className="bg-white border border-neutral-100 rounded-2xl p-6">
-          <h2 className="text-base font-semibold text-neutral-900 mb-5 flex items-center gap-2">
-            <Upload className="w-4 h-4 text-neutral-500" />
-            Upload File
-          </h2>
+        <div className="rounded-3xl border border-line bg-white p-6">
+          <h3 className="mb-1 flex items-center gap-2 text-base font-medium text-neutral-950">
+            <Upload className="h-4 w-4 text-neutral-500" aria-hidden="true" />
+            Upload a file
+          </h3>
+          <p className="mb-5 text-sm text-neutral-500">Tickets, bookings and documents for everyone on the trip. PDF, Word, Excel, images, text, ZIP or RAR, up to 10 MB.</p>
           <form onSubmit={handleUpload} className="space-y-4">
             {/* File picker */}
             <div>
-              <label className="block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide">
-                Select File
-              </label>
+              <span className="mb-2 block text-sm font-medium text-neutral-800">File</span>
               <label className="flex items-center gap-3 w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl cursor-pointer hover:border-neutral-600 transition-colors">
                 <Upload className="w-4 h-4 text-neutral-500 flex-shrink-0" />
                 <span className="text-sm text-neutral-600 truncate">
-                  {selectedFile ? selectedFile.name : 'Choose file…'}
+                  {selectedFile ? selectedFile.name : 'Choose a file'}
                 </span>
                 {selectedFile && (
                   <span className="ml-auto text-xs text-neutral-500 flex-shrink-0">
@@ -179,6 +178,7 @@ export default function TripFilesPage() {
                 <input
                   ref={fileInputRef}
                   type="file"
+                  accept={ACCEPTED_FILES}
                   onChange={handleFileSelect}
                   className="sr-only"
                   disabled={uploadMutation.isPending}
@@ -188,7 +188,7 @@ export default function TripFilesPage() {
 
             {/* Category */}
             <div>
-              <label htmlFor="category" className="block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide">
+              <label htmlFor="category" className="mb-2 block text-sm font-medium text-neutral-800">
                 Category
               </label>
               <select
@@ -208,7 +208,7 @@ export default function TripFilesPage() {
 
             {/* Description */}
             <div>
-              <label htmlFor="description" className="block text-xs font-medium text-neutral-500 mb-2 uppercase tracking-wide">
+              <label htmlFor="description" className="mb-2 block text-sm font-medium text-neutral-800">
                 Description <span className="normal-case font-normal text-neutral-600">(optional)</span>
               </label>
               <input

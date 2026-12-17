@@ -20,6 +20,7 @@ from backend.schemas.questionnaire import (
     UpdateQuestionnaireResponseRequest
 )
 from backend.dependencies.auth import get_current_user
+from backend.services.default_questionnaire import DEFAULT_TITLE, build_default_questionnaire
 from backend.utils.logging_config import logger
 
 router = APIRouter()
@@ -129,6 +130,29 @@ async def create_questionnaire(
         )
 
 
+@router.post("/trip/{trip_id}/default", response_model=QuestionnaireResponse, status_code=status.HTTP_201_CREATED)
+async def add_default_questionnaire(trip_id: str, current_user: User = Depends(get_current_user)):
+    """Give a trip the standard preferences questionnaire (trips made before it was automatic).
+
+    Owner only, and idempotent: if the trip already has it, that one is returned.
+    """
+    try:
+        trip = await Trip.get(ObjectId(trip_id))
+    except InvalidId as exc:
+        raise HTTPException(status_code=400, detail="Invalid trip ID format") from exc
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if trip.owner_id != str(current_user.id):
+        raise HTTPException(status_code=403, detail="Only the trip owner can add the questionnaire")
+    existing = await Questionnaire.find_one({"trip_id": trip_id, "title": DEFAULT_TITLE})
+    if existing:
+        return existing.to_dict()
+    questionnaire = build_default_questionnaire(trip_id, str(current_user.id))
+    await questionnaire.insert()
+    logger.info(f"[DEFAULT_QUESTIONNAIRE] Added to trip {trip_id}")
+    return questionnaire.to_dict()
+
+
 @router.get("/trip/{trip_id}", response_model=List[QuestionnaireResponse])
 async def get_trip_questionnaires(
     trip_id: str,
@@ -197,6 +221,30 @@ async def get_questionnaire(
     return questionnaire.to_dict()
 
 
+def _check_answers(questionnaire: Questionnaire, answers: dict) -> None:
+    """Reject number answers outside a question's limits; the browser's min/max is only a hint."""
+    for idx, question in enumerate(questionnaire.questions):
+        if question.get("question_type") != "number":
+            continue
+        key = str(question.get("id") or idx)
+        raw = answers.get(key)
+        if raw in (None, ""):
+            continue
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail=f"\"{question.get('question_text')}\" needs a number.")
+        low, high = question.get("min_value"), question.get("max_value")
+        if (low is not None and value < low) or (high is not None and value > high):
+            limits = f"between {low:g} and {high:g}" if low is not None and high is not None else (
+                f"at least {low:g}" if low is not None else f"at most {high:g}"
+            )
+            raise HTTPException(
+                status_code=422,
+                detail=f"\"{question.get('question_text')}\" must be {limits}.",
+            )
+
+
 @router.post("/responses", response_model=QuestionnaireParticipantResponse, status_code=status.HTTP_201_CREATED)
 async def submit_questionnaire_response(
     response_data: SubmitQuestionnaireResponseRequest,
@@ -226,6 +274,7 @@ async def submit_questionnaire_response(
     _, my_participant_id = await _member_access(trip, current_user)
     if not my_participant_id:
         raise HTTPException(status_code=403, detail="Only trip participants can answer questionnaires")
+    _check_answers(questionnaire, response_data.answers)
     # Responses are always the caller's own; a second submit edits the first.
     response = await QuestionnaireResponseModel.find_one(
         {"questionnaire_id": str(questionnaire.id), "participant_id": my_participant_id}
@@ -283,6 +332,7 @@ async def update_questionnaire_response(
     is_owner, my_participant_id = await _member_access(await _questionnaire_trip(questionnaire), current_user)
     if not is_owner and response.participant_id != my_participant_id:
         raise HTTPException(status_code=403, detail="You can only edit your own answers")
+    _check_answers(questionnaire, update_data.answers)
     
     # Update answers and timestamp
     response.answers = update_data.answers

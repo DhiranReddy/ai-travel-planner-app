@@ -375,3 +375,51 @@ async def test_trip_duplicate_access_denies_unrelated_user():
                 await trip_router._get_trip_with_access(str(trip_id), user)
 
     assert denied.value.status_code == 403
+
+
+def test_number_answers_outside_limits_are_rejected():
+    q = SimpleNamespace(questions=[
+        {"question_text": "Max walk (km)?", "question_type": "number", "min_value": 1, "max_value": 30},
+    ])
+    questionnaire._check_answers(q, {"0": "12"})
+    questionnaire._check_answers(q, {"0": ""})
+    with pytest.raises(HTTPException) as too_far:
+        questionnaire._check_answers(q, {"0": "99"})
+    assert too_far.value.status_code == 422
+    assert "between 1 and 30" in too_far.value.detail
+
+
+def test_expense_dates_must_be_near_the_trip():
+    from datetime import datetime
+    from backend.routers import expense
+    trip = SimpleNamespace(start_date=datetime(2027, 3, 5), end_date=datetime(2027, 3, 8))
+    expense._ensure_date_fits_trip(trip, datetime(2026, 11, 1))  # booked months ahead
+    expense._ensure_date_fits_trip(trip, datetime(2027, 3, 20))  # paid after returning
+    with pytest.raises(HTTPException) as too_early:
+        expense._ensure_date_fits_trip(trip, datetime(2020, 1, 1))
+    assert too_early.value.status_code == 422
+
+
+def test_daily_average_counts_trip_days_not_expense_dates():
+    from datetime import date, datetime
+    from backend.routers import expense
+    trip = SimpleNamespace(start_date=datetime(2027, 5, 14), end_date=datetime(2027, 5, 17))
+    assert expense._trip_days_so_far(trip, today=date(2027, 1, 1)) == 4   # before departure
+    assert expense._trip_days_so_far(trip, today=date(2027, 5, 15)) == 2  # second day of the trip
+    assert expense._trip_days_so_far(trip, today=date(2027, 6, 1)) == 4   # after return
+
+
+@pytest.mark.asyncio
+async def test_default_questionnaire_is_owner_only_and_idempotent():
+    trip_id = ObjectId()
+    trip = SimpleNamespace(id=trip_id, owner_id="owner-id")
+
+    with patch.object(questionnaire.Trip, "get", new=AsyncMock(return_value=trip)):
+        with pytest.raises(HTTPException) as denied:
+            await questionnaire.add_default_questionnaire(str(trip_id), SimpleNamespace(id="someone-else"))
+        assert denied.value.status_code == 403
+
+        existing = SimpleNamespace(to_dict=lambda: {"id": "existing"})
+        with patch.object(questionnaire.Questionnaire, "find_one", new=AsyncMock(return_value=existing)):
+            result = await questionnaire.add_default_questionnaire(str(trip_id), SimpleNamespace(id="owner-id"))
+        assert result == {"id": "existing"}

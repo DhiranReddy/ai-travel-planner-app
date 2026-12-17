@@ -54,7 +54,7 @@ export default function ItinerariesPage() {
         </div>
         <Link
           href="/trips"
-          className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-all shadow-sm"
+          className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all shadow-sm"
         >
           <Sparkles className="w-4 h-4" />
           Generate from Trip
@@ -97,7 +97,7 @@ export default function ItinerariesPage() {
           {!search && (
             <Link
               href="/trips"
-              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-all"
+              className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
             >
               View Trips <ArrowRight className="w-4 h-4" />
             </Link>

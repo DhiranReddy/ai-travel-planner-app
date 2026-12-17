@@ -130,9 +130,20 @@ async def root():
     }
 
 
+@app.get("/health/live")
+async def liveness_check():
+    return {"status": "healthy"}
+
+
 @app.get("/health")
 async def health_check():
-    return {"status": "healthy"}
+    """Healthy only when a model key is configured; otherwise every AI request would fail."""
+    if not hf_client.token:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "unhealthy", "detail": "no model API key configured", "model": hf_client.model},
+        )
+    return {"status": "healthy", "model": hf_client.model}
 
 
 @app.post("/api/generate-itinerary")

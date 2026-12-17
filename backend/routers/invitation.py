@@ -82,6 +82,9 @@ async def send_invitation(
                 detail="You do not have permission to send invitations for this trip"
             )
         
+        if invitation_data.email.lower() == (trip.owner_email or "").lower():
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That's the trip owner. They're already on this trip.")
+
         # Check if already invited
         existing_invitation = await Invitation.find_one({
             "trip_id": str(invitation_data.trip_id),
@@ -91,8 +94,8 @@ async def send_invitation(
         
         if existing_invitation:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="User already has a pending invitation for this trip"
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This person already has an invitation waiting. Resend it from the list instead."
             )
         
         # Check if already a participant
@@ -103,8 +106,8 @@ async def send_invitation(
         
         if existing_participant:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="User is already a participant in this trip"
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Already on this trip."
             )
         
         # Generate unique token

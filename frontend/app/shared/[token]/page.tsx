@@ -107,7 +107,7 @@ export default function SharedTripPage() {
         <Logo />
         <article className="mt-6 overflow-hidden rounded-3xl border border-black/10 bg-white">
           <header className="border-b border-black/10 p-6 sm:p-9">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Shared trip</p>
+            <p className="text-sm font-medium text-muted">Shared trip</p>
             <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{trip.name}</h1>
             {trip.description && <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">{trip.description}</p>}
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm text-neutral-600">
@@ -122,7 +122,7 @@ export default function SharedTripPage() {
               <div className="mt-5 space-y-5">
                 {trip.daily_schedule.map((day, index) => (
                   <section key={`${day.day ?? index}-${day.date ?? ''}`} className="rounded-2xl border border-black/10 p-5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted">Day {day.day ?? index + 1}{day.date ? ` · ${format(parseISO(day.date), 'EEE, MMM d')}` : ''}</p>
+                    <p className="text-xs font-semibold text-muted">Day {day.day ?? index + 1}{day.date ? ` · ${format(parseISO(day.date), 'EEE, MMM d')}` : ''}</p>
                     {day.theme && <h3 className="mt-1 text-lg font-semibold">{day.theme}</h3>}
                     <ul className="mt-4 space-y-4">
                       {day.activities?.map((activity, itemIndex) => <li key={`activity-${itemIndex}`} className="border-l-2 border-signal pl-3"><p className="text-sm font-medium">{activity.time ? `${activity.time} · ` : ''}{activity.activity || activity.title || 'Activity'}</p>{activity.location && <p className="mt-1 text-xs text-muted">{activity.location}</p>}{activity.notes && <p className="mt-1 text-xs text-muted">{activity.notes}</p>}</li>)}

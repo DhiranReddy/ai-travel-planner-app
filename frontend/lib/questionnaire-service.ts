@@ -59,6 +59,12 @@ class QuestionnaireService {
     }
   }
 
+  /** Adds the standard trip-preferences questionnaire (returns the existing one if present). */
+  async addDefaultQuestionnaire(tripId: string): Promise<Questionnaire> {
+    const response = await apiClient.post<Questionnaire>(`/questionnaires/trip/${tripId}/default`);
+    return response.data;
+  }
+
   async getTripQuestionnaires(tripId: string): Promise<Questionnaire[]> {
     try {
       const response = await apiClient.get<Questionnaire[]>(`/questionnaires/trip/${tripId}`);

@@ -38,7 +38,7 @@ export default function Error({
         
         <button
           onClick={reset}
-          className="w-full bg-neutral-950 text-fog px-8 py-3 rounded-full font-medium hover:bg-neutral-800 transition-colors"
+          className="w-full bg-signal text-white px-8 py-3 rounded-full font-medium hover:bg-signal-hover transition-colors"
         >
           Try Again
         </button>

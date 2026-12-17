@@ -24,6 +24,7 @@ from backend.models.trip import Trip
 from backend.models.participant import Participant, ParticipantStatus
 from backend.utils.logging_config import logger
 from backend.services.file_storage_service import file_storage
+from backend.services.image_privacy import strip_image_metadata
 
 router = APIRouter()
 
@@ -255,9 +256,11 @@ async def upload_stamp(
     lat, lon = coords
     date_taken = _extract_date_taken(image)
 
-    # Store the original; the extension comes from the decoded image, never the client filename.
+    # Keep the coordinates we need on the stamp, but store the photo without EXIF so a
+    # shared passport never reveals where (or with what) it was taken beyond the stamp itself.
+    # The extension comes from the decoded image, never the client filename.
     storage_key = f"stamps/{current_user.id}/{uuid.uuid4().hex}.{_STAMP_FORMATS[image.format]}"
-    await file_storage.save_bytes(contents, storage_key, _stamp_mime(storage_key))
+    await file_storage.save_bytes(strip_image_metadata(contents), storage_key, _stamp_mime(storage_key))
 
     # Reverse geocode
     geo = await _reverse_geocode(lat, lon)

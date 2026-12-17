@@ -7,7 +7,8 @@ import { tripService } from '@/lib/trip-service';
 import PassportCard from '@/components/PassportCard';
 import WorldMap from '@/components/WorldMap';
 import { toast } from 'sonner';
-import { Plus, Stamp, MapPin, Camera, Download, Share2, Trash2, AlertTriangle, X, Award } from 'lucide-react';
+import { Plus, Stamp, MapPin, Camera, Download, Share2, Trash2, AlertTriangle, X, Award, Ticket, Globe2, Sun, Compass, Lock } from 'lucide-react';
+import { Modal } from '@/components/ui/modal';
 import { format } from 'date-fns';
 import AuthenticatedImage from '@/components/AuthenticatedImage';
 
@@ -19,6 +20,7 @@ export default function PassportPage() {
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [selectedTripId, setSelectedTripId] = useState<string>('');
   const [shareToken, setShareToken] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const { data: cardData, isLoading: cardLoading } = useQuery({
     queryKey: ['passport-card'],
@@ -84,19 +86,23 @@ export default function PassportPage() {
     }
   };
 
+  // Publishing happens only after the person confirms in the dialog, which then shows the URL.
   const handleShare = async () => {
     try {
       const { share_token } = await passportService.createShareLink();
       setShareToken(share_token);
-      const url = `${window.location.origin}/passport/share/${share_token}`;
-      if (navigator.share) {
-        await navigator.share({ title: 'My WandrAI Passport', url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        toast.success('Share link copied!');
-      }
     } catch {
-      toast.error('Could not create a passport share link');
+      toast.error('Could not create the public link. Try again.');
+    }
+  };
+
+  const shareUrl = shareToken && typeof window !== 'undefined' ? `${window.location.origin}/passport/share/${shareToken}` : '';
+  const copyShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Link copied');
+    } catch {
+      toast.error('Could not copy. Select the link and copy it instead.');
     }
   };
 
@@ -104,7 +110,8 @@ export default function PassportPage() {
     try {
       await passportService.revokeShareLink();
       setShareToken(null);
-      toast.success('Passport share link revoked');
+      setShareOpen(false);
+      toast.success('Public link turned off');
     } catch {
       toast.error('Could not revoke the passport share link');
     }
@@ -131,7 +138,7 @@ export default function PassportPage() {
       title: 'First Stamp',
       description: 'Collect your first verified travel stamp',
       unlocked: totalStampsCount >= 1,
-      icon: '🎫',
+      icon: Ticket,
       badgeColor: 'from-amber-400 to-orange-500',
     },
     {
@@ -139,7 +146,7 @@ export default function PassportPage() {
       title: 'Globetrotter',
       description: 'Visit 3 or more countries',
       unlocked: totalCountries >= 3,
-      icon: '🌎',
+      icon: Globe2,
       badgeColor: 'from-emerald-400 to-teal-500',
     },
     {
@@ -147,7 +154,7 @@ export default function PassportPage() {
       title: 'Desert Nomad',
       description: 'Collect a stamp from Dubai / Middle East',
       unlocked: stamps.some(s => s.city?.toLowerCase().includes('dubai') || s.country?.toLowerCase().includes('emirates') || s.country?.toLowerCase().includes('united arab')),
-      icon: '🐪',
+      icon: Sun,
       badgeColor: 'from-yellow-400 to-amber-600',
     },
     {
@@ -155,7 +162,7 @@ export default function PassportPage() {
       title: 'Master Explorer',
       description: 'Collect 5 or more unique travel stamps',
       unlocked: totalStampsCount >= 5,
-      icon: '🧭',
+      icon: Compass,
       badgeColor: 'from-purple-400 to-indigo-500',
     },
   ];
@@ -163,44 +170,41 @@ export default function PassportPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-8 px-4 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-100 pb-6">
+      <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-mint to-mint flex items-center justify-center shadow-md">
-              <Stamp className="w-4.5 h-4.5 text-white" />
-            </div>
-            <h1 className="text-3xl font-serif font-black text-neutral-900 tracking-tight">Digital Passport</h1>
-          </div>
-          <p className="text-sm text-neutral-500 leading-relaxed max-w-2xl">
-            Your travel story, verified by GPS. Upload photos from your trips to collect stamps, unlock badges, and share your globetrotting card.
+          <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Passport</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
+            Add a photo from a trip and its location becomes a stamp. Stamps unlock badges you can share.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={handleShare}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-neutral-200 text-sm font-semibold text-neutral-600 hover:bg-neutral-50 hover:border-neutral-300 shadow-sm transition active:scale-95"
-          >
-            <Share2 className="w-4 h-4" /> Share Link
-          </button>
-          {(shareToken || cardData?.share_enabled) && (
-            <button
-              onClick={handleRevokeShare}
-              className="px-3 py-2.5 rounded-xl bg-white border border-neutral-200 text-sm font-medium text-neutral-500 hover:text-red-600 hover:border-red-200 transition"
-            >
-              Revoke link
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {stamps.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setShareOpen(true);
+                  // Already public: fetch the existing link to show it (the call is idempotent).
+                  if (cardData?.share_enabled && !shareToken) void handleShare();
+                }}
+                className="flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-fog"
+              >
+                <Share2 className="h-4 w-4" /> Share
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadCard}
+                className="flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-fog"
+              >
+                <Download className="h-4 w-4" /> Export card
+              </button>
+            </>
           )}
           <button
-            onClick={handleDownloadCard}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-neutral-200 text-sm font-semibold text-neutral-600 hover:bg-neutral-50 hover:border-neutral-300 shadow-sm transition active:scale-95"
-          >
-            <Download className="w-4 h-4" /> Export Card
-          </button>
-          <button
             onClick={() => setUploadModalOpen(true)}
-            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-signal text-white text-sm font-bold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
+            className="flex items-center gap-1.5 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition hover:bg-signal-hover"
           >
-            <Plus className="w-4.5 h-4.5" /> Add Stamp
+            <Plus className="h-4 w-4" /> Add stamp
           </button>
         </div>
       </div>
@@ -259,7 +263,7 @@ export default function PassportPage() {
                   {ach.unlocked && (
                     <div className="absolute inset-[2px] rounded-full border border-white/10 pointer-events-none" />
                   )}
-                  {ach.unlocked ? ach.icon : '🔒'}
+                  {ach.unlocked ? <ach.icon className="h-6 w-6" aria-hidden /> : <Lock className="h-5 w-5" aria-hidden />}
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-neutral-905 flex flex-wrap items-center gap-1.5 leading-tight">
@@ -351,7 +355,7 @@ export default function PassportPage() {
                         <p className="text-[10px] text-neutral-500 font-medium pl-4.5">{stamp.country}</p>
                       )}
                       {stamp.date_taken && (
-                        <p className="text-[9px] text-neutral-400 font-serif italic pl-4.5">
+                        <p className="text-[9px] text-neutral-500 font-serif italic pl-4.5">
                           {format(new Date(stamp.date_taken), 'MMMM d, yyyy')}
                         </p>
                       )}
@@ -367,7 +371,7 @@ export default function PassportPage() {
 
       {/* Upload Modal */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest/40 backdrop-blur-sm">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-neutral-900">Add Passport Stamp</h3>
@@ -438,6 +442,32 @@ export default function PassportPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={shareUrl ? 'Your public passport link' : 'Make your passport public?'}
+        size="sm"
+        description={shareUrl
+          ? 'Anyone with this link can see your stamps, places and badges. Turn it off at any time.'
+          : 'Anyone with the link will see your stamps, the places they were taken and your badges. Your photos stay private.'}
+        footer={shareUrl ? (
+          <>
+            <button type="button" onClick={handleRevokeShare} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Turn off link</button>
+            <button type="button" onClick={copyShareUrl} className="rounded-full bg-signal px-4 py-2 text-sm font-medium text-white hover:bg-signal-hover">Copy link</button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={() => setShareOpen(false)} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-fog">Cancel</button>
+            <button type="button" onClick={handleShare} className="rounded-full bg-signal px-4 py-2 text-sm font-medium text-white hover:bg-signal-hover">Create public link</button>
+          </>
+        )}
+      >
+        {shareUrl && (
+          <input readOnly value={shareUrl} aria-label="Public passport link" onFocus={(e) => e.currentTarget.select()}
+            className="w-full rounded-xl border border-line bg-fog px-3 py-2.5 text-sm text-neutral-700" />
+        )}
+      </Modal>
     </div>
   );
 }

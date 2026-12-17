@@ -95,7 +95,7 @@ export default function ParticipantsPage() {
         </div>
         <Link
           href="/trips"
-          className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-all shadow-sm"
+          className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all shadow-sm"
         >
           <UserPlus className="w-4 h-4" />
           Invite via Trip
@@ -139,7 +139,7 @@ export default function ParticipantsPage() {
           {!search && (
             <Link
               href="/trips"
-              className="inline-flex items-center gap-2 bg-neutral-950 text-fog px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-800 transition-all"
+              className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
             >
               View Trips <ArrowRight className="w-4 h-4" />
             </Link>
@@ -180,7 +180,7 @@ export default function ParticipantsPage() {
                   return (
                     <div key={p.id} className="flex items-center justify-between px-5 py-3.5 hover:bg-white/70 transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-neutral-950 flex items-center justify-center text-xs font-medium text-fog">
+                        <div className="w-8 h-8 rounded-full bg-ink flex items-center justify-center text-xs font-medium text-white">
                           {initials}
                         </div>
                         <div>

@@ -50,9 +50,12 @@ def test_development_cors_allows_local_clients(monkeypatch):
 def test_validation_errors_are_readable():
     from backend.main import _readable_validation_errors
     errors = [
-        {"loc": ("body", "password"), "msg": "Value error, Password must contain a digit"},
-        {"loc": ("body", "name"), "msg": "String should have at least 2 characters"},
+        {"loc": ("body", "password"), "type": "value_error", "msg": "Value error, Password must contain a digit"},
+        {"loc": ("body", "name"), "type": "string_too_short", "msg": "String should have at least 2 characters",
+         "ctx": {"min_length": 2}},
     ]
     assert _readable_validation_errors(errors) == (
-        "password: Password must contain a digit; name: String should have at least 2 characters"
+        "Password must contain a digit. Name needs at least 2 characters."
     )
+    split = [{"loc": ("body", "split_between", 0, "amount"), "type": "greater_than", "msg": "x", "ctx": {"gt": 0}}]
+    assert _readable_validation_errors(split) == "Split amount must be more than 0."

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List, Optional
 from bson import ObjectId
 from bson.errors import InvalidId
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from collections import defaultdict
 from pydantic import BaseModel, Field
 
@@ -214,6 +214,40 @@ async def _mark_transfer_splits_paid(
     }
 
 
+def _trip_days_so_far(trip, today: date | None = None) -> int:
+    start = trip.start_date.date() if isinstance(trip.start_date, datetime) else trip.start_date
+    end = trip.end_date.date() if isinstance(trip.end_date, datetime) else trip.end_date
+    length = (end - start).days + 1
+    today = today or datetime.utcnow().date()
+    if start <= today <= end:
+        return (today - start).days + 1
+    return length
+
+
+# Flights and hotels are often booked months ahead; anything outside this window is a typo.
+_BOOKED_AHEAD_DAYS = 365
+_AFTER_TRIP_DAYS = 30
+
+
+def _ensure_date_fits_trip(trip, when) -> None:
+    if when is None or not trip.start_date or not trip.end_date:
+        return
+    def as_date(value) -> date:
+        return value.date() if isinstance(value, datetime) else value
+
+    day = as_date(when)
+    earliest = as_date(trip.start_date) - timedelta(days=_BOOKED_AHEAD_DAYS)
+    latest = as_date(trip.end_date) + timedelta(days=_AFTER_TRIP_DAYS)
+    if not (earliest <= day <= latest):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"The date has to be between {earliest:%d %b %Y} and {latest:%d %b %Y}: "
+                "up to a year before the trip for bookings, or a month after it."
+            ),
+        )
+
+
 @router.post("", response_model=ExpenseResponse, status_code=status.HTTP_201_CREATED)
 async def create_expense(
     expense_data: CreateExpenseRequest,
@@ -223,6 +257,7 @@ async def create_expense(
     logger.info(f"[CREATE_EXPENSE] Creating expense for trip {expense_data.trip_id} by {current_user.email}")
     
     trip = await _get_trip_with_access(expense_data.trip_id, current_user)
+    _ensure_date_fits_trip(trip, expense_data.date)
     _ensure_split_matches_amount(expense_data.amount, expense_data.split_between)
     expense_data.paid_by = await _validate_expense_references(
         trip,
@@ -705,6 +740,8 @@ async def update_expense(
     
     # Update fields
     update_data = drop_required_nulls(Expense, expense_data.model_dump(exclude_unset=True))
+    if "date" in update_data:
+        _ensure_date_fits_trip(trip, update_data["date"])
     if "split_between" in update_data:
         update_data["split_between"] = [split.model_dump() for split in expense_data.split_between]
 
@@ -850,8 +887,9 @@ async def get_trip_expense_analytics(
     
     top_expenses = sorted(converted_expenses_list, key=lambda e: e["amount"], reverse=True)[:5]
     
-    # Calculate average daily spending
-    days_tracked = len(daily_totals)
+    # Average per trip day: the full trip before departure and after return,
+    # the days so far while travelling. Days with no spending still count.
+    days_tracked = _trip_days_so_far(trip)
     average_daily = round(total_spent / days_tracked, 2) if days_tracked > 0 else 0
     
     logger.info(f"[EXPENSE_ANALYTICS] OK Total: {total_spent}, Categories: {len(by_category)}, Days: {days_tracked}")

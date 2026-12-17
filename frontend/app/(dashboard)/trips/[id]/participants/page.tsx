@@ -6,10 +6,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { participantService } from '@/lib/participant-service';
 import { invitationService, type InvitationCreate } from '@/lib/invitation-service';
 import { tripService } from '@/lib/trip-service';
+import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
-import Link from 'next/link';
-import { ArrowLeft, UserPlus, Mail, Trash2, Shield, User, Crown } from 'lucide-react';
+import { UserPlus, Mail, Trash2, Shield, User, Crown } from 'lucide-react';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 export default function TripParticipantsPage() {
   const params = useParams();
@@ -36,12 +37,10 @@ export default function TripParticipantsPage() {
     enabled: !!tripId,
   });
 
-  // Exclude the current user from the visible participants list
-  const currentUserEmail: string = (() => {
-    try { return JSON.parse(localStorage.getItem('user') || '{}').email ?? ''; } catch { return ''; }
-  })();
-  const participants = rawParticipants?.filter(
-    (p) => p.email.toLowerCase() !== currentUserEmail.toLowerCase()
+  // Everyone on the trip, owner first; the current user is marked "(you)".
+  const currentUserEmail = authService.getStoredUser()?.email ?? '';
+  const participants = rawParticipants && [...rawParticipants].sort(
+    (a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')
   );
 
   // Only owners can invite or remove participants
@@ -51,7 +50,7 @@ export default function TripParticipantsPage() {
     mutationFn: (data: InvitationCreate) => invitationService.createInvitation(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['participants', tripId] });
-      toast.success('Invitation sent successfully');
+      toast.success(`Invite sent to ${email}`);
       logger.success('Invitation sent', { component: 'TripParticipantsPage', email });
       setEmail('');
       setName('');
@@ -92,8 +91,14 @@ export default function TripParticipantsPage() {
     inviteMutation.mutate({ trip_id: tripId, email, name: name.trim(), role: 'member' });
   };
 
-  const handleRemove = (participantId: string, participantEmail: string) => {
-    if (confirm(`Remove ${participantEmail} from this trip?`)) {
+  const askConfirm = useConfirm();
+  const handleRemove = async (participantId: string, participantEmail: string) => {
+    if (await askConfirm({
+      title: 'Remove this person?',
+      description: `${participantEmail} will lose access to this trip. You can invite them again later.`,
+      confirmLabel: 'Remove',
+      destructive: true,
+    })) {
       logger.userAction('Remove participant', 'Remove button', { component: 'TripParticipantsPage', participantId });
       removeMutation.mutate(participantId);
     }
@@ -142,17 +147,10 @@ export default function TripParticipantsPage() {
     <div className="max-w-4xl mx-auto">
       {/* Header */}
       <div className="mb-6">
-        <Link
-          href={`/trips/${tripId}`}
-          className="inline-flex items-center gap-2 text-neutral-500 hover:text-neutral-900 mb-4 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Trip
-        </Link>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-neutral-900 font-serif">Participants</h1>
-            <p className="text-neutral-500 mt-1">{trip?.name}</p>
+            <h2 className="text-2xl font-medium text-neutral-950">People</h2>
+            <p className="mt-1 text-sm text-neutral-500">Everyone planning this trip together.</p>
           </div>
           {isOwner && (
             <button
@@ -160,7 +158,7 @@ export default function TripParticipantsPage() {
               className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-signal-hover shadow-sm transition-colors flex-shrink-0"
             >
               <UserPlus className="w-4 h-4 text-white" />
-              <span>Invite Participant</span>
+              <span>Invite people</span>
             </button>
           )}
         </div>
@@ -168,13 +166,13 @@ export default function TripParticipantsPage() {
 
       {/* Invite Form */}
       {isOwner && showInviteForm && (
-        <div className="bg-white border border-neutral-100 rounded-2xl p-6 mb-6 animate-fade-in">
-          <h2 className="text-xl font-semibold text-neutral-900 mb-4">Send Invitation</h2>
+        <div className="mb-6 rounded-3xl border border-line bg-white p-6">
+          <h3 className="mb-4 text-lg font-medium text-neutral-950">Invite someone</h3>
           <form onSubmit={handleInvite} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium text-neutral-500 mb-2">
-                  Full Name
+                  Name
                 </label>
                 <input
                   type="text"
@@ -182,13 +180,13 @@ export default function TripParticipantsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
+                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
                   disabled={inviteMutation.isPending}
                 />
               </div>
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-neutral-500 mb-2">
-                  Email Address
+                  Email
                 </label>
                 <input
                   type="email"
@@ -196,7 +194,7 @@ export default function TripParticipantsPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="participant@example.com"
-                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors"
+                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
                   disabled={inviteMutation.isPending}
                 />
               </div>
@@ -205,9 +203,9 @@ export default function TripParticipantsPage() {
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}
-                className="px-5 py-2.5 bg-white text-neutral-900 border border-neutral-200 text-sm font-medium rounded-xl hover:bg-neutral-200 transition-colors disabled:opacity-50"
+                className="rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:opacity-50"
               >
-                {inviteMutation.isPending ? 'Sending...' : 'Send Invitation'}
+                {inviteMutation.isPending ? 'Sending…' : 'Send invite'}
               </button>
               <button
                 type="button"
@@ -216,7 +214,7 @@ export default function TripParticipantsPage() {
                   setEmail('');
                   setName('');
                 }}
-                className="px-5 py-2.5 bg-white text-neutral-600 text-sm rounded-xl hover:bg-neutral-100 border border-neutral-200 transition-colors"
+                className="rounded-full border border-line bg-white px-5 py-2.5 text-sm text-neutral-700 transition-colors hover:bg-fog"
               >
                 Cancel
               </button>
@@ -226,11 +224,11 @@ export default function TripParticipantsPage() {
       )}
 
       {/* Participants List */}
-      <div className="bg-white border border-neutral-100 rounded-2xl overflow-hidden">
+      <div className="overflow-hidden rounded-3xl border border-line bg-white">
         <div className="px-6 py-4 border-b border-neutral-100">
-          <h2 className="text-lg font-semibold text-neutral-900">
-            {participants?.length || 0} other participant{participants?.length !== 1 ? 's' : ''}
-          </h2>
+          <h3 className="text-base font-medium text-neutral-950">
+            {participants?.length || 0} {participants?.length === 1 ? 'person' : 'people'}
+          </h3>
         </div>
         <div className="divide-y divide-neutral-100">
           {participants && participants.length > 0 ? (
@@ -248,7 +246,10 @@ export default function TripParticipantsPage() {
                     </div>
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-neutral-900">{participant.name || participant.email}</p>
+                    <p className="text-sm font-medium text-neutral-900">
+                      {participant.name || participant.email}
+                      {participant.email.toLowerCase() === currentUserEmail.toLowerCase() && <span className="font-normal text-neutral-500"> (you)</span>}
+                    </p>
                     {participant.name && <p className="text-xs text-neutral-500">{participant.email}</p>}
                     <div className="flex items-center gap-2 mt-1">
                       <div className="flex items-center gap-1">
@@ -264,7 +265,8 @@ export default function TripParticipantsPage() {
                     onClick={() => handleRemove(participant.id, participant.email)}
                     disabled={removeMutation.isPending}
                     className="p-2 text-red-600 hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
-                    title="Remove participant"
+                    title="Remove from trip"
+                    aria-label={`Remove ${participant.name || participant.email} from the trip`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

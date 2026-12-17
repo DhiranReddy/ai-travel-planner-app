@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { MapPin, Calendar, Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { format, parseISO } from 'date-fns';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 export default function InvitationPage() {
   const router = useRouter();
@@ -68,8 +69,14 @@ export default function InvitationPage() {
     acceptMutation.mutate(token);
   };
 
-  const handleDecline = () => {
-    if (confirm('Are you sure you want to decline this invitation?')) {
+  const askConfirm = useConfirm();
+  const handleDecline = async () => {
+    if (await askConfirm({
+      title: 'Decline this invitation?',
+      description: 'You won’t join the trip. The organiser can invite you again.',
+      confirmLabel: 'Decline',
+      cancelLabel: 'Go back',
+    })) {
       logger.userAction('Decline invitation', 'Decline button', { component: 'InvitationPage', token });
       declineMutation.mutate(token);
     }
@@ -99,7 +106,7 @@ export default function InvitationPage() {
           </p>
           <Link
             href="/trips"
-            className="inline-flex items-center gap-2 bg-ink text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-black transition-all"
+            className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
           >
             Go to Trips
           </Link>
@@ -119,7 +126,7 @@ export default function InvitationPage() {
           <p className="text-neutral-500 text-sm mb-6">You&apos;ve already accepted this invitation.</p>
           <Link
             href={`/trips/${invitation.trip?.id}`}
-            className="inline-flex items-center gap-2 bg-ink text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-black transition-all"
+            className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
           >
             View Trip
           </Link>
@@ -139,7 +146,7 @@ export default function InvitationPage() {
           <p className="text-neutral-500 text-sm mb-6">You&apos;ve declined this invitation.</p>
           <Link
             href="/trips"
-            className="inline-flex items-center gap-2 bg-ink text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-black transition-all"
+            className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
           >
             Go to Trips
           </Link>
@@ -174,7 +181,7 @@ export default function InvitationPage() {
           {/* Trip details */}
           <div className="px-8 py-6 border-b border-black/10 space-y-4">
             <div>
-              <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Trip</p>
+              <p className="text-xs text-neutral-500 mb-1">Trip</p>
               <p className="text-ink font-medium text-lg">{trip?.name}</p>
               {invitation.invited_by_name && (
                 <p className="text-neutral-500 text-sm mt-1">Invited by {invitation.invited_by_name}</p>
@@ -215,7 +222,7 @@ export default function InvitationPage() {
             <button
               onClick={handleAccept}
               disabled={acceptMutation.isPending || declineMutation.isPending}
-              className="w-full inline-flex items-center justify-center gap-2 bg-ink text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-black transition-all disabled:opacity-40"
+              className="w-full inline-flex items-center justify-center gap-2 bg-signal text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-signal-hover transition-all disabled:opacity-40"
             >
               {acceptMutation.isPending ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Accepting…</>

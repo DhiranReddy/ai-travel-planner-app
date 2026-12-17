@@ -221,8 +221,8 @@ export default function ExploreDetailPage() {
                     <div className="absolute -left-[9px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-amber-400" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2 text-xs text-amber-600 mb-0.5">
-                        <span className="font-bold uppercase text-[9px]">Dining</span>
-                        {r.meal && <span className="text-neutral-400">• {r.meal}</span>}
+                        <span className="text-xs font-medium">Dining</span>
+                        {r.meal && <span className="text-neutral-500">• {r.meal}</span>}
                       </div>
                       <p className="text-sm font-semibold text-neutral-900">{r.name || 'Restaurant'}</p>
                     </div>

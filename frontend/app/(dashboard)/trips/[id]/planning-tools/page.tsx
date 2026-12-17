@@ -2,10 +2,10 @@
 
 import { ChatMarkdown } from '@/components/ChatMarkdown';
 import { useState, useEffect, useEffectEvent, useRef } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Navigation, Cloud, Car, Search, Route, ArrowLeft, Loader2, ExternalLink, MessageCircle, Send, Sparkles, RotateCcw, HandCoins, CheckCircle2, Luggage, CheckSquare, Square, Plus, X } from 'lucide-react';
+import { MapPin, Navigation, Cloud, Car, Search, Route, Loader2, ExternalLink, MessageCircle, Send, Sparkles, RotateCcw, HandCoins, CheckCircle2, Luggage, CheckSquare, Square, Plus, X } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { externalApiService } from '@/lib/external-api-service';
 import { mapsService } from '@/lib/maps-service';
@@ -34,7 +34,6 @@ const LINKABLE_TOOLS = new Set(['maps', 'weather', 'distance', 'places', 'packin
 
 export default function PlanningToolsPage() {
   const params = useParams();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const tripId = params.id as string;
 
@@ -207,13 +206,10 @@ export default function PlanningToolsPage() {
       logger.info('Chatbot response received', { component: 'PlanningTools', action: 'CHATBOT_RESPONSE' });
     } catch (error) {
       logger.error('Failed to fetch chatbot response', { component: 'PlanningTools', action: 'CHATBOT_ERROR' }, error);
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: 'I ran into an issue while generating a response. Please try again in a moment.',
-        },
-      ]);
+      // Put the question back in the box so nothing typed is lost.
+      setChatMessages(currentHistory);
+      setChatInput(messageToSend);
+      toast.error('The assistant didn’t answer. Your question is still in the box; send it again.');
     } finally {
       setChatLoading(false);
     }
@@ -637,14 +633,12 @@ export default function PlanningToolsPage() {
     );
   }
 
+  // Map, weather, settlement and chat live on the Itinerary, Overview, Expenses and
+  // Assistant pages; Tools keeps only what has no other home.
   const tools = [
-    { id: 'maps',     label: 'Map View', sub: 'See trip locations and routes',          icon: Navigation, dot: 'bg-cyan-500/15 text-cyan-600'      },
-    { id: 'weather',  label: 'Weather',  sub: 'Check current weather and forecast',    icon: Cloud,      dot: 'bg-sky-500/15 text-sky-600'      },
-    { id: 'distance', label: 'Distance', sub: 'Calculate distances between locations',  icon: Route,      dot: 'bg-emerald-500/15 text-emerald-600' },
-    { id: 'places',   label: 'Places',   sub: 'Find restaurants, attractions & more',   icon: Search,     dot: 'bg-violet-500/15 text-violet-600'  },
-    { id: 'packing',  label: 'Packing',  sub: 'Build and track your packing checklist', icon: Luggage,    dot: 'bg-indigo-500/15 text-indigo-600'   },
-    { id: 'settlement', label: 'Settlement', sub: 'See who owes whom and next actions', icon: HandCoins, dot: 'bg-emerald-500/15 text-emerald-600' },
-    { id: 'chatbot',  label: 'AI Chat',  sub: 'Ask trip questions and get smart advice', icon: MessageCircle, dot: 'bg-signal/10 text-ink' },
+    { id: 'packing',  label: 'Packing',  sub: 'Build and tick off a packing list',      icon: Luggage },
+    { id: 'places',   label: 'Places',   sub: 'Find restaurants, sights and more',      icon: Search  },
+    { id: 'distance', label: 'Distance', sub: 'Travel time between two places',         icon: Route   },
   ];
 
   return (
@@ -652,21 +646,12 @@ export default function PlanningToolsPage() {
 
       {/* Header */}
       <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => router.push(`/trips/${tripId}`)}
-            className="p-2 hover:bg-white rounded-xl transition-colors">
-            <ArrowLeft className="w-5 h-5 text-neutral-500" />
-          </button>
-          <div>
-            <h1 className="text-2xl font-semibold text-neutral-900">Planning Tools</h1>
-            {trip && <p className="text-sm text-neutral-500 mt-0.5">{trip.name}</p>}
-          </div>
-        </div>
+        <h2 className="text-2xl font-medium text-neutral-950">Tools</h2>
       </div>
 
       {/* Tool selector */}
-      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
-        {tools.map(({ id, label, sub, icon: Icon, dot }) => (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {tools.map(({ id, label, sub, icon: Icon }) => (
           <button
             key={id}
             onClick={() => handleToolSelect(id)}
@@ -676,7 +661,7 @@ export default function PlanningToolsPage() {
                 : 'border-neutral-100 bg-white hover:border-neutral-200 hover:bg-white/60'
             }`}
           >
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-4 ${dot}`}>
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-4 bg-mint-soft text-ink`}>
               <Icon className="w-4 h-4" />
             </div>
             <p className="text-sm font-medium text-neutral-900 mb-1">{label}</p>
@@ -897,7 +882,7 @@ export default function PlanningToolsPage() {
 
               {safeWeatherForecast.length > 0 && (
                 <>
-                  <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">5-Day Forecast</p>
+                  <p className="text-xs font-semibold text-neutral-500">5-day forecast</p>
                   <div className="grid grid-cols-5 gap-2">
                     {safeWeatherForecast.map((day: any, i: number) => (
                       <div key={i} className="bg-white rounded-xl p-3 text-center">
@@ -1024,7 +1009,7 @@ export default function PlanningToolsPage() {
 
           {distanceData && (
             <div className="bg-white rounded-xl p-4 border border-neutral-100 shadow-sm">
-              <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-4">Results</p>
+              <p className="text-xs font-semibold text-neutral-500 mb-4">Results</p>
               
               {distanceData.status && distanceData.status !== 'OK' ? (
                 <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100">
@@ -1467,7 +1452,7 @@ export default function PlanningToolsPage() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-white border border-neutral-200 rounded-xl p-4">
-                  <p className="text-xs text-neutral-500 mb-1">Total Expenses</p>
+                  <p className="text-xs text-neutral-500 mb-1">Expenses</p>
                   <p className="text-lg font-semibold text-neutral-900">{formatCurrency(settlementData.total_expenses || 0, settlementData.currency || 'USD')}</p>
                 </div>
                 <div className="bg-white border border-neutral-200 rounded-xl p-4">
@@ -1491,7 +1476,7 @@ export default function PlanningToolsPage() {
 
               {(settlementData.recommendations ?? []).length > 0 && (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-1.5">
-                  <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Recommended actions</p>
+                  <p className="text-xs font-semibold text-emerald-700">Recommended actions</p>
                   {(settlementData.recommendations ?? []).map((rec: string, idx: number) => (
                     <p key={`${rec}-${idx}`} className="text-xs text-emerald-100/90">• {rec}</p>
                   ))}

@@ -10,10 +10,11 @@ import { participantService } from '@/lib/participant-service';
 import { mapsService } from '@/lib/maps-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
 import DynamicImage from '@/components/DynamicImage';
+import { GeneratingPlan } from '@/components/GeneratingPlan';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { Sparkles, MapPin, Users, Calendar, Edit3, Eye, Share2, Download, Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
+import { Sparkles, MapPin, Users, Calendar, Edit3, Eye, Share2, Download, Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
@@ -95,12 +96,18 @@ export default function TripItineraryPage() {
   // Mutation to trigger AI Generation
   const generateMutation = useMutation({
     mutationFn: () => itineraryService.generateItinerary(tripId),
-    onSuccess: () => {
-      toast.success('AI is planning your itinerary! Wait a moment.');
-      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] }), 6000);
+    // The request returns once the plan is saved, so refresh straight away.
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
+      toast.success('Your plan is ready');
     },
     onError: (err: any) => {
-      toast.error(err.response?.data?.detail || err.message || 'Generation failed');
+      const timedOut = err?.code === 'ECONNABORTED';
+      toast.error(
+        timedOut
+          ? 'Planning took too long. Try again; a shorter trip is quicker.'
+          : err.response?.data?.detail || "Couldn't generate the plan. Try again in a minute.",
+      );
     },
   });
 
@@ -110,7 +117,6 @@ export default function TripItineraryPage() {
   const tripDays = trip ? differenceInCalendarDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1 : 0;
   const durationText = trip ? `${tripDays} ${tripDays === 1 ? 'day' : 'days'}` : 'Planning';
   const datesText = trip ? `${format(parseISO(trip.start_date), 'MMM d')} — ${format(parseISO(trip.end_date), 'MMM d, yyyy')}` : '';
-  const seasonText = trip ? format(parseISO(trip.start_date), 'MMMM yyyy') : '';
   // The API already lists the owner, so an empty list still means one traveler.
   // Pending invitees aren't travelling yet.
   const travelersCount = Math.max(1, participants.filter((p: { status?: string }) => p.status === 'accepted').length);
@@ -208,49 +214,38 @@ export default function TripItineraryPage() {
   if (!isItineraryLoading && itineraries.length === 0) {
     const hasQuestionnaire = questionnaires.length > 0;
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center bg-fog relative p-4">
-        <Link 
-          href={`/trips/${tripId}`} 
-          className="absolute top-6 left-6 inline-flex items-center gap-2 px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-50 transition-colors shadow-sm"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Trip
-        </Link>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center p-4">
 
-        <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-100 p-8 text-center shadow-[0_10px_40px_rgba(87,72,53,0.03)] mt-12">
+        <div className="mt-12 w-full max-w-md rounded-3xl border border-line bg-white p-8 text-center">
           <div className="w-16 h-16 bg-signal/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <Sparkles className="w-8 h-8 text-ink" />
           </div>
           <h3 className="mb-2 font-serif text-2xl text-neutral-950">No plan yet</h3>
           <p className="text-neutral-500 text-sm mb-6">
             Generate a day-by-day plan from your dates, destination and the group&apos;s preferences.</p>
-          {!hasQuestionnaire ? (
-            <div className="w-full space-y-3">
-              <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl text-left">
-                <p className="text-sm text-amber-800 font-medium">Questionnaire Required</p>
-                <p className="text-xs text-amber-700/80 mt-1">Please create a questionnaire to gather preferences before generating an itinerary.</p>
-              </div>
-              <Link
-                href={`/trips/${tripId}/questionnaires`}
-                className="w-full h-12 bg-white border border-neutral-200 text-neutral-900 hover:bg-neutral-50 rounded-xl font-semibold flex items-center justify-center gap-2 transition"
-              >
-                Go to Questionnaires
-              </Link>
-            </div>
+          {generateMutation.isPending ? (
+            <GeneratingPlan destination={destination} />
           ) : (
-            <button
-              onClick={() => generateMutation.mutate()}
-              disabled={generateMutation.isPending}
-              className="w-full h-12 bg-signal text-white hover:bg-signal-hover rounded-xl font-semibold flex items-center justify-center gap-2 shadow-lg transition"
-            >
-              {generateMutation.isPending
-                ? <><Loader2 className="w-4 h-4 animate-spin" /> Planning itinerary...</>
-                : <><Sparkles className="w-4 h-4" /> Generate the plan</>}
-            </button>
-          )}
-          {trip && hasQuestionnaire && (
-            <p className="text-xs text-neutral-400 mt-4">
-              AI uses your questionnaire responses and group voting results to build a personalised day-by-day plan.
-            </p>
+            <div className="w-full space-y-3">
+              <button
+                onClick={() => generateMutation.mutate()}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-signal text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" /> Generate the plan
+              </button>
+              {hasQuestionnaire ? (
+                <p className="text-xs text-neutral-500">
+                  Uses everyone&apos;s preference answers and votes so far. You can generate a new version later.
+                </p>
+              ) : (
+                <p className="text-xs text-neutral-600">
+                  No preference answers yet, so the plan will be general.{' '}
+                  <Link href={`/trips/${tripId}/questionnaires`} className="font-medium text-signal underline-offset-2 hover:underline">
+                    Add preferences first
+                  </Link>
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -282,89 +277,40 @@ export default function TripItineraryPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-fog font-sans">
+    <div className="w-full font-sans">
       
       {/* ==================== 1. EDITORIAL LAYOUT (IMAGE 3) ==================== */}
       {layoutMode === 'editorial' && (
         <div className="space-y-8 pb-16">
           
-          {/* Header Cover Banner */}
-          <div className="relative isolate overflow-hidden rounded-[28px] bg-forest shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)] print:min-h-0 print:rounded-none print:bg-white print:shadow-none">
-            <DynamicImage
-              title={destination}
-              destination=""
-              size="800x500"
-              className="absolute inset-0 -z-10 w-full h-full object-cover print:hidden"
-            />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest via-forest/45 to-forest/10 print:hidden" />
-            
-            <Link 
-              href={`/trips/${tripId}`} 
-              aria-label="Back to trip"
-              className="absolute left-6 top-6 z-20 rounded-full md:left-8 md:top-8 border border-white/25 bg-white/10 p-2 backdrop-blur-md transition-colors hover:bg-white/20 print:hidden"
-            >
-              <ArrowLeft className="w-5 h-5 text-white" />
-            </Link>
-
-            {/* Header Overlays */}
-            <div className="flex min-h-[22rem] flex-col justify-between gap-10 p-6 md:p-8 print:min-h-0 print:p-0">
-              <div className="flex flex-wrap gap-2 pl-12 print:hidden">
-                <span className="inline-flex items-center gap-1 rounded-full bg-brass px-3 py-1 text-xs font-medium text-white">
-                  <Sparkles className="h-3 w-3" /> Planned with AI
-                </span>
-                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
-                  {seasonText}
-                </span>
+          {/* Plan summary and actions; the trip name lives in the shared trip header. */}
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="flex items-center gap-1.5 text-sm text-brass">
+                <Sparkles className="h-3.5 w-3.5" /> Planned with AI
+              </p>
+              <h2 className="mt-1 font-serif text-3xl text-neutral-950 first-letter:uppercase">{durationText} in {destination}</h2>
+              <div className="figures mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-neutral-500">
+                <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{datesText}</span>
+                <span className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5" />{travelersLabel}</span>
+                <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" />{stopsCount} {stopsCount === 1 ? 'stop' : 'stops'}</span>
               </div>
-
-              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-                <div className="space-y-1 text-white print:text-neutral-950">
-                  <p className="text-lg text-white/80 first-letter:uppercase print:text-neutral-600">{durationText} in</p>
-                  <h1 className="font-serif text-5xl capitalize md:text-6xl">
-                    {destination}
-                  </h1>
-                  
-                  <div className="figures flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 text-sm text-white/75 print:text-neutral-600">
-                    <span className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {datesText}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5" />
-                      {travelersLabel}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5" />
-                      {stopsCount} {stopsCount === 1 ? 'stop' : 'stops'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Banner Buttons */}
-                <div className="flex flex-wrap gap-2.5 print:hidden">
-                  <button type="button" onClick={handleShare} className="flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/20">
-                    <Share2 className="w-3.5 h-3.5" />
-                    Share
-                  </button>
-                  <button type="button" onClick={() => window.print()} className="flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/20">
-                    <Download className="w-3.5 h-3.5" />
-                    Save as PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLayoutMode('builder')}
-                    className="flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-ink transition hover:bg-white/90"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    Edit plan
-                  </button>
-                </div>
-              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 print:hidden">
+              <button type="button" onClick={handleShare} className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
+                <Share2 className="h-3.5 w-3.5" /> Share
+              </button>
+              <button type="button" onClick={() => window.print()} className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
+                <Download className="h-3.5 w-3.5" /> Save as PDF
+              </button>
+              <button type="button" onClick={() => setLayoutMode('builder')} className="flex h-10 items-center gap-2 rounded-full bg-signal px-5 text-sm font-medium text-white transition hover:bg-signal-hover">
+                <Edit3 className="h-3.5 w-3.5" /> Edit plan
+              </button>
             </div>
           </div>
 
-          {/* Sticky day tabs */}
-          <div className="sticky top-14 z-10 flex items-center gap-4 border-b border-line bg-fog/90 md:top-0 py-3 backdrop-blur-md print:hidden">
+          {/* Day tabs */}
+          <div className="flex items-center gap-4 border-b border-line py-3 print:hidden">
             <span className="shrink-0 whitespace-nowrap text-sm text-neutral-500">Jump to</span>
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {currentItineraryDays.map((day) => (
@@ -584,7 +530,7 @@ export default function TripItineraryPage() {
                 className="w-full h-11 border border-neutral-200 hover:bg-neutral-50 rounded-xl font-semibold text-xs text-neutral-600 flex items-center justify-center gap-1.5 transition mt-6"
               >
                 <Eye className="w-4 h-4" />
-                Back to Editorial
+                Back to the plan
               </button>
             </div>
           </div>

@@ -33,6 +33,7 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<ChatbotMessage[]>([welcome(tripName)]);
   const [suggestions, setSuggestions] = useState(DEFAULT_SUGGESTIONS);
+  const [failed, setFailed] = useState<{ text: string; previous: ChatbotMessage[]; reason: string } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const tripRef = useRef(tripId ?? null);
@@ -55,6 +56,7 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
     setSeededFor(seedKey);
     setMessages(history.data?.messages?.length ? history.data.messages : [welcome(tripName)]);
     setSuggestions(DEFAULT_SUGGESTIONS);
+    setFailed(null);
   }
 
   useEffect(() => {
@@ -63,11 +65,13 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
 
   const busy = sending || history.isLoading;
 
-  const send = async (preset?: string) => {
+  // `base` is the conversation before this question; a retry passes the one from the failed try.
+  const send = async (preset?: string, base: ChatbotMessage[] = messages) => {
     const text = (preset ?? input).trim();
     if (!text || busy) return;
-    const previous = messages;
+    const previous = base;
     const sentFor = tripId ?? null;
+    setFailed(null);
     setInput('');
     setMessages([...previous, { role: 'user', content: text }]);
     setSending(true);
@@ -83,8 +87,14 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
       if (response.suggestions?.length && tripRef.current === sentFor) setSuggestions(response.suggestions.slice(0, 4));
     } catch (error) {
       logger.error('Assistant request failed', { component: 'AssistantPanel', action: 'CHAT_ERROR' }, error);
+      // Keep the question on screen and offer to send it again; nothing typed is lost.
       if (tripRef.current === sentFor) {
-        setMessages((prev) => [...prev, { role: 'assistant', content: 'The assistant is unavailable right now. Try again in a minute.' }]);
+        const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+        setFailed({
+          text,
+          previous,
+          reason: typeof detail === 'string' ? detail : 'The assistant didn’t answer. Check your connection and try again.',
+        });
       }
     } finally {
       setSending(false);
@@ -141,6 +151,21 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
               </div>
             ))}
             {sending && <p className="flex items-center gap-2 text-muted"><Loader2 className="h-4 w-4 animate-spin" /> Thinking…</p>}
+            {failed && !sending && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
+                <p>{failed.reason}</p>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={() => { setMessages(failed.previous); void send(failed.text, failed.previous); }}
+                    className="rounded-full bg-signal px-3 py-1 text-xs font-medium text-white hover:bg-signal-hover">
+                    Try again
+                  </button>
+                  <button type="button" onClick={() => { setMessages(failed.previous); setInput(failed.text); setFailed(null); }}
+                    className="rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-800 hover:bg-white">
+                    Edit question
+                  </button>
+                </div>
+              </div>
+            )}
             <div ref={endRef} />
           </div>
 

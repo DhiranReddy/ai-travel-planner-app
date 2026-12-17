@@ -1,13 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import {
-  ArrowLeft,
   Trophy,
   Vote,
   Plus,
@@ -178,14 +176,7 @@ export default function TripVotingPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <Link
-            href={`/trips/${tripId}`}
-            className="inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-neutral-900 transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to trip
-          </Link>
-          <h1 className="mt-3 text-3xl font-semibold text-neutral-900">Group Voting</h1>
+          <h2 className="text-2xl font-medium text-neutral-950">Voting</h2>
           <p className="mt-2 text-sm text-neutral-500">
             Let participants vote on destinations, activities, and dates, then auto-pick winners.
           </p>
@@ -266,14 +257,14 @@ export default function TripVotingPage() {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Poll title (optional)"
-            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-white/20"
           />
           <textarea
             value={optionsInput}
             onChange={(event) => setOptionsInput(event.target.value)}
             rows={5}
             placeholder={`One option per line, e.g.\n${OPTION_EXAMPLES[category]}`}
-            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-white/20"
           />
         </div>
 
@@ -308,7 +299,7 @@ export default function TripVotingPage() {
               <div key={poll.id} className="rounded-2xl border border-neutral-100 bg-white p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-neutral-500">
+                    <div className="flex items-center gap-2 text-xs text-neutral-500">
                       <CategoryIcon className="h-3.5 w-3.5" />
                       {CATEGORY_META[poll.category].label}
                       {poll.is_closed ? (

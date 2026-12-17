@@ -4,15 +4,14 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fileService, type TripFile } from '@/lib/file-service';
-import { tripService } from '@/lib/trip-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
-import Link from 'next/link';
 import AuthenticatedImage from '@/components/AuthenticatedImage';
-import { ArrowLeft, Upload, X, ChevronLeft, ChevronRight, Image as ImageIcon, Edit2, MapPin, Calendar, Download, Trash2, Loader2 } from 'lucide-react';
+import { Upload, X, ChevronLeft, ChevronRight, Image as ImageIcon, Edit2, MapPin, Calendar, Download, Trash2, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { parseTimestamp } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -47,12 +46,6 @@ export default function TripPhotosPage() {
     [selectedFiles],
   );
   useEffect(() => () => selectedFilePreviews.forEach((url) => URL.revokeObjectURL(url)), [selectedFilePreviews]);
-
-  const { data: trip } = useQuery({
-    queryKey: ['trip', tripId],
-    queryFn: () => tripService.getTrip(tripId),
-    enabled: !!tripId,
-  });
 
   const { data: photos = [], isLoading } = useQuery({
     queryKey: ['photos', tripId],
@@ -230,8 +223,14 @@ export default function TripPhotosPage() {
     }
   };
 
-  const handleDeletePhoto = (photoId: string) => {
-    if (confirm('Delete this photo? This cannot be undone.')) {
+  const askConfirm = useConfirm();
+  const handleDeletePhoto = async (photoId: string) => {
+    if (await askConfirm({
+      title: 'Delete this photo?',
+      description: "It will be removed for everyone on the trip. This can't be undone.",
+      confirmLabel: 'Delete photo',
+      destructive: true,
+    })) {
       deleteMutation.mutate(photoId);
     }
   };
@@ -266,31 +265,23 @@ export default function TripPhotosPage() {
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link
-              href={`/trips/${tripId}`}
-              className="w-9 h-9 rounded-xl bg-white border border-neutral-100 flex items-center justify-center hover:bg-neutral-50 transition-colors flex-shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 text-neutral-500" />
-            </Link>
             <div>
               <div className="flex items-center gap-2">
-                <ImageIcon className="w-5 h-5 text-ink" />
-                <h1 className="text-xl font-semibold text-neutral-900">Photo Gallery</h1>
-                <span className="text-sm text-neutral-600">
-                  {photos.length}/{MAX_PHOTOS_PER_TRIP}
-                </span>
+                <h2 className="text-2xl font-medium text-neutral-950">Photos</h2>
               </div>
-              {trip && <p className="text-sm text-neutral-500">{trip.destination}</p>}
+              <p className="text-sm text-neutral-500">
+                {photos.length} of {MAX_PHOTOS_PER_TRIP} photos. Each trip keeps up to {MAX_PHOTOS_PER_TRIP}; delete one to add another.
+              </p>
             </div>
           </div>
 
           <button
             onClick={() => setUploadModalOpen(true)}
             disabled={photos.length >= MAX_PHOTOS_PER_TRIP}
-            className="px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 rounded-full bg-signal px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Upload className="w-4 h-4" />
-            {photos.length >= MAX_PHOTOS_PER_TRIP ? 'Limit Reached' : 'Upload Photos'}
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            {photos.length >= MAX_PHOTOS_PER_TRIP ? 'Trip is full' : 'Add photos'}
           </button>
         </div>
 
@@ -376,7 +367,7 @@ export default function TripPhotosPage() {
                 <Upload className="w-12 h-12 text-neutral-500 mx-auto mb-4" />
                 <p className="text-neutral-500 mb-2">Drag and drop photos here</p>
                 <p className="text-sm text-neutral-600 mb-1">or</p>
-                <p className="text-xs text-neutral-600 mb-4">Max {MAX_PHOTOS_PER_TRIP} photos per trip • {photos.length}/{MAX_PHOTOS_PER_TRIP} total</p>
+                <p className="text-xs text-neutral-600 mb-4">{MAX_PHOTOS_PER_TRIP - photos.length} of {MAX_PHOTOS_PER_TRIP} left on this trip. JPG, PNG, GIF or WEBP, up to 10 MB each.</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-4 py-2 bg-white hover:bg-neutral-100 rounded-lg transition-colors font-medium"
