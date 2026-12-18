@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { PHOTO_ACCEPT, isHeic, isImageFile } from '@/lib/image-files';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fileService, type TripFile } from '@/lib/file-service';
@@ -42,10 +43,11 @@ export default function TripPhotosPage() {
   }, [tripId]);
 
   const selectedFilePreviews = useMemo(
-    () => selectedFiles.map((file) => URL.createObjectURL(file)),
+    // Only Safari can draw HEIC, so those show the placeholder until they are uploaded (as JPEG).
+    () => selectedFiles.map((file) => (isHeic(file) ? '' : URL.createObjectURL(file))),
     [selectedFiles],
   );
-  useEffect(() => () => selectedFilePreviews.forEach((url) => URL.revokeObjectURL(url)), [selectedFilePreviews]);
+  useEffect(() => () => selectedFilePreviews.forEach((url) => url && URL.revokeObjectURL(url)), [selectedFilePreviews]);
 
   const { data: photos = [], isLoading } = useQuery({
     queryKey: ['photos', tripId],
@@ -103,7 +105,7 @@ export default function TripPhotosPage() {
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const newFiles = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+      const newFiles = Array.from(e.target.files).filter(isImageFile);
 
       // Limit: max 5 photos per trip
       const currentPhotoCount = photos.length;
@@ -135,7 +137,7 @@ export default function TripPhotosPage() {
     e.preventDefault();
     setIsDragging(false);
     
-    const droppedFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+    const droppedFiles = Array.from(e.dataTransfer.files).filter(isImageFile);
 
     // Limit: max 5 photos per trip
     const currentPhotoCount = photos.length;
@@ -378,7 +380,7 @@ export default function TripPhotosPage() {
                   ref={fileInputRef}
                   type="file"
                   multiple
-                  accept="image/*"
+                  accept={PHOTO_ACCEPT}
                   onChange={handleFileSelect}
                   className="hidden"
                 />
@@ -411,6 +413,11 @@ export default function TripPhotosPage() {
                             loading="lazy"
                             className="w-full h-full object-cover"
                           />
+                        ) : isHeic(file) ? (
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-fog p-2 text-center">
+                            <span className="text-xs font-medium text-neutral-700">HEIC photo</span>
+                            <span className="w-full truncate text-[11px] text-neutral-500">{file.name}</span>
+                          </div>
                         ) : (
                           <div className="h-full w-full animate-pulse bg-neutral-100" aria-hidden="true" />
                         )}

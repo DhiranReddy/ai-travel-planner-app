@@ -65,24 +65,25 @@ export default function PassportCard({ passport, stamps, open, onToggle }: Passp
         // The page's "Open passport" button is the accessible control; the cover is a mouse shortcut.
         tabIndex={-1}
         aria-hidden
-        className="group relative block h-[400px] w-[284px] animate-book-close overflow-hidden rounded-[22px] rounded-l-[10px] text-left shadow-[0_30px_60px_-28px_rgb(11_46_40/.7),0_2px_0_0_#123c34] transition-transform duration-300 ease-out hover:-translate-y-1 disabled:cursor-default disabled:hover:translate-y-0 sm:h-[440px] sm:w-[312px]"
+        className="group relative block aspect-[71/100] w-full max-w-[284px] animate-book-close overflow-hidden rounded-[22px] rounded-l-[10px] text-left shadow-[0_30px_60px_-28px_rgb(11_46_40/.7),0_2px_0_0_#123c34] transition-transform duration-300 ease-out hover:-translate-y-1 disabled:cursor-default disabled:hover:translate-y-0 sm:max-w-[312px]"
         style={{ background: 'radial-gradient(120% 80% at 30% 0%, #164a40 0%, #0b2e28 55%, #082420 100%)' }}
       >
         {/* spine and foil frame */}
         <span className="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/25 to-transparent" aria-hidden />
         <span className="absolute inset-4 rounded-[14px] border border-brass/45" aria-hidden />
-        <span className="absolute inset-x-0 top-14 flex flex-col items-center px-8 text-center">
+        {/* A column, not fixed offsets, so nothing overlaps when the cover shrinks on small phones. */}
+        <span className="absolute inset-0 flex flex-col items-center justify-between px-8 pb-9 pt-12 text-center sm:pt-14">
           <span className="text-[13px] text-brass">WandrAI</span>
-          <span className="mt-10 grid h-24 w-24 place-items-center rounded-full border border-brass/60">
-            <span className="grid h-[78px] w-[78px] place-items-center rounded-full border border-dashed border-brass/45">
-              <Globe2 className="h-10 w-10 text-brass" strokeWidth={1.25} />
+          <span className="flex flex-col items-center">
+            <span className="grid h-20 w-20 place-items-center rounded-full border border-brass/60 sm:h-24 sm:w-24">
+              <span className="grid h-[66px] w-[66px] place-items-center rounded-full border border-dashed border-brass/45 sm:h-[78px] sm:w-[78px]">
+                <Globe2 className="h-9 w-9 text-brass sm:h-10 sm:w-10" strokeWidth={1.25} />
+              </span>
             </span>
+            <span className="mt-6 font-serif text-[30px] leading-none text-[#e3cfa6] sm:mt-8 sm:text-[34px]">Passport</span>
+            <span className="mt-3 max-w-full truncate text-sm text-white/70">{name}</span>
           </span>
-          <span className="mt-8 font-serif text-[34px] leading-none text-[#e3cfa6]">Passport</span>
-          <span className="mt-3 text-sm text-white/70">{name}</span>
-        </span>
-        <span className="absolute inset-x-0 bottom-9 text-center text-xs text-brass">
-          {stamps.length === 1 ? '1 stamp' : `${stamps.length} stamps`}
+          <span className="text-xs text-brass">{stamps.length === 1 ? '1 stamp' : `${stamps.length} stamps`}</span>
         </span>
         {interactive && (
           <span className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-brass/70 transition-transform duration-500 ease-out group-hover:scale-x-100" aria-hidden />
@@ -100,20 +101,20 @@ export default function PassportCard({ passport, stamps, open, onToggle }: Passp
 
   return (
     <div className="w-full max-w-[780px] origin-left animate-book-open">
-      <div className="relative grid overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_30px_60px_-30px_rgb(11_46_40/.45)] md:grid-cols-2">
+      <div className="relative grid overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_30px_60px_-30px_rgb(11_46_40/.45)] grid-cols-1 md:grid-cols-2">
         {/* fold */}
         <span className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-10 -translate-x-1/2 bg-gradient-to-r from-transparent via-black/[.06] to-transparent md:block" aria-hidden />
 
         {/* left page: holder */}
         <section
           aria-label="Passport holder"
-          className="relative flex flex-col justify-between gap-8 border-b border-line p-6 sm:p-8 md:border-b-0"
+          className="relative flex min-w-0 flex-col justify-between gap-8 border-b border-line p-5 sm:p-8 md:border-b-0"
           style={{ backgroundImage: 'repeating-radial-gradient(circle at 0 100%, transparent 0 14px, rgb(15 82 70 / .045) 14px 15px)' }}
         >
           <div>
             <p className="text-xs text-muted">Holder</p>
             <div className="mt-3 flex items-center gap-4">
-              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-forest font-serif text-3xl text-[#e3cfa6]">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-forest font-serif text-3xl text-[#e3cfa6] sm:h-16 sm:w-16">
                 {name.charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0">
@@ -128,8 +129,8 @@ export default function PassportCard({ passport, stamps, open, onToggle }: Passp
 
           <dl className="grid grid-cols-4 divide-x divide-line rounded-2xl border border-line bg-white/80">
             {stats.map(([label, value]) => (
-              <div key={label} className="px-2 py-3 text-center">
-                <dt className="text-[11px] text-muted">{label}</dt>
+              <div key={label} className="min-w-0 px-1 py-3 text-center sm:px-2">
+                <dt className="truncate text-[10px] text-muted sm:text-[11px]">{label}</dt>
                 <dd className="mt-0.5 font-serif text-2xl tabular-nums text-neutral-950">{value}</dd>
               </div>
             ))}
@@ -142,7 +143,7 @@ export default function PassportCard({ passport, stamps, open, onToggle }: Passp
         </section>
 
         {/* right page: stamps */}
-        <section aria-label="Stamps" className="relative p-6 sm:p-8">
+        <section aria-label="Stamps" className="relative min-w-0 p-5 sm:p-8">
           <div className="flex items-baseline justify-between">
             <p className="text-xs text-muted">Entries</p>
             {stamps.length > SLOTS && <p className="text-xs text-muted">Showing {SLOTS} of {stamps.length}</p>}

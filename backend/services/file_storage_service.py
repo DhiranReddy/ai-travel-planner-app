@@ -15,11 +15,12 @@ from backend.utils.config import config
 from backend.utils.logging_config import logger
 
 ALLOWED_EXTENSIONS = {
-    ".jpg", ".jpeg", ".png", ".gif", ".webp",
+    ".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif",
     ".pdf", ".doc", ".docx", ".txt", ".xlsx", ".xls", ".zip", ".rar",
 }
 ALLOWED_MIME_TYPES = {
     "image/jpeg", "image/png", "image/gif", "image/webp",
+    "image/heic", "image/heif",
     "application/pdf", "text/plain", "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.ms-excel",
@@ -105,9 +106,14 @@ class FileStorageService:
 
         if detected_mime.startswith("image/"):
             # Trip photos are visible to everyone on the trip: drop GPS and camera EXIF.
-            from backend.services.image_privacy import strip_image_metadata
+            from backend.services.image_privacy import HEIC_MIME_TYPES, is_jpeg, strip_image_metadata
             data = strip_image_metadata(data)
             size = len(data)
+            if detected_mime in HEIC_MIME_TYPES or extension in {".heic", ".heif"}:
+                # Stored as JPEG so every browser can show it.
+                if not is_jpeg(data):
+                    raise ValueError("Could not convert this HEIC photo. Try exporting it as JPEG.")
+                extension, detected_mime = ".jpg", "image/jpeg"
         unique_filename = f"{uuid.uuid4()}{extension}"
         object_key = f"{self._category(extension)}/{trip_id}/{unique_filename}"
         await self.save_bytes(data, object_key, detected_mime)

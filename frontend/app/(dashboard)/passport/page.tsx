@@ -13,6 +13,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { format } from 'date-fns';
 import AuthenticatedImage from '@/components/AuthenticatedImage';
 import type { Trip } from '@/lib/trip-service';
+import { PHOTO_ACCEPT } from '@/lib/image-files';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -203,19 +204,20 @@ export default function PassportPage() {
       detail: [s.country, formatDay(s.date_taken)].filter(Boolean).join(', ') || null,
     }));
 
-  const actionBtn = 'flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 hover:bg-fog';
+  // Icon-only on phones so all three header actions fit on one row.
+  const actionBtn = 'flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-medium text-neutral-700 hover:bg-fog sm:px-4';
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Passport</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
             Add a photo from a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {stamps.length > 0 && (
             <>
               <button
@@ -225,19 +227,20 @@ export default function PassportPage() {
                   // Already public: fetch the existing link to show it (the call is idempotent).
                   if (cardData?.share_enabled && !shareToken) void handleShare();
                 }}
+                aria-label="Share passport"
                 className={actionBtn}
               >
-                <Share2 className="h-4 w-4" /> Share
+                <Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share</span>
               </button>
-              <button type="button" onClick={handleDownloadCard} className={actionBtn}>
-                <Download className="h-4 w-4" /> Save as image
+              <button type="button" onClick={handleDownloadCard} aria-label="Save passport as image" className={actionBtn}>
+                <Download className="h-4 w-4" /> <span className="hidden sm:inline">Save as image</span>
               </button>
             </>
           )}
           <button
             type="button"
             onClick={() => openUpload()}
-            className="flex items-center gap-1.5 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white hover:bg-signal-hover"
+            className="flex h-11 items-center gap-1.5 rounded-full bg-signal px-5 text-sm font-medium text-white hover:bg-signal-hover"
           >
             <Plus className="h-4 w-4" /> Add stamp
           </button>
@@ -245,7 +248,7 @@ export default function PassportPage() {
       </div>
 
       {/* The booklet */}
-      <section aria-label="Your passport" className="landing-sky--soft flex flex-col items-center rounded-[32px] border border-line px-4 py-10 sm:px-8 sm:py-14">
+      <section aria-label="Your passport" className="landing-sky--soft flex flex-col items-center rounded-[32px] border border-line px-3 py-10 sm:px-8 sm:py-14">
         <div ref={passportCardRef} className="flex w-full justify-center">
           <PassportCard
             passport={passport}
@@ -397,7 +400,7 @@ export default function PassportPage() {
 
       {mapPoints.length > 0 && (
         <section aria-labelledby="map-heading" className="space-y-4">
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="map-heading" className="font-serif text-2xl text-neutral-950">Where your stamps were taken</h2>
             <p className="text-sm text-muted">
               {passport.total_countries === 1 ? '1 country' : `${passport.total_countries} countries`}, {passport.total_cities === 1 ? '1 city' : `${passport.total_cities} cities`}
@@ -431,7 +434,7 @@ export default function PassportPage() {
             </select>
           </div>
 
-          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
+          <input ref={fileInputRef} type="file" accept={PHOTO_ACCEPT} className="hidden" onChange={handleFileSelect} />
           <button
             type="button"
             onClick={() => {
@@ -455,7 +458,7 @@ export default function PassportPage() {
           </button>
 
           <p className="text-xs leading-5 text-muted">
-            Use the original photo from your phone camera with location turned on. Screenshots and edited copies lose the location, so they can&apos;t become stamps.
+            Use the original photo from your phone camera with location turned on. JPEG, PNG, WebP and iPhone HEIC photos all work. Screenshots and edited copies lose the location, so they can&apos;t become stamps.
           </p>
         </div>
       </Modal>

@@ -12,7 +12,7 @@ import { parseTimestamp } from '@/lib/utils';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
 // Matches the API's allow-list and MAX_FILE_SIZE (backend/services/file_storage_service.py).
-const ACCEPTED_FILES = '.jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.txt,.xlsx,.xls,.zip,.rar';
+const ACCEPTED_FILES = '.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.pdf,.doc,.docx,.txt,.xlsx,.xls,.zip,.rar';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export default function TripFilesPage() {

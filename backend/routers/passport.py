@@ -24,12 +24,13 @@ from backend.models.trip import Trip
 from backend.models.participant import Participant, ParticipantStatus
 from backend.utils.logging_config import logger
 from backend.services.file_storage_service import file_storage
-from backend.services.image_privacy import strip_image_metadata
+from backend.services.image_privacy import is_jpeg, strip_image_metadata
 
 router = APIRouter()
 
-# Browser-displayable formats (MPO is a multi-frame JPEG from some cameras).
-_STAMP_FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp"}
+# Accepted photo formats -> extension of the stored copy. MPO is a multi-frame JPEG from
+# some cameras; HEIF covers iPhone HEIC photos, which are stored as JPEG so browsers can show them.
+_STAMP_FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp", "HEIF": "jpg"}
 
 
 def _stamp_mime(storage_key: str) -> str:
@@ -39,13 +40,22 @@ def _stamp_mime(storage_key: str) -> str:
 # ── EXIF helpers ──────────────────────────────────────────────────────────
 
 def _get_exif_data(image: Image.Image) -> dict:
-    """Extract EXIF data from a PIL Image."""
-    exif_data = {}
-    info = image._getexif()
-    if info:
-        for tag_id, value in info.items():
-            tag = TAGS.get(tag_id, tag_id)
-            exif_data[tag] = value
+    """Name -> value for the main, Exif and GPS directories of a photo's EXIF.
+
+    Uses the public getexif() so it works for every format Pillow opens (JPEG, PNG,
+    WebP and HEIC), not only JPEG.
+    """
+    exif_data: dict = {}
+    try:
+        exif = image.getexif()
+    except Exception:
+        return exif_data
+    for tag_id, value in exif.items():
+        exif_data[TAGS.get(tag_id, tag_id)] = value
+    for tag_id, value in exif.get_ifd(0x8769).items():  # Exif IFD: DateTimeOriginal lives here
+        exif_data[TAGS.get(tag_id, tag_id)] = value
+    gps = exif.get_ifd(0x8825)  # GPS IFD
+    exif_data["GPSInfo"] = dict(gps) if gps else None
     return exif_data
 
 
@@ -227,10 +237,8 @@ async def upload_stamp(
 
     await _require_trip_access(trip_id, current_user)
 
-    # Validate file type
-    if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Only image files are accepted")
-
+    # The type is checked by decoding the image below, not by the browser's label:
+    # browsers often send HEIC photos as "application/octet-stream" or with no type.
     # Read file
     contents = await file.read()
     if len(contents) > 20 * 1024 * 1024:  # 20 MB limit
@@ -242,7 +250,7 @@ async def upload_stamp(
     except Exception:
         raise HTTPException(status_code=400, detail="Could not read image file")
     if image.format not in _STAMP_FORMATS:
-        raise HTTPException(status_code=400, detail="Use a JPEG, PNG or WebP photo")
+        raise HTTPException(status_code=400, detail="Use a JPEG, PNG, WebP or HEIC photo")
 
     coords = _extract_gps_coordinates(image)
     if not coords:
@@ -260,7 +268,10 @@ async def upload_stamp(
     # shared passport never reveals where (or with what) it was taken beyond the stamp itself.
     # The extension comes from the decoded image, never the client filename.
     storage_key = f"stamps/{current_user.id}/{uuid.uuid4().hex}.{_STAMP_FORMATS[image.format]}"
-    await file_storage.save_bytes(strip_image_metadata(contents), storage_key, _stamp_mime(storage_key))
+    stored = strip_image_metadata(contents)
+    if image.format == "HEIF" and not is_jpeg(stored):
+        raise HTTPException(status_code=400, detail="Could not convert this HEIC photo. Try exporting it as JPEG.")
+    await file_storage.save_bytes(stored, storage_key, _stamp_mime(storage_key))
 
     # Reverse geocode
     geo = await _reverse_geocode(lat, lon)
