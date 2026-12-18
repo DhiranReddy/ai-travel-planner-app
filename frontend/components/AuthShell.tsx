@@ -7,7 +7,7 @@ export const authInput =
 export const authLabel = 'mb-1.5 block text-sm font-medium text-ink';
 export const authError = 'mt-1.5 text-xs text-red-600';
 export const authPrimary =
-  'inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-gradient-to-b from-[#2a2a2a] to-black text-sm font-medium text-white shadow-[0_2px_6px_rgb(0_0_0/.25)] transition hover:to-[#1a1a1a] disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-signal text-sm font-medium text-white shadow-[0_2px_6px_rgb(15_82_70/.25)] hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-60';
 export const authSecondary =
   'inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-white px-5 text-sm font-medium text-ink shadow-[0_1px_3px_rgb(0_0_0/.1),0_0_0_1px_rgb(0_0_0/.05)] hover:bg-fog';
 

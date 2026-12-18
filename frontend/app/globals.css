@@ -203,17 +203,6 @@ textarea {
     @apply transition-colors focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10;
   }
 
-  /* Used by components/ScrollAnimate.tsx */
-  .scroll-animate {
-    opacity: 0;
-    transform: translateY(30px);
-    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .scroll-animate.animate-in {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* Mint sky with soft clouds, from the reference design. Used by the landing page
@@ -235,6 +224,40 @@ textarea {
     radial-gradient(40% 30% at 50% 100%, #fff 0 40%, transparent 100%),
     linear-gradient(180deg, #ffffff 0%, #eaf5f2 30%, #e5f2ee 65%, #ffffff 100%);
 }
+/* Landing reveals, played once by components/Reveal.tsx when a section scrolls into view.
+   Each item waits var(--i) steps of 80ms plus var(--d). "pending" only ever applies off screen. */
+[data-reveal] :is(.r-rise, .r-pop, .r-check, .r-bar, .r-draw) {
+  transition-delay: calc(var(--i, 0) * 80ms + var(--d, 0ms));
+}
+.r-pop, .r-check { transform-box: fill-box; transform-origin: center; }
+.r-bar { transform-origin: left center; }
+
+[data-reveal="pending"] .r-rise { opacity: 0; transform: translateY(14px); }
+[data-reveal="pending"] :is(.r-pop, .r-check) { opacity: 0; transform: scale(0.4); }
+[data-reveal="pending"] .r-bar { transform: scaleX(0); }
+[data-reveal="pending"] .r-draw { stroke-dashoffset: 1; }
+
+[data-reveal="shown"] .r-rise {
+  transition-property: opacity, transform;
+  transition-duration: 600ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal="shown"] :is(.r-pop, .r-check) {
+  transition-property: opacity, transform;
+  transition-duration: 450ms;
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[data-reveal="shown"] .r-bar {
+  transition-property: transform;
+  transition-duration: 1000ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal="shown"] .r-draw {
+  transition-property: stroke-dashoffset;
+  transition-duration: 1400ms;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 

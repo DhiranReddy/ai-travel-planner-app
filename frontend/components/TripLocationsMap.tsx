@@ -11,6 +11,8 @@ interface TripLocationsMapProps {
   fill?: boolean;
   /** Height of the framed (non-fill) map. */
   heightClass?: string;
+  /** Show the stay/activity/dining key on the framed map. */
+  legend?: boolean;
 }
 
 function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[]; reserveLeft?: number }) {
@@ -49,6 +51,8 @@ function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[
 
 const getMarkerColor = (kind?: string) => {
   switch (kind?.toLowerCase()) {
+    case 'stamp':
+      return '#0f5246'; // Signal green for passport stamps
     case 'day_destination':
     case 'hotel':
     case 'accommodation':
@@ -65,7 +69,7 @@ const getMarkerColor = (kind?: string) => {
   }
 };
 
-export default function TripLocationsMap({ locations, fill = false, heightClass = 'h-[420px]' }: TripLocationsMapProps) {
+export default function TripLocationsMap({ locations, fill = false, heightClass = 'h-[420px]', legend = true }: TripLocationsMapProps) {
   const markerLocations = locations.filter(
     (loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
   );
@@ -118,10 +122,12 @@ export default function TripLocationsMap({ locations, fill = false, heightClass 
               <Popup>
                 <div className="space-y-1">
                   <p className="text-sm font-semibold">{loc.name}</p>
-                  <p className="text-xs text-neutral-600 capitalize">
-                    {loc.kind?.replace('_', ' ') || 'Destination'}
-                  </p>
-                  {loc.day ? <p className="text-xs">Day {loc.day}</p> : <p className="text-xs">General</p>}
+                  {loc.detail ? <p className="text-xs text-neutral-600">{loc.detail}</p> : <>
+                    <p className="text-xs text-neutral-600 capitalize">
+                      {loc.kind?.replace('_', ' ') || 'Destination'}
+                    </p>
+                    {loc.day ? <p className="text-xs">Day {loc.day}</p> : <p className="text-xs">General</p>}
+                  </>}
                 </div>
               </Popup>
             </CircleMarker>
@@ -130,7 +136,7 @@ export default function TripLocationsMap({ locations, fill = false, heightClass 
       </MapContainer>
 
       {/* Floating Legend Overlay */}
-      {!fill && <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/80 shadow-md flex gap-4 text-[10px] font-bold text-neutral-700 pointer-events-auto select-none">
+      {!fill && legend && <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/80 shadow-md flex gap-4 text-[10px] font-bold text-neutral-700 pointer-events-auto select-none">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] border border-white shadow-sm" />
           Stay / Base

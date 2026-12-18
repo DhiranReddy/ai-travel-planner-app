@@ -51,16 +51,16 @@ export default function AuthenticatedImage({ src, alt, className, loading = 'laz
 
   if (error) {
     return (
-      <div className={`${className} flex items-center justify-center bg-neutral-900`}>
-        <span className="text-neutral-600 text-sm">Failed to load</span>
+      <div className={`${className} flex items-center justify-center bg-fog`}>
+        <span className="text-sm text-neutral-500">Photo unavailable</span>
       </div>
     );
   }
 
   if (!imageUrl) {
     return (
-      <div className={`${className} flex items-center justify-center bg-neutral-900`}>
-        <div className="w-6 h-6 border-2 border-neutral-700 border-t-neutral-500 rounded-full animate-spin" />
+      <div className={`${className} flex items-center justify-center bg-fog`}>
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-signal" />
       </div>
     );
   }

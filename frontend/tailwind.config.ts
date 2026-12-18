@@ -54,8 +54,28 @@ export default {
         'sheet-out': 'sheetOut 0.2s ease-in forwards',
         'menu-in': 'menuIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards',
         'slide-up': 'slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        rise: 'rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'book-open': 'bookOpen 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'book-close': 'bookClose 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'stamp-in': 'stampIn 0.32s cubic-bezier(0.34, 1.4, 0.64, 1) backwards',
       },
       keyframes: {
+        rise: {
+          '0%': { opacity: '0', transform: 'translateY(24px)' },
+          '100%': { opacity: '1', transform: 'none' },
+        },
+        bookOpen: {
+          '0%': { opacity: '0', transform: 'perspective(1600px) rotateY(-22deg) scale(0.96)' },
+          '100%': { opacity: '1', transform: 'none' },
+        },
+        bookClose: {
+          '0%': { opacity: '0', transform: 'scale(0.94)' },
+          '100%': { opacity: '1', transform: 'none' },
+        },
+        stampIn: {
+          '0%': { opacity: '0', transform: 'scale(1.45)' },
+          '100%': { opacity: '1', transform: 'none' },
+        },
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },

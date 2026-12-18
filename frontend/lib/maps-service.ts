@@ -7,6 +7,8 @@ export interface TripMapLocation {
   latitude?: number | null;
   longitude?: number | null;
   map_url?: string | null;
+  /** Second line of the marker popup; defaults to the kind and day. */
+  detail?: string | null;
 }
 
 export interface TripMapResponse {

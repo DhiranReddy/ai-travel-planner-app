@@ -1,16 +1,34 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { passportService } from '@/lib/passport-service';
 import { tripService } from '@/lib/trip-service';
 import PassportCard from '@/components/PassportCard';
-import WorldMap from '@/components/WorldMap';
 import { toast } from 'sonner';
-import { Plus, Stamp, MapPin, Camera, Download, Share2, Trash2, AlertTriangle, X, Award, Ticket, Globe2, Sun, Compass, Lock } from 'lucide-react';
+import { Plus, Stamp, MapPin, Camera, Download, Share2, Trash2, Globe2, Compass, Plane, ShieldCheck, CalendarDays } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { format } from 'date-fns';
 import AuthenticatedImage from '@/components/AuthenticatedImage';
+import type { Trip } from '@/lib/trip-service';
+
+const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
+  ssr: false,
+  loading: () => <div className="h-[340px] animate-pulse rounded-3xl bg-fog" />,
+});
+
+function formatDay(value?: string, pattern = 'd MMM yyyy') {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : format(date, pattern);
+}
+
+function errorDetail(error: unknown, fallback: string) {
+  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  return typeof detail === 'string' ? detail : fallback;
+}
 
 export default function PassportPage() {
   const queryClient = useQueryClient();
@@ -21,6 +39,8 @@ export default function PassportPage() {
   const [selectedTripId, setSelectedTripId] = useState<string>('');
   const [shareToken, setShareToken] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
+  const confirm = useConfirm();
 
   const { data: cardData, isLoading: cardLoading } = useQuery({
     queryKey: ['passport-card'],
@@ -43,12 +63,12 @@ export default function PassportPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['passport-card'] });
       queryClient.invalidateQueries({ queryKey: ['passport-stamps'] });
-      toast.success('Stamp added to your passport!');
+      toast.success('Stamp added to your passport');
       setUploadModalOpen(false);
+      setBookOpen(true);
     },
-    onError: (error: any) => {
-      const msg = error.response?.data?.detail || 'Failed to upload stamp';
-      toast.error(msg);
+    onError: (error: unknown) => {
+      toast.error(errorDetail(error, 'Could not add the stamp. Try another photo.'));
     },
   });
 
@@ -59,10 +79,27 @@ export default function PassportPage() {
       queryClient.invalidateQueries({ queryKey: ['passport-stamps'] });
       toast.success('Stamp removed');
     },
+    onError: () => toast.error('Could not remove the stamp. Try again.'),
   });
+
+  const openUpload = (tripId = '') => {
+    setSelectedTripId(tripId);
+    setUploadModalOpen(true);
+  };
+
+  const removeStamp = async (id: string, place: string) => {
+    const ok = await confirm({
+      title: `Remove the ${place} stamp?`,
+      description: 'The stamp and its photo leave your passport. Your trip stays as it is.',
+      confirmLabel: 'Remove stamp',
+      destructive: true,
+    });
+    if (ok) deleteMutation.mutate(id);
+  };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same photo be picked again after an error
     if (!file || !selectedTripId) return;
     uploadMutation.mutate({ tripId: selectedTripId, file });
   };
@@ -70,6 +107,12 @@ export default function PassportPage() {
   const handleDownloadCard = async () => {
     if (!passportCardRef.current) return;
     try {
+      // Export the open spread: open the booklet and let its entrance finish first.
+      if (!bookOpen) {
+        setBookOpen(true);
+        await new Promise((resolve) => setTimeout(resolve, 950));
+      }
+      if (!passportCardRef.current) return;
       const html2canvas = (await import('html2canvas')).default;
       const canvas = await html2canvas(passportCardRef.current, {
         scale: 2,
@@ -80,9 +123,9 @@ export default function PassportPage() {
       link.download = 'wandrai-passport.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
-      toast.success('Passport card downloaded!');
+      toast.success('Passport saved as an image');
     } catch {
-      toast.error('Could not export card');
+      toast.error('Could not save the image. Try again.');
     }
   };
 
@@ -113,68 +156,63 @@ export default function PassportPage() {
       setShareOpen(false);
       toast.success('Public link turned off');
     } catch {
-      toast.error('Could not revoke the passport share link');
+      toast.error('Could not turn off the link. Try again.');
     }
   };
 
   const passport = cardData?.passport;
   const stamps = allStamps?.items || [];
+  const tripList: Trip[] = trips || [];
 
-  if (cardLoading) {
+  if (cardLoading || !passport) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-8 h-8 border-2 border-neutral-200 border-t-ink rounded-full animate-spin" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        {cardLoading ? (
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-signal" aria-label="Loading passport" />
+        ) : (
+          <p className="text-sm text-muted">Your passport could not be loaded. Refresh the page to try again.</p>
+        )}
       </div>
     );
   }
 
-  // Dynamic achievements logic
-  const totalCountries = passport?.total_countries || 0;
-  const totalStampsCount = stamps.length;
-  
-  const achievements = [
-    {
-      id: 'first_stamp',
-      title: 'First Stamp',
-      description: 'Collect your first verified travel stamp',
-      unlocked: totalStampsCount >= 1,
-      icon: Ticket,
-      badgeColor: 'from-amber-400 to-orange-500',
-    },
-    {
-      id: 'globetrotter',
-      title: 'Globetrotter',
-      description: 'Visit 3 or more countries',
-      unlocked: totalCountries >= 3,
-      icon: Globe2,
-      badgeColor: 'from-emerald-400 to-teal-500',
-    },
-    {
-      id: 'desert_nomad',
-      title: 'Desert Nomad',
-      description: 'Collect a stamp from Dubai / Middle East',
-      unlocked: stamps.some(s => s.city?.toLowerCase().includes('dubai') || s.country?.toLowerCase().includes('emirates') || s.country?.toLowerCase().includes('united arab')),
-      icon: Sun,
-      badgeColor: 'from-yellow-400 to-amber-600',
-    },
-    {
-      id: 'explorer',
-      title: 'Master Explorer',
-      description: 'Collect 5 or more unique travel stamps',
-      unlocked: totalStampsCount >= 5,
-      icon: Compass,
-      badgeColor: 'from-purple-400 to-indigo-500',
-    },
+  const stampedTripIds = new Set(stamps.map((s) => s.trip_id).filter(Boolean));
+  const waitingTrips = [...tripList]
+    .filter((t) => !stampedTripIds.has(t.id))
+    .sort((a, b) => (a.start_date < b.start_date ? 1 : -1));
+  const countries = new Set(stamps.map((s) => s.country).filter(Boolean)).size;
+  const today = new Date().toISOString().slice(0, 10);
+
+  const badges = [
+    { id: 'first', title: 'First stamp', detail: 'Add a stamp from any trip', value: stamps.length, goal: 1, icon: Stamp },
+    { id: 'countries', title: 'Three countries', detail: 'Stamps from three different countries', value: countries, goal: 3, icon: Globe2 },
+    { id: 'five', title: 'Five stamps', detail: 'Five places stamped in your passport', value: stamps.length, goal: 5, icon: Compass },
+    ...(tripList.length > 0
+      ? [{ id: 'every', title: 'Every trip stamped', detail: 'A stamp from each of your trips', value: stampedTripIds.size, goal: tripList.length, icon: Plane }]
+      : []),
   ];
+  const earned = badges.filter((b) => b.value >= b.goal).length;
+
+  const mapPoints = stamps
+    .filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude))
+    .map((s) => ({
+      name: s.city || s.location_name || 'Stamp',
+      kind: 'stamp',
+      latitude: s.latitude,
+      longitude: s.longitude,
+      detail: [s.country, formatDay(s.date_taken)].filter(Boolean).join(', ') || null,
+    }));
+
+  const actionBtn = 'flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 hover:bg-fog';
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Passport</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
-            Add a photo from a trip and its location becomes a stamp. Stamps unlock badges you can share.
+            Add a photo from a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -187,261 +225,240 @@ export default function PassportPage() {
                   // Already public: fetch the existing link to show it (the call is idempotent).
                   if (cardData?.share_enabled && !shareToken) void handleShare();
                 }}
-                className="flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-fog"
+                className={actionBtn}
               >
                 <Share2 className="h-4 w-4" /> Share
               </button>
-              <button
-                type="button"
-                onClick={handleDownloadCard}
-                className="flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-fog"
-              >
-                <Download className="h-4 w-4" /> Export card
+              <button type="button" onClick={handleDownloadCard} className={actionBtn}>
+                <Download className="h-4 w-4" /> Save as image
               </button>
             </>
           )}
           <button
-            onClick={() => setUploadModalOpen(true)}
-            className="flex items-center gap-1.5 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition hover:bg-signal-hover"
+            type="button"
+            onClick={() => openUpload()}
+            className="flex items-center gap-1.5 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white hover:bg-signal-hover"
           >
             <Plus className="h-4 w-4" /> Add stamp
           </button>
         </div>
       </div>
 
-      {/* Traveler Desk Area (full-width) */}
-      <div className="bg-gradient-to-b from-ink to-ink rounded-[40px] p-6 sm:p-10 border border-ink-soft/40 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl min-h-[580px]">
-        {/* Glow backdrop blobs */}
-        <div className="absolute top-12 left-1/4 w-80 h-80 rounded-full bg-signal/10 blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-12 right-1/4 w-80 h-80 rounded-full bg-amber-500/5 blur-[100px] pointer-events-none" />
-        
-        <p className="text-[10px] font-bold text-mint/60 tracking-[6px] uppercase mb-4 z-10">TRAVELER DESK WORKSPACE</p>
-        
-        <div ref={passportCardRef} className="w-full flex justify-center z-10">
+      {/* The booklet */}
+      <section aria-label="Your passport" className="landing-sky--soft flex flex-col items-center rounded-[32px] border border-line px-4 py-10 sm:px-8 sm:py-14">
+        <div ref={passportCardRef} className="flex w-full justify-center">
           <PassportCard
-            passport={passport!}
-            stamps={cardData?.stamps || []}
+            passport={passport}
+            stamps={cardData?.stamps || stamps}
+            open={bookOpen}
+            onToggle={() => setBookOpen(true)}
           />
         </div>
-        
-        <div className="text-center max-w-sm mt-4 z-10">
-          <p className="text-[11px] text-fog/50 italic">
-            Click on the passport cover to open the booklet and view travel credentials and visa stamps. Hover to tilt.
-          </p>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={() => setBookOpen((v) => !v)}
+          aria-expanded={bookOpen}
+          className="mt-6 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-fog"
+        >
+          {bookOpen ? 'Close passport' : 'Open passport'}
+        </button>
+      </section>
 
-      {/* World Map */}
-      <WorldMap visitedCountries={passport?.countries_visited || []} />
-
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-8 items-start">
-        
-        {/* Left Side: Achievements Section */}
-        <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_25px_rgba(0,0,0,0.02)] p-6">
-          <h2 className="text-lg font-bold text-neutral-900 mb-6 flex items-center gap-2">
-            <Award className="w-5 h-5 text-amber-500" /> Travel Achievements
-          </h2>
-          <div className="flex flex-col gap-4">
-            {achievements.map((ach) => (
-              <div
-                key={ach.id}
-                className={`flex items-center gap-4 p-4 rounded-2xl border transition-all duration-300 ${
-                  ach.unlocked
-                    ? 'bg-neutral-50/50 border-neutral-200/60 shadow-sm hover:translate-x-1'
-                    : 'bg-white border-neutral-100 opacity-60'
-                }`}
-              >
-                {/* Stitch-style vintage patch */}
-                <div
-                  className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl relative border-2 border-dashed flex-shrink-0 ${
-                    ach.unlocked
-                      ? `bg-gradient-to-br ${ach.badgeColor} border-white/30 shadow-md text-white`
-                      : 'bg-neutral-100 border-neutral-300 text-neutral-400'
-                  }`}
-                >
-                  {/* Outer stitching guide ring */}
-                  {ach.unlocked && (
-                    <div className="absolute inset-[2px] rounded-full border border-white/10 pointer-events-none" />
-                  )}
-                  {ach.unlocked ? <ach.icon className="h-6 w-6" aria-hidden /> : <Lock className="h-5 w-5" aria-hidden />}
-                </div>
-                <div>
-                  <h3 className="font-bold text-sm text-neutral-905 flex flex-wrap items-center gap-1.5 leading-tight">
-                    {ach.title}
-                    {ach.unlocked && (
-                      <span className="text-[8px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-mono font-bold uppercase tracking-wider">
-                        Earned
-                      </span>
-                    )}
-                  </h3>
-                  <p className="text-xs text-neutral-500 mt-1 leading-normal font-medium">
-                    {ach.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right Side: Stamps Photo Gallery */}
-        <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_25px_rgba(0,0,0,0.02)] p-6 sm:p-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-              <Stamp className="w-5 h-5 text-ink" /> Collected Stamps ({stamps.length})
-            </h2>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {/* Stamps and trips waiting for one */}
+        <section aria-labelledby="stamps-heading" className="space-y-5">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="stamps-heading" className="font-serif text-2xl text-neutral-950">Stamps</h2>
+            <p className="text-sm text-muted">{stamps.length === 1 ? '1 stamp' : `${stamps.length} stamps`}</p>
           </div>
 
-          {stamps.length === 0 ? (
-            <div className="text-center py-16 bg-neutral-50/50 rounded-2xl border border-dashed border-neutral-200">
-              <Camera className="w-12 h-12 text-neutral-300 mx-auto mb-4" />
-              <h3 className="text-base font-semibold text-neutral-900 mb-2">No stamps collected yet</h3>
-              <p className="text-sm text-neutral-500 mb-5 max-w-sm mx-auto">
-                Upload a photo from your trip with active GPS/EXIF data. We will verify the coordinates and stamp your digital passport cover.
-              </p>
-              <button
-                onClick={() => setUploadModalOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-signal text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md transition"
-              >
-                <Plus className="w-4 h-4" /> Add Your First Stamp
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 justify-items-center bg-neutral-50/50 border border-neutral-100/50 rounded-3xl p-6 sm:p-8">
-              {stamps.map((stamp, index) => {
-                const rotation = ((index % 3) - 1) * 2; // Stagger rotation: -2deg, 0deg, 2deg
+          {stamps.length > 0 && (
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {stamps.map((stamp) => {
+                const place = stamp.city || stamp.location_name || 'Unknown place';
+                const date = formatDay(stamp.date_taken);
                 return (
-                  <div
-                    key={stamp.id}
-                    style={{ transform: `rotate(${rotation}deg)` }}
-                    className="group relative bg-white border border-neutral-200/70 p-3 pb-8 rounded-sm shadow-[0_12px_24px_rgba(0,0,0,0.05)] hover:shadow-[0_20px_35px_rgba(0,0,0,0.12)] hover:rotate-0 hover:scale-[1.04] hover:z-30 transition-all duration-300 max-w-[260px] w-full"
-                  >
-                    {/* Polaroid Photo Container */}
-                    <div className="relative aspect-square overflow-hidden bg-neutral-50 border border-neutral-100 mb-4 rounded-sm">
+                  <li key={stamp.id} className="group overflow-hidden rounded-3xl border border-line bg-white transition-[box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(11,46,40,0.45)]">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-fog">
                       <AuthenticatedImage
                         src={stamp.image_url ?? `/passport/stamps/${stamp.id}/image`}
-                        alt={stamp.location_name || 'Stamp'}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        alt={`Photo taken in ${place}`}
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent pointer-events-none" />
-                      
-                      {/* Custom SVG Rubber Ink Customs Stamp */}
                       {stamp.verified && (
-                        <div className="absolute -top-1 -right-1 w-14 h-14 border-2 border-double border-emerald-600/70 rounded-full flex flex-col items-center justify-center rotate-[15deg] pointer-events-none select-none font-mono text-[7px] text-emerald-600/70 leading-none bg-white/10 backdrop-blur-[0.5px]">
-                          <span className="font-extrabold text-[5px] tracking-widest">WNDR</span>
-                          <span className="my-0.5 border-y border-emerald-600/40 px-1 py-0.5 font-bold">VERIFIED</span>
-                          <span>GPS DATA</span>
-                        </div>
+                        <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-signal backdrop-blur">
+                          <ShieldCheck className="h-3.5 w-3.5" /> Location verified
+                        </span>
                       )}
                     </div>
-
-                    {/* Polaroid Handwriting Description */}
-                    <div className="space-y-1">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-ink" />
-                          <span className="font-serif italic text-neutral-800 font-bold text-sm tracking-wide">
-                            {stamp.city || stamp.location_name || 'Unknown'}
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => deleteMutation.mutate(stamp.id)}
-                          className="p-1 rounded-md text-neutral-300 hover:text-red-500 hover:bg-red-50 transition opacity-0 group-hover:opacity-100"
-                          title="Remove stamp"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                    <div className="flex items-start justify-between gap-3 p-4">
+                      <div className="min-w-0">
+                        <p className="truncate font-serif text-lg text-neutral-950">{place}</p>
+                        <p className="mt-0.5 truncate text-sm text-muted">{[stamp.country, date].filter(Boolean).join(', ')}</p>
                       </div>
-                      {stamp.country && (
-                        <p className="text-[10px] text-neutral-500 font-medium pl-4.5">{stamp.country}</p>
-                      )}
-                      {stamp.date_taken && (
-                        <p className="text-[9px] text-neutral-500 font-serif italic pl-4.5">
-                          {format(new Date(stamp.date_taken), 'MMMM d, yyyy')}
-                        </p>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeStamp(stamp.id, place)}
+                        aria-label={`Remove the ${place} stamp`}
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-red-50 hover:text-red-700 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-        </div>
 
+          {waitingTrips.length > 0 ? (
+            <div>
+              <p className="text-sm text-neutral-700">
+                {stamps.length > 0 ? 'Trips without a stamp yet' : 'Your trips are waiting for their first stamps'}
+              </p>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {waitingTrips.slice(0, 6).map((trip) => {
+                  const upcoming = trip.start_date > today;
+                  const when = formatDay(trip.start_date, trip.start_date.slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy');
+                  return (
+                    <li key={trip.id}>
+                      <button
+                        type="button"
+                        onClick={() => openUpload(trip.id)}
+                        className="group flex w-full items-center gap-4 rounded-3xl border border-dashed border-line bg-white p-4 text-left hover:border-signal/50 hover:bg-mint-soft/40"
+                      >
+                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-dashed border-brass/60 text-brass transition-transform duration-300 ease-out group-hover:rotate-[-8deg]">
+                          <Stamp className="h-5 w-5" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-neutral-900">{trip.name}</span>
+                          <span className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted">
+                            {upcoming && when ? <><CalendarDays className="h-3.5 w-3.5 shrink-0" /> Starts {when}</> : <><MapPin className="h-3.5 w-3.5 shrink-0" /> {trip.destinations.join(', ')}</>}
+                          </span>
+                        </span>
+                        <span className="hidden shrink-0 text-sm font-medium text-signal sm:block">Add photo</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {waitingTrips.length > 6 && <p className="mt-3 text-sm text-muted">And {waitingTrips.length - 6} more. Pick any trip when you add a stamp.</p>}
+            </div>
+          ) : (
+            stamps.length === 0 && (
+              <div className="rounded-3xl border border-dashed border-line bg-white px-6 py-12 text-center">
+                <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-mint-soft text-signal"><Camera className="h-5 w-5" /></span>
+                <p className="mt-4 font-serif text-xl text-neutral-950">Stamps come from your trips</p>
+                <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">Plan a trip, then add a photo you took there. The place it was taken becomes your first stamp.</p>
+              </div>
+            )
+          )}
+        </section>
+
+        {/* Badges */}
+        <aside aria-labelledby="badges-heading" className="rounded-3xl border border-line bg-white p-6">
+          <div className="flex items-baseline justify-between">
+            <h2 id="badges-heading" className="font-serif text-2xl text-neutral-950">Badges</h2>
+            <p className="text-sm text-muted">{earned} of {badges.length}</p>
+          </div>
+          <ul className="mt-5 space-y-4">
+            {badges.map((b) => {
+              const done = b.value >= b.goal;
+              const pct = Math.min(100, Math.round((b.value / b.goal) * 100));
+              return (
+                <li key={b.id} className="flex items-center gap-4">
+                  <span
+                    className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${
+                      done ? 'bg-forest text-[#e3cfa6] shadow-[inset_0_0_0_3px_#0b2e28,inset_0_0_0_4px_rgb(176_138_82/.6)]' : 'border border-dashed border-neutral-300 text-neutral-400'
+                    }`}
+                  >
+                    <b.icon className="h-5 w-5" strokeWidth={1.6} aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center justify-between gap-2 text-sm font-medium text-neutral-900">
+                      {b.title}
+                      <span className={`shrink-0 text-xs font-normal ${done ? 'text-signal' : 'text-muted'}`}>
+                        {done ? 'Earned' : `${Math.min(b.value, b.goal)} of ${b.goal}`}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-xs leading-5 text-muted">{b.detail}</p>
+                    {!done && (
+                      <span className="mt-2 block h-1 overflow-hidden rounded-full bg-fog" aria-hidden>
+                        <span className="block h-full rounded-full bg-signal/70" style={{ width: `${pct}%` }} />
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
       </div>
 
-      {/* Upload Modal */}
-      {uploadModalOpen && (
-        <div className="fixed inset-0 z-50 flex animate-overlay-in items-center justify-center bg-forest/40 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl animate-pop-in">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-neutral-900">Add Passport Stamp</h3>
-              <button onClick={() => setUploadModalOpen(false)} className="p-1.5 rounded-lg hover:bg-neutral-100 transition">
-                <X className="w-5 h-5 text-neutral-500" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {/* Info */}
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
-                <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-800 leading-relaxed">
-                  Only photos with GPS location data (EXIF) will be accepted. 
-                  Use photos taken directly with your phone camera — screenshots 
-                  and edited images won&apos;t work.
-                </p>
-              </div>
-
-              {/* Trip selector */}
-              <div>
-                <label className="text-sm font-semibold text-neutral-700 mb-1.5 block">
-                  Which trip is this from?
-                </label>
-                <select
-                  value={selectedTripId}
-                  onChange={(e) => setSelectedTripId(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-neutral-200 text-sm bg-white focus:outline-none focus:border-ink focus:ring-1 focus:ring-signal/30 transition"
-                >
-                  <option value="">Select a trip...</option>
-                  {(trips || []).map((trip) => (
-                    <option key={trip.id} value={trip.id}>
-                      {trip.name} — {trip.destinations.join(', ')}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Upload */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleFileSelect}
-              />
-              <button
-                onClick={() => {
-                  if (!selectedTripId) { toast.error('Please select a trip first'); return; }
-                  fileInputRef.current?.click();
-                }}
-                disabled={uploadMutation.isPending}
-                className="w-full flex items-center justify-center gap-2 py-4 border-2 border-dashed border-neutral-200 rounded-2xl text-neutral-500 hover:border-ink hover:text-ink transition disabled:opacity-50"
-              >
-                {uploadMutation.isPending ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-neutral-300 border-t-ink rounded-full animate-spin" />
-                    <span className="text-sm font-semibold">Processing EXIF data...</span>
-                  </>
-                ) : (
-                  <>
-                    <Camera className="w-5 h-5" />
-                    <span className="text-sm font-semibold">Choose Photo</span>
-                  </>
-                )}
-              </button>
-            </div>
+      {mapPoints.length > 0 && (
+        <section aria-labelledby="map-heading" className="space-y-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="map-heading" className="font-serif text-2xl text-neutral-950">Where your stamps were taken</h2>
+            <p className="text-sm text-muted">
+              {passport.total_countries === 1 ? '1 country' : `${passport.total_countries} countries`}, {passport.total_cities === 1 ? '1 city' : `${passport.total_cities} cities`}
+            </p>
           </div>
-        </div>
+          <TripLocationsMap locations={mapPoints} heightClass="h-[340px]" legend={false} />
+        </section>
       )}
+
+      <Modal
+        open={uploadModalOpen}
+        onClose={() => { if (!uploadMutation.isPending) setUploadModalOpen(false); }}
+        title="Add a stamp"
+        description="Choose a photo you took on the trip. Its location becomes the stamp."
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="stamp-trip" className="mb-1.5 block text-sm font-medium text-neutral-700">Which trip is this from?</label>
+            <select
+              id="stamp-trip"
+              value={selectedTripId}
+              onChange={(e) => setSelectedTripId(e.target.value)}
+              className="corporate-input"
+            >
+              <option value="">Select a trip</option>
+              {tripList.map((trip) => (
+                <option key={trip.id} value={trip.id}>
+                  {trip.name}, {trip.destinations.join(', ')}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
+          <button
+            type="button"
+            onClick={() => {
+              if (!selectedTripId) { toast.error('Select the trip this photo is from first'); return; }
+              fileInputRef.current?.click();
+            }}
+            disabled={uploadMutation.isPending}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line py-6 text-neutral-600 hover:border-signal/60 hover:bg-mint-soft/40 hover:text-signal disabled:opacity-60"
+          >
+            {uploadMutation.isPending ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-signal" />
+                <span className="text-sm font-medium">Reading where the photo was taken…</span>
+              </>
+            ) : (
+              <>
+                <Camera className="h-5 w-5" />
+                <span className="text-sm font-medium">Choose a photo</span>
+              </>
+            )}
+          </button>
+
+          <p className="text-xs leading-5 text-muted">
+            Use the original photo from your phone camera with location turned on. Screenshots and edited copies lose the location, so they can&apos;t become stamps.
+          </p>
+        </div>
+      </Modal>
 
       <Modal
         open={shareOpen}

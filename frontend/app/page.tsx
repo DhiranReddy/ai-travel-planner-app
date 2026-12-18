@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import {
   Bell, Bookmark, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, CloudSun, Copy,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Logo, LogoMark } from '@/components/Logo';
 import { MapBackdrop } from '@/components/MapBackdrop';
+import { Reveal } from '@/components/Reveal';
 
 const nav = [
   { label: 'Overview', href: '#overview' },
@@ -44,15 +45,18 @@ function Pill({ emoji, children }: { emoji: string; children: React.ReactNode })
   );
 }
 
-function CheckDot() {
+/** Stagger step for reveal items (see Reveal and globals.css). */
+const step = (i: number, delayMs = 0) => ({ '--i': i, '--d': `${delayMs}ms` }) as React.CSSProperties;
+
+function CheckDot({ i }: { i?: number }) {
   return (
-    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-mint text-white">
+    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full bg-mint text-white ${i === undefined ? '' : 'r-check'}`} style={i === undefined ? undefined : step(i)}>
       <Check className="h-3 w-3" strokeWidth={3.2} />
     </span>
   );
 }
 
-const btnDark = 'inline-flex items-center justify-center rounded-[10px] bg-gradient-to-b from-[#2a2a2a] to-black px-5 py-2.5 text-sm font-medium text-white shadow-[0_2px_6px_rgb(0_0_0/.25)] hover:to-[#1a1a1a]';
+const btnPrimary = 'inline-flex items-center justify-center rounded-[10px] bg-signal px-5 py-2.5 text-sm font-medium text-white shadow-[0_2px_6px_rgb(15_82_70/.25)] hover:bg-signal-hover';
 const btnLight = 'inline-flex items-center justify-center rounded-[10px] bg-white px-5 py-2.5 text-sm font-medium text-ink shadow-[0_1px_3px_rgb(0_0_0/.1),0_0_0_1px_rgb(0_0_0/.05)] hover:bg-fog';
 
 /** Small illustrated place thumbnails for the product mockups. */
@@ -81,8 +85,20 @@ function Thumb({ scene, className = 'h-10 w-12' }: { scene: keyof typeof scenes;
 
 function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const solid = scrolled || open;
   return (
-    <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-out ${
+        solid ? 'bg-white/85 shadow-[0_1px_0_#e6e8e4] backdrop-blur-md' : 'bg-transparent'
+      }`}
+    >
       <div className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between px-5 sm:px-8">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-8 text-[15px] text-ink/70 lg:flex">
@@ -90,7 +106,7 @@ function SiteHeader() {
         </nav>
         <div className="flex items-center gap-3">
           <Link href="/register" className={`${btnLight} hidden sm:inline-flex`}>Sign up</Link>
-          <Link href="/login" className={`${btnDark} hidden sm:inline-flex`}>Sign in</Link>
+          <Link href="/login" className={`${btnPrimary} hidden sm:inline-flex`}>Sign in</Link>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -111,7 +127,7 @@ function SiteHeader() {
             ))}
           </nav>
           <div className="mt-5 grid gap-3 sm:hidden">
-            <Link href="/login" className={`${btnDark} py-3.5`}>Sign in</Link>
+            <Link href="/login" className={`${btnPrimary} py-3.5`}>Sign in</Link>
             <Link href="/register" className={`${btnLight} py-3.5`}>Sign up</Link>
           </div>
         </div>
@@ -122,7 +138,9 @@ function SiteHeader() {
 
 /* ---------- product mockups ---------- */
 
-function ChatPanel({ compact = false }: { compact?: boolean }) {
+function ChatPanel({ compact = false, live = false }: { compact?: boolean; live?: boolean }) {
+  // live: the hero copy, whose messages arrive one after another as the page loads.
+  const arrive = (ms: number) => (live ? { className: 'animate-slide-up', style: { animationDelay: `${ms}ms` } } : {});
   return (
     <div className="flex h-full flex-col rounded-xl bg-white p-3.5 text-[11px] shadow-[0_4px_20px_rgb(0_0_0/.08)]">
       <div className="flex items-center justify-between">
@@ -130,13 +148,16 @@ function ChatPanel({ compact = false }: { compact?: boolean }) {
         <MoreVertical className="h-4 w-4 text-muted" />
       </div>
       <div className="mt-2.5 flex gap-3 text-muted">
-        <span className="flex items-center gap-1 rounded-md bg-ink px-2 py-1 text-white"><MessageCircle className="h-3 w-3" /> Chat</span>
+        <span className="flex items-center gap-1 rounded-md bg-signal px-2 py-1 text-white"><MessageCircle className="h-3 w-3" /> Chat</span>
         <span className="flex items-center gap-1 py-1"><Search className="h-3 w-3" /> Search</span>
         <span className="flex items-center gap-1 py-1"><Bookmark className="h-3 w-3" /> Saved</span>
       </div>
-      <p className="mt-3 flex items-center justify-end gap-1.5 font-medium">You <span className="grid h-5 w-5 place-items-center rounded-full bg-[#d8c3a5] text-[8px]">AM</span></p>
-      <p className="mt-1.5 rounded-lg bg-fog p-2.5 leading-relaxed text-ink/75">Hi! We’re planning a long weekend in Lisbon, four of us. We love viewpoints, seafood and one lazy beach day. Mid-range budget. Where should we go and stay?</p>
-      <div className="mt-1.5 flex justify-end gap-2 text-muted"><Copy className="h-3 w-3" /><Pencil className="h-3 w-3" /></div>
+      <div {...arrive(700)}>
+        <p className="mt-3 flex items-center justify-end gap-1.5 font-medium">You <span className="grid h-5 w-5 place-items-center rounded-full bg-[#d8c3a5] text-[8px]">AM</span></p>
+        <p className="mt-1.5 rounded-lg bg-fog p-2.5 leading-relaxed text-ink/75">Hi! We’re planning a long weekend in Lisbon, four of us. We love viewpoints, seafood and one lazy beach day. Mid-range budget. Where should we go and stay?</p>
+        <div className="mt-1.5 flex justify-end gap-2 text-muted"><Copy className="h-3 w-3" /><Pencil className="h-3 w-3" /></div>
+      </div>
+      <div {...arrive(1150)}>
       <p className="mt-2 flex items-center gap-1.5 font-medium"><span className="grid h-5 w-5 place-items-center rounded-full border border-line"><Sparkles className="h-2.5 w-2.5" /></span> WandrAI</p>
       <div className="mt-1.5 rounded-lg bg-fog p-2.5 leading-relaxed text-ink/75">
         <p>Here’s a balanced 3-day Lisbon plan:</p>
@@ -150,6 +171,7 @@ function ChatPanel({ compact = false }: { compact?: boolean }) {
           <p className="mt-2 flex items-center gap-1 font-medium text-ink"><CalendarDays className="h-3 w-3" /> Day 2: Belém</p>
           <ul className="ml-3 mt-1 list-disc space-y-0.5"><li>Jerónimos Monastery, Belém Tower</li><li>Pastéis de Belém, LX Factory</li></ul>
         </>}
+      </div>
       </div>
       {!compact && (
         <div className="mt-auto flex items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-muted">
@@ -166,7 +188,7 @@ const recDays = [
   { place: 'Praia da Rainha', note: 'Small beach in Cascais, 40 min by train.', scene: 'coast' as const },
 ];
 
-function RecommendationPanel() {
+function RecommendationPanel({ live = false }: { live?: boolean }) {
   return (
     <div className="flex h-full flex-col rounded-xl bg-white p-3.5 text-[11px] shadow-[0_4px_20px_rgb(0_0_0/.08)]">
       <p className="flex items-center gap-1.5 font-medium"><Sparkles className="h-3.5 w-3.5 text-signal" /> AI recommendation</p>
@@ -177,8 +199,8 @@ function RecommendationPanel() {
         <p className="font-medium">Day 1</p>
         <p className="text-muted">Highlights and history</p>
         <div className="mt-2 space-y-2">
-          {recDays.map((d) => (
-            <div key={d.place} className="flex gap-2.5">
+          {recDays.map((d, i) => (
+            <div key={d.place} className={`flex gap-2.5 ${live ? 'animate-slide-up' : ''}`} style={live ? { animationDelay: `${1450 + i * 140}ms` } : undefined}>
               <Thumb scene={d.scene} />
               <div><p className="font-medium">{d.place}</p><p className="text-muted">{d.note}</p></div>
             </div>
@@ -240,10 +262,10 @@ function AppMockup() {
           {/* workspace */}
           <div className="relative flex-1 overflow-hidden">
             <MapBackdrop labels={lisbonLabels} />
-            <div className="absolute right-3 top-3 hidden gap-1.5 lg:flex"><span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-white"><MapPin className="h-3.5 w-3.5" /></span><span className="grid h-7 w-7 place-items-center rounded-full bg-white shadow"><CloudSun className="h-3.5 w-3.5" /></span></div>
+            <div className="absolute right-3 top-3 hidden gap-1.5 lg:flex"><span className="grid h-7 w-7 place-items-center rounded-full bg-forest text-white"><MapPin className="h-3.5 w-3.5" /></span><span className="grid h-7 w-7 place-items-center rounded-full bg-white shadow"><CloudSun className="h-3.5 w-3.5" /></span></div>
             <div className="absolute inset-3 grid gap-3 sm:inset-y-4 sm:left-6 sm:right-6 sm:grid-cols-2 lg:right-[22%]">
-              <ChatPanel />
-              <div className="hidden sm:block"><RecommendationPanel /></div>
+              <ChatPanel live />
+              <div className="hidden sm:block"><RecommendationPanel live /></div>
             </div>
           </div>
         </div>
@@ -260,12 +282,12 @@ function GuideMock() {
       <div className="rounded-xl bg-white p-3.5 text-[11px] shadow-[0_4px_20px_rgb(0_0_0/.08)]">
         <p className="text-[13px] font-medium">Lisbon road trip guide</p>
         <p className="mt-1 flex gap-2 text-muted"><span>Portugal</span><span>May 16</span><span>4 travelers</span></p>
-        <div className="mt-2.5 flex gap-3 border-b border-line text-muted"><span className="border-b-2 border-ink pb-1.5 text-ink">Itinerary</span><span>Calendar</span><span>Files</span></div>
+        <div className="mt-2.5 flex gap-3 border-b border-line text-muted"><span className="border-b-2 border-signal pb-1.5 text-ink">Itinerary</span><span>Calendar</span><span>Files</span></div>
         <p className="mt-2.5 flex items-center justify-between font-medium">Day 1, highlights <ChevronDown className="h-3 w-3" /></p>
         <div className="mt-2 space-y-2">
-          {stops.map(([t, p, s]) => (
-            <div key={p} className="flex items-center gap-2.5">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
+          {stops.map(([t, p, s], i) => (
+            <div key={p} className="r-rise flex items-center gap-2.5" style={step(i, 150)}>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
               <Thumb scene={s} className="h-8 w-9" />
               <div className="min-w-0 flex-1"><p className="truncate font-medium">{p}</p><p className="flex items-center gap-1 text-muted"><Clock className="h-2.5 w-2.5" />{t}</p></div>
               <span className="text-muted">Details</span>
@@ -278,14 +300,19 @@ function GuideMock() {
 }
 
 function RouteMock() {
+  const maskId = `route-${useId().replace(/:/g, '')}`;
+  const route = 'M50 150C100 90 140 120 190 80s120-40 160-50';
   return (
     <div className="w-full max-w-[420px] overflow-hidden rounded-xl bg-white text-[11px] shadow-[0_4px_20px_rgb(0_0_0/.08)]">
       <div className="flex items-center justify-between border-b border-line p-3.5"><p className="text-[13px] font-medium">Day 2 route</p><span className="flex items-center gap-1 text-muted"><CloudSun className="h-3.5 w-3.5" /> 21°C, clear</span></div>
       <div className="relative h-[190px]">
         <MapBackdrop labels={lisbonLabels} />
         <svg viewBox="0 0 400 190" className="absolute inset-0 h-full w-full" aria-hidden>
-          <path d="M50 150C100 90 140 120 190 80s120-40 160-50" fill="none" stroke="#121212" strokeWidth="3" strokeDasharray="6 6" strokeLinecap="round" />
-          {[[50, 150], [190, 80], [350, 30]].map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="11" fill="#0f5246" /><text x={x} y={y + 4} textAnchor="middle" fontSize="11" fill="#fff">{i + 1}</text></g>)}
+          <mask id={maskId} maskUnits="userSpaceOnUse">
+            <path className="r-draw" d={route} fill="none" stroke="#fff" strokeWidth="8" pathLength={1} strokeDasharray="1" style={step(0, 200)} />
+          </mask>
+          <path d={route} fill="none" stroke="#0b2e28" strokeWidth="3" strokeDasharray="6 6" strokeLinecap="round" mask={`url(#${maskId})`} />
+          {[[50, 150], [190, 80], [350, 30]].map(([x, y], i) => <g key={i} className="r-pop" style={step(0, 150 + i * 620)}><circle cx={x} cy={y} r="11" fill="#0f5246" /><text x={x} y={y + 4} textAnchor="middle" fontSize="11" fill="#fff">{i + 1}</text></g>)}
         </svg>
       </div>
       <div className="space-y-2.5 p-3.5">
@@ -295,7 +322,7 @@ function RouteMock() {
             <span className="flex-1 font-medium">{p}</span><span className="text-muted">{leg}</span>
           </div>
         ))}
-        <p className="flex items-center gap-2 rounded-lg bg-mint-soft px-2.5 py-2 font-medium text-signal"><Check className="h-3.5 w-3.5" /> Day order optimized for walking</p>
+        <p className="r-rise flex items-center gap-2 rounded-lg bg-mint-soft px-2.5 py-2 font-medium text-signal" style={step(0, 1600)}><Check className="h-3.5 w-3.5" /> Day order optimized for walking</p>
       </div>
     </div>
   );
@@ -316,7 +343,7 @@ function GroupMock() {
                 <Thumb scene={s} className="h-9 w-10" />
                 <div className="flex-1">
                   <div className="flex justify-between"><span className="font-medium">{name}</span><span className="text-muted">{votes}</span></div>
-                  <div className="mt-1.5 h-1.5 rounded-full bg-fog"><div className="h-1.5 rounded-full bg-signal" style={{ width: `${pct}%` }} /></div>
+                  <div className="mt-1.5 h-1.5 rounded-full bg-fog"><div className="r-bar h-1.5 rounded-full bg-signal" style={{ width: `${pct}%`, ...step(0, 250) }} /></div>
                 </div>
               </div>
             ))}
@@ -325,7 +352,7 @@ function GroupMock() {
         <div className="rounded-xl bg-white p-3.5 shadow-[0_4px_20px_rgb(0_0_0/.08)]">
           <p className="font-medium">Trip preferences</p>
           <div className="mt-2 flex items-center gap-2">
-            <span className="flex -space-x-1.5" aria-hidden>{['#d8c3a5', '#b7d3c6', '#c9c3e6', '#f0c9b5'].map((c) => <i key={c} className="h-6 w-6 rounded-full border-2 border-white" style={{ background: c }} />)}</span>
+            <span className="flex -space-x-1.5" aria-hidden>{['#d8c3a5', '#b7d3c6', '#c9c3e6', '#f0c9b5'].map((c, i) => <i key={c} className="r-pop h-6 w-6 rounded-full border-2 border-white" style={{ background: c, ...step(i, 500) }} />)}</span>
             <span className="text-muted">4 of 4 answered</span>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">{['Seafood', 'Viewpoints', 'Slow mornings', 'Beach day'].map((t) => <span key={t} className="rounded-full bg-fog px-2 py-1">{t}</span>)}</div>
@@ -368,8 +395,8 @@ function Stories() {
         <p className="mx-auto mt-4 max-w-md text-muted">See how a single request turns into an organised, shareable plan.</p>
         <figure className="mt-12 rounded-2xl bg-white px-6 py-10 shadow-[0_10px_40px_-20px_rgb(0_0_0/.2)] sm:px-16 sm:py-14" aria-live="polite">
           <span className="block font-serif text-6xl leading-none text-line" aria-hidden>“</span>
-          <blockquote className="mx-auto mt-2 max-w-3xl text-lg leading-relaxed sm:text-2xl">{story.quote}</blockquote>
-          <figcaption className="mt-8">
+          <blockquote key={`q-${index}`} className="mx-auto mt-2 max-w-3xl animate-slide-up text-lg leading-relaxed sm:text-2xl">{story.quote}</blockquote>
+          <figcaption key={`c-${index}`} className="mt-8 animate-fade-in [animation-delay:120ms]">
             <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-mint-soft text-signal"><Sparkles className="h-5 w-5" /></span>
             <span className="mt-3 block font-medium">{story.who}</span>
             <span className="mt-0.5 block text-sm text-muted">{story.meta}</span>
@@ -377,8 +404,8 @@ function Stories() {
         </figure>
         <div className="mt-6 flex justify-center gap-1.5">
           {stories.map((s, i) => (
-            <button key={s.who} type="button" onClick={() => setIndex(i)} aria-label={`Show story ${i + 1}`} aria-current={i === index} className="grid h-6 w-6 place-items-center">
-              <span className={`h-2 w-2 rounded-full ${i === index ? 'bg-ink' : 'bg-line'}`} />
+            <button key={s.who} type="button" onClick={() => setIndex(i)} aria-label={`Show story ${i + 1}`} aria-current={i === index} className="grid h-6 min-w-6 place-items-center px-0.5">
+              <span className={`h-2 rounded-full transition-[width,background-color] duration-300 ease-out ${i === index ? 'w-5 bg-signal' : 'w-2 bg-line'}`} />
             </button>
           ))}
         </div>
@@ -395,13 +422,13 @@ export default function HomePage() {
       <main>
         <section id="overview" className="landing-sky scroll-mt-20 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:pb-24">
           <div className="mx-auto max-w-[1200px] text-center">
-            <h1 className="mx-auto max-w-3xl text-[40px] font-medium leading-[1.08] tracking-[-.02em] sm:text-6xl lg:text-[64px]">
+            <h1 className="mx-auto max-w-3xl animate-rise text-[40px] font-medium leading-[1.08] tracking-[-.02em] sm:text-6xl lg:text-[64px]">
               Discover every smart feature behind WandrAI
             </h1>
-            <p className="mx-auto mt-5 max-w-xl text-[15px] leading-6 text-muted sm:text-base">
+            <p className="mx-auto mt-5 max-w-xl animate-rise text-[15px] leading-6 text-muted [animation-delay:120ms] sm:text-base">
               Dive into the AI-powered tools that help you plan trips faster and with less stress. See how each feature works and why travelers rely on it.
             </p>
-            <div className="relative mx-auto mt-12 max-w-[1000px] sm:mt-14">
+            <div className="relative mx-auto mt-12 max-w-[1000px] animate-rise [animation-delay:280ms] [animation-duration:1s] sm:mt-14">
               <AppMockup />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white/90 to-transparent" aria-hidden />
             </div>
@@ -425,9 +452,9 @@ export default function HomePage() {
                       {points.map((p) => <li key={p} className="flex items-start gap-3 text-[15px] text-ink/70"><CheckDot />{p}</li>)}
                     </ul>
                   </div>
-                  <div className="grid min-h-[320px] place-items-center rounded-2xl bg-fog p-5 sm:min-h-[400px] sm:p-10">
+                  <Reveal className="grid min-h-[320px] place-items-center rounded-2xl bg-fog p-5 sm:min-h-[400px] sm:p-10">
                     <Mock />
-                  </div>
+                  </Reveal>
                 </article>
               ))}
             </div>
@@ -441,17 +468,17 @@ export default function HomePage() {
               <h2 className="mx-auto mt-5 max-w-2xl text-[34px] font-medium leading-[1.12] tracking-[-.035em] sm:text-5xl">Benefits that make every trip effortless</h2>
               <p className="mx-auto mt-4 max-w-xl text-muted">A smoother, faster and more enjoyable way to plan, powered by AI that works the way you travel.</p>
             </div>
-            <div className="mx-auto mt-12 max-w-[640px] rounded-2xl bg-white p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/.25)] sm:p-8">
+            <Reveal threshold={0.25} className="mx-auto mt-12 max-w-[640px] rounded-2xl bg-white p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/.25)] sm:p-8">
               <p className="text-sm">Our benefits:</p>
               <ul className="mt-2 divide-y divide-line">
-                {benefits.map((b) => (
+                {benefits.map((b, i) => (
                   <li key={b.title} className="flex items-center justify-between gap-6 py-4">
                     <span><span className="block text-[17px]">{b.title}</span><span className="mt-1 block text-sm leading-6 text-muted">{b.copy}</span></span>
-                    <CheckDot />
+                    <CheckDot i={i + 2} />
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           </div>
         </section>
 
@@ -462,7 +489,7 @@ export default function HomePage() {
             <h2 className="mx-auto max-w-2xl text-[34px] font-medium leading-[1.12] tracking-[-.035em] sm:text-5xl">Your next great adventure starts with one click</h2>
             <p className="mx-auto mt-5 max-w-lg text-muted">Discover destinations, keep your budget in check and build the whole trip in a few minutes.</p>
             <div className="mx-auto mt-9 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-              <Link href="/register" className={`${btnDark} px-6 py-3`}>Start planning now</Link>
+              <Link href="/register" className={`${btnPrimary} px-6 py-3`}>Start planning now</Link>
               <a href="#features" className={`${btnLight} px-6 py-3`}>See how it works</a>
             </div>
           </div>
