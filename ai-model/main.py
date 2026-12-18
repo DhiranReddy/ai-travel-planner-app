@@ -137,11 +137,16 @@ async def liveness_check():
 
 @app.get("/health")
 async def health_check():
-    """Healthy only when a model key is configured; otherwise every AI request would fail."""
-    if not hf_client.token:
+    """Healthy only when a model key and the API's service token are set; otherwise every AI request fails."""
+    problem = (
+        "no model API key configured" if not hf_client.token
+        else "no AI_SERVICE_TOKEN configured" if not os.getenv("AI_SERVICE_TOKEN")
+        else None
+    )
+    if problem:
         return JSONResponse(
             status_code=503,
-            content={"status": "unhealthy", "detail": "no model API key configured", "model": hf_client.model},
+            content={"status": "unhealthy", "detail": problem, "model": hf_client.model},
         )
     return {"status": "healthy", "model": hf_client.model}
 
