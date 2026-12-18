@@ -14,15 +14,19 @@ interface ModalProps {
   /** Buttons pinned to the bottom of the dialog. */
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  /** False for a step that has to be finished: no close button, Escape or backdrop close. */
+  dismissible?: boolean;
 }
 
 const WIDTHS = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' };
+const noop = () => {};
 
 /**
  * The one dialog shell: rendered into <body> so no transformed ancestor can clip
  * the overlay, closes on Escape or a backdrop click, and returns focus on close.
  */
-export function Modal({ open, onClose, title, description, children, footer, size = 'md' }: ModalProps) {
+export function Modal({ open, onClose: requestClose, title, description, children, footer, size = 'md', dismissible = true }: ModalProps) {
+  const onClose = dismissible ? requestClose : noop;
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   // Stays rendered briefly after closing so the dialog can animate out.
@@ -68,9 +72,11 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             <h2 id={titleId} className="text-lg font-medium text-neutral-950">{title}</h2>
             {description && <div className="mt-1 text-sm leading-6 text-neutral-500">{description}</div>}
           </div>
-          <button type="button" data-modal-close onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-neutral-500 hover:bg-fog hover:text-ink">
-            <X className="h-4 w-4" />
-          </button>
+          {dismissible && (
+            <button type="button" data-modal-close onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-neutral-500 hover:bg-fog hover:text-ink">
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
         {children && <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</div>}
         {footer && <div className="flex justify-end gap-2 border-t border-line bg-white px-6 py-4">{footer}</div>}

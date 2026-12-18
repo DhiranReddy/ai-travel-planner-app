@@ -13,7 +13,15 @@ export interface PassportStamp {
   country?: string;
   date_taken?: string;
   verified: boolean;
+  /** Taken at the owner's hometown: kept, but not counted as travel. */
+  is_home?: boolean;
   created_at?: string;
+}
+
+export interface PassportHometown {
+  label?: string;
+  country?: string;
+  verified: boolean;
 }
 
 export interface DigitalPassport {
@@ -36,6 +44,7 @@ export interface PassportCardData {
   stamps: PassportStamp[];
   share_url?: string;
   share_enabled?: boolean;
+  hometown?: PassportHometown | null;
 }
 
 class PassportService {

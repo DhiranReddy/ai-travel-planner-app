@@ -3,9 +3,23 @@ User model for MongoDB using Beanie
 """
 
 from beanie import Document, Indexed
-from pydantic import EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
 from typing import Optional
+
+
+class Hometown(BaseModel):
+    """Where the person lives. Home isn't travel, and it is the default trip origin."""
+
+    label: str                      # as shown, e.g. "Hyderabad, India"
+    city: str = ""
+    country: str = ""
+    country_code: str = ""
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    verified: bool = False
+    verified_via: Optional[str] = None  # "photo" | "selfie"
+    verified_at: Optional[datetime] = None
 
 
 class User(Document):
@@ -17,6 +31,7 @@ class User(Document):
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
     currency_preference: str = 'USD'  # Default currency preference
+    hometown: Optional[Hometown] = None
     is_active: bool = True
     is_verified: bool = False
     created_at: datetime = Field(default_factory=datetime.utcnow)

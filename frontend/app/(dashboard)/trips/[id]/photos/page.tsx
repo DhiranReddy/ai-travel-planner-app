@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { PHOTO_ACCEPT, isHeic, isImageFile } from '@/lib/image-files';
+import { PHOTO_ACCEPT, canAddTripPhotos, isHeic, isImageFile, photosOpenOn } from '@/lib/image-files';
+import { tripService } from '@/lib/trip-service';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fileService, type TripFile } from '@/lib/file-service';
@@ -25,6 +26,10 @@ export default function TripPhotosPage() {
   const tripId = params?.id as string;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  // Photos belong to the trip itself, so uploads open a few days before it starts.
+  const { data: trip } = useQuery({ queryKey: ['trip', tripId], queryFn: () => tripService.getTrip(tripId), enabled: !!tripId });
+  const photosOpen = canAddTripPhotos(trip?.start_date);
+  const opensOn = trip?.start_date ? format(photosOpenOn(trip.start_date), 'd MMM yyyy') : '';
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   
@@ -56,18 +61,25 @@ export default function TripPhotosPage() {
   });
 
   const uploadMutation = useMutation({
+    // Upload each photo on its own: one from the wrong dates shouldn't sink the rest.
     mutationFn: async (files: File[]) => {
-      const uploadPromises = files.map(file => 
-        fileService.uploadFile(tripId, file, undefined, 'image')
-      );
-      return Promise.all(uploadPromises);
+      const results = await Promise.allSettled(files.map((file) => fileService.uploadFile(tripId, file, undefined, 'photo')));
+      const failed = files
+        .map((file, i) => ({ file, result: results[i] }))
+        .filter((x): x is { file: File; result: PromiseRejectedResult } => x.result.status === 'rejected');
+      if (failed.length === files.length) throw failed[0].result.reason;
+      return { uploaded: files.length - failed.length, failed };
     },
-    onSuccess: () => {
+    onSuccess: ({ uploaded, failed }) => {
       queryClient.invalidateQueries({ queryKey: ['photos', tripId] });
-      toast.success(`${plural(selectedFiles.length, 'photo')} uploaded`);
-      logger.success('Photos uploaded', { component: 'TripPhotosPage', count: selectedFiles.length });
-      setSelectedFiles([]);
-      setUploadModalOpen(false);
+      toast.success(`${plural(uploaded, 'photo')} uploaded`);
+      for (const { file, result } of failed) {
+        const detail = (result.reason as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+        toast.error(`${file.name} wasn't added. ${typeof detail === 'string' ? detail : 'Try again.'}`);
+      }
+      logger.success('Photos uploaded', { component: 'TripPhotosPage', count: uploaded });
+      setSelectedFiles(failed.map((f) => f.file));
+      if (failed.length === 0) setUploadModalOpen(false);
     },
     onError: (error: any) => {
       const errorMessage = error.response?.data?.detail || error.message || 'Failed to upload photos';
@@ -279,11 +291,11 @@ export default function TripPhotosPage() {
 
           <button
             onClick={() => setUploadModalOpen(true)}
-            disabled={photos.length >= MAX_PHOTOS_PER_TRIP}
+            disabled={photos.length >= MAX_PHOTOS_PER_TRIP || !photosOpen}
             className="flex items-center gap-2 rounded-full bg-signal px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
-            {photos.length >= MAX_PHOTOS_PER_TRIP ? 'Trip is full' : 'Add photos'}
+            {!photosOpen ? `Opens ${opensOn}` : photos.length >= MAX_PHOTOS_PER_TRIP ? 'Trip is full' : 'Add photos'}
           </button>
         </div>
 
@@ -294,13 +306,17 @@ export default function TripPhotosPage() {
               <ImageIcon className="w-8 h-8 text-neutral-600" />
             </div>
             <h3 className="text-lg font-medium text-neutral-500 mb-2">No photos yet</h3>
-            <p className="text-sm text-neutral-600 mb-6">Upload your first travel photo</p>
-            <button
+            <p className="mb-6 max-w-sm text-sm text-neutral-600">
+              {photosOpen
+                ? 'Add photos you took on this trip.'
+                : `Photos are for moments from the trip, so you can add them from ${opensOn}, three days before it starts.`}
+            </p>
+            {photosOpen && <button
               onClick={() => setUploadModalOpen(true)}
               className="px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors font-medium"
             >
               Upload Photos
-            </button>
+            </button>}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -369,7 +385,7 @@ export default function TripPhotosPage() {
                 <Upload className="w-12 h-12 text-neutral-500 mx-auto mb-4" />
                 <p className="text-neutral-500 mb-2">Drag and drop photos here</p>
                 <p className="text-sm text-neutral-600 mb-1">or</p>
-                <p className="text-xs text-neutral-600 mb-4">{MAX_PHOTOS_PER_TRIP - photos.length} of {MAX_PHOTOS_PER_TRIP} left on this trip. JPG, PNG, GIF or WEBP, up to 10 MB each.</p>
+                <p className="text-xs text-neutral-600 mb-4">{MAX_PHOTOS_PER_TRIP - photos.length} of {MAX_PHOTOS_PER_TRIP} left on this trip. Photos taken during the trip; JPG, PNG, WebP or iPhone HEIC, up to 10 MB each.</p>
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-4 py-2 bg-white hover:bg-neutral-100 rounded-lg transition-colors font-medium"

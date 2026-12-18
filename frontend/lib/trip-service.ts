@@ -30,6 +30,7 @@ export interface Trip {
 export interface CreateTripData {
   name: string;
   destination: string;
+  origin?: string;
   start_date: string;
   end_date: string;
   description?: string;

@@ -22,6 +22,7 @@ const passwordRules = [
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Enter a valid email address'),
+  hometown: z.string().trim().min(2, 'Enter the city you live in'),
   password: z.string()
     .min(8, 'Password must be at least 8 characters')
     .regex(/[A-Z]/, 'Password must contain an uppercase letter')
@@ -80,6 +81,14 @@ export default function RegisterPage() {
           <label htmlFor="email" className={authLabel}>Email</label>
           <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="you@example.com" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
           {errors.email && <p className={authError}>{errors.email.message}</p>}
+        </div>
+
+        <div>
+          <label htmlFor="hometown" className={authLabel}>Hometown</label>
+          <input {...register('hometown')} id="hometown" type="text" autoComplete="address-level2" placeholder="Pune, India" className={authInput} disabled={isLoading} aria-invalid={!!errors.hometown} aria-describedby="hometown-hint" />
+          {errors.hometown
+            ? <p className={authError}>{errors.hometown.message}</p>
+            : <p id="hometown-hint" className="mt-1.5 text-xs text-muted">Where you live. Trips start from here, and home doesn’t count as travel in your passport.</p>}
         </div>
 
         <div>

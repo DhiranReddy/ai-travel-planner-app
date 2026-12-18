@@ -6,6 +6,16 @@ export interface RegisterData {
   email: string;
   password: string;
   name: string;
+  hometown: string;
+}
+
+export interface Hometown {
+  label: string;
+  city: string;
+  country: string;
+  verified: boolean;
+  verified_via?: 'photo' | 'selfie' | null;
+  verified_at?: string | null;
 }
 
 export interface LoginData {
@@ -24,6 +34,7 @@ export interface User {
   is_verified: boolean;
   created_at: string;
   last_login?: string;
+  hometown?: Hometown | null;
 }
 
 export interface AuthResponse {

@@ -25,6 +25,8 @@ from backend.models.participant import Participant, ParticipantStatus
 from backend.utils.logging_config import logger
 from backend.services.file_storage_service import file_storage
 from backend.services.image_privacy import is_jpeg, strip_image_metadata
+from backend.services.photo_rules import exif_date_taken, not_open_yet, taken_outside_trip
+from backend.services.hometown import is_home_country, is_home_stamp
 
 router = APIRouter()
 
@@ -114,14 +116,7 @@ def _extract_gps_coordinates(image: Image.Image) -> tuple[float, float] | None:
 
 def _extract_date_taken(image: Image.Image) -> datetime | None:
     """Extract DateTimeOriginal from EXIF."""
-    exif = _get_exif_data(image)
-    date_str = exif.get("DateTimeOriginal") or exif.get("DateTime")
-    if date_str:
-        try:
-            return datetime.strptime(str(date_str), "%Y:%m:%d %H:%M:%S")
-        except (ValueError, TypeError):
-            pass
-    return None
+    return exif_date_taken(image)
 
 
 # ── Reverse geocoding ────────────────────────────────────────────────────
@@ -171,9 +166,13 @@ async def _refresh_passport(user: User) -> DigitalPassport:
     """Recalculate aggregate passport stats from all stamps."""
     stamps = await PassportStamp.find({"user_id": str(user.id)}).to_list()
 
-    countries = list(set(s.country for s in stamps if s.country))
-    cities = list(set(s.city for s in stamps if s.city))
-    trip_ids = list(set(s.trip_id for s in stamps))
+    # Home isn't travel: photos from the hometown stay in the book but don't add to the
+    # counts, and the home country isn't a country visited.
+    home = user.hometown
+    away = [s for s in stamps if not is_home_stamp(home, s.city, s.latitude, s.longitude)]
+    countries = list(set(s.country for s in away if s.country and not is_home_country(home, s.country)))
+    cities = list(set(s.city for s in away if s.city))
+    trip_ids = list(set(s.trip_id for s in away))
 
     passport = await DigitalPassport.find_one({"user_id": str(user.id)})
     if not passport:
@@ -195,6 +194,28 @@ async def _refresh_passport(user: User) -> DigitalPassport:
 
     await passport.save()
     return passport
+
+
+def _stamp_out(stamp: PassportStamp, home) -> dict:
+    item = stamp.to_dict()
+    item["is_home"] = is_home_stamp(home, item.get("city"), item.get("latitude"), item.get("longitude"))
+    return item
+
+
+async def _owner_hometown(user_id: str):
+    try:
+        owner = await User.get(ObjectId(user_id))
+    except InvalidId:
+        return None
+    return owner.hometown if owner else None
+
+
+def _home_out(home, public: bool = False) -> dict | None:
+    if not home:
+        return None
+    if public:  # a shared passport says the hometown is verified, not where it is
+        return {"verified": home.verified}
+    return {"label": home.label, "country": home.country, "verified": home.verified}
 
 
 async def _get_owned_passport(user: User) -> DigitalPassport:
@@ -235,7 +256,11 @@ async def upload_stamp(
     """
     logger.info(f"[PASSPORT] Stamp upload from {current_user.email} for trip {trip_id}")
 
-    await _require_trip_access(trip_id, current_user)
+    trip = await _require_trip_access(trip_id, current_user)
+    # A stamp proves you were there, so it has to come from the trip itself.
+    too_early = not_open_yet(trip.start_date, trip.end_date)
+    if too_early:
+        raise HTTPException(status_code=409, detail=too_early)
 
     # The type is checked by decoding the image below, not by the browser's label:
     # browsers often send HEIC photos as "application/octet-stream" or with no type.
@@ -263,6 +288,15 @@ async def upload_stamp(
 
     lat, lon = coords
     date_taken = _extract_date_taken(image)
+    if date_taken is None:
+        raise HTTPException(
+            status_code=422,
+            detail="This photo has no date, so we can't tell it's from this trip. "
+                   "Use the original photo from your phone camera.",
+        )
+    wrong_trip = taken_outside_trip(date_taken, trip.start_date, trip.end_date)
+    if wrong_trip:
+        raise HTTPException(status_code=422, detail=wrong_trip)
 
     # Keep the coordinates we need on the stamp, but store the photo without EXIF so a
     # shared passport never reveals where (or with what) it was taken beyond the stamp itself.
@@ -331,8 +365,9 @@ async def get_passport_card(
 
     return {
         "passport": passport.to_dict(),
-        "stamps": [s.to_dict() for s in stamps],
+        "stamps": [_stamp_out(s, current_user.hometown) for s in stamps],
         "share_enabled": bool(passport.share_token),
+        "hometown": _home_out(current_user.hometown),
     }
 
 
@@ -356,7 +391,7 @@ async def get_stamps(
     total = await PassportStamp.find(query_filter).count()
 
     return {
-        "items": [s.to_dict() for s in stamps],
+        "items": [_stamp_out(s, current_user.hometown) for s in stamps],
         "total": total,
         "page": page,
         "limit": limit,
@@ -433,12 +468,13 @@ async def get_shared_passport(share_token: str):
         raise HTTPException(status_code=404, detail="Passport not found")
 
     stamps = await PassportStamp.find({"user_id": passport.user_id}).sort([("created_at", -1)]).limit(9).to_list()
+    home = await _owner_hometown(passport.user_id)
 
     public_passport = passport.to_dict()
     public_passport.pop("user_id", None)
     public_stamps = []
     for stamp in stamps:
-        item = stamp.to_dict()
+        item = _stamp_out(stamp, home)
         item.pop("user_id", None)
         item.pop("trip_id", None)
         item.pop("file_id", None)
@@ -450,4 +486,5 @@ async def get_shared_passport(share_token: str):
     return {
         "passport": public_passport,
         "stamps": public_stamps,
+        "hometown": _home_out(home, public=True),
     }

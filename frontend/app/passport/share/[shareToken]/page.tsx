@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { LoaderCircle, ShieldAlert } from 'lucide-react';
 import PassportCard from '@/components/PassportCard';
+import { HometownBadge } from '@/components/HometownPanel';
 import { Logo } from '@/components/Logo';
 import { passportService } from '@/lib/passport-service';
 
@@ -28,6 +29,7 @@ export default function SharedPassportPage() {
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted">
             Shared by its owner. Exact locations and trip details stay private.
           </p>
+          {data?.hometown?.verified && <div className="mt-3 flex justify-center"><HometownBadge /></div>}
         </div>
         {isLoading && <LoaderCircle className="h-8 w-8 animate-spin text-signal" aria-label="Loading passport" />}
         {isError && (

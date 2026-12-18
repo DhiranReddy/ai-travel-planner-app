@@ -8,12 +8,12 @@ import { tripService } from '@/lib/trip-service';
 import { itineraryService } from '@/lib/itinerary-service';
 import { participantService } from '@/lib/participant-service';
 import { mapsService } from '@/lib/maps-service';
-import { questionnaireService } from '@/lib/questionnaire-service';
+import { useQuestionnaireStatus } from '@/lib/use-questionnaire-status';
+import { QuestionnaireRequired } from '@/components/QuestionnaireRequired';
 import DynamicImage from '@/components/DynamicImage';
 import { GeneratingPlan } from '@/components/GeneratingPlan';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
-import Link from 'next/link';
 import { Sparkles, MapPin, Users, Calendar, Edit3, Eye, Share2, Download, Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
@@ -86,12 +86,8 @@ export default function TripItineraryPage() {
     enabled: !!tripId,
   });
 
-  // Fetch questionnaires for this trip
-  const { data: questionnaires = [] } = useQuery({
-    queryKey: ['questionnaires', tripId],
-    queryFn: () => questionnaireService.getTripQuestionnaires(tripId),
-    enabled: !!tripId,
-  });
+  // Plans are built from the questionnaire, so Generate waits until it is answered.
+  const questionnaireStatus = useQuestionnaireStatus(tripId);
 
   // Mutation to trigger AI Generation
   const generateMutation = useMutation({
@@ -153,7 +149,7 @@ export default function TripItineraryPage() {
             time: rest.meal || 'Meal',
             category: 'Food',
             title: rest.name || 'Restaurant Dining',
-            description: [rest.cuisine, rest.specialty && `Try: ${rest.specialty}`].filter(Boolean).join(' · '),
+            description: [rest.cuisine, rest.specialty && `Try: ${rest.specialty}`, rest.opening_hours && `Open ${rest.opening_hours}`].filter(Boolean).join(' · '),
           });
         });
       }
@@ -163,7 +159,7 @@ export default function TripItineraryPage() {
             time: attr.best_time || 'Daytime',
             category: 'Sightseeing',
             title: attr.name || 'Tourist Landmark',
-            description: attr.description || '',
+            description: [attr.description, attr.opening_hours && `Open ${attr.opening_hours}`].filter(Boolean).join(' · '),
           });
         });
       }
@@ -212,7 +208,6 @@ export default function TripItineraryPage() {
 
   // Render "No Itinerary yet" state for real trips with no generated itinerary
   if (!isItineraryLoading && itineraries.length === 0) {
-    const hasQuestionnaire = questionnaires.length > 0;
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center p-4">
 
@@ -227,23 +222,20 @@ export default function TripItineraryPage() {
             <GeneratingPlan destination={destination} />
           ) : (
             <div className="w-full space-y-3">
-              <button
-                onClick={() => generateMutation.mutate()}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-signal text-sm font-medium text-white transition-colors hover:bg-signal-hover"
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" /> Generate the plan
-              </button>
-              {hasQuestionnaire ? (
-                <p className="text-xs text-neutral-500">
-                  Uses everyone&apos;s preference answers and votes so far. You can generate a new version later.
-                </p>
+              {questionnaireStatus.isLoading ? null : questionnaireStatus.answered ? (
+                <>
+                  <button
+                    onClick={() => generateMutation.mutate()}
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-signal text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden="true" /> Generate the plan
+                  </button>
+                  <p className="text-xs text-neutral-500">
+                    Uses everyone&apos;s preference answers and votes so far. You can generate a new version later.
+                  </p>
+                </>
               ) : (
-                <p className="text-xs text-neutral-600">
-                  No preference answers yet, so the plan will be general.{' '}
-                  <Link href={`/trips/${tripId}/questionnaires`} className="font-medium text-signal underline-offset-2 hover:underline">
-                    Add preferences first
-                  </Link>
-                </p>
+                <QuestionnaireRequired tripId={tripId} hasQuestionnaire={questionnaireStatus.hasQuestionnaire} />
               )}
             </div>
           )}

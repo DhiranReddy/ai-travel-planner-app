@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, ChevronDown, Globe2, LogOut, Map, MessageCircle, PanelLeft, Plus, Search, Settings, Stamp } from 'lucide-react';
 import { toast } from 'sonner';
+import apiClient from '@/lib/api-client';
 import { authService } from '@/lib/auth-service';
 import { tripService } from '@/lib/trip-service';
 import { sortTripsSoonest } from '@/lib/trip-order';
@@ -15,6 +16,7 @@ import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { Logo, LogoMark } from '@/components/Logo';
 import { Collapse } from '@/components/ui/collapse';
 import { AiStatusBanner } from '@/components/AiStatusBanner';
+import { HometownGate } from '@/components/HometownGate';
 
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Travel assistant',
@@ -50,6 +52,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
+  // Stays mounted once shown, so it can go on to the verify step after the hometown is saved.
+  const [askHometown, setAskHometown] = useState(false);
+  if (user && !user.hometown && !askHometown) setAskHometown(true);
   const [collapsed, setCollapsed] = useState(false);
   const [recentOpen, setRecentOpen] = useState(true);
   const [search, setSearch] = useState('');
@@ -59,6 +64,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (authFailed) router.replace('/login');
   }, [authFailed, router]);
+
+  // Wake the AI service (it sleeps on the free server) while the person looks around,
+  // so it is ready by the time they generate a plan or ask the assistant.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) apiClient.post('/itineraries/warm-up').catch(() => {});
+  }, [userId]);
 
   // Trip pages set their own title ("Expenses · Goa trip · WandrAI") in the trip layout.
   const isTripPage = /^\/trips\/(?!new$)[^/]+/.test(pathname);
@@ -176,6 +188,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </header>
         <AiStatusBanner />
+        {askHometown && <HometownGate user={user} />}
         <main id="main" tabIndex={-1} className="min-h-[calc(100vh-3.5rem)] outline-none md:min-h-screen">
           {isWorkspace ? children : (
             <div className="px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-10">

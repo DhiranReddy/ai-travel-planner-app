@@ -9,9 +9,10 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
-import { User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone } from 'lucide-react';
+import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 import { Modal } from '@/components/ui/modal';
+import { HometownPanel } from '@/components/HometownPanel';
 
 /** "Chrome on macOS" from a user-agent string; the raw string is unreadable. */
 function describeDevice(ua?: string | null) {
@@ -204,7 +205,7 @@ export default function SettingsPage() {
       {/* Header */}
       <div>
         <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Settings</h1>
-        <p className="mt-2 text-sm text-neutral-500">Your profile, password and the devices you are signed in on.</p>
+        <p className="mt-2 text-sm text-neutral-500">Your profile, hometown, password and the devices you are signed in on.</p>
       </div>
 
       {/* Profile Information */}
@@ -307,6 +308,17 @@ export default function SettingsPage() {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Hometown */}
+      <div className="overflow-hidden rounded-3xl border border-line bg-white">
+        <div className="p-6 border-b border-line flex items-center gap-3">
+          <MapPin className="w-5 h-5 text-neutral-500" />
+          <h2 className="text-base font-medium text-neutral-950">Hometown</h2>
+        </div>
+        <div className="p-6">
+          <HometownPanel key={user.hometown?.label ?? 'none'} user={user} />
+        </div>
       </div>
 
       {/* Account Details */}

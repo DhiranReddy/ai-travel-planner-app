@@ -2,7 +2,7 @@
 File router - handles file upload, download, and management (MongoDB/Beanie)
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File as FastAPIFile
+from fastapi import APIRouter, Depends, Form, HTTPException, status, UploadFile, File as FastAPIFile
 from typing import List, Optional
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -15,6 +15,7 @@ from backend.models.user import User
 from backend.models.participant import Participant, ParticipantStatus
 from backend.schemas.file import FileUploadResponse, FileListResponse, FileUpdateRequest, FileCaptionUpdateRequest
 from backend.services.file_storage_service import file_storage
+from backend.services.photo_rules import date_taken_from_bytes, not_open_yet, taken_outside_trip
 from backend.dependencies.auth import get_current_user
 from backend.utils.logging_config import logger
 
@@ -66,9 +67,10 @@ async def _require_file_manager(db_file: File, current_user: User) -> None:
 async def upload_file(
     trip_id: str,
     file: UploadFile = FastAPIFile(...),
-    description: Optional[str] = None,
-    category: Optional[str] = None,
-    is_public: bool = False,
+    # The app sends these in the form body; they used to be read from the URL and got lost.
+    description: Optional[str] = Form(None),
+    category: Optional[str] = Form(None),
+    is_public: bool = Form(False),
     current_user: User = Depends(get_current_user)
 ):
     """
@@ -88,10 +90,22 @@ async def upload_file(
     logger.info(f"[UPLOAD_FILE] Uploading file '{file.filename}' to trip {trip_id} by {current_user.email}")
     try:
         # Any accepted member can add files (receipts, photos); deleting stays with the uploader or owner.
-        await _get_trip_with_file_access(trip_id, current_user)
+        trip = await _get_trip_with_file_access(trip_id, current_user)
+
+        # Trip photos (the Photos tab) must be from the trip: not before it is about to start,
+        # and not a dated photo from some other time. Files-tab uploads (tickets, receipts) are exempt.
+        if category == "photo":
+            too_early = not_open_yet(trip.start_date, trip.end_date)
+            if too_early:
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=too_early)
+            head = await file.read(file_storage.max_file_size + 1)  # save_file enforces the limit
+            await file.seek(0)
+            wrong_trip = taken_outside_trip(date_taken_from_bytes(head), trip.start_date, trip.end_date)
+            if wrong_trip:
+                raise HTTPException(status_code=422, detail=wrong_trip)
 
         # Enforce gallery limits for image uploads.
-        if category == 'image' or (file.content_type and file.content_type.startswith('image/')):
+        if category in ('image', 'photo') or (file.content_type and file.content_type.startswith('image/')):
             existing_photo_count = await File.find(
                 {"trip_id": trip_id, "mime_type": {"$regex": "^image/", "$options": "i"}}
             ).count()

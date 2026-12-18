@@ -15,10 +15,11 @@ import uuid
 import time
 import os
 import httpx
+from backend.services.ai_client import ai_client
 import secrets
 
 from backend.database import connect_to_mongo, close_mongo_connection, check_db_connected
-from backend.routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot, group_voting, collaboration, calendar_export, advanced_expense, analytics, map_builder, explore, passport
+from backend.routers import trip, participant, questionnaire, itinerary, auth, invitation, external, files, expense, packing_list, weather, currency, maps, chatbot, group_voting, collaboration, calendar_export, advanced_expense, analytics, map_builder, explore, passport, hometown
 from backend.utils.config import config
 from backend.utils.logging_config import logger
 from backend.utils.responses import error_response
@@ -281,6 +282,7 @@ app.include_router(analytics.router, prefix="/analytics", tags=["Analytics"])
 app.include_router(map_builder.router, prefix="/map-builder", tags=["Map Builder"])
 app.include_router(explore.router, prefix="/explore", tags=["Explore"])
 app.include_router(passport.router, prefix="/passport", tags=["Digital Passport"])
+app.include_router(hometown.router, prefix="/hometown", tags=["Hometown"])
 
 
 @app.get("/")
@@ -318,7 +320,8 @@ async def readiness_check():
             else "unavailable"
         )
     except Exception:
-        dependencies["ai_service"] = "unreachable"
+        # Asleep on Render's free plan: start it, and report "waking" rather than "down".
+        dependencies["ai_service"] = "waking" if (ai_client.warm_up() or ai_client.waking) else "unreachable"
 
     dependencies["storage"] = "healthy" if await file_storage.healthcheck() else "unavailable"
 

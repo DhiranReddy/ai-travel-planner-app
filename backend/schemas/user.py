@@ -16,6 +16,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     """Schema for user registration"""
     password: str = Field(..., min_length=8, max_length=100)
+    hometown: str = Field(..., min_length=2, max_length=120)
     
     @validator('password')
     def validate_password(cls, v):
@@ -69,6 +70,20 @@ class PasswordReset(BaseModel):
     new_password: str = Field(..., min_length=8, max_length=100)
 
 
+class HometownUpdate(BaseModel):
+    """Where the person lives, as typed: "City" or "City, Country"."""
+    place: str = Field(..., min_length=2, max_length=120)
+
+
+class HometownResponse(BaseModel):
+    label: str
+    city: str = ""
+    country: str = ""
+    verified: bool = False
+    verified_via: Optional[str] = None
+    verified_at: Optional[str] = None
+
+
 class UserResponse(UserBase):
     """Schema for user response"""
     id: str
@@ -79,6 +94,7 @@ class UserResponse(UserBase):
     is_verified: bool
     created_at: str
     last_login: Optional[str] = None
+    hometown: Optional[HometownResponse] = None
 
     class Config:
         from_attributes = True

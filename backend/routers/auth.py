@@ -15,8 +15,9 @@ from backend.models.auth_session import AuthSession
 from backend.schemas.user import (
     UserCreate, UserLogin, UserResponse, UserUpdate,
     TokenResponse, ChangePassword, PasswordResetRequest, PasswordReset, RefreshRequest,
-    AuthSessionResponse,
+    AuthSessionResponse, HometownResponse,
 )
+from backend.services.hometown import resolve_place
 from backend.services.auth_service import (
     verify_password, get_password_hash,
     create_reset_token, verify_reset_token, reset_token_matches_password,
@@ -72,6 +73,13 @@ async def register(request: Request, response: Response, user_data: UserCreate, 
                 detail="Email already registered"
             )
         
+        hometown = await resolve_place(user_data.hometown)
+        if hometown is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="We couldn't find that hometown. Try the city and country, like \"Pune, India\".",
+            )
+
         # Hash password
         logger.debug(f"[REGISTER] Hashing password for: {user_data.email}")
         hashed_password = get_password_hash(user_data.password)
@@ -82,6 +90,7 @@ async def register(request: Request, response: Response, user_data: UserCreate, 
             email=user_data.email,
             hashed_password=hashed_password,
             name=user_data.name,
+            hometown=hometown,
             is_active=True,
             is_verified=False,
             last_login=datetime.utcnow(),
@@ -100,18 +109,7 @@ async def register(request: Request, response: Response, user_data: UserCreate, 
             set_auth_cookies(response, access_token, refresh_token, csrf_token)
         
         # Prepare user response
-        user_response = UserResponse(
-            id=str(new_user.id),
-            email=new_user.email,
-            name=new_user.name,
-            phone=new_user.phone,
-            avatar_url=new_user.avatar_url,
-            currency_preference=new_user.currency_preference,
-            is_active=new_user.is_active,
-            is_verified=new_user.is_verified,
-            created_at=new_user.created_at.isoformat(),
-            last_login=new_user.last_login.isoformat() if new_user.last_login else None
-        )
+        user_response = _user_response(new_user)
         
         logger.info(f"[REGISTER] [OK] Registration completed for: {new_user.email}")
         return TokenResponse(
@@ -187,18 +185,7 @@ async def login(request: Request, response: Response, credentials: UserLogin):
             set_auth_cookies(response, access_token, refresh_token, csrf_token)
         
         # Prepare user response
-        user_response = UserResponse(
-            id=str(user.id),
-            email=user.email,
-            name=user.name,
-            phone=user.phone,
-            avatar_url=user.avatar_url,
-            currency_preference=user.currency_preference,
-            is_active=user.is_active,
-            is_verified=user.is_verified,
-            created_at=user.created_at.isoformat(),
-            last_login=user.last_login.isoformat() if user.last_login else None
-        )
+        user_response = _user_response(user)
         
         logger.info(f"[LOGIN] [OK] Login completed for: {user.email}")
         return TokenResponse(
@@ -225,18 +212,7 @@ async def get_current_user_profile(current_user: User = Depends(get_current_acti
     Requires authentication token.
     """
     logger.info(f"[GET_PROFILE] Profile requested for: {current_user.email}")
-    return UserResponse(
-        id=str(current_user.id),
-        email=current_user.email,
-        name=current_user.name,
-        phone=current_user.phone,
-        avatar_url=current_user.avatar_url,
-        currency_preference=current_user.currency_preference,
-        is_active=current_user.is_active,
-        is_verified=current_user.is_verified,
-        created_at=current_user.created_at.isoformat(),
-        last_login=current_user.last_login.isoformat() if current_user.last_login else None
-    )
+    return _user_response(current_user)
 
 
 @router.put("/me", response_model=UserResponse)
@@ -273,18 +249,7 @@ async def update_profile(
         await current_user.save()
         
         logger.info(f"[UPDATE_PROFILE] [OK] Profile updated successfully: {current_user.email}")
-        return UserResponse(
-            id=str(current_user.id),
-            email=current_user.email,
-            name=current_user.name,
-            phone=current_user.phone,
-            avatar_url=current_user.avatar_url,
-            currency_preference=current_user.currency_preference,
-            is_active=current_user.is_active,
-            is_verified=current_user.is_verified,
-            created_at=current_user.created_at.isoformat(),
-            last_login=current_user.last_login.isoformat() if current_user.last_login else None
-        )
+        return _user_response(current_user)
     except Exception as e:
         logger.error(f"[UPDATE_PROFILE] [ERROR] Profile update error for {current_user.email}: {str(e)}")
         raise HTTPException(
@@ -505,6 +470,17 @@ async def reset_password(request: Request, reset_data: PasswordReset):
 
 
 
+def _hometown_response(user: User) -> HometownResponse | None:
+    home = user.hometown
+    if not home:
+        return None
+    return HometownResponse(
+        label=home.label, city=home.city, country=home.country, verified=home.verified,
+        verified_via=home.verified_via,
+        verified_at=home.verified_at.isoformat() if home.verified_at else None,
+    )
+
+
 def _user_response(user: User) -> UserResponse:
     return UserResponse(
         id=str(user.id), email=user.email, name=user.name, phone=user.phone,
@@ -512,6 +488,7 @@ def _user_response(user: User) -> UserResponse:
         is_active=user.is_active, is_verified=user.is_verified,
         created_at=user.created_at.isoformat(),
         last_login=user.last_login.isoformat() if user.last_login else None,
+        hometown=_hometown_response(user),
     )
 
 

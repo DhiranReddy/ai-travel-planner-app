@@ -116,8 +116,9 @@ async def create_trip(
                 detail="At least one destination is required"
             )
         
-        # Use first destination as origin if not provided
-        origin = trip_data.origin if trip_data.origin else destinations[0]
+        # Trips start from home unless the form says otherwise.
+        home = current_user.hometown.label if current_user.hometown else None
+        origin = trip_data.origin or home or destinations[0]
         
         logger.debug(f"[CREATE_TRIP] Creating trip document for user: {current_user.email}")
         trip = Trip(

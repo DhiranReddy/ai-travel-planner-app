@@ -2,6 +2,9 @@
 AI Model Client Service - Connects to the Python AI service
 """
 
+import asyncio
+import time
+
 import httpx
 import os
 from typing import Dict, Any, List, Optional
@@ -14,12 +17,42 @@ TIMEOUT = float(os.getenv("AI_MODEL_TIMEOUT", "120"))
 AI_SERVICE_TOKEN = os.getenv("AI_SERVICE_TOKEN", "")
 
 
+# Render's free plan sleeps the AI service after 15 idle minutes and only 750 awake hours a
+# month are free, so it is woken when someone is using the app rather than kept awake by cron.
+WARM_UP_INTERVAL_SECONDS = 5 * 60
+WARM_UP_TIMEOUT_SECONDS = 90.0  # a cold start takes about a minute
+
+
 class AIModelClient:
     """Client for communicating with the AI Model service"""
     
     def __init__(self):
         self.base_url = AI_MODEL_URL
         self.timeout = TIMEOUT
+        self._last_warm_up = 0.0
+        self._warm_up_task: Optional[asyncio.Task] = None
+
+    def warm_up(self) -> bool:
+        """Wake the AI service in the background. Returns False when a recent call already did."""
+        now = time.monotonic()
+        if now - self._last_warm_up < WARM_UP_INTERVAL_SECONDS:
+            return False
+        self._last_warm_up = now
+        # Keep a reference so the task is not garbage-collected before it finishes.
+        self._warm_up_task = asyncio.create_task(self._ping())
+        return True
+
+    @property
+    def waking(self) -> bool:
+        """True while a warm-up request is still waiting for the AI service to start."""
+        return self._warm_up_task is not None and not self._warm_up_task.done()
+
+    async def _ping(self) -> None:
+        try:
+            async with httpx.AsyncClient(timeout=WARM_UP_TIMEOUT_SECONDS) as client:
+                await client.get(f"{self.base_url}/health")
+        except Exception:
+            pass  # best effort: generation retries the real call anyway
 
     @property
     def headers(self) -> Dict[str, str]:

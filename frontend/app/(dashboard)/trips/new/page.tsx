@@ -16,6 +16,7 @@ import Link from 'next/link';
 const tripSchema = z.object({
   name: z.string().trim().min(3, 'Give the trip a name of at least 3 characters').max(100, 'Keep the name under 100 characters'),
   destination: z.string().trim().min(2, 'Add a destination'),
+  origin: z.string().trim().optional(),
   start_date: z.string().min(1, 'Pick a start date'),
   end_date: z.string().min(1, 'Pick an end date'),
   description: z.string().optional(),
@@ -58,12 +59,19 @@ export default function NewTripPage() {
     register,
     handleSubmit,
     setValue,
+    getValues,
     subscribe,
     formState: { errors },
   } = useForm<z.input<typeof tripSchema>, unknown, TripFormData>({
     resolver: zodResolver(tripSchema),
     defaultValues: restoredDraft,
   });
+
+  // Trips start from home unless the person says otherwise.
+  const hometownLabel = me?.hometown?.label;
+  useEffect(() => {
+    if (hometownLabel && !getValues('origin')) setValue('origin', hometownLabel);
+  }, [hometownLabel, getValues, setValue]);
 
   useEffect(() => subscribe({
     formState: { values: true },
@@ -171,6 +179,20 @@ export default function NewTripPage() {
               placeholder="Bali, Indonesia"
             />
             {errors.destination && <p role="alert" className={errorClass}>{errors.destination.message}</p>}
+          </div>
+
+          {/* Origin */}
+          <div>
+            <label htmlFor="origin" className={labelClass}>Starting from</label>
+            <input
+              {...register('origin')}
+              type="text"
+              id="origin"
+              className={inputClass}
+              placeholder={hometownLabel || 'Your city'}
+              autoComplete="address-level2"
+            />
+            <p className="mt-1.5 text-xs text-neutral-500">Your hometown, unless this trip starts somewhere else.</p>
           </div>
 
           {/* Dates */}

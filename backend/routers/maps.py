@@ -137,10 +137,10 @@ _MAP_RESPONSE_BUDGET_S = 8.0
 _BACKGROUND_GEOCODES: set[asyncio.Task] = set()  # strong refs so pending lookups aren't GC'd
 
 
-async def _nominatim(query: str) -> tuple[float | None, float | None] | None:
-    """One Nominatim lookup, spaced >= 1s apart process-wide (their usage policy).
+async def nominatim_search(params: dict) -> list | None:
+    """One Nominatim /search call, spaced >= 1s apart process-wide (their usage policy).
 
-    Returns (None, None) when the place isn't found and None when the lookup itself failed.
+    Returns the result list, or None when the lookup itself failed.
     """
     global _nominatim_last
     async with _NOMINATIM_LOCK:
@@ -151,18 +151,26 @@ async def _nominatim(query: str) -> tuple[float | None, float | None] | None:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.get(
                     "https://nominatim.openstreetmap.org/search",
-                    params={"q": query, "format": "json", "limit": 1},
+                    params=params,
                     headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
                 )
             response.raise_for_status()
-            first = (response.json() or [None])[0]
-            if first and first.get("lat") and first.get("lon"):
-                return float(first["lat"]), float(first["lon"])
+            return response.json() or []
         except Exception as exc:
-            logger.warning(f"[MAPS_GEOCODE] Nominatim failed for '{query}': {exc}")
+            logger.warning(f"[MAPS_GEOCODE] Nominatim failed for '{params.get('q')}': {exc}")
             return None
         finally:
             _nominatim_last = asyncio.get_running_loop().time()
+
+
+async def _nominatim(query: str) -> tuple[float | None, float | None] | None:
+    """Geocode one query. (None, None) when the place isn't found, None when the lookup failed."""
+    rows = await nominatim_search({"q": query, "format": "json", "limit": 1})
+    if rows is None:
+        return None
+    first = rows[0] if rows else None
+    if first and first.get("lat") and first.get("lon"):
+        return float(first["lat"]), float(first["lon"])
     return None, None
 
 

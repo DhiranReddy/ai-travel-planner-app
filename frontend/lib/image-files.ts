@@ -14,3 +14,18 @@ export function isHeic(file: File): boolean {
 export function isImageFile(file: File): boolean {
   return file.type.startsWith('image/') || HEIC_NAME.test(file.name);
 }
+
+/** Matches GRACE_DAYS in backend/services/photo_rules.py. */
+export const PHOTO_GRACE_DAYS = 3;
+
+/** The first day photos and stamps can be added to a trip (a few days before it starts). */
+export function photosOpenOn(startDate: string): Date {
+  const [y, m, d] = startDate.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d - PHOTO_GRACE_DAYS);
+}
+
+export function canAddTripPhotos(startDate: string | undefined, today = new Date()): boolean {
+  if (!startDate) return true;
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return startOfToday >= photosOpenOn(startDate);
+}

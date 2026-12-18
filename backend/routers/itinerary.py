@@ -10,7 +10,9 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from pydantic import BaseModel
 from datetime import datetime
+import asyncio
 import re
+import time
 
 from backend.models.itinerary import Itinerary
 from backend.models.trip import Trip
@@ -19,6 +21,7 @@ from backend.models.group_vote import GroupVote
 from backend.models.questionnaire import QuestionnaireResponse, Questionnaire
 from backend.schemas.itinerary import ItineraryResponse
 from backend.services.ai_client import ai_client
+from backend.services.place_verification import VERIFY_BUDGET_S, drop_flagged, safe_verify
 from backend.routers.trip import _owner_currency
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
@@ -269,6 +272,110 @@ def _collect_overlap_warnings(daily_schedule: List[Dict[str, Any]]) -> List[str]
     return warnings
 
 
+QUESTIONNAIRE_REQUIRED = (
+    "Answer the trip questionnaire first. Your plan is built from your answers."
+)
+
+
+async def _require_questionnaire_answered(trip: Trip, questionnaires: list, user: User) -> None:
+    from backend.routers.questionnaire import _member_access
+
+    open_ids = [str(q.id) for q in questionnaires if getattr(q, "is_active", True)]
+    if not open_ids:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=QUESTIONNAIRE_REQUIRED)
+    _, my_id = await _member_access(trip, user)
+    answered = {
+        r.questionnaire_id
+        for r in await QuestionnaireResponse.find(
+            {"questionnaire_id": {"$in": open_ids}, "participant_id": my_id}
+        ).to_list()
+    }
+    if not set(open_ids) <= answered:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=QUESTIONNAIRE_REQUIRED)
+
+
+# Generation must finish inside the browser's 200 s wait, so a second, corrected run only
+# happens when the first one left room for it.
+GENERATION_BUDGET_S = 170.0
+MIN_RETRY_S = 60.0
+
+
+async def _geocode(query: str):
+    from backend.routers.maps import _nominatim  # lazy: maps imports models this router also loads
+
+    return await _nominatim(query)
+
+
+async def _osm_search(params: dict):
+    from backend.routers.maps import nominatim_search
+
+    return await nominatim_search(params)
+
+
+def _trip_start(trip: Trip):
+    start = trip.start_date
+    return start.date() if isinstance(start, datetime) else start
+
+
+def _schedule_of(result: Dict[str, Any]) -> list:
+    return result.get("daily_schedule", result.get("dailyPlan", [])) or []
+
+
+async def _drop_closed_places(result: Dict[str, Any], trip: Trip) -> Dict[str, Any]:
+    """Remove recommendations OpenStreetMap says are shut at the planned time."""
+    schedule = _schedule_of(result)
+    check = await safe_verify(schedule, trip.destinations, _trip_start(trip), _geocode, _osm_search)
+    if check and check.flags:
+        removed = drop_flagged(schedule, check)
+        logger.info(f"[PLACE_VERIFY] dropped {removed} closed place(s) for trip {trip.id}")
+    result["daily_schedule"] = schedule
+    return result
+
+
+async def _generate_open_places_plan(trip: Trip, trip_data: dict, responses_data: list, payload) -> Dict[str, Any]:
+    """Generate a plan, then check its restaurants and sights are open when it sends people.
+
+    If some aren't, ask the AI once more with the closures spelled out (time permitting),
+    and drop whatever is still closed after that.
+    """
+    started = time.monotonic()
+    extra = payload.additional_instructions if payload else None
+    criteria = payload.optimization_criteria if payload else None
+    result = await ai_client.generate_itinerary(
+        trip=trip_data, responses=responses_data,
+        optimization_criteria=criteria, additional_instructions=extra,
+    )
+    schedule = _schedule_of(result)
+    check = await safe_verify(schedule, trip.destinations, _trip_start(trip), _geocode, _osm_search)
+    if not check or not check.flags:
+        result["daily_schedule"] = schedule
+        return result
+
+    logger.info(f"[PLACE_VERIFY] {len(check.flags)} closed place(s) in first plan for trip {trip.id}")
+    retry_budget = GENERATION_BUDGET_S - (time.monotonic() - started) - VERIFY_BUDGET_S
+    if retry_budget >= MIN_RETRY_S:
+        try:
+            retry = await asyncio.wait_for(
+                ai_client.generate_itinerary(
+                    trip=trip_data, responses=responses_data, optimization_criteria=criteria,
+                    additional_instructions="\n\n".join(filter(None, [extra, check.instructions()])),
+                ),
+                retry_budget,
+            )
+            return await _drop_closed_places(retry, trip)
+        except Exception as exc:
+            logger.warning(f"[PLACE_VERIFY] regeneration failed, keeping first plan: {exc!r}")
+    drop_flagged(schedule, check)
+    result["daily_schedule"] = schedule
+    return result
+
+
+@router.post("/warm-up", status_code=status.HTTP_202_ACCEPTED)
+async def warm_up_ai_service(current_user: User = Depends(get_current_user)):
+    """Wake the AI service while the person is still looking around, so generating is quick."""
+    return {"started": ai_client.warm_up()}
+
+
 @router.get("/trip/{trip_id}", response_model=List[ItineraryResponse])
 async def get_trip_itineraries(
     trip_id: str,
@@ -330,6 +437,10 @@ async def generate_itinerary(
     questionnaires = await Questionnaire.find({"trip_id": trip_id}).to_list()
     questionnaire_ids = [str(q.id) for q in questionnaires]
 
+    # Plans are built from the answers: the person generating must have answered every
+    # open questionnaire first (the app shows a banner pointing there instead of Generate).
+    await _require_questionnaire_answered(trip, questionnaires, current_user)
+
     # Enforce max new versions per day for this trip.
     await _enforce_daily_itinerary_version_limit(trip)
     
@@ -363,13 +474,8 @@ async def generate_itinerary(
     ]
     
     try:
-        # Call AI service to generate itinerary
-        ai_result = await ai_client.generate_itinerary(
-            trip=trip_data,
-            responses=responses_data,
-            optimization_criteria=payload.optimization_criteria if payload else None,
-            additional_instructions=payload.additional_instructions if payload else None
-        )
+        # Call AI service to generate itinerary, then weed out places that are closed.
+        ai_result = await _generate_open_places_plan(trip, trip_data, responses_data, payload)
         
         # Get the latest version number
         latest_itinerary = await Itinerary.find(
@@ -470,6 +576,8 @@ async def optimize_itinerary(
             feedback=optimize_request.feedback,
             optimization_type=optimize_request.optimization_type
         )
+        if _schedule_of(ai_result):
+            ai_result = await _drop_closed_places(ai_result, trip)
         # Optimizing an older version must not reuse a version number that already exists.
         latest = await Itinerary.find({"trip_id": itinerary.trip_id}).sort("-version").first_or_none()
         

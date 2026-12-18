@@ -11,6 +11,8 @@ import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { Trip, tripService } from '@/lib/trip-service';
 import { itineraryService } from '@/lib/itinerary-service';
+import { useQuestionnaireStatus } from '@/lib/use-questionnaire-status';
+import { QuestionnaireRequired } from '@/components/QuestionnaireRequired';
 import { mapsService } from '@/lib/maps-service';
 import { participantService } from '@/lib/participant-service';
 import { AssistantPanel } from '@/components/dashboard/AssistantPanel';
@@ -87,6 +89,7 @@ function PlanPanel({ trip }: { trip: Trip }) {
     queryFn: () => itineraryService.getTripItineraries(trip.id),
   });
   const latest = useMemo(() => [...(itineraries ?? [])].sort((a, b) => b.version - a.version)[0], [itineraries]);
+  const questionnaireStatus = useQuestionnaireStatus(trip.id);
 
   const generate = useMutation({
     mutationFn: () => itineraryService.generateItinerary(trip.id),
@@ -146,10 +149,14 @@ function PlanPanel({ trip }: { trip: Trip }) {
             <span className="grid h-12 w-12 place-items-center rounded-xl bg-mint-soft text-signal"><Sparkles className="h-6 w-6" /></span>
             <p className="mt-4 font-medium">No itinerary yet</p>
             <p className="mt-1 max-w-[260px] text-sm leading-6 text-muted">Generate a day-by-day plan from your dates, destination and preferences.</p>
-            <button type="button" onClick={() => generate.mutate()} disabled={generate.isPending || !destination}
-              className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-hover disabled:opacity-60">
-              {generate.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Writing your plan…</> : <><Sparkles className="h-4 w-4" /> Generate itinerary</>}
-            </button>
+            {questionnaireStatus.isLoading ? null : questionnaireStatus.answered ? (
+              <button type="button" onClick={() => generate.mutate()} disabled={generate.isPending || !destination}
+                className="mt-5 inline-flex items-center gap-2 rounded-[10px] bg-signal px-4 py-2.5 text-sm font-medium text-white hover:bg-signal-hover disabled:opacity-60">
+                {generate.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Writing your plan…</> : <><Sparkles className="h-4 w-4" /> Generate itinerary</>}
+              </button>
+            ) : (
+              <div className="mt-5 w-full"><QuestionnaireRequired tripId={trip.id} hasQuestionnaire={questionnaireStatus.hasQuestionnaire} /></div>
+            )}
             {generate.isPending && <p className="mt-2 text-xs text-muted">This usually takes under a minute.</p>}
           </div>
         )}

@@ -5,7 +5,9 @@ import dynamic from 'next/dynamic';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { passportService } from '@/lib/passport-service';
 import { tripService } from '@/lib/trip-service';
+import Link from 'next/link';
 import PassportCard from '@/components/PassportCard';
+import { HometownBadge } from '@/components/HometownPanel';
 import { toast } from 'sonner';
 import { Plus, Stamp, MapPin, Camera, Download, Share2, Trash2, Globe2, Compass, Plane, ShieldCheck, CalendarDays } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
@@ -13,7 +15,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { format } from 'date-fns';
 import AuthenticatedImage from '@/components/AuthenticatedImage';
 import type { Trip } from '@/lib/trip-service';
-import { PHOTO_ACCEPT } from '@/lib/image-files';
+import { PHOTO_ACCEPT, canAddTripPhotos, photosOpenOn } from '@/lib/image-files';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -214,8 +216,16 @@ export default function PassportPage() {
         <div>
           <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Passport</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
-            Add a photo from a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.
+            Add a photo you took on a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.
           </p>
+          {cardData?.hometown && (
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
+              Home: {cardData.hometown.label}
+              {cardData.hometown.verified
+                ? <HometownBadge />
+                : <Link href="/settings" className="font-medium text-signal hover:underline">Verify your hometown</Link>}
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {stamps.length > 0 && (
@@ -296,7 +306,12 @@ export default function PassportPage() {
                     </div>
                     <div className="flex items-start justify-between gap-3 p-4">
                       <div className="min-w-0">
-                        <p className="truncate font-serif text-lg text-neutral-950">{place}</p>
+                        <p className="flex min-w-0 items-center gap-2">
+                          <span className="truncate font-serif text-lg text-neutral-950">{place}</span>
+                          {stamp.is_home && (
+                            <span title="Photos from home don’t count as countries or cities visited" className="shrink-0 rounded-full bg-[#fbf6ee] px-2 py-0.5 text-xs font-medium text-brass">Home</span>
+                          )}
+                        </p>
                         <p className="mt-0.5 truncate text-sm text-muted">{[stamp.country, date].filter(Boolean).join(', ')}</p>
                       </div>
                       <button
@@ -323,12 +338,15 @@ export default function PassportPage() {
                 {waitingTrips.slice(0, 6).map((trip) => {
                   const upcoming = trip.start_date > today;
                   const when = formatDay(trip.start_date, trip.start_date.slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy');
+                  // Stamps come from photos taken on the trip, so a future trip can't take one yet.
+                  const open = canAddTripPhotos(trip.start_date);
                   return (
                     <li key={trip.id}>
                       <button
                         type="button"
                         onClick={() => openUpload(trip.id)}
-                        className="group flex w-full items-center gap-4 rounded-3xl border border-dashed border-line bg-white p-4 text-left hover:border-signal/50 hover:bg-mint-soft/40"
+                        disabled={!open}
+                        className="group flex w-full items-center gap-4 rounded-3xl border border-dashed border-line bg-white p-4 text-left hover:border-signal/50 hover:bg-mint-soft/40 disabled:cursor-default disabled:hover:border-line disabled:hover:bg-white"
                       >
                         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-dashed border-brass/60 text-brass transition-transform duration-300 ease-out group-hover:rotate-[-8deg]">
                           <Stamp className="h-5 w-5" />
@@ -339,7 +357,9 @@ export default function PassportPage() {
                             {upcoming && when ? <><CalendarDays className="h-3.5 w-3.5 shrink-0" /> Starts {when}</> : <><MapPin className="h-3.5 w-3.5 shrink-0" /> {trip.destinations.join(', ')}</>}
                           </span>
                         </span>
-                        <span className="hidden shrink-0 text-sm font-medium text-signal sm:block">Add photo</span>
+                        <span className={`hidden shrink-0 text-sm sm:block ${open ? 'font-medium text-signal' : 'text-muted'}`}>
+                          {open ? 'Add photo' : `Opens ${format(photosOpenOn(trip.start_date), 'd MMM')}`}
+                        </span>
                       </button>
                     </li>
                   );
@@ -426,11 +446,15 @@ export default function PassportPage() {
               className="corporate-input"
             >
               <option value="">Select a trip</option>
-              {tripList.map((trip) => (
-                <option key={trip.id} value={trip.id}>
-                  {trip.name}, {trip.destinations.join(', ')}
-                </option>
-              ))}
+              {tripList.map((trip) => {
+                const open = canAddTripPhotos(trip.start_date);
+                return (
+                  <option key={trip.id} value={trip.id} disabled={!open}>
+                    {trip.name}, {trip.destinations.join(', ')}
+                    {open ? '' : ` (opens ${format(photosOpenOn(trip.start_date), 'd MMM')})`}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -458,7 +482,7 @@ export default function PassportPage() {
           </button>
 
           <p className="text-xs leading-5 text-muted">
-            Use the original photo from your phone camera with location turned on. JPEG, PNG, WebP and iPhone HEIC photos all work. Screenshots and edited copies lose the location, so they can&apos;t become stamps.
+            Use the original photo from your phone camera, taken during the trip with location turned on. JPEG, PNG, WebP and iPhone HEIC photos all work. Screenshots and edited copies lose the location and date, so they can&apos;t become stamps.
           </p>
         </div>
       </Modal>
