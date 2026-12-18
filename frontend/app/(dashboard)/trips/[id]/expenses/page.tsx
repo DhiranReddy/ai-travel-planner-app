@@ -646,8 +646,8 @@ function ExpenseFormModal({
   };
 
   return createPortal((
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-forest/40 p-4 backdrop-blur-sm">
-      <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[60] flex animate-overlay-in items-center justify-center bg-forest/40 p-4 backdrop-blur-sm">
+      <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-pop-in">
         <div className="sticky top-0 bg-white border-b border-neutral-100 p-6">
           <h2 className="text-xl font-bold text-neutral-900">
             {editingExpense ? 'Edit expense' : 'Add expense'}

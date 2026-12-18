@@ -13,6 +13,7 @@ import { logger } from '@/lib/logger';
 import { usePageTitle } from '@/lib/use-page-title';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { Logo, LogoMark } from '@/components/Logo';
+import { Collapse } from '@/components/ui/collapse';
 import { AiStatusBanner } from '@/components/AiStatusBanner';
 
 const PAGE_TITLES: Record<string, string> = {
@@ -101,7 +102,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen bg-white font-sans text-ink md:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-white">Skip to content</a>
-      <aside data-app-chrome className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
+      <aside data-app-chrome className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white transition-[width,padding] duration-300 ease-out md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
         <div className={`flex items-center ${collapsed ? 'flex-col gap-4' : 'justify-between'}`}>
           {collapsed ? <Link href="/dashboard" aria-label="WandrAI home"><LogoMark size="sm" /></Link> : <Logo href="/dashboard" size="sm" />}
           <button type="button" onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-fog hover:text-ink">
@@ -138,9 +139,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {!collapsed && (
           <div className="mt-5 min-h-0 flex-1 border-t border-line pt-4">
             <button type="button" onClick={() => setRecentOpen((v) => !v)} aria-expanded={recentOpen} className="flex w-full items-center justify-between px-2 text-xs font-medium text-muted hover:text-ink">
-              {search ? 'Search results' : 'Your trips'} <ChevronDown className={`h-3.5 w-3.5 transition ${recentOpen ? '' : '-rotate-90'}`} />
+              {search ? 'Search results' : 'Your trips'} <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ease-out ${recentOpen ? '' : '-rotate-90'}`} />
             </button>
-            {recentOpen && (
+            <Collapse open={recentOpen} className="max-h-full">
               <div className="mt-2 max-h-full space-y-0.5 overflow-y-auto pb-2">
                 {recentTrips.length ? recentTrips.map((trip) => (
                   <Link key={trip.id} href={`/trips/${trip.id}`} className={`block truncate rounded-lg px-2 py-1.5 text-sm ${pathname.startsWith(`/trips/${trip.id}`) ? 'bg-fog text-ink' : 'text-muted hover:bg-fog hover:text-ink'}`}>
@@ -148,7 +149,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </Link>
                 )) : <p className="px-2 py-1.5 text-sm text-muted">{search ? 'No trips match your search.' : 'Your trips will show up here.'}</p>}
               </div>
-            )}
+            </Collapse>
           </div>
         )}
 
@@ -158,7 +159,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {!collapsed && <span className="min-w-0"><span className="block truncate text-sm font-medium">{user.name}</span><span className="block truncate text-xs text-muted">{user.email}</span></span>}
           </button>
           {isProfileOpen && (
-            <div className={`absolute bottom-full z-50 mb-2 w-60 rounded-xl border border-line bg-white p-1.5 shadow-xl ${collapsed ? 'left-0' : 'left-0 right-0 w-auto'}`}>
+            <div className={`absolute bottom-full z-50 mb-2 w-60 origin-bottom animate-menu-in rounded-xl border border-line bg-white p-1.5 shadow-xl ${collapsed ? 'left-0' : 'left-0 right-0 w-auto'}`}>
               <Link href="/settings" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-fog"><Settings className="h-4 w-4" /> Account settings</Link>
               <button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-700 hover:bg-red-50"><LogOut className="h-4 w-4" /> Sign out</button>
             </div>

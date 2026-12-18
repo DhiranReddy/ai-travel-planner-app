@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 import { parseTimestamp } from '@/lib/utils';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/EmptyState';
+import { Collapse } from '@/components/ui/collapse';
 
 function QuestionnaireCard({
   questionnaire,
@@ -179,7 +180,7 @@ function QuestionnaireCard({
       </div>
 
       {/* Expandable panel */}
-      {expanded && (
+      <Collapse open={expanded} lazy>
         <div className="border-t border-line">
           {isAnswered && !isEditing ? (
             /* ── Answered view ── */
@@ -428,7 +429,7 @@ function QuestionnaireCard({
             </div>
           )}
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

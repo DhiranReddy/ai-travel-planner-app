@@ -60,8 +60,8 @@ export default function TripLayout({ children }: { children: React.ReactNode }) 
         </nav>
         {trip ? (
           <>
-            <h1 className="font-serif text-3xl leading-tight text-neutral-950 md:text-4xl">{trip.name}</h1>
-            <p className="figures flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-500">
+            <h1 className="animate-fade-in font-serif text-3xl leading-tight text-neutral-950 md:text-4xl">{trip.name}</h1>
+            <p className="figures flex animate-fade-in flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-500">
               {destination && <span>{destination}</span>}
               <span>
                 {format(parseISO(trip.start_date), 'd MMM')} to {format(parseISO(trip.end_date), 'd MMM yyyy')}

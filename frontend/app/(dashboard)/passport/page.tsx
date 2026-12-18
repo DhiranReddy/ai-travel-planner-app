@@ -371,8 +371,8 @@ export default function PassportPage() {
 
       {/* Upload Modal */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest/40 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex animate-overlay-in items-center justify-center bg-forest/40 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl animate-pop-in">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-neutral-900">Add Passport Stamp</h3>
               <button onClick={() => setUploadModalOpen(false)} className="p-1.5 rounded-lg hover:bg-neutral-100 transition">

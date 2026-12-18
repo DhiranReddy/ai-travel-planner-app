@@ -48,6 +48,31 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Default easing for anything interactive, so hover, focus and selected states fade
+   instead of snapping. In Tailwind's base layer, so any explicit `transition-*` or
+   `duration-*` utility on an element still wins. */
+@layer base {
+  a,
+  button,
+  summary,
+  [role='button'],
+  [role='tab'],
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow, opacity, transform, scale;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-duration: 160ms;
+  }
+
+  /* A slight press on buttons confirms the tap. Uses the standalone `scale` property,
+     which composes with (rather than replaces) any translate a button is positioned by. */
+  button:not(:disabled):active {
+    scale: 0.97;
+    transition-duration: 80ms;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -117,8 +117,8 @@ export default function ShareDialog({
   }
 
   return createPortal((
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-forest/40 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
-      <div className="bg-white border border-neutral-100 rounded-2xl max-w-lg w-full p-6 space-y-6" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex animate-overlay-in items-center justify-center p-4 bg-forest/40 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
+      <div className="bg-white border border-neutral-100 rounded-2xl max-w-lg w-full p-6 space-y-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div>
           <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2 mb-2">

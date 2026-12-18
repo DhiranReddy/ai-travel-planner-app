@@ -104,7 +104,7 @@ function SiteHeader() {
         </div>
       </div>
       {open && (
-        <div id="mobile-menu" className="border-t border-line bg-white px-5 pb-6 pt-2 lg:hidden">
+        <div id="mobile-menu" className="origin-top animate-menu-in border-t border-line bg-white px-5 pb-6 pt-2 lg:hidden">
           <nav aria-label="Mobile" className="flex flex-col">
             {nav.map((item) => (
               <a key={item.href} href={item.href} onClick={() => setOpen(false)} className="border-b border-line py-4 text-base">{item.label}</a>

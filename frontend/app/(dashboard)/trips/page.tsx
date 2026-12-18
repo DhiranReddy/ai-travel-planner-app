@@ -137,7 +137,7 @@ export default function TripsPage() {
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
               </button>
               {sortOpen && (
-                <div className="absolute right-0 top-full mt-2 w-36 bg-white border border-neutral-100 rounded-xl shadow-xl shadow-neutral-900/10 z-10 overflow-hidden">
+                <div className="absolute right-0 origin-top-right animate-menu-in top-full mt-2 w-36 bg-white border border-neutral-100 rounded-xl shadow-xl shadow-neutral-900/10 z-10 overflow-hidden">
                   {(Object.keys(SORT_LABELS) as SortBy[]).map((s) => (
                     <button
                       key={s}

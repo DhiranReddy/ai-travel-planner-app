@@ -36,23 +36,61 @@ export default {
         tighter: '0',
         tight: '0',
       },
+      // One motion language: things arrive on a soft decelerating curve and leave
+      // faster than they came. Entrances use `backwards` fill so no transform
+      // lingers afterwards (a leftover transform would trap position:fixed children).
+      // Global reduced-motion rules in globals.css shorten all of these to ~0.
+      transitionTimingFunction: {
+        out: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
       animation: {
-        'fade-in': 'fadeIn 0.8s ease-in-out',
-        'slide-up': 'slideUp 0.6s ease-out',
-        'slide-in': 'slideIn 0.6s ease-out',
+        'fade-in': 'fadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'page-in': 'pageIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'overlay-in': 'fadeIn 0.2s ease-out backwards',
+        'overlay-out': 'fadeOut 0.18s ease-in forwards',
+        'pop-in': 'popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'pop-out': 'popOut 0.18s ease-in forwards',
+        'sheet-in': 'sheetIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'sheet-out': 'sheetOut 0.2s ease-in forwards',
+        'menu-in': 'menuIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards',
+        'slide-up': 'slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards',
       },
       keyframes: {
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
         },
-        slideUp: {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
+        fadeOut: {
+          '0%': { opacity: '1' },
+          '100%': { opacity: '0' },
         },
-        slideIn: {
-          '0%': { transform: 'translateX(-20px)', opacity: '0' },
-          '100%': { transform: 'translateX(0)', opacity: '1' },
+        pageIn: {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        popIn: {
+          '0%': { opacity: '0', transform: 'translateY(8px) scale(0.97)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        popOut: {
+          '0%': { opacity: '1', transform: 'scale(1)' },
+          '100%': { opacity: '0', transform: 'translateY(4px) scale(0.98)' },
+        },
+        sheetIn: {
+          '0%': { transform: 'translateY(100%)' },
+          '100%': { transform: 'translateY(0)' },
+        },
+        sheetOut: {
+          '0%': { transform: 'translateY(0)' },
+          '100%': { transform: 'translateY(100%)' },
+        },
+        menuIn: {
+          '0%': { opacity: '0', transform: 'scale(0.96)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        slideUp: {
+          '0%': { transform: 'translateY(16px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
         },
       },
     },

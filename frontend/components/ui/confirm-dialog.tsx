@@ -23,12 +23,15 @@ const ConfirmContext = createContext<Confirm | null>(null);
  * `if (!(await confirm({ title, confirmLabel }))) return;`
  */
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  // `options` outlives `open` so the dialog keeps its text while it animates out.
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
+  const [open, setOpen] = useState(false);
   const resolver = useRef<((value: boolean) => void) | null>(null);
 
   const confirm = useCallback<Confirm>((next) => {
     resolver.current?.(false);
     setOptions(next);
+    setOpen(true);
     return new Promise<boolean>((resolve) => {
       resolver.current = resolve;
     });
@@ -37,7 +40,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const settle = useCallback((value: boolean) => {
     resolver.current?.(value);
     resolver.current = null;
-    setOptions(null);
+    setOpen(false);
   }, []);
 
   const close = useCallback(() => settle(false), [settle]);
@@ -46,7 +49,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       <Modal
-        open={options !== null}
+        open={open}
         onClose={close}
         title={options?.title ?? ''}
         description={options?.description}

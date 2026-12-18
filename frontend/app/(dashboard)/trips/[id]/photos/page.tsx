@@ -336,8 +336,8 @@ export default function TripPhotosPage() {
 
       {/* ── Upload Modal ────────────────────────────────────────────────── */}
       {uploadModalOpen && (
-        <div className="fixed inset-0 bg-neutral-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="fixed inset-0 bg-neutral-900/80 backdrop-blur-sm flex animate-overlay-in items-center justify-center z-50 p-4">
+          <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col animate-pop-in">
             
             {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-neutral-100">
@@ -449,7 +449,7 @@ export default function TripPhotosPage() {
 
       {/* ── Lightbox Viewer ─────────────────────────────────────────────── */}
       {lightboxOpen && currentPhoto && (
-        <div className="fixed inset-0 bg-neutral-900 z-50 flex flex-col">
+        <div className="fixed inset-0 bg-neutral-900 z-50 flex flex-col animate-overlay-in">
           
           {/* Lightbox Header */}
           <div className="flex items-center justify-between p-4 border-b border-neutral-900">
