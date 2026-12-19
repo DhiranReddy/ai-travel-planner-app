@@ -82,7 +82,7 @@ export default function TravelPreferencesPage() {
         </div>
 
         {/* Form Card */}
-        <Card className="shadow-[0_20px_60px_rgba(87,72,53,0.06)] rounded-3xl border-0 bg-white p-4">
+        <Card className=" rounded-3xl border-0 bg-white p-4">
           <CardHeader className="text-center gap-1.5 pt-8">
             <CardTitle className="font-serif text-neutral-900 text-[2.5rem] leading-[2.75rem] font-semibold tracking-tight">
               How do you love to travel?

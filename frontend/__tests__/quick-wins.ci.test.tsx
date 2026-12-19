@@ -73,7 +73,7 @@ describe('ErrorBoundary Component', () => {
     );
 
     let shouldThrow = true;
-    const retryButton = screen.getByText('Try Again');
+    const retryButton = screen.getByText('Try again');
     fireEvent.click(retryButton);
 
     // Rerender without error

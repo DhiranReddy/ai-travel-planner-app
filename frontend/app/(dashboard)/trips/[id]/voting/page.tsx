@@ -199,15 +199,15 @@ export default function TripVotingPage() {
           const winner = latestWinners[voteCategory];
           const Icon = CATEGORY_META[voteCategory].icon;
           return (
-            <div key={voteCategory} className="rounded-2xl border border-neutral-100 bg-white p-5">
+            <div key={voteCategory} className="rounded-3xl border border-line bg-white p-5">
               <div className="flex items-center gap-2 text-sm font-medium text-neutral-900">
                 <Icon className="h-4 w-4 text-neutral-500" />
                 {CATEGORY_META[voteCategory].label}
               </div>
               <p className="mt-2 text-xs text-neutral-500">{CATEGORY_META[voteCategory].hint}</p>
               {winner ? (
-                <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
-                  <div className="flex items-center gap-2 text-xs font-medium text-emerald-700">
+                <div className="mt-4 rounded-xl border border-mint/30 bg-mint-soft p-3">
+                  <div className="flex items-center gap-2 text-xs font-medium text-signal">
                     <Trophy className="h-3.5 w-3.5" />
                     Winner
                   </div>
@@ -223,8 +223,8 @@ export default function TripVotingPage() {
         })}
       </div>
 
-      <div className="rounded-2xl border border-neutral-100 bg-white p-6">
-        <h2 className="text-lg font-semibold text-neutral-900">Create Poll</h2>
+      <div className="rounded-3xl border border-line bg-white p-6">
+        <h2 className="text-lg font-semibold text-neutral-900">Create poll</h2>
         <p className="mt-1 text-sm text-neutral-500">Create a poll for destination, activity, or date decisions.</p>
 
         <div className="mt-5 grid gap-4 md:grid-cols-3">
@@ -279,15 +279,15 @@ export default function TripVotingPage() {
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-neutral-900">Active and Past Polls</h2>
+        <h2 className="text-lg font-semibold text-neutral-900">Active and past polls</h2>
 
         {pollsLoading ? (
-          <div className="rounded-2xl border border-neutral-100 bg-white p-8 flex items-center justify-center gap-3 text-neutral-500">
+          <div className="rounded-3xl border border-line bg-white p-8 flex items-center justify-center gap-3 text-neutral-500">
             <Loader2 className="h-5 w-5 animate-spin text-ink" />
             <span className="text-sm">Loading polls…</span>
           </div>
         ) : polls.length === 0 ? (
-          <div className="rounded-2xl border border-neutral-100 bg-white p-6 text-sm text-neutral-500">
+          <div className="rounded-3xl border border-line bg-white p-6 text-sm text-neutral-500">
             No polls yet. Create one above to start collecting votes.
           </div>
         ) : (
@@ -296,14 +296,14 @@ export default function TripVotingPage() {
             const CategoryIcon = CATEGORY_META[poll.category].icon;
 
             return (
-              <div key={poll.id} className="rounded-2xl border border-neutral-100 bg-white p-6">
+              <div key={poll.id} className="rounded-3xl border border-line bg-white p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 text-xs text-neutral-500">
                       <CategoryIcon className="h-3.5 w-3.5" />
                       {CATEGORY_META[poll.category].label}
                       {poll.is_closed ? (
-                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700 font-medium">Closed</span>
+                        <span className="rounded-full border border-mint/30 bg-mint-soft px-2 py-0.5 text-signal font-medium">Closed</span>
                       ) : (
                         <span className="rounded-full border border-mint/30 bg-mint-soft px-2 py-0.5 text-signal font-medium">Open</span>
                       )}
@@ -327,7 +327,7 @@ export default function TripVotingPage() {
                 </div>
 
                 {poll.winner_label && (
-                  <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700">
+                  <div className="mt-4 rounded-xl border border-mint/30 bg-mint-soft p-3 text-sm text-signal">
                     <span className="inline-flex items-center gap-2 font-medium">
                       <Trophy className="h-4 w-4" />
                       Winner: {poll.winner_label}

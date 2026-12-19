@@ -34,7 +34,7 @@ function dateRange(trip: Trip) {
   const start = safeDate(trip.start_date);
   const end = safeDate(trip.end_date);
   if (!start || !end) return 'Dates not set';
-  return start.getMonth() === end.getMonth() ? `${format(start, 'MMM d')} – ${format(end, 'd')}` : `${format(start, 'MMM d')} – ${format(end, 'MMM d')}`;
+  return start.getMonth() === end.getMonth() ? `${format(start, 'd')}–${format(end, 'd MMM')}` : `${format(start, 'd MMM')} – ${format(end, 'd MMM')}`;
 }
 
 /** Activity costs arrive as free text ("15", "Free", "€10–15"); bare numbers get the user's currency. */

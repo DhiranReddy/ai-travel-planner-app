@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
+import { categoryChipStyle, categoryHex } from '@/lib/category-colors';
 import {
   Calendar,
   MapPin,
@@ -45,17 +46,6 @@ export default function TripTimelinePage() {
       case 'shopping': return <ShoppingBag className="w-4 h-4" />;
       case 'activities': return <Activity className="w-4 h-4" />;
       default: return <MoreHorizontal className="w-4 h-4" />;
-    }
-  };
-
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'food': return 'text-orange-600 bg-orange-400/10 border-orange-400/20';
-      case 'accommodation': return 'text-purple-600 bg-purple-400/10 border-purple-400/20';
-      case 'transportation': return 'text-blue-600 bg-blue-400/10 border-blue-400/20';
-      case 'shopping': return 'text-pink-600 bg-pink-400/10 border-pink-400/20';
-      case 'activities': return 'text-emerald-600 bg-emerald-400/10 border-emerald-400/20';
-      default: return 'text-neutral-500 bg-neutral-400/10 border-neutral-400/20';
     }
   };
 
@@ -113,27 +103,27 @@ export default function TripTimelinePage() {
               className={`px-4 py-2 rounded-lg transition-colors text-sm font-medium ${
                 viewMode === 'list'
                   ? 'bg-white text-neutral-900 border border-neutral-200'
-                  : 'bg-white text-neutral-500 hover:bg-white'
+                  : 'bg-white text-neutral-500 hover:bg-fog'
               }`}
             >
-              List View
+              List view
             </button>
             <button
               onClick={() => setViewMode('calendar')}
               className={`px-4 py-2 rounded-lg transition-colors text-sm font-medium ${
                 viewMode === 'calendar'
                   ? 'bg-white text-neutral-900 border border-neutral-200'
-                  : 'bg-white text-neutral-500 hover:bg-white'
+                  : 'bg-white text-neutral-500 hover:bg-fog'
               }`}
             >
-              Calendar View
+              Calendar view
             </button>
           </div>
         </div>
 
         {/* ── Countdown ───────────────────────────────────────────────────── */}
         {daysUntilTrip !== null && daysUntilTrip > 0 && (
-          <div className="bg-mint-soft border border-mint/30 rounded-2xl p-6">
+          <div className="bg-mint-soft border border-mint/30 rounded-3xl p-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-neutral-500 mb-1">Trip starts in</p>
@@ -148,7 +138,7 @@ export default function TripTimelinePage() {
         {viewMode === 'list' && (
           <div className="space-y-4">
             {timeline.timeline.length === 0 ? (
-              <div className="bg-white border border-neutral-100 rounded-2xl p-12 text-center">
+              <div className="bg-white border border-line rounded-3xl p-12 text-center">
                 <Calendar className="w-12 h-12 text-neutral-600 mx-auto mb-4" />
                 <p className="text-neutral-500 mb-2">No activities or expenses yet</p>
                 <p className="text-sm text-neutral-600">Start planning your trip to see the timeline</p>
@@ -157,7 +147,7 @@ export default function TripTimelinePage() {
               timeline.timeline.map((day: any, index: number) => (
                 <div
                   key={day.date}
-                  className="bg-white border border-neutral-100 rounded-2xl p-6 space-y-4"
+                  className="bg-white border border-line rounded-3xl p-6 space-y-4"
                 >
                   {/* Day Header */}
                   <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
@@ -169,12 +159,12 @@ export default function TripTimelinePage() {
                           </span>
                         )}
                         <h3 className="text-lg font-semibold">
-                          {format(parseISO(day.date), 'EEEE, MMMM d, yyyy')}
+                          {format(parseISO(day.date), 'EEEE d MMMM yyyy')}
                         </h3>
                       </div>
                     </div>
                     {day.total_cost > 0 && (
-                      <div className="flex items-center gap-1.5 text-emerald-600">
+                      <div className="flex items-center gap-1.5 text-signal">
                         <DollarSign className="w-4 h-4" />
                         <span className="font-semibold">{formatCurrency(day.total_cost, timeline.currency || 'USD')}</span>
                       </div>
@@ -220,7 +210,7 @@ export default function TripTimelinePage() {
                           className="flex items-center justify-between p-3 bg-white/50 rounded-lg"
                         >
                           <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${getCategoryColor(expense.category)}`}>
+                            <div className="w-8 h-8 rounded-lg border flex items-center justify-center" style={{ ...categoryChipStyle(expense.category), color: categoryHex(expense.category) }}>
                               {getCategoryIcon(expense.category)}
                             </div>
                             <div>
@@ -245,7 +235,7 @@ export default function TripTimelinePage() {
 
         {/* ── Calendar View ────────────────────────────────────────────────── */}
         {viewMode === 'calendar' && (
-          <div className="bg-white border border-neutral-100 rounded-2xl p-6">
+          <div className="bg-white border border-line rounded-3xl p-6">
             <div className="grid grid-cols-7 gap-2">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
                 <div key={day} className="text-center py-2">
@@ -284,13 +274,13 @@ export default function TripTimelinePage() {
                     <div className="space-y-1">
                       {hasActivities && (
                         <div className="flex items-center gap-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-signal" />
                           <p className="text-xs text-neutral-600">{dayData.activities.length}</p>
                         </div>
                       )}
                       {hasExpenses && (
                         <div className="flex items-center gap-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                          <div className="w-1.5 h-1.5 rounded-full bg-mint" />
                           <p className="text-xs text-neutral-600">{formatCurrency(dayData.total_cost, timeline.currency || 'USD')}</p>
                         </div>
                       )}
@@ -303,11 +293,11 @@ export default function TripTimelinePage() {
             {/* Legend */}
             <div className="flex items-center gap-6 mt-6 pt-6 border-t border-neutral-100">
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-blue-400" />
+                <div className="w-3 h-3 rounded-full bg-signal" />
                 <p className="text-sm text-neutral-500">Activities</p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-emerald-400" />
+                <div className="w-3 h-3 rounded-full bg-mint" />
                 <p className="text-sm text-neutral-500">Expenses</p>
               </div>
             </div>

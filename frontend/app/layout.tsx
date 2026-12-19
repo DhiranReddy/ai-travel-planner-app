@@ -11,7 +11,8 @@ export const metadata: Metadata = {
   title: "WandrAI - Plan less. Wander more.",
   description: "WandrAI - AI-powered travel planning platform. Generate collaborative itineraries, manage group trips, and explore the world smarter.",
   icons: {
-    icon: [{ url: "/wandrai-icon.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/wandrai-icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   manifest: "/manifest.json",
   applicationName: "WandrAI",

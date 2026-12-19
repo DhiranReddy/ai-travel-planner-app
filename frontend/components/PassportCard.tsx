@@ -1,7 +1,6 @@
 'use client';
 
 import { format } from 'date-fns';
-import { Globe2 } from 'lucide-react';
 import { type DigitalPassport, type PassportStamp } from '@/lib/passport-service';
 
 interface PassportCardProps {
@@ -77,7 +76,11 @@ export default function PassportCard({ passport, stamps, open, onToggle }: Passp
           <span className="flex flex-col items-center">
             <span className="grid h-20 w-20 place-items-center rounded-full border border-brass/60 sm:h-24 sm:w-24">
               <span className="grid h-[66px] w-[66px] place-items-center rounded-full border border-dashed border-brass/45 sm:h-[78px] sm:w-[78px]">
-                <Globe2 className="h-9 w-9 text-brass sm:h-10 sm:w-10" strokeWidth={1.25} />
+                <svg viewBox="2.5 4.5 27 21.5" fill="none" className="h-8 w-10 text-brass sm:h-9 sm:w-11" aria-hidden>
+                  <path d="M6.6 10.2c1.5 6 2.6 13.3 5 13.3 2.3 0 3-8.6 4.4-8.6s2.1 8.6 4.4 8.6c2.4 0 3.5-7.3 5-13.3" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="6.6" cy="9" r="2.3" fill="#0d342e" stroke="currentColor" strokeWidth={1.3} />
+                  <circle cx="25.4" cy="8.6" r="2.5" fill="currentColor" />
+                </svg>
               </span>
             </span>
             <span className="mt-6 font-serif text-[30px] leading-none text-[#e3cfa6] sm:mt-8 sm:text-[34px]">Passport</span>

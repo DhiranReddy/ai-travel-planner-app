@@ -144,7 +144,7 @@ export default function NewTripPage() {
           <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">New trip</h1>
           <p className="mt-2 text-sm text-neutral-500">Where and when. WandrAI plans the days once you have answered a few questions.</p>
           {draftRestored && (
-            <p className="mt-1 text-xs font-medium text-emerald-700" role="status">
+            <p className="mt-1 text-xs font-medium text-signal" role="status">
               Your unfinished trip was restored.
             </p>
           )}

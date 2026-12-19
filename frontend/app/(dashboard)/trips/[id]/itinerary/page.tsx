@@ -109,10 +109,10 @@ export default function TripItineraryPage() {
 
 
   // Dynamic values
-  const destination = trip?.destinations?.[0] || trip?.destination || 'Your Trip';
+  const destination = trip?.destinations?.[0] || trip?.destination || 'Your trip';
   const tripDays = trip ? differenceInCalendarDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1 : 0;
   const durationText = trip ? `${tripDays} ${tripDays === 1 ? 'day' : 'days'}` : 'Planning';
-  const datesText = trip ? `${format(parseISO(trip.start_date), 'MMM d')} — ${format(parseISO(trip.end_date), 'MMM d, yyyy')}` : '';
+  const datesText = trip ? `${format(parseISO(trip.start_date), 'd MMM')} to ${format(parseISO(trip.end_date), 'd MMM yyyy')}` : '';
   // The API already lists the owner, so an empty list still means one traveler.
   // Pending invitees aren't travelling yet.
   const travelersCount = Math.max(1, participants.filter((p: { status?: string }) => p.status === 'accepted').length);
@@ -138,7 +138,7 @@ export default function TripItineraryPage() {
           items.push({
             time: act.time || '10:00',
             category: 'Activity',
-            title: act.activity || 'Activity Stop',
+            title: act.activity || 'Activity stop',
             description: act.description || '',
           });
         });
@@ -148,7 +148,7 @@ export default function TripItineraryPage() {
           items.push({
             time: rest.meal || 'Meal',
             category: 'Food',
-            title: rest.name || 'Restaurant Dining',
+            title: rest.name || 'Restaurant dining',
             description: [rest.cuisine, rest.specialty && `Try: ${rest.specialty}`, rest.opening_hours && `Open ${rest.opening_hours}`].filter(Boolean).join(' · '),
           });
         });
@@ -158,7 +158,7 @@ export default function TripItineraryPage() {
           items.push({
             time: attr.best_time || 'Daytime',
             category: 'Sightseeing',
-            title: attr.name || 'Tourist Landmark',
+            title: attr.name || 'Tourist landmark',
             description: [attr.description, attr.opening_hours && `Open ${attr.opening_hours}`].filter(Boolean).join(' · '),
           });
         });
@@ -187,7 +187,7 @@ export default function TripItineraryPage() {
     try {
       if (activeItinerary) {
         await itineraryService.optimizeItinerary(activeItinerary.id, aiPrompt, 'general');
-        toast.success('Itinerary adjustment successfully requested.');
+        toast.success('Itinerary adjustment requested');
         queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
         setIsSubmittingPrompt(false);
         setAiPrompt('');
@@ -435,7 +435,7 @@ export default function TripItineraryPage() {
                       {activeItinerary && (
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-neutral-500 font-medium">Plan version</span>
-                          <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs">v{activeItinerary.version}</span>
+                          <span className="font-bold text-signal bg-mint-soft px-2 py-0.5 rounded text-xs">v{activeItinerary.version}</span>
                         </div>
                       )}
                     </>
@@ -458,7 +458,7 @@ export default function TripItineraryPage() {
           <div className="lg:col-span-3 space-y-4 flex flex-col justify-start">
             
             {/* Trip Details Card */}
-            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-4">
+            <div className="bg-white rounded-3xl border border-line shadow-sm p-5 space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-signal/10 flex items-center justify-center flex-shrink-0">
                   <MapPin className="w-5 h-5 text-ink" />
@@ -479,7 +479,7 @@ export default function TripItineraryPage() {
             </div>
 
             {/* Days list selector menu */}
-            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-4 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-2 flex-1">
+            <div className="bg-white rounded-3xl border border-line shadow-sm p-4 space-y-2 flex-1">
               <span className="mb-2 block px-1 text-sm text-neutral-500">
                 Days
               </span>
@@ -507,7 +507,7 @@ export default function TripItineraryPage() {
                       </div>
                       
                       {day.day < selectedDay ? (
-                        <CheckCircle2 className={`w-4 h-4 ${isActive ? 'text-white' : 'text-emerald-500'}`} />
+                        <CheckCircle2 className={`w-4 h-4 ${isActive ? 'text-white' : 'text-signal'}`} />
                       ) : (
                         <ChevronRight className="w-4 h-4 opacity-50" />
                       )}
@@ -528,7 +528,7 @@ export default function TripItineraryPage() {
           </div>
 
           {/* Center Column: Activities Editor & Assistant (4 spans) */}
-          <div className="lg:col-span-4 bg-white rounded-3xl border border-neutral-100 p-6 shadow-[0_10px_40px_rgba(87,72,53,0.02)] flex flex-col justify-between min-h-[500px]">
+          <div className="lg:col-span-4 bg-white rounded-3xl border border-line p-6 flex flex-col justify-between min-h-[500px]">
             
             {/* Header */}
             <div>
@@ -538,13 +538,13 @@ export default function TripItineraryPage() {
                     Day {selectedDay}
                   </span>
                   <h2 className="text-2xl font-serif font-bold text-neutral-900 mt-0.5">
-                    {currentItineraryDays[selectedDay - 1]?.title || 'Day Plan'}
+                    {currentItineraryDays[selectedDay - 1]?.title || 'Day plan'}
                   </h2>
                 </div>
 
                 <button className="h-9 px-4 bg-signal/10 text-ink font-bold text-xs rounded-xl hover:bg-signal/20 transition flex items-center gap-1">
                   <Wand2 className="w-3.5 h-3.5" />
-                  Optimize Day
+                  Optimize day
                 </button>
               </div>
 
@@ -554,7 +554,7 @@ export default function TripItineraryPage() {
                   <div key={index} className="group relative">
                     
                     {/* Activity Item Card */}
-                    <div className="flex items-start gap-4 bg-neutral-50/60 rounded-2xl p-4 border border-neutral-100 hover:border-neutral-200 transition">
+                    <div className="flex items-start gap-4 bg-neutral-50/60 rounded-3xl p-4 border border-line hover:border-line transition">
                       <div className="font-bold text-sm text-neutral-700 w-12 flex-shrink-0 pt-0.5">
                         {act.time}
                       </div>
@@ -635,7 +635,7 @@ export default function TripItineraryPage() {
             </div>
 
             {/* Day Summary statistics card */}
-            <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-5 shadow-[0_4px_20px_rgba(87,72,53,0.02)] space-y-4">
+            <div className="bg-white rounded-3xl border border-line shadow-sm p-5 space-y-4">
               <h3 className="border-b border-line pb-2 font-serif text-xl text-neutral-950">
                 Day summary
               </h3>
@@ -658,9 +658,9 @@ export default function TripItineraryPage() {
               </div>
 
               {/* Action Button */}
-              <button className="w-full h-11 bg-ink text-fog hover:bg-ink rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition mt-6">
+              <button className="w-full h-11 bg-signal text-white hover:bg-signal-hover rounded-full font-medium text-xs flex items-center justify-center gap-1.5 transition mt-6">
                 <Download className="w-4 h-4" />
-                Export Itinerary
+                Export itinerary
               </button>
             </div>
           </div>

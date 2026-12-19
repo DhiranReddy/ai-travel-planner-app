@@ -144,7 +144,7 @@ function QuestionnaireCard({
             <button
               onClick={handleCopyLink}
               className={`p-2 rounded-xl transition-colors ${
-                linkCopied ? 'text-emerald-600 bg-emerald-500/10' : 'text-neutral-600 hover:text-neutral-900 hover:bg-white'
+                linkCopied ? 'text-signal bg-mint-soft' : 'text-neutral-600 hover:text-neutral-900 hover:bg-white'
               }`}
               title="Copy link to share"
               aria-label={linkCopied ? 'Link copied' : 'Copy link to these questions'}

@@ -7,7 +7,7 @@ import {
   DollarSign, Globe2, Map, MapPin, Menu, MessageCircle, MoreVertical, PanelLeft, Pencil, Plus, Search,
   Send, Sparkles, Stamp, UserPlus, Users, X,
 } from 'lucide-react';
-import { Logo, LogoMark } from '@/components/Logo';
+import { Logo, LogoMark, Wordmark } from '@/components/Logo';
 import { MapBackdrop } from '@/components/MapBackdrop';
 import { Reveal } from '@/components/Reveal';
 
@@ -22,9 +22,11 @@ const benefits = [
   { title: 'Plan in minutes', copy: 'Generate a complete day-by-day itinerary without hours of research.' },
   { title: 'Decide together', copy: 'Collect everyone’s preferences and vote on stays, activities and food.' },
   { title: 'Stay on budget', copy: 'Track what everyone paid and see who owes whom, in any currency.' },
+  { title: 'No closed doors', copy: 'Restaurants and sights are checked against OpenStreetMap, so the plan skips places shut on the day you go.' },
   { title: 'Routes that make sense', copy: 'See every stop on a map and reorder days to cut travel time.' },
   { title: 'Ready to pack', copy: 'Get a packing list built from your destination, dates and plans.' },
   { title: 'Share without sign-ups', copy: 'Send a read-only link to family or friends, with an optional password.' },
+  { title: 'A passport that proves it', copy: 'Photos taken on the trip become location-verified stamps you can share.' },
   { title: 'Everything in one place', copy: 'Itinerary, documents, photos and your calendar, on web, Android and iOS.' },
 ];
 
@@ -36,14 +38,6 @@ const stories = [
 ];
 
 /* ---------- small building blocks ---------- */
-
-function Pill({ emoji, children }: { emoji: string; children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm text-ink shadow-[0_1px_3px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]">
-      <span aria-hidden>{emoji}</span>{children}
-    </span>
-  );
-}
 
 /** Stagger step for reveal items (see Reveal and globals.css). */
 const step = (i: number, delayMs = 0) => ({ '--i': i, '--d': `${delayMs}ms` }) as React.CSSProperties;
@@ -194,7 +188,7 @@ function RecommendationPanel({ live = false }: { live?: boolean }) {
       <p className="flex items-center gap-1.5 font-medium"><Sparkles className="h-3.5 w-3.5 text-signal" /> AI recommendation</p>
       <p className="mt-2.5 text-[13px] font-medium">3 balanced days in Lisbon</p>
       <p className="mt-1 leading-relaxed text-muted">Viewpoints, old neighbourhoods and the coast, in an easy order.</p>
-      <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-muted"><Clock className="h-3.5 w-3.5" /> May 16, 2027</p>
+      <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-muted"><Clock className="h-3.5 w-3.5" /> 16 May 2027</p>
       <div className="mt-2 rounded-lg border border-line p-2.5">
         <p className="font-medium">Day 1</p>
         <p className="text-muted">Highlights and history</p>
@@ -227,7 +221,7 @@ function AppMockup() {
       <div className="flex h-[440px] text-[11px] sm:h-[480px]">
         {/* sidebar */}
         <aside className="hidden w-[190px] shrink-0 flex-col border-r border-line p-3 md:flex">
-          <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-[13px] font-medium"><LogoMark size="sm" />WandrAI</span><PanelLeft className="h-3.5 w-3.5 text-muted" /></div>
+          <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-ink"><LogoMark size="sm" /><Wordmark size="sm" /></span><PanelLeft className="h-3.5 w-3.5 text-muted" /></div>
           <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-muted"><Search className="h-3 w-3" /> Search…</div>
           <span className="mt-2.5 rounded-lg bg-signal py-1.5 text-center font-medium text-white">New trip</span>
           <div className="mt-3" />
@@ -249,7 +243,7 @@ function AppMockup() {
             <span className="flex shrink-0 items-center gap-1 text-[13px] font-medium">Weekend in Lisbon <ChevronDown className="h-3.5 w-3.5" /></span>
             <span className="mx-auto hidden items-center divide-x divide-line rounded-lg border border-line lg:flex">
               <span className="flex items-center gap-1 px-2.5 py-1.5"><MapPin className="h-3 w-3" /> Portugal</span>
-              <span className="flex items-center gap-1 px-2.5 py-1.5"><CalendarDays className="h-3 w-3" /> May 16 – 18</span>
+              <span className="flex items-center gap-1 px-2.5 py-1.5"><CalendarDays className="h-3 w-3" /> 16–18 May</span>
               <span className="flex items-center gap-1 px-2.5 py-1.5"><Users className="h-3 w-3" /> 4 travelers</span>
               <span className="flex items-center gap-1 px-2.5 py-1.5"><DollarSign className="h-3 w-3" /> 2,200</span>
             </span>
@@ -281,7 +275,7 @@ function GuideMock() {
       <div className="hidden sm:block"><ChatPanel compact /></div>
       <div className="rounded-xl bg-white p-3.5 text-[11px] shadow-[0_4px_20px_rgb(0_0_0/.08)]">
         <p className="text-[13px] font-medium">Lisbon road trip guide</p>
-        <p className="mt-1 flex gap-2 text-muted"><span>Portugal</span><span>May 16</span><span>4 travelers</span></p>
+        <p className="mt-1 flex gap-2 text-muted"><span>Portugal</span><span>16 May</span><span>4 travelers</span></p>
         <div className="mt-2.5 flex gap-3 border-b border-line text-muted"><span className="border-b-2 border-signal pb-1.5 text-ink">Itinerary</span><span>Calendar</span><span>Files</span></div>
         <p className="mt-2.5 flex items-center justify-between font-medium">Day 1, highlights <ChevronDown className="h-3 w-3" /></p>
         <div className="mt-2 space-y-2">
@@ -391,7 +385,7 @@ function Stories() {
   return (
     <section id="stories" className="landing-sky--soft scroll-mt-20 px-5 py-20 sm:px-8 lg:py-28">
       <div className="mx-auto max-w-[1100px] text-center">
-        <h2 className="mx-auto max-w-2xl text-[34px] font-medium leading-[1.12] tracking-[-.035em] sm:text-5xl">Trips that started with one sentence</h2>
+        <h2 className="mx-auto max-w-2xl font-serif text-[36px] font-medium leading-[1.1] tracking-[-.02em] sm:text-5xl">Trips that started with one sentence</h2>
         <p className="mx-auto mt-4 max-w-md text-muted">See how a single request turns into an organised, shareable plan.</p>
         <figure className="mt-12 rounded-2xl bg-white px-6 py-10 shadow-[0_10px_40px_-20px_rgb(0_0_0/.2)] sm:px-16 sm:py-14" aria-live="polite">
           <span className="block font-serif text-6xl leading-none text-line" aria-hidden>“</span>
@@ -422,11 +416,11 @@ export default function HomePage() {
       <main>
         <section id="overview" className="landing-sky scroll-mt-20 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:pb-24">
           <div className="mx-auto max-w-[1200px] text-center">
-            <h1 className="mx-auto max-w-3xl animate-rise text-[40px] font-medium leading-[1.08] tracking-[-.02em] sm:text-6xl lg:text-[64px]">
-              Discover every smart feature behind WandrAI
+            <h1 className="mx-auto max-w-3xl animate-rise font-serif text-[44px] font-medium leading-[1.04] tracking-[-.02em] sm:text-6xl lg:text-[72px]">
+              Plan less. Wander more.
             </h1>
             <p className="mx-auto mt-5 max-w-xl animate-rise text-[15px] leading-6 text-muted [animation-delay:120ms] sm:text-base">
-              Dive into the AI-powered tools that help you plan trips faster and with less stress. See how each feature works and why travelers rely on it.
+              Say where you’re going and who’s coming. WandrAI plans the days around what everyone wants, checks the places are open, splits the costs and turns your photos into passport stamps.
             </p>
             <div className="relative mx-auto mt-12 max-w-[1000px] animate-rise [animation-delay:280ms] [animation-duration:1s] sm:mt-14">
               <AppMockup />
@@ -438,15 +432,14 @@ export default function HomePage() {
         <section id="features" className="scroll-mt-20 px-5 py-20 sm:px-8 lg:py-24">
           <div className="mx-auto max-w-[1200px]">
             <div className="text-center">
-              <Pill emoji="🔥">Core capabilities</Pill>
-              <h2 className="mx-auto mt-5 max-w-3xl text-[34px] font-medium leading-[1.12] tracking-[-.035em] sm:text-5xl">Powerful tools designed to make travel planning effortless</h2>
-              <p className="mx-auto mt-4 max-w-xl text-muted">Every WandrAI feature is built with clarity and simplicity in mind, so you can create great itineraries without stress.</p>
+              <h2 className="mx-auto max-w-3xl font-serif text-[36px] font-medium leading-[1.1] tracking-[-.02em] sm:text-5xl">From one sentence to a whole trip</h2>
+              <p className="mx-auto mt-4 max-w-xl text-muted">The plan, the group, the money and the memories, kept together from the first idea to the flight home.</p>
             </div>
             <div className="mt-14 space-y-16 lg:mt-20 lg:space-y-10">
               {features.map(({ title, copy, points, mock: Mock }, i) => (
                 <article key={title} className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
                   <div className={i % 2 ? 'lg:order-last' : ''}>
-                    <h3 className="max-w-md text-[28px] font-medium leading-[1.15] tracking-[-.03em] sm:text-[34px]">{title}</h3>
+                    <h3 className="max-w-md font-serif text-[30px] font-medium leading-[1.12] tracking-[-.015em] sm:text-[36px]">{title}</h3>
                     <p className="mt-4 max-w-md leading-7 text-muted">{copy}</p>
                     <ul className="mt-6 space-y-3">
                       {points.map((p) => <li key={p} className="flex items-start gap-3 text-[15px] text-ink/70"><CheckDot />{p}</li>)}
@@ -464,13 +457,11 @@ export default function HomePage() {
         <section id="benefits" className="landing-sky--soft scroll-mt-20 px-5 py-20 sm:px-8 lg:py-28">
           <div className="mx-auto max-w-[1200px]">
             <div className="text-center">
-              <Pill emoji="🌍">Why travelers love WandrAI</Pill>
-              <h2 className="mx-auto mt-5 max-w-2xl text-[34px] font-medium leading-[1.12] tracking-[-.035em] sm:text-5xl">Benefits that make every trip effortless</h2>
-              <p className="mx-auto mt-4 max-w-xl text-muted">A smoother, faster and more enjoyable way to plan, powered by AI that works the way you travel.</p>
+              <h2 className="mx-auto max-w-2xl font-serif text-[36px] font-medium leading-[1.1] tracking-[-.02em] sm:text-5xl">Easier than a group chat and a spreadsheet</h2>
+              <p className="mx-auto mt-4 max-w-xl text-muted">What changes when the whole trip lives in one place.</p>
             </div>
             <Reveal threshold={0.25} className="mx-auto mt-12 max-w-[640px] rounded-2xl bg-white p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/.25)] sm:p-8">
-              <p className="text-sm">Our benefits:</p>
-              <ul className="mt-2 divide-y divide-line">
+              <ul className="divide-y divide-line">
                 {benefits.map((b, i) => (
                   <li key={b.title} className="flex items-center justify-between gap-6 py-4">
                     <span><span className="block text-[17px]">{b.title}</span><span className="mt-1 block text-sm leading-6 text-muted">{b.copy}</span></span>
@@ -486,8 +477,8 @@ export default function HomePage() {
 
         <section className="landing-sky px-5 py-20 sm:px-8 lg:py-28">
           <div className="mx-auto max-w-[1200px] text-center">
-            <h2 className="mx-auto max-w-2xl text-[34px] font-medium leading-[1.12] tracking-[-.035em] sm:text-5xl">Your next great adventure starts with one click</h2>
-            <p className="mx-auto mt-5 max-w-lg text-muted">Discover destinations, keep your budget in check and build the whole trip in a few minutes.</p>
+            <h2 className="mx-auto max-w-2xl font-serif text-[36px] font-medium leading-[1.1] tracking-[-.02em] sm:text-5xl">Where are you going next?</h2>
+            <p className="mx-auto mt-5 max-w-lg text-muted">Create a free account, add the trip and invite the people coming with you.</p>
             <div className="mx-auto mt-9 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
               <Link href="/register" className={`${btnPrimary} px-6 py-3`}>Start planning now</Link>
               <a href="#features" className={`${btnLight} px-6 py-3`}>See how it works</a>
@@ -500,7 +491,7 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-[1.6fr_1fr_1fr]">
           <div>
             <Logo />
-            <p className="mt-4 max-w-sm text-sm leading-6 text-muted">An AI trip planner that helps you build smarter, faster and more personal travel itineraries.</p>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-muted">Group trip planning with an AI that knows what everyone wants. Plan less. Wander more.</p>
           </div>
           <div>
             <p className="text-sm font-medium">Product</p>

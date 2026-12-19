@@ -89,7 +89,7 @@ interface FallbackProps {
 
 const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
   <div className="min-h-screen bg-fog flex items-center justify-center p-4">
-    <div className="bg-fog border border-neutral-200 rounded-2xl p-8 max-w-md w-full text-center shadow-[0_18px_50px_rgba(87,72,53,0.10)]">
+    <div className="bg-white border border-line rounded-3xl p-8 max-w-md w-full text-center">
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-red-50">
         <AlertTriangle className="h-7 w-7 text-red-600" />
       </div>
@@ -100,7 +100,7 @@ const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
       
       {process.env.NODE_ENV === 'development' && error && (
         <details className="mb-6 text-left bg-white/70 p-3 rounded-xl text-sm text-red-700 border border-red-100">
-          <summary className="font-semibold cursor-pointer">Error Details</summary>
+          <summary className="font-semibold cursor-pointer">Error details</summary>
           <pre className="mt-2 whitespace-pre-wrap break-words text-xs">{error.message}</pre>
         </details>
       )}
@@ -109,23 +109,23 @@ const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
         onClick={retry}
         className="w-full bg-signal text-white font-medium py-3 px-4 rounded-full hover:bg-signal-hover transition-colors mb-3"
       >
-        Try Again
+        Try again
       </button>
       
       <Link
         href="/"
         className="w-full block text-neutral-500 hover:text-neutral-950 text-sm font-medium"
       >
-        Go to Home
+        Go to home
       </Link>
     </div>
   </div>
 );
 
 const SectionErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
-  <div className="bg-amber-50 border border-amber-100 p-6 rounded-2xl my-4">
+  <div className="bg-brass-soft border border-brass/30 p-6 rounded-3xl my-4">
     <div className="flex items-start gap-3">
-      <AlertTriangle className="h-5 w-5 flex-shrink-0 text-amber-600" />
+      <AlertTriangle className="h-5 w-5 flex-shrink-0 text-brass-deep" />
       <div className="flex-1">
         <h3 className="font-semibold text-neutral-950 mb-1">Unable to load this section</h3>
         <p className="text-neutral-600 text-sm mb-4">
@@ -133,8 +133,8 @@ const SectionErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
         </p>
         
         {process.env.NODE_ENV === 'development' && error && (
-          <details className="text-left bg-white/70 p-3 rounded-xl text-xs text-amber-900 border border-amber-100 mb-3">
-            <summary className="font-semibold cursor-pointer">Error Details</summary>
+          <details className="text-left bg-white/70 p-3 rounded-xl text-xs text-brass-deep border border-brass/30 mb-3">
+            <summary className="font-semibold cursor-pointer">Error details</summary>
             <pre className="mt-2 whitespace-pre-wrap">{error.message}</pre>
           </details>
         )}

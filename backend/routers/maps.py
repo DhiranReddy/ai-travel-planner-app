@@ -211,7 +211,7 @@ async def _geocode_with_fallback(
             except ValueError as exc:
                 # The service raises ValueError for a missing, denied or over-quota key.
                 _google_disabled_reason = str(exc)
-                logger.error(f"[MAPS_GEOCODE] Google geocoding unavailable ({exc}); using OpenStreetMap only")
+                logger.warning(f"[MAPS_GEOCODE] Google geocoding unavailable ({exc}); using OpenStreetMap only")
                 break
             except Exception as exc:
                 logger.warning(f"[MAPS_GEOCODE] Google geocode failed for '{query}': {exc}")
@@ -221,7 +221,7 @@ async def _geocode_with_fallback(
             if api_status not in ("OK", "ZERO_RESULTS"):
                 # e.g. REQUEST_DENIED for an invalid key: say so once, then stop paying for retries.
                 _google_disabled_reason = f"{api_status}: {geo_payload.get('error_message', '')}"
-                logger.error(f"[MAPS_GEOCODE] Google geocoding unavailable ({_google_disabled_reason}); using OpenStreetMap only")
+                logger.warning(f"[MAPS_GEOCODE] Google geocoding unavailable ({_google_disabled_reason}); using OpenStreetMap only")
                 break
             first = (geo_payload.get("results") or [None])[0]
             coords = (first or {}).get("geometry", {}).get("location") or {}

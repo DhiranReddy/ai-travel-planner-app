@@ -146,12 +146,12 @@ class WeatherService {
    */
   getConditionColor(condition: string): string {
     const colors: Record<string, string> = {
-      Clear: 'text-amber-400',
+      Clear: 'text-brass',
       Clouds: 'text-neutral-400',
-      Rain: 'text-blue-400',
-      Drizzle: 'text-blue-300',
-      Thunderstorm: 'text-violet-400',
-      Snow: 'text-cyan-200',
+      Rain: 'text-signal',
+      Drizzle: 'text-signal/70',
+      Thunderstorm: 'text-forest',
+      Snow: 'text-neutral-300',
       Mist: 'text-neutral-300',
       Fog: 'text-neutral-300',
     };

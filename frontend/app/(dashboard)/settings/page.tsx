@@ -71,7 +71,7 @@ export default function SettingsPage() {
       authService.updateProfile(data),
     onSuccess: (updated) => {
       queryClient.setQueryData(['me'], updated);
-      toast.success('Profile updated successfully');
+      toast.success('Profile updated');
       logger.success('Profile updated', { component: 'SettingsPage' });
     },
     onError: (error: any) => {
@@ -85,7 +85,7 @@ export default function SettingsPage() {
     mutationFn: (data: { current_password: string; new_password: string }) =>
       authService.changePassword(data),
     onSuccess: () => {
-      toast.success('Password changed successfully');
+      toast.success('Password changed');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -100,7 +100,7 @@ export default function SettingsPage() {
   const verifyEmailMutation = useMutation({
     mutationFn: () => authService.sendVerificationEmail(),
     onSuccess: () => {
-      toast.success('Verification email sent. Please check your inbox.');
+      toast.success('Verification email sent. Check your inbox.');
     },
     onError: (error: any) => {
       const msg = error.response?.data?.detail || 'Failed to send verification email';
@@ -150,7 +150,7 @@ export default function SettingsPage() {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Please choose an image file');
+      toast.error('Choose an image file');
       return;
     }
 
@@ -170,7 +170,7 @@ export default function SettingsPage() {
       setAvatarUrl(dataUrl);
       toast.success('Photo chosen. Save changes to keep it.');
     } catch {
-      toast.error('Failed to load selected image');
+      toast.error('Couldn\'t read that image. Try another file.');
     } finally {
       setIsUploadingAvatar(false);
       e.target.value = '';
@@ -218,7 +218,7 @@ export default function SettingsPage() {
           {/* Avatar preview */}
           <div className="flex items-center gap-4">
             <div className="relative w-14 h-14">
-              <div className="w-14 h-14 rounded-2xl bg-ink border border-line flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <div className="w-14 h-14 rounded-2xl bg-forest border border-line flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {avatarUrl ? (
                   <Image src={avatarUrl} alt="Avatar" width={56} height={56} unoptimized className="h-full w-full object-cover" />
                 ) : (
@@ -334,7 +334,7 @@ export default function SettingsPage() {
             </div>
             <div className="flex items-center gap-2">
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
-                user.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'text-neutral-500 border-neutral-200'
+                user.is_active ? 'bg-mint-soft text-signal border-mint/30' : 'text-neutral-500 border-neutral-200'
               }`}>
                 {user.is_active ? 'Active' : 'Inactive'}
               </span>
@@ -348,7 +348,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => verifyEmailMutation.mutate()}
                   disabled={verifyEmailMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-mint-soft text-signal border border-mint/30 hover:bg-mint-soft disabled:opacity-50 transition-colors"
                 >
                   <MailCheck className="w-3.5 h-3.5" />
                   {verifyEmailMutation.isPending ? 'Sending…' : 'Verify email'}

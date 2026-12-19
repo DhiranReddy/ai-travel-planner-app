@@ -113,7 +113,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-white font-sans text-ink md:flex">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-white">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-forest focus:px-4 focus:py-2 focus:text-sm focus:text-white">Skip to content</a>
       <aside data-app-chrome className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white transition-[width,padding] duration-300 ease-out md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
         <div className={`flex items-center ${collapsed ? 'flex-col gap-4' : 'justify-between'}`}>
           {collapsed ? <Link href="/dashboard" aria-label="WandrAI home"><LogoMark size="sm" /></Link> : <Logo href="/dashboard" size="sm" />}
@@ -167,7 +167,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <div className={`relative ${collapsed ? 'mt-auto' : 'mt-auto border-t border-line pt-3'}`} ref={profileRef}>
           <button type="button" onClick={() => setIsProfileOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={isProfileOpen} className={`flex w-full items-center gap-2.5 rounded-[10px] text-left hover:bg-fog ${collapsed ? 'justify-center p-1' : 'p-1.5'}`}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-medium text-white">{initials}</span>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-xs font-medium text-white">{initials}</span>
             {!collapsed && <span className="min-w-0"><span className="block truncate text-sm font-medium">{user.name}</span><span className="block truncate text-xs text-muted">{user.email}</span></span>}
           </button>
           {isProfileOpen && (
@@ -184,7 +184,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <Logo href="/dashboard" size="sm" />
           <div className="flex items-center gap-2">
             <Link href="/saved" className="grid h-9 w-9 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>
-            <Link href="/settings" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-[11px] font-medium text-white" aria-label="Account settings">{initials}</Link>
+            <Link href="/settings" className="grid h-9 w-9 place-items-center rounded-full bg-forest text-[11px] font-medium text-white" aria-label="Account settings">{initials}</Link>
           </div>
         </header>
         <AiStatusBanner />

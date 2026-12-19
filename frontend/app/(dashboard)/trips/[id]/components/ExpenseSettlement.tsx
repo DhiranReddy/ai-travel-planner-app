@@ -98,13 +98,13 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+      <div className="bg-white rounded-3xl border border-line shadow-sm p-6">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center">
             <Users className="w-5 h-5 text-neutral-600" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-neutral-900">Expense Settlement</h3>
+            <h3 className="text-lg font-semibold text-neutral-900">Expense settlement</h3>
             <p className="text-sm text-neutral-500">Loading settlement data...</p>
           </div>
         </div>
@@ -118,7 +118,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-100 rounded-2xl p-6">
+      <div className="bg-red-50 border border-red-100 rounded-3xl p-6">
         <div className="flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-red-500 mt-0.5" />
           <div>
@@ -139,7 +139,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
   const { settlements, balances, total_expenses, currency, is_settled } = settlement;
 
   return (
-    <div className="bg-white rounded-2xl border border-neutral-100 shadow-sm p-6">
+    <div className="bg-white rounded-3xl border border-line shadow-sm p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -147,16 +147,16 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
             <Users className="w-5 h-5 text-neutral-500" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-neutral-900">Expense Settlement</h3>
+            <h3 className="text-lg font-semibold text-neutral-900">Expense settlement</h3>
             <p className="text-sm text-neutral-500">
               {is_settled ? 'All expenses are settled' : `${settlements.length} payment${settlements.length !== 1 ? 's' : ''} needed`}
             </p>
           </div>
         </div>
         {is_settled && (
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-100 rounded-full">
-            <CheckCircle className="w-4 h-4 text-emerald-500" />
-            <span className="text-xs font-medium text-emerald-700">Settled</span>
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-mint-soft border border-mint/30 rounded-full">
+            <CheckCircle className="w-4 h-4 text-signal" />
+            <span className="text-xs font-medium text-signal">Settled</span>
           </div>
         )}
       </div>
@@ -164,7 +164,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
       {/* Total Expenses Summary */}
       <div className="bg-white/50 rounded-xl p-4 mb-6">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-neutral-500">Total Trip Expenses</span>
+          <span className="text-sm text-neutral-500">Total trip expenses</span>
           <div className="flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-neutral-500" />
             <span className="text-xl font-bold text-neutral-900">
@@ -183,7 +183,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
       {/* Individual Balances */}
       {Object.keys(balances).length > 0 && (
         <div className="mb-6">
-          <h4 className="text-sm font-medium text-neutral-500 mb-3">Individual Balances</h4>
+          <h4 className="text-sm font-medium text-neutral-500 mb-3">Individual balances</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {Object.entries(balances).map(([participantId, balance]) => (
               <div
@@ -196,7 +196,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
                 <span
                   className={`text-sm font-medium ${
                     balance > 0.01
-                      ? 'text-emerald-600'
+                      ? 'text-signal'
                       : balance < -0.01
                       ? 'text-red-600'
                       : 'text-neutral-500'
@@ -218,7 +218,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
       {settlements.length > 0 ? (
         <div>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h4 className="text-sm font-medium text-neutral-500">Required Payments</h4>
+            <h4 className="text-sm font-medium text-neutral-500">Required payments</h4>
             <button
               onClick={() => settleAllMutation.mutate()}
               disabled={settleAllMutation.isPending}
@@ -270,8 +270,8 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
         </div>
       ) : (
         <div className="text-center py-8">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-7 h-7 text-emerald-500" />
+          <div className="w-14 h-14 rounded-2xl bg-mint-soft border border-mint/30 flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-7 h-7 text-signal" />
           </div>
           <h3 className="text-base font-medium text-neutral-900 mb-2">All Settled!</h3>
           <p className="text-sm text-neutral-500">
@@ -281,14 +281,14 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
       )}
 
       {(settlement.recommendations ?? []).length > 0 && (
-        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <div className="mt-6 rounded-xl border border-brass/30 bg-brass-soft p-4">
           <div className="flex items-center gap-2 mb-2">
-            <Lightbulb className="w-4 h-4 text-amber-600" />
-            <p className="text-sm font-medium text-amber-800">Settlement Assistant</p>
+            <Lightbulb className="w-4 h-4 text-brass-deep" />
+            <p className="text-sm font-medium text-brass-deep">Settlement assistant</p>
           </div>
           <div className="space-y-1.5">
             {(settlement.recommendations ?? []).map((item, idx) => (
-              <p key={idx} className="text-xs text-amber-700">• {item}</p>
+              <p key={idx} className="text-xs text-brass-deep">• {item}</p>
             ))}
           </div>
         </div>
@@ -296,7 +296,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
 
       {(historyData?.history?.length ?? 0) > 0 && (
         <div className="mt-6 rounded-xl border border-neutral-100 bg-white/30 p-4">
-          <p className="text-sm font-medium text-neutral-900 mb-3">Settlement History</p>
+          <p className="text-sm font-medium text-neutral-900 mb-3">Settlement history</p>
           <div className="space-y-2">
             {historyData!.history.slice(0, 6).map((item) => (
               <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-neutral-100 bg-white/60 px-3 py-2.5">
@@ -305,7 +305,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
                     {getParticipantName(item.from_participant)} {'->'} {getParticipantName(item.to_participant)} · {formatCurrency(item.amount_marked, item.currency || 'USD')}
                   </p>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    {format(parseTimestamp(item.created_at), 'MMM d, yyyy h:mm a')}
+                    {format(parseTimestamp(item.created_at), 'd MMM yyyy, HH:mm')}
                     {item.undone_at ? ' · Undone' : ''}
                   </p>
                 </div>

@@ -76,7 +76,7 @@ export default function SharedTripPage() {
           <label htmlFor="share-password" className="mt-6 block text-sm font-medium">Password</label>
           <input id="share-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-black/15 px-4 py-3 outline-none focus:ring-2 focus:ring-signal" />
           {passwordError && <p role="alert" className="mt-2 text-sm text-red-700">{passwordError}</p>}
-          <button type="submit" disabled={accessMutation.isPending} className="mt-5 w-full rounded-xl bg-ink px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">{accessMutation.isPending ? 'Checking…' : 'View trip'}</button>
+          <button type="submit" disabled={accessMutation.isPending} className="mt-5 w-full rounded-full bg-signal px-4 py-3 text-sm font-medium text-white hover:bg-signal-hover disabled:opacity-60">{accessMutation.isPending ? 'Checking…' : 'View trip'}</button>
         </form>
       </main>
     );
@@ -98,7 +98,7 @@ export default function SharedTripPage() {
   }
 
   const dates = trip.start_date && trip.end_date
-    ? `${format(parseISO(trip.start_date), 'MMM d')} – ${format(parseISO(trip.end_date), 'MMM d, yyyy')}`
+    ? `${format(parseISO(trip.start_date), 'd MMM')} to ${format(parseISO(trip.end_date), 'd MMM yyyy')}`
     : null;
 
   return (
@@ -121,8 +121,8 @@ export default function SharedTripPage() {
             {trip.daily_schedule?.length ? (
               <div className="mt-5 space-y-5">
                 {trip.daily_schedule.map((day, index) => (
-                  <section key={`${day.day ?? index}-${day.date ?? ''}`} className="rounded-2xl border border-black/10 p-5">
-                    <p className="text-xs font-semibold text-muted">Day {day.day ?? index + 1}{day.date ? ` · ${format(parseISO(day.date), 'EEE, MMM d')}` : ''}</p>
+                  <section key={`${day.day ?? index}-${day.date ?? ''}`} className="rounded-3xl border border-black/10 p-5">
+                    <p className="text-xs font-semibold text-muted">Day {day.day ?? index + 1}{day.date ? ` · ${format(parseISO(day.date), 'EEE d MMM')}` : ''}</p>
                     {day.theme && <h3 className="mt-1 text-lg font-semibold">{day.theme}</h3>}
                     <ul className="mt-4 space-y-4">
                       {day.activities?.map((activity, itemIndex) => <li key={`activity-${itemIndex}`} className="border-l-2 border-signal pl-3"><p className="text-sm font-medium">{activity.time ? `${activity.time} · ` : ''}{activity.activity || activity.title || 'Activity'}</p>{activity.location && <p className="mt-1 text-xs text-muted">{activity.location}</p>}{activity.notes && <p className="mt-1 text-xs text-muted">{activity.notes}</p>}</li>)}

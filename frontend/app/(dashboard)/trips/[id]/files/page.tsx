@@ -40,7 +40,7 @@ export default function TripFilesPage() {
       fileService.uploadFile(tripId, file, description, category),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['files', tripId] });
-      toast.success('File uploaded successfully');
+      toast.success('File uploaded');
       logger.success('File uploaded', { component: 'TripFilesPage' });
       setSelectedFile(null);
       setDescription('');
@@ -58,7 +58,7 @@ export default function TripFilesPage() {
     mutationFn: (fileId: string) => fileService.deleteFile(fileId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['files', tripId] });
-      toast.success('File deleted successfully');
+      toast.success('File deleted');
       logger.success('File deleted', { component: 'TripFilesPage' });
     },
     onError: (error: any) => {
@@ -122,7 +122,7 @@ export default function TripFilesPage() {
   };
 
   const getFileIcon = (fileType: string) => {
-    if (fileType.startsWith('image/')) return <ImageIcon className="w-4 h-4 text-blue-600" />;
+    if (fileType.startsWith('image/')) return <ImageIcon className="w-4 h-4 text-signal" />;
     if (fileType.includes('pdf')) return <FileText className="w-4 h-4 text-red-600" />;
     return <File className="w-4 h-4 text-neutral-500" />;
   };
@@ -235,7 +235,7 @@ export default function TripFilesPage() {
               ) : (
                 <>
                   <Upload className="w-4 h-4" />
-                  Upload File
+                  Upload file
                 </>
               )}
             </button>
@@ -243,7 +243,7 @@ export default function TripFilesPage() {
         </div>
 
         {/* ── Files List ───────────────────────────────────────────────────── */}
-        <div className="bg-white border border-neutral-100 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-line rounded-3xl overflow-hidden">
           <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-neutral-900">
               {files?.length || 0} File{files?.length !== 1 ? 's' : ''}
@@ -273,7 +273,7 @@ export default function TripFilesPage() {
                       )}
                       <span className="text-xs text-neutral-600">{formatFileSize(file.file_size)}</span>
                       <span className="text-xs text-neutral-600">
-                        {format(parseTimestamp(file.created_at), 'MMM d, yyyy')}
+                        {format(parseTimestamp(file.created_at), 'd MMM yyyy')}
                       </span>
                     </div>
                     {file.description && (

@@ -214,7 +214,7 @@ export const withKeyboardSupport = <P extends object>(
         onKeyDown={handleKeyDown}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        className={isFocused ? 'ring-2 ring-blue-500 outline-none' : ''}
+        className={isFocused ? 'ring-2 ring-signal outline-none' : ''}
       >
         <Component {...(props as P)} />
       </div>

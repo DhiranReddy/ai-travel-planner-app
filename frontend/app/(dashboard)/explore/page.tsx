@@ -88,10 +88,10 @@ export default function ExplorePage() {
   return (
     <div className="space-y-8">
       {/* Hero Section */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-ink-soft to-ink p-8 md:p-12">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-forest via-forest-soft to-forest p-8 md:p-12">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-10 right-10 w-64 h-64 rounded-full bg-signal blur-[120px]" />
-          <div className="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-amber-400 blur-[100px]" />
+          <div className="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-brass blur-[100px]" />
         </div>
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-3">
@@ -193,7 +193,7 @@ export default function ExplorePage() {
       {isFeedLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-3xl border border-neutral-100 overflow-hidden animate-pulse">
+            <div key={i} className="bg-white rounded-3xl border border-line overflow-hidden animate-pulse">
               <div className="h-48 bg-neutral-200" />
               <div className="p-5 space-y-3">
                 <div className="h-5 bg-neutral-200 rounded w-3/4" />
@@ -248,7 +248,7 @@ function ItineraryCard({
   onClone: () => void;
 }) {
   return (
-    <div className="group bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] hover:border-neutral-200 transition-all duration-300">
+    <div className="group bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] hover:border-line transition-all duration-300">
       {/* Image */}
       <Link href={`/explore/${item.id}`} className="block relative h-48 overflow-hidden">
         <DynamicImage
@@ -352,7 +352,7 @@ function ItineraryCard({
             {/* Clone */}
             <button
               onClick={(e) => { e.preventDefault(); onClone(); }}
-              className="p-1.5 rounded-lg text-neutral-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all"
+              className="p-1.5 rounded-lg text-neutral-400 hover:text-signal hover:bg-mint-soft transition-all"
               title="Clone to my trips"
             >
               <Copy className="w-3.5 h-3.5" />

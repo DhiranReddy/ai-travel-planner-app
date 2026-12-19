@@ -1,5 +1,6 @@
 'use client';
 
+import { categoryHex } from '@/lib/category-colors';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams } from 'next/navigation';
@@ -30,15 +31,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
-const CATEGORY_COLORS: Record<string, string> = {
-  accommodation: 'bg-blue-500',
-  transportation: 'bg-emerald-500',
-  food: 'bg-amber-500',
-  activities: 'bg-purple-500',
-  shopping: 'bg-pink-500',
-  entertainment: 'bg-red-500',
-  other: 'bg-neutral-500',
-};
 
 export default function TripExpensesPage() {
   const params = useParams();
@@ -104,7 +96,7 @@ export default function TripExpensesPage() {
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
-      toast.success('Expense deleted successfully');
+      toast.success('Expense deleted');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.detail || 'Failed to delete expense');
@@ -224,15 +216,15 @@ export default function TripExpensesPage() {
 
       {/* Category Breakdown */}
       {summary && summary.by_category.length > 0 && (
-        <div className="bg-white border border-neutral-100 rounded-xl p-6">
+        <div className="bg-white border border-line rounded-3xl p-6">
           <div className="flex items-center gap-2 mb-4">
             <PieChart className="w-5 h-5 text-neutral-900" />
-            <h2 className="text-lg font-semibold text-neutral-900">By Category</h2>
+            <h2 className="text-lg font-semibold text-neutral-900">By category</h2>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {summary.by_category.map((cat) => (
               <div key={cat.category} className="flex items-center gap-3">
-                <div className={`w-3 h-3 rounded-full ${CATEGORY_COLORS[cat.category] || 'bg-neutral-500'}`} />
+                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: categoryHex(cat.category) }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-neutral-900 truncate">{CATEGORY_LABELS[cat.category] || cat.category}</p>
                   <p className="text-xs text-neutral-500">
@@ -253,7 +245,7 @@ export default function TripExpensesPage() {
           onChange={(e) => setCategoryFilter(e.target.value || undefined)}
           className="bg-white text-neutral-900 rounded-lg px-4 py-2 text-sm border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
         >
-          <option value="">All Categories</option>
+          <option value="">All categories</option>
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -265,10 +257,36 @@ export default function TripExpensesPage() {
       {/* Expenses List */}
       <div className="space-y-3">
         {expenses.length === 0 ? (
-          <div className="bg-white border border-neutral-100 rounded-xl p-12 text-center">
-            <Receipt className="w-12 h-12 text-neutral-600 mx-auto mb-3" />
-            <p className="text-neutral-500 mb-2">No expenses yet</p>
-            <p className="text-neutral-500 text-sm">Start tracking your trip expenses</p>
+          <div className="rounded-3xl border border-line bg-white p-12 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-soft">
+              <Receipt className="h-6 w-6 text-signal" />
+            </div>
+            {categoryFilter ? (
+              <>
+                <p className="font-medium text-ink">Nothing in this category yet</p>
+                <button
+                  onClick={() => setCategoryFilter(undefined)}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-fog"
+                >
+                  Show all categories
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="font-medium text-ink">No expenses yet</p>
+                <p className="mt-1 text-sm text-muted">Log what the group spends and WandrAI works out who owes whom.</p>
+                <button
+                  onClick={() => {
+                    setEditingExpense(null);
+                    setShowAddForm(true);
+                  }}
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-signal px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add the first expense
+                </button>
+              </>
+            )}
           </div>
         ) : (
           expenses.map((expense) => (
@@ -326,7 +344,7 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
   const usingBaseCurrency = summary.currency === targetCurrency;
 
   return (
-    <div className="bg-white border border-neutral-100 rounded-xl p-6 space-y-4">
+    <div className="bg-white border border-line rounded-3xl p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-medium text-neutral-950">Currency converter</h3>
@@ -357,7 +375,7 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white/40 border border-neutral-100 rounded-lg p-4">
-              <p className="text-xs text-neutral-500 mb-1">Converted Total Expenses</p>
+              <p className="text-xs text-neutral-500 mb-1">Converted total expenses</p>
               <p className="text-xl font-bold text-neutral-900">
                 {summaryLoading || !convertedSummary
                   ? 'Loading...'
@@ -369,8 +387,8 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
             </div>
 
             <div className="bg-white/40 border border-neutral-100 rounded-lg p-4">
-              <p className="text-xs text-neutral-500 mb-1">Converted Outstanding</p>
-              <p className="text-xl font-bold text-amber-600">
+              <p className="text-xs text-neutral-500 mb-1">Converted outstanding</p>
+              <p className="text-xl font-bold text-brass-deep">
                 {summaryLoading || !convertedSummary
                   ? 'Loading...'
                   : formatCurrency(convertedSummary.outstanding_amount, targetCurrency)}
@@ -382,7 +400,7 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
           </div>
 
           <div className="bg-white/40 border border-neutral-100 rounded-lg p-4 space-y-3">
-            <p className="text-sm text-neutral-600 font-medium">Quick Conversion</p>
+            <p className="text-sm text-neutral-600 font-medium">Quick conversion</p>
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <input
                 type="number"
@@ -428,11 +446,11 @@ function ExpenseCard({
   const paidByParticipant = participants.find(p => p.id === expense.paid_by);
 
   return (
-    <div className="bg-white border border-neutral-100 rounded-xl p-5 hover:border-neutral-200 transition-colors">
+    <div className="bg-white border border-line rounded-3xl p-5 hover:border-line transition-colors">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-2">
-            <div className={`w-2 h-2 rounded-full ${CATEGORY_COLORS[expense.category] || 'bg-neutral-500'}`} />
+            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: categoryHex(expense.category) }} />
             <h3 className="text-lg font-semibold text-neutral-900 truncate">{expense.title}</h3>
             <span className="text-xs text-neutral-500 px-2 py-1 bg-white rounded">
               {CATEGORY_LABELS[expense.category] || expense.category}
@@ -442,7 +460,7 @@ function ExpenseCard({
           <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500 mb-3">
             <div className="flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" />
-              {format(parseISO(expense.date), 'MMM d, yyyy')}
+              {format(parseISO(expense.date), 'd MMM yyyy')}
             </div>
             {expense.location && (
               <div className="flex items-center gap-1">
@@ -476,7 +494,7 @@ function ExpenseCard({
                   <div key={split.participant_id} className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       {split.paid ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        <CheckCircle2 className="w-4 h-4 text-signal" />
                       ) : (
                         <XCircle className="w-4 h-4 text-neutral-600" />
                       )}
@@ -492,11 +510,11 @@ function ExpenseCard({
                         onClick={() => onTogglePaid(expense.id, split.participant_id, split.paid)}
                         className={`text-xs px-2 py-1 rounded ${
                           split.paid
-                            ? 'bg-emerald-100 text-emerald-600 hover:bg-emerald-100'
+                            ? 'bg-mint-soft text-signal hover:bg-mint-soft'
                             : 'bg-white text-neutral-500 hover:bg-neutral-100'
                         } transition-colors`}
                       >
-                        {split.paid ? 'Paid' : 'Mark Paid'}
+                        {split.paid ? 'Paid' : 'Mark paid'}
                       </button>
                     </div>
                   </div>
@@ -599,7 +617,7 @@ function ExpenseFormModal({
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
-      toast.success('Expense added successfully');
+      toast.success('Expense added');
       onClose();
     },
     onError: (error: any) => {
@@ -614,7 +632,7 @@ function ExpenseFormModal({
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
-      toast.success('Expense updated successfully');
+      toast.success('Expense updated');
       onClose();
     },
     onError: (error: any) => {
@@ -626,7 +644,7 @@ function ExpenseFormModal({
     e.preventDefault();
     
     if (!formData.title || !formData.amount || !formData.paid_by || !splits.length) {
-      toast.error('Please fill in all required fields');
+      toast.error('Fill in all required fields');
       return;
     }
     if (!splitMatchesTotal(formData.amount, splits)) {
@@ -873,7 +891,7 @@ function ExpenseFormModal({
                   Saving...
                 </span>
               ) : (
-                editingExpense ? 'Update Expense' : 'Add Expense'
+                editingExpense ? 'Update expense' : 'Add expense'
               )}
             </button>
           </div>

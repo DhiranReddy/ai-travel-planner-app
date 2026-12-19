@@ -97,9 +97,9 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
 
       {/* Warning Banner */}
       {weather.warning && hasForecasts && (
-        <div className="flex items-start gap-2 mb-4 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
-          <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-amber-700">{weather.warning}</p>
+        <div className="flex items-start gap-2 mb-4 px-3 py-2 rounded-lg bg-brass-soft border border-brass/30">
+          <AlertTriangle className="w-4 h-4 text-brass-deep flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-brass-deep">{weather.warning}</p>
         </div>
       )}
 
@@ -128,10 +128,10 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
             return (
               <div
                 key={date}
-                className="bg-neutral-50/50 border border-neutral-100 rounded-2xl p-4 hover:border-neutral-200 hover:bg-neutral-50 hover:shadow-sm transition-all"
+                className="bg-neutral-50/50 border border-line rounded-3xl p-4 hover:border-line hover:bg-neutral-50 hover:shadow-sm transition-all"
               >
                 <p className="text-xs font-medium text-neutral-500 mb-3 text-center">
-                  {format(parseISO(date), 'EEE, MMM d')}
+                  {format(parseISO(date), 'EEE d MMM')}
                 </p>
                 <Icon className={`w-8 h-8 ${color} mb-3 mx-auto drop-shadow-sm`} />
                 <div className="text-center">
@@ -148,7 +148,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
                       {mainForecast.description}
                     </p>
                     {(mainForecast.precipitation ?? 0) > 20 && (
-                      <div className="flex items-center justify-center gap-1 mt-2 text-xs text-blue-600">
+                      <div className="flex items-center justify-center gap-1 mt-2 text-xs text-signal">
                         <Droplets className="w-3 h-3" />
                         <span>{Math.round(mainForecast.precipitation ?? 0)}%</span>
                       </div>

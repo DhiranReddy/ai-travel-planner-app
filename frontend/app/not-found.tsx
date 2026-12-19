@@ -22,14 +22,14 @@ export default function NotFound() {
             className="inline-flex items-center justify-center w-full bg-signal text-white px-8 py-3 rounded-full font-medium hover:bg-signal-hover transition-colors"
           >
             <Home className="w-5 h-5 mr-2" />
-            Back to Home
+            Back to home
           </Link>
           
           <Link
             href="/dashboard"
             className="inline-flex items-center justify-center w-full bg-fog text-neutral-700 px-8 py-3 rounded-full font-medium hover:bg-white hover:text-neutral-950 transition-colors border border-neutral-200"
           >
-            Go to Dashboard
+            Go to dashboard
           </Link>
         </div>
       </div>

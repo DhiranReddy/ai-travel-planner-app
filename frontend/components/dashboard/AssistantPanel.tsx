@@ -127,7 +127,7 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
       <div className="mt-3 flex gap-1 px-4" role="tablist">
         {([['chat', 'Chat', MessageCircle], ['trips', 'Trips', Map]] as const).map(([key, label, Icon]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${tab === key ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}>
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${tab === key ? 'bg-forest text-white' : 'text-muted hover:text-ink'}`}>
             <Icon className="h-3.5 w-3.5" /> {label}
           </button>
         ))}
@@ -141,7 +141,7 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
             {history.isLoading && <p className="flex items-center gap-2 text-muted"><Loader2 className="h-4 w-4 animate-spin" /> Loading conversation…</p>}
             {messages.map((m, i) => m.role === 'user' ? (
               <div key={i}>
-                <p className="flex items-center justify-end gap-2 text-xs font-medium">You <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-[10px] text-white">{userInitials}</span></p>
+                <p className="flex items-center justify-end gap-2 text-xs font-medium">You <span className="grid h-6 w-6 place-items-center rounded-full bg-forest text-[10px] text-white">{userInitials}</span></p>
                 <p className="ml-auto mt-1.5 w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-fog px-3.5 py-2.5 leading-relaxed text-ink/85">{m.content}</p>
               </div>
             ) : (

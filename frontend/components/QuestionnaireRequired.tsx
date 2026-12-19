@@ -4,7 +4,7 @@ import { ClipboardList } from 'lucide-react';
 /** Shown in place of Generate until the traveller has answered the trip questionnaire. */
 export function QuestionnaireRequired({ tripId, hasQuestionnaire }: { tripId: string; hasQuestionnaire: boolean }) {
   return (
-    <div role="status" className="flex w-full animate-fade-in items-start gap-3 rounded-2xl border border-brass/30 bg-[#fbf6ee] p-4 text-left">
+    <div role="status" className="flex w-full animate-fade-in items-start gap-3 rounded-3xl border border-brass/30 bg-[#fbf6ee] p-4 text-left">
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-brass">
         <ClipboardList className="h-4 w-4" aria-hidden />
       </span>

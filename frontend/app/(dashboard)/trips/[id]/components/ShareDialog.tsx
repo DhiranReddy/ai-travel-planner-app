@@ -118,7 +118,7 @@ export default function ShareDialog({
 
   return createPortal((
     <div className="fixed inset-0 z-[60] flex animate-overlay-in items-center justify-center p-4 bg-forest/40 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
-      <div className="bg-white border border-neutral-100 rounded-2xl max-w-lg w-full p-6 space-y-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white border border-line rounded-3xl max-w-lg w-full p-6 space-y-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div>
           <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2 mb-2">
@@ -132,10 +132,10 @@ export default function ShareDialog({
 
         {!shareData?.is_active ? (
           <div className="text-center py-8">
-            <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center">
+            <div className="mb-4 mx-auto w-12 h-12 rounded-full bg-mint-soft flex items-center justify-center">
               <Share2 className="h-6 w-6 text-signal" />
             </div>
-            <h3 className="text-lg font-semibold mb-2 text-neutral-900">Share Your Trip</h3>
+            <h3 className="text-lg font-semibold mb-2 text-neutral-900">Share your trip</h3>
             <p className="text-sm text-neutral-500 mb-6">
                 Generate an unlisted link. Only people who have the link can open it.
             </p>
@@ -144,7 +144,7 @@ export default function ShareDialog({
               disabled={loading}
               className="inline-flex items-center gap-2 px-6 py-3 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
             >
-              Generate Share Link
+              Generate share link
             </button>
           </div>
         ) : (
@@ -152,8 +152,8 @@ export default function ShareDialog({
             {/* Share Link */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-neutral-900">Share Link</label>
-                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <label className="text-sm font-medium text-neutral-900">Share link</label>
+                <span className="text-[10px] font-bold text-signal bg-mint-soft px-2 py-0.5 rounded-full border border-mint/30">
                   Link active
                 </span>
               </div>
@@ -168,7 +168,7 @@ export default function ShareDialog({
                   className="px-4 py-2 border border-neutral-200 rounded-lg text-neutral-900 hover:bg-white transition-colors"
                 >
                   {copied ? (
-                    <Check className="h-4 w-4 text-emerald-500" />
+                    <Check className="h-4 w-4 text-signal" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
@@ -181,7 +181,7 @@ export default function ShareDialog({
 
             {/* Privacy Settings */}
             <div className="space-y-4 border-t border-neutral-100 pt-4">
-              <h4 className="font-semibold text-sm text-neutral-900">Privacy Settings</h4>
+              <h4 className="font-semibold text-sm text-neutral-900">Privacy settings</h4>
               
               <label className="flex items-center justify-between cursor-pointer">
                 <div className="flex items-center gap-2">
@@ -232,14 +232,14 @@ export default function ShareDialog({
                 disabled={loading}
                 className="flex-1 px-4 py-2.5 bg-white text-neutral-900 border border-neutral-200 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors disabled:opacity-50"
               >
-                Save Settings
+                Save settings
               </button>
               <button
                 onClick={handleRevokeLink}
                 disabled={loading}
                 className="flex-1 px-4 py-2.5 border border-red-500/50 text-red-600 rounded-full text-sm font-medium hover:bg-red-500/10 transition-colors disabled:opacity-50"
               >
-                Revoke Link
+                Revoke link
               </button>
             </div>
           </>

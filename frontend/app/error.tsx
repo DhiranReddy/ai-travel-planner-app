@@ -40,7 +40,7 @@ export default function Error({
           onClick={reset}
           className="w-full bg-signal text-white px-8 py-3 rounded-full font-medium hover:bg-signal-hover transition-colors"
         >
-          Try Again
+          Try again
         </button>
       </div>
     </div>

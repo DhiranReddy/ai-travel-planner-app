@@ -21,7 +21,8 @@ export default {
         muted: "#737373",
         // Passport palette: the cover green for dark surfaces, brass foil for small highlights only.
         forest: { DEFAULT: "#0b2e28", soft: "#123c34" },
-        brass: { DEFAULT: "#b08a52", soft: "#f3ece1" },
+        // deep = brass for text and warnings on light backgrounds (meets 4.5:1 on soft).
+        brass: { DEFAULT: "#b08a52", soft: "#f3ece1", deep: "#7a5a2c" },
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],

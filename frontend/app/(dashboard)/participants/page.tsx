@@ -9,15 +9,15 @@ import { logger } from '@/lib/logger';
 import { Users as UsersIcon, UserPlus, MapPin, Search, ArrowRight, Crown, Shield, User } from 'lucide-react';
 
 const roleBadge: Record<string, string> = {
-  owner: 'bg-amber-50 text-amber-800 border border-amber-100',
-  admin: 'bg-sky-50 text-sky-700 border border-sky-100',
+  owner: 'bg-brass-soft text-brass-deep border border-brass/30',
+  admin: 'bg-mint-soft text-signal border border-mint/30',
   member: 'bg-neutral-100 text-neutral-700 border border-neutral-200',
 };
 
 const statusBadge: Record<string, string> = {
-  accepted: 'bg-emerald-50 text-emerald-700 border border-emerald-100',
-  pending: 'bg-amber-50 text-amber-800 border border-amber-100',
-  invited: 'bg-amber-50 text-amber-800 border border-amber-100',
+  accepted: 'bg-mint-soft text-signal border border-mint/30',
+  pending: 'bg-brass-soft text-brass-deep border border-brass/30',
+  invited: 'bg-brass-soft text-brass-deep border border-brass/30',
   declined: 'bg-red-50 text-red-700 border border-red-100',
 };
 
@@ -90,7 +90,7 @@ export default function ParticipantsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold text-neutral-950">Participants</h1>
+          <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Participants</h1>
           <p className="text-neutral-500 text-sm mt-1">All travelers across your trips</p>
         </div>
         <Link
@@ -103,7 +103,7 @@ export default function ParticipantsPage() {
       </div>
 
       {/* Search */}
-      <div className="bg-fog rounded-2xl p-4 border border-neutral-200 shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+      <div className="bg-white rounded-3xl p-4 border border-line">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 w-4 h-4" />
           <input
@@ -120,7 +120,7 @@ export default function ParticipantsPage() {
       {isLoading ? (
         <div className="space-y-4">
           {[...Array(2)].map((_, i) => (
-            <div key={i} className="bg-fog border border-neutral-200 rounded-2xl p-6 animate-pulse space-y-3">
+            <div key={i} className="bg-white border border-line rounded-3xl p-6 animate-pulse space-y-3">
               <div className="h-4 bg-neutral-200 rounded w-1/4" />
               <div className="h-3 bg-neutral-200 rounded w-1/2" />
               <div className="h-3 bg-neutral-200 rounded w-1/3" />
@@ -128,7 +128,7 @@ export default function ParticipantsPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-fog border border-neutral-200 rounded-2xl p-16 text-center shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+        <div className="bg-white border border-line rounded-3xl p-16 text-center">
           <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <UsersIcon className="w-8 h-8 text-neutral-500" />
           </div>
@@ -141,14 +141,14 @@ export default function ParticipantsPage() {
               href="/trips"
               className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
             >
-              View Trips <ArrowRight className="w-4 h-4" />
+              View trips <ArrowRight className="w-4 h-4" />
             </Link>
           )}
         </div>
       ) : (
         <div className="space-y-6">
           {filtered.map(({ trip, participants }) => (
-            <div key={trip.id} className="bg-fog border border-neutral-200 rounded-2xl overflow-hidden shadow-[0_14px_40px_rgba(87,72,53,0.08)]">
+            <div key={trip.id} className="bg-white border border-line rounded-3xl overflow-hidden">
               {/* Trip header */}
               <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -180,7 +180,7 @@ export default function ParticipantsPage() {
                   return (
                     <div key={p.id} className="flex items-center justify-between px-5 py-3.5 hover:bg-white/70 transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-ink flex items-center justify-center text-xs font-medium text-white">
+                        <div className="w-8 h-8 rounded-full bg-forest flex items-center justify-center text-xs font-medium text-white">
                           {initials}
                         </div>
                         <div>

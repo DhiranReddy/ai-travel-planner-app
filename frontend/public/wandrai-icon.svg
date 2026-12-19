@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="WandrAI icon">
-  <g transform="translate(8,24)" stroke="#17191E" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M0 34 C20 42 40 34 58 24 C74 14 88 8 102 14" stroke-width="9"/>
-    <path d="M8 50 C26 56 44 50 62 40 C76 32 90 30 102 36" stroke-width="8"/>
-    <path d="M36 58 C46 56 56 50 66 44 C78 36 90 36 100 42" stroke-width="7"/>
-    <path d="M96 42 C88 44 84 50 86 56 C88 62 94 66 102 64" stroke-width="7"/>
-  </g>
-</svg>
+<svg role="img" aria-label="WandrAI" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8.5" fill="#0b2e28"/><path d="M6.6 10.2c1.5 6 2.6 13.3 5 13.3 2.3 0 3-8.6 4.4-8.6s2.1 8.6 4.4 8.6c2.4 0 3.5-7.3 5-13.3" stroke="#f3ece1" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="6.6" cy="9" r="2.5" fill="#0b2e28" stroke="#f3ece1" stroke-width="1.9"/><circle cx="25.4" cy="8.6" r="3" fill="#c9a46b"/></svg>

@@ -38,7 +38,7 @@ export default function ExploreDetailPage() {
   const cloneMutation = useMutation({
     mutationFn: () => exploreService.cloneItinerary(id),
     onSuccess: (result) => {
-      toast.success('Itinerary cloned! Redirecting to your new trip...');
+      toast.success('Itinerary copied. Opening your new trip…');
       setTimeout(() => router.push(`/trips/${result.trip_id}`), 1500);
     },
   });
@@ -58,7 +58,7 @@ export default function ExploreDetailPage() {
       <div className="text-center py-20">
         <p className="text-neutral-500">Itinerary not found</p>
         <Link href="/explore" className="text-ink text-sm font-semibold mt-2 inline-block">
-          Back to Explore
+          Back to explore
         </Link>
       </div>
     );
@@ -71,7 +71,7 @@ export default function ExploreDetailPage() {
         href="/explore"
         className="inline-flex items-center gap-1.5 text-neutral-500 hover:text-neutral-900 text-sm font-medium transition"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Explore
+        <ArrowLeft className="w-4 h-4" /> Back to explore
       </Link>
 
       {/* Hero Image */}
@@ -95,7 +95,7 @@ export default function ExploreDetailPage() {
       </div>
 
       {/* Author + Stats Bar */}
-      <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+      <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Author */}
           <div className="flex items-center gap-3">
@@ -158,7 +158,7 @@ export default function ExploreDetailPage() {
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-signal text-white hover:bg-signal-hover transition-all shadow-md disabled:opacity-50"
             >
               <Copy className="w-4 h-4" />
-              {cloneMutation.isPending ? 'Cloning...' : 'Clone Trip'}
+              {cloneMutation.isPending ? 'Cloning...' : 'Clone trip'}
             </button>
           </div>
         </div>
@@ -166,7 +166,7 @@ export default function ExploreDetailPage() {
 
       {/* Description */}
       {item.description && (
-        <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+        <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
           <h2 className="text-lg font-semibold text-neutral-900 mb-3">About this trip</h2>
           <p className="text-neutral-600 text-sm leading-relaxed">{item.description}</p>
           {item.tags.length > 0 && (
@@ -182,8 +182,8 @@ export default function ExploreDetailPage() {
       )}
 
       {/* Daily Schedule */}
-      <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
-        <h2 className="text-lg font-semibold text-neutral-900 mb-6">Daily Schedule</h2>
+      <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+        <h2 className="text-lg font-semibold text-neutral-900 mb-6">Daily schedule</h2>
         <div className="space-y-8">
           {item.daily_schedule.map((day: any, idx: number) => (
             <div key={idx} className="relative">
@@ -218,9 +218,9 @@ export default function ExploreDetailPage() {
                 {/* Restaurants */}
                 {(day.restaurants || []).map((r: any, ri: number) => (
                   <div key={`r-${ri}`} className="relative flex items-start gap-3 pl-4">
-                    <div className="absolute -left-[9px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-amber-400" />
+                    <div className="absolute -left-[9px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-brass" />
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 text-xs text-amber-600 mb-0.5">
+                      <div className="flex items-center gap-2 text-xs text-brass-deep mb-0.5">
                         <span className="text-xs font-medium">Dining</span>
                         {r.meal && <span className="text-neutral-500">• {r.meal}</span>}
                       </div>
@@ -232,7 +232,7 @@ export default function ExploreDetailPage() {
                 {/* Attractions */}
                 {(day.attractions || []).map((a: any, ai: number) => (
                   <div key={`a-${ai}`} className="relative flex items-start gap-3 pl-4">
-                    <div className="absolute -left-[9px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-emerald-500" />
+                    <div className="absolute -left-[9px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-signal" />
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-neutral-900">{a.name || 'Attraction'}</p>
                       {a.description && (

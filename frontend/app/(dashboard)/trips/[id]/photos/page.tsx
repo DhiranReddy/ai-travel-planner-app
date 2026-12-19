@@ -173,7 +173,7 @@ export default function TripPhotosPage() {
 
   const handleUpload = () => {
     if (selectedFiles.length === 0) {
-      toast.error('Please select at least one photo');
+      toast.error('Select at least one photo');
       return;
     }
     uploadMutation.mutate(selectedFiles);
@@ -315,7 +315,7 @@ export default function TripPhotosPage() {
               onClick={() => setUploadModalOpen(true)}
               className="px-4 py-2 bg-white text-neutral-900 border border-neutral-200 rounded-lg hover:bg-neutral-200 transition-colors font-medium"
             >
-              Upload Photos
+              Upload photos
             </button>}
           </div>
         ) : (
@@ -359,7 +359,7 @@ export default function TripPhotosPage() {
             
             {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-neutral-100">
-              <h2 className="text-lg font-semibold">Upload Photos</h2>
+              <h2 className="text-lg font-semibold">Upload photos</h2>
               <button
                 onClick={() => setUploadModalOpen(false)}
                 className="w-8 h-8 rounded-lg bg-white hover:bg-neutral-100 flex items-center justify-center transition-colors"
@@ -390,7 +390,7 @@ export default function TripPhotosPage() {
                   onClick={() => fileInputRef.current?.click()}
                   className="px-4 py-2 bg-white hover:bg-neutral-100 rounded-lg transition-colors font-medium"
                 >
-                  Browse Files
+                  Browse files
                 </button>
                 <input
                   ref={fileInputRef}
@@ -479,7 +479,7 @@ export default function TripPhotosPage() {
             <div className="flex items-center gap-3">
               <button
                 onClick={closeLightbox}
-                className="w-9 h-9 rounded-lg bg-white hover:bg-white flex items-center justify-center transition-colors"
+                className="w-9 h-9 rounded-lg bg-white hover:bg-fog flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -491,7 +491,7 @@ export default function TripPhotosPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleDownload(currentPhoto)}
-                className="w-9 h-9 rounded-lg bg-white hover:bg-white flex items-center justify-center transition-colors"
+                className="w-9 h-9 rounded-lg bg-white hover:bg-fog flex items-center justify-center transition-colors"
               >
                 <Download className="w-4 h-4" />
               </button>
@@ -595,7 +595,7 @@ export default function TripPhotosPage() {
                       {currentPhoto.created_at && (
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
-                          <span>{format(parseTimestamp(currentPhoto.created_at), 'MMM d, yyyy')}</span>
+                          <span>{format(parseTimestamp(currentPhoto.created_at), 'd MMM yyyy')}</span>
                         </div>
                       )}
                     </div>
@@ -603,7 +603,7 @@ export default function TripPhotosPage() {
                   
                   <button
                     onClick={() => setEditingCaption(true)}
-                    className="w-9 h-9 rounded-lg bg-white hover:bg-white flex items-center justify-center transition-colors flex-shrink-0"
+                    className="w-9 h-9 rounded-lg bg-white hover:bg-fog flex items-center justify-center transition-colors flex-shrink-0"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>

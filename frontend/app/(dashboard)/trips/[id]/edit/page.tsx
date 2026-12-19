@@ -79,7 +79,7 @@ export default function EditTripPage() {
     onSuccess: (updatedTrip) => {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
       queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
-      toast.success('Trip updated successfully!');
+      toast.success('Trip updated');
       logger.success('Trip updated', { component: 'EditTripPage', tripId });
       router.push(`/trips/${tripId}`);
     },

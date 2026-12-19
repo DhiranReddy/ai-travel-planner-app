@@ -173,7 +173,7 @@ export default function TripDetailPage() {
     try {
       const shareData = await tripService.generateShareLink(tripId);
       queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
-      toast.success('Share link generated!');
+      toast.success('Share link created');
       return shareData;
     } catch (error: any) {
       toast.error(error.response?.data?.detail || 'Failed to generate share link');
@@ -208,7 +208,7 @@ export default function TripDetailPage() {
     mutationFn: () => tripService.duplicateTrip(tripId),
     onSuccess: (copy) => {
       queryClient.invalidateQueries({ queryKey: ['trips'] });
-      toast.success('Trip duplicated!');
+      toast.success('Trip duplicated');
       router.push(`/trips/${copy.id}`);
     },
     onError: (error: ApiError) => toast.error(error.response?.data?.detail || 'Failed to duplicate trip'),
@@ -227,7 +227,7 @@ export default function TripDetailPage() {
   if (!trip) {
     return (
       <div className="text-center py-12">
-        <h2 className="text-2xl font-semibold text-neutral-900 mb-2">Trip Not Found</h2>
+        <h2 className="text-2xl font-semibold text-neutral-900 mb-2">Trip not found</h2>
         <p className="text-neutral-500 mb-6">The trip you&apos;re looking for doesn&apos;t exist.</p>
         <Link href="/trips" className="inline-flex items-center gap-2 bg-white text-neutral-900 border border-neutral-200 px-6 py-3 rounded-full text-sm font-medium hover:bg-neutral-200 transition-colors">
           ← Back to Trips
@@ -410,7 +410,7 @@ export default function TripDetailPage() {
                             {day.activities?.[0] && (
                               <span className="mt-0.5 block text-sm text-neutral-500 sm:truncate">
                                 Starts with {day.activities[0].activity}
-                                {(day.restaurants?.length ?? 0) > 0 && `, ${day.restaurants!.length} meals planned`}
+                                {(day.restaurants?.length ?? 0) > 0 && `, ${day.restaurants!.length === 1 ? '1 meal' : `${day.restaurants!.length} meals`} planned`}
                               </span>
                             )}
                           </span>
@@ -449,7 +449,7 @@ export default function TripDetailPage() {
               .forEach((p) => {
                 feed.push({
                   key: `joined-${p.id}`,
-                  icon: <Users className="w-3.5 h-3.5 text-blue-600" />,
+                  icon: <Users className="w-3.5 h-3.5 text-signal" />,
                   text: `${p.name} joined`,
                   ts: parseTimestamp(p.joined_at ?? p.created_at),
                 });
@@ -458,7 +458,7 @@ export default function TripDetailPage() {
             itineraries.forEach((it) => {
               feed.push({
                 key: `itinerary-${it.id}`,
-                icon: <Sparkles className="w-3.5 h-3.5 text-violet-600" />,
+                icon: <Sparkles className="w-3.5 h-3.5 text-signal" />,
                 text: `Itinerary v${it.version} generated`,
                 ts: parseTimestamp(it.created_at),
               });
@@ -490,7 +490,7 @@ export default function TripDetailPage() {
           })()}
 
           {/* Questionnaire Status */}
-          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+          <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
             <div className="p-6 border-b border-neutral-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <MessageSquareDot className="w-4 h-4 text-neutral-500" />

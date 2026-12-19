@@ -6,8 +6,9 @@ import { exploreService } from '@/lib/explore-service';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import DynamicImage from '@/components/DynamicImage';
-import { Bookmark, Heart, MapPin, Calendar, Eye, BookmarkCheck } from 'lucide-react';
+import { Bookmark, Heart, MapPin, Calendar, Eye } from 'lucide-react';
 import Pagination from '@/components/Pagination';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function SavedPage() {
   const queryClient = useQueryClient();
@@ -32,10 +33,7 @@ export default function SavedPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2 mb-1">
-          <BookmarkCheck className="w-5 h-5 text-ink" />
-          <h1 className="text-2xl font-serif font-bold text-neutral-900">Saved Itineraries</h1>
-        </div>
+        <h1 className="mb-2 font-serif text-4xl text-neutral-950 sm:text-5xl">Saved</h1>
         <p className="text-sm text-neutral-500">
           Your bookmarked travel plans from the community.
         </p>
@@ -45,7 +43,7 @@ export default function SavedPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-3xl border border-neutral-100 overflow-hidden animate-pulse">
+            <div key={i} className="bg-white rounded-3xl border border-line overflow-hidden animate-pulse">
               <div className="h-48 bg-neutral-200" />
               <div className="p-5 space-y-3">
                 <div className="h-5 bg-neutral-200 rounded w-3/4" />
@@ -55,46 +53,17 @@ export default function SavedPage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="text-center py-24 bg-white rounded-3xl border border-neutral-100 relative overflow-hidden">
-          {/* Soft pulsing glow backdrop */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-64 h-64 rounded-full bg-signal/5 animate-ping" style={{ animationDuration: '3s' }} />
-          </div>
-          {/* Animated floating bookmark */}
-          <div className="relative z-10 flex flex-col items-center">
-            <div className="relative mb-6">
-              <div
-                className="w-20 h-20 rounded-2xl bg-gradient-to-br from-mint/10 to-amber-100 flex items-center justify-center shadow-sm"
-                style={{ animation: 'float 3s ease-in-out infinite' }}
-              >
-                <Bookmark className="w-10 h-10 text-ink" />
-              </div>
-              {/* Orbiting sparkle dots */}
-              <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: '0.2s' }} />
-              <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-signal/60 animate-bounce" style={{ animationDelay: '0.5s' }} />
-            </div>
-            <h3 className="text-xl font-bold text-neutral-900 mb-2">Nothing saved yet</h3>
-            <p className="text-sm text-neutral-500 mb-6 max-w-xs mx-auto leading-relaxed">
-              Browse the Explore feed and bookmark itineraries you love. They&apos;ll appear here.
-            </p>
-            <Link
-              href="/explore"
-              className="inline-flex items-center gap-1.5 bg-signal text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-signal-hover shadow-md hover:shadow-lg transition active:scale-95"
-            >
-              Explore Itineraries
-            </Link>
-          </div>
-          <style jsx>{`
-            @keyframes float {
-              0%, 100% { transform: translateY(0px); }
-              50% { transform: translateY(-10px); }
-            }
-          `}</style>
-        </div>
+        <EmptyState
+          icon={Bookmark}
+          title="Nothing saved yet"
+          description="Bookmark itineraries on Explore and they'll collect here."
+          actionLabel="Explore itineraries"
+          actionHref="/explore"
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item) => (
-            <div key={item.id} className="group bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-all duration-300">
+            <div key={item.id} className="group bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-all duration-300">
               <Link href={`/explore/${item.id}`} className="block relative h-48 overflow-hidden">
                 <DynamicImage
                   title={item.destination}

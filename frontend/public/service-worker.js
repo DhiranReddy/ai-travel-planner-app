@@ -1,7 +1,7 @@
-const CACHE_VERSION = 'wandrai-v4';
+const CACHE_VERSION = 'wandrai-v5';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
-const STATIC_ASSETS = ['/offline.html', '/manifest.json', '/wandrai-icon.svg'];
+const STATIC_ASSETS = ['/offline.html', '/manifest.json', '/wandrai-icon.svg', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_ASSETS)));

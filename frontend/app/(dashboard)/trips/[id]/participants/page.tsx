@@ -67,7 +67,7 @@ export default function TripParticipantsPage() {
     mutationFn: (participantId: string) => participantService.removeParticipant(participantId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['participants', tripId] });
-      toast.success('Participant removed successfully');
+      toast.success('Participant removed');
       logger.success('Participant removed', { component: 'TripParticipantsPage' });
     },
     onError: (error: any) => {
@@ -80,11 +80,11 @@ export default function TripParticipantsPage() {
   const handleInvite = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
-      toast.error('Please enter an email address');
+      toast.error('Enter an email address');
       return;
     }
     if (!name.trim()) {
-      toast.error('Please enter the participant\'s name');
+      toast.error('Enter the participant\'s name');
       return;
     }
     logger.userAction('Invite participant', 'Invite form submit', { component: 'TripParticipantsPage', email });
@@ -107,7 +107,7 @@ export default function TripParticipantsPage() {
   const getRoleIcon = (role: string) => {
     switch (role) {
       case 'owner':
-        return <Crown className="w-4 h-4 text-yellow-600" />;
+        return <Crown className="w-4 h-4 text-brass-deep" />;
       case 'admin':
         return <Shield className="w-4 h-4 text-signal" />;
       default:
@@ -117,10 +117,10 @@ export default function TripParticipantsPage() {
 
   const getStatusBadge = (status: string) => {
     const styles = {
-      accepted: 'bg-emerald-500/20 text-emerald-600 border border-emerald-500/30',
-      pending: 'bg-yellow-500/20 text-yellow-600 border border-yellow-500/30',
-      invited: 'bg-yellow-500/20 text-yellow-600 border border-yellow-500/30',
-      declined: 'bg-red-500/20 text-red-600 border border-red-500/30',
+      accepted: 'bg-mint-soft text-signal border border-mint/30',
+      pending: 'bg-brass-soft text-brass-deep border border-brass/30',
+      invited: 'bg-brass-soft text-brass-deep border border-brass/30',
+      declined: 'bg-red-50 text-red-700 border border-red-200',
     };
     const label = status === 'invited' ? 'pending' : status;
     return (
@@ -138,7 +138,7 @@ export default function TripParticipantsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-signal"></div>
       </div>
     );
   }

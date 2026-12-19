@@ -33,7 +33,7 @@ export default function InvitationPage() {
   const acceptMutation = useMutation({
     mutationFn: (token: string) => invitationService.acceptInvitation(token),
     onSuccess: () => {
-      toast.success('Invitation accepted! Redirecting to trip...');
+      toast.success('Invitation accepted. Opening the trip…');
       logger.success('Invitation accepted', { component: 'InvitationPage', token });
       setTimeout(() => {
         if (invitation?.trip) {
@@ -96,11 +96,11 @@ export default function InvitationPage() {
   if (!invitation) {
     return (
       <div className="min-h-screen flex items-center justify-center landing-sky px-4">
-        <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-2xl p-10 text-center">
+        <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-3xl p-10 text-center">
           <div className="w-14 h-14 bg-red-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
             <XCircle className="w-7 h-7 text-red-600" />
           </div>
-          <h2 className="text-xl font-semibold text-ink mb-2">Invalid Invitation</h2>
+          <h2 className="text-xl font-semibold text-ink mb-2">Invalid invitation</h2>
           <p className="text-neutral-500 text-sm mb-6">
             This invitation link is invalid, expired, or has already been used.
           </p>
@@ -108,7 +108,7 @@ export default function InvitationPage() {
             href="/trips"
             className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
           >
-            Go to Trips
+            Go to trips
           </Link>
         </div>
       </div>
@@ -118,17 +118,17 @@ export default function InvitationPage() {
   if (invitation.status === 'accepted') {
     return (
       <div className="min-h-screen flex items-center justify-center landing-sky px-4">
-        <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-2xl p-10 text-center">
-          <div className="w-14 h-14 bg-emerald-500/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
-            <CheckCircle className="w-7 h-7 text-emerald-600" />
+        <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-3xl p-10 text-center">
+          <div className="w-14 h-14 bg-mint-soft rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <CheckCircle className="w-7 h-7 text-signal" />
           </div>
-          <h2 className="text-xl font-semibold text-ink mb-2">Already Accepted</h2>
+          <h2 className="text-xl font-semibold text-ink mb-2">Already accepted</h2>
           <p className="text-neutral-500 text-sm mb-6">You&apos;ve already accepted this invitation.</p>
           <Link
             href={`/trips/${invitation.trip?.id}`}
             className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
           >
-            View Trip
+            View trip
           </Link>
         </div>
       </div>
@@ -138,17 +138,17 @@ export default function InvitationPage() {
   if (invitation.status === 'declined') {
     return (
       <div className="min-h-screen flex items-center justify-center landing-sky px-4">
-        <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-2xl p-10 text-center">
+        <div className="max-w-md w-full bg-white border border-black/10 shadow-sm rounded-3xl p-10 text-center">
           <div className="w-14 h-14 bg-fog rounded-2xl flex items-center justify-center mx-auto mb-5">
             <XCircle className="w-7 h-7 text-neutral-500" />
           </div>
-          <h2 className="text-xl font-semibold text-ink mb-2">Invitation Declined</h2>
+          <h2 className="text-xl font-semibold text-ink mb-2">Invitation declined</h2>
           <p className="text-neutral-500 text-sm mb-6">You&apos;ve declined this invitation.</p>
           <Link
             href="/trips"
             className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-all"
           >
-            Go to Trips
+            Go to trips
           </Link>
         </div>
       </div>
@@ -166,7 +166,7 @@ export default function InvitationPage() {
           <Logo />
         </div>
 
-        <div className="bg-white border border-black/10 shadow-sm rounded-2xl overflow-hidden">
+        <div className="bg-white border border-black/10 shadow-sm rounded-3xl overflow-hidden">
           {/* Card header */}
           <div className="px-8 pt-8 pb-6 border-b border-black/10">
             <div className="w-12 h-12 bg-fog rounded-xl flex items-center justify-center mb-5">
@@ -203,7 +203,7 @@ export default function InvitationPage() {
                     <p className="text-xs text-neutral-500">Dates</p>
                   </div>
                   <p className="text-sm text-ink font-medium">
-                    {format(parseISO(trip.start_date), 'MMM d')} – {format(parseISO(trip.end_date), 'MMM d, yyyy')}
+                    {format(parseISO(trip.start_date), 'd MMM')} – {format(parseISO(trip.end_date), 'd MMM yyyy')}
                   </p>
                 </div>
               )}
@@ -227,7 +227,7 @@ export default function InvitationPage() {
               {acceptMutation.isPending ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Accepting…</>
               ) : (
-                <><CheckCircle className="w-4 h-4" /> Accept Invitation</>
+                <><CheckCircle className="w-4 h-4" /> Accept invitation</>
               )}
             </button>
             <button

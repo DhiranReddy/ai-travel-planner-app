@@ -13,10 +13,10 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
   
   if (!hasBudget) {
     return (
-      <div className="bg-ink rounded-xl p-6">
+      <div className="bg-forest rounded-3xl p-6">
         <div className="flex items-center gap-3 mb-4">
           <DollarSign className="w-5 h-5 text-fog/70" />
-          <h3 className="text-lg font-semibold text-fog">Budget Tracking</h3>
+          <h3 className="text-lg font-semibold text-fog">Budget tracking</h3>
         </div>
         <div className="text-center py-8">
           <div className="w-12 h-12 rounded-full bg-fog/10 flex items-center justify-center mx-auto mb-3">
@@ -37,35 +37,35 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
 
   // Determine progress bar color
   const getProgressColor = () => {
-    if (isOverBudget) return 'bg-red-500';
-    if (isNearLimit) return 'bg-amber-500';
-    return 'bg-emerald-500';
+    if (isOverBudget) return 'bg-red-400';
+    if (isNearLimit) return 'bg-brass';
+    return 'bg-mint';
   };
 
   const getStatusIcon = () => {
-    if (isOverBudget) return <AlertTriangle className="w-5 h-5 text-red-600" />;
-    if (isNearLimit) return <AlertTriangle className="w-5 h-5 text-amber-600" />;
-    return <CheckCircle2 className="w-5 h-5 text-emerald-600" />;
+    if (isOverBudget) return <AlertTriangle className="w-5 h-5 text-red-300" />;
+    if (isNearLimit) return <AlertTriangle className="w-5 h-5 text-brass" />;
+    return <CheckCircle2 className="w-5 h-5 text-mint" />;
   };
 
   const getStatusText = () => {
-    if (isOverBudget) return 'Over Budget';
-    if (isNearLimit) return 'Approaching Limit';
-    return 'On Track';
+    if (isOverBudget) return 'Over budget';
+    if (isNearLimit) return 'Approaching limit';
+    return 'On track';
   };
 
   const getStatusColor = () => {
-    if (isOverBudget) return 'text-red-600';
-    if (isNearLimit) return 'text-amber-600';
-    return 'text-emerald-600';
+    if (isOverBudget) return 'text-red-300';
+    if (isNearLimit) return 'text-brass';
+    return 'text-mint';
   };
 
   return (
-    <div className="bg-ink rounded-xl p-6">
+    <div className="bg-forest rounded-3xl p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <DollarSign className="w-5 h-5 text-fog" />
-          <h3 className="text-lg font-semibold text-fog">Budget Tracking</h3>
+          <h3 className="text-lg font-semibold text-fog">Budget tracking</h3>
         </div>
         <div className="flex items-center gap-2">
           {getStatusIcon()}
@@ -78,20 +78,20 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       {/* Budget Stats */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         <div>
-          <p className="text-xs text-fog/50 mb-1">Total Budget</p>
+          <p className="text-xs text-fog/50 mb-1">Total budget</p>
           <p className="text-xl font-bold text-fog">
             {formatCurrency(summary.trip_budget || 0, summary.currency)}
           </p>
         </div>
         <div>
           <p className="text-xs text-fog/50 mb-1">Spent</p>
-          <p className={`text-xl font-bold ${isOverBudget ? 'text-red-600' : 'text-fog'}`}>
+          <p className={`text-xl font-bold ${isOverBudget ? 'text-red-300' : 'text-fog'}`}>
             {formatCurrency(summary.total_expenses, summary.currency)}
           </p>
         </div>
         <div>
           <p className="text-xs text-fog/50 mb-1">Remaining</p>
-          <p className={`text-xl font-bold ${isOverBudget ? 'text-red-600' : isNearLimit ? 'text-amber-600' : 'text-emerald-600'}`}>
+          <p className={`text-xl font-bold ${isOverBudget ? 'text-red-300' : isNearLimit ? 'text-brass' : 'text-mint'}`}>
             {formatCurrency(Math.abs(remaining), summary.currency)}
             {isOverBudget && ' over'}
           </p>
@@ -101,7 +101,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       {/* Progress Bar */}
       <div className="mb-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-fog/70">Budget Utilization</span>
+          <span className="text-xs text-fog/70">Budget utilization</span>
           <span className={`text-sm font-semibold ${getStatusColor()}`}>
             {utilizationPercent.toFixed(1)}%
           </span>
@@ -116,12 +116,12 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
 
       {/* Warning Messages */}
       {isOverBudget && (
-        <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200">
+        <div className="mt-4 p-3 rounded-2xl bg-red-400/15 border border-red-300/30">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-red-200 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-red-600">Budget Exceeded</p>
-              <p className="text-xs text-red-600 mt-0.5">
+              <p className="text-sm font-medium text-red-200">Budget exceeded</p>
+              <p className="text-xs text-white/70 mt-0.5">
                 You&apos;ve exceeded your budget by {formatCurrency(Math.abs(remaining), summary.currency)}. Consider reviewing your expenses.
               </p>
             </div>
@@ -130,12 +130,12 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       )}
 
       {isNearLimit && !isOverBudget && (
-        <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200">
+        <div className="mt-4 p-3 rounded-2xl bg-brass/15 border border-brass/30">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-brass-soft flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-amber-600">Approaching Budget Limit</p>
-              <p className="text-xs text-amber-600 mt-0.5">
+              <p className="text-sm font-medium text-brass-soft">Approaching budget limit</p>
+              <p className="text-xs text-white/70 mt-0.5">
                 You&apos;re at {utilizationPercent.toFixed(1)}% of your budget. Only {formatCurrency(remaining, summary.currency)} remaining.
               </p>
             </div>
@@ -144,12 +144,12 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       )}
 
       {isHealthy && (
-        <div className="mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+        <div className="mt-4 p-3 rounded-2xl bg-white/[0.06] border border-white/10">
           <div className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-mint flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-emerald-600">Budget on track</p>
-              <p className="text-xs text-emerald-600 mt-0.5">
+              <p className="text-sm font-medium text-mint">Budget on track</p>
+              <p className="text-xs text-white/70 mt-0.5">
                 Spending is within the budget so far.
               </p>
             </div>

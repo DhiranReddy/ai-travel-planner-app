@@ -5,7 +5,7 @@ Main application entry point
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.exceptions import RequestValidationError
 from contextlib import asynccontextmanager
 import contextlib
@@ -158,6 +158,11 @@ async def add_request_id_and_logging(request: Request, call_next):
         return response
     except Exception as e:
         process_time = time.time() - start_time
+        # Starlette raises this when the browser goes away mid-request (closed tab, navigation).
+        # Nothing failed on our side, so log it quietly instead of as a crash.
+        if isinstance(e, RuntimeError) and str(e) == "No response returned." and await request.is_disconnected():
+            logger.info(f"[{request_id}] <-- client closed request {request.url.path} ({process_time:.3f}s)")
+            return Response(status_code=499)
         logger.error(f"[{request_id}] <-- ERR Request failed ({process_time:.3f}s): {str(e)}")
         raise
 
