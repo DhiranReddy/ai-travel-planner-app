@@ -23,6 +23,9 @@ RUN pip install --upgrade pip
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend ./backend
+# The AI service runs inside the API (backend/services/ai_inprocess.py)
+COPY ai-model/main.py ./ai-model/main.py
+COPY ai-model/services ./ai-model/services
 
 RUN groupadd --system --gid 1001 app \
     && useradd --system --uid 1001 --gid app app \

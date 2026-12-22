@@ -14,7 +14,7 @@ import uvicorn
 import uuid
 import time
 import os
-import httpx
+from backend.services import ai_inprocess
 from backend.services.ai_client import ai_client
 import secrets
 
@@ -33,20 +33,26 @@ async def lifespan(app: FastAPI):
     # Startup: Connect to MongoDB
     logger.info("Starting WandrAI API...")
     await connect_to_mongo()
-    # Render's free plan sleeps a service after 15 min without inbound traffic. While the API
-    # is awake, ping the AI service so an itinerary request doesn't also wait for its cold start.
+    if ai_client.in_process:
+        # Load the AI app now, so a broken deploy shows in the log rather than on the first plan.
+        try:
+            ai_inprocess.transport()
+            logger.info("AI service runs inside the API")
+        except Exception:
+            logger.exception("Could not load the in-process AI service")
+    # A separate AI service on Render's free plan sleeps after 15 min without traffic. While the
+    # API is awake, ping it so an itinerary request doesn't also wait for its cold start.
     keepalive = None
     try:
         interval = float(os.getenv("AI_KEEPALIVE_SECONDS") or 0)
     except ValueError:
         logger.warning("AI_KEEPALIVE_SECONDS is not a number of seconds; keepalive is off")
         interval = 0
-    if interval > 0:
+    if interval > 0 and not ai_client.in_process:
         async def ping_ai():
             while True:
                 try:
-                    async with httpx.AsyncClient(timeout=90.0) as client:
-                        (await client.get(f"{config.AI_MODEL_URL}/health/live")).raise_for_status()
+                    (await ai_client.health(90.0)).raise_for_status()
                 except Exception as exc:
                     logger.warning(f"AI keepalive ping failed: {exc}")
                 await asyncio.sleep(interval)
@@ -317,8 +323,7 @@ async def readiness_check():
     dependencies = {"mongodb": "healthy" if check_db_connected() else "unavailable"}
 
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(f"{config.AI_MODEL_URL}/health")
+        response = await ai_client.health()
         # The AI service answers 503 when it has no model key: reachable but useless.
         dependencies["ai_service"] = "healthy" if response.status_code == 200 else (
             response.json().get("detail") or "unavailable" if response.headers.get("content-type", "").startswith("application/json")

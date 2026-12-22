@@ -1,5 +1,5 @@
 /**
- * Pings each Render service so it doesn't spin down. Runs on the cron in wrangler.toml.
+ * Pings each Render service listed in TARGETS so it doesn't spin down. Runs on the cron in wrangler.toml.
  * /health/live answers without touching the database or the AI provider, so a ping costs
  * nothing beyond keeping the instance awake.
  */

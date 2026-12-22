@@ -26,6 +26,9 @@ httpx==0.26.0
 aiohttp==3.9.1
 certifi>=2024.0.0
 
+# AI service (ai-model/), which runs inside the API
+huggingface-hub>=0.28,<2  # base_url/api_key and extra_body
+
 # Email
 email-validator==2.1.0
 

@@ -21,7 +21,9 @@ class HFClient:
     def __init__(self):
         # Any OpenAI-compatible chat endpoint (e.g. NVIDIA: https://integrate.api.nvidia.com/v1).
         # Without LLM_BASE_URL, requests go to Hugging Face Inference Providers.
-        self.base_url = os.getenv("LLM_BASE_URL") or None
+        # An NVIDIA key (nvapi-...) on its own is enough: it implies NVIDIA's endpoint.
+        nvidia_key = (os.getenv("LLM_API_KEY") or "").startswith("nvapi-")
+        self.base_url = os.getenv("LLM_BASE_URL") or ("https://integrate.api.nvidia.com/v1" if nvidia_key else None)
         if self.base_url:
             self.provider = self.base_url
             self.model = os.getenv("LLM_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b"

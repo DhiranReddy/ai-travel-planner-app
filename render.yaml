@@ -1,10 +1,12 @@
-# Render Blueprint: API + AI service. Create via Dashboard -> New -> Blueprint.
+# Render Blueprint: the API, with the AI service (ai-model/) running inside it.
+# Create via Dashboard -> New -> Blueprint.
+# One free service awake all month uses at most 744 of the workspace's 750 free hours.
 # Values marked `sync: false` are prompted for on first deploy; see DEPLOYMENT.md.
 services:
   - type: web
     name: wandrai-api
     runtime: docker
-    plan: free               # sleeps after 15 min idle; first request then takes ~1 min. keepalive/ pings it 09:30-20:20 IST
+    plan: free               # sleeps after 15 min idle; keepalive/ pings it every 10 min, all day
     region: oregon
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
@@ -17,17 +19,17 @@ services:
         sync: false
       - key: MONGODB_DB_NAME
         value: travel_planner
-      - key: AI_KEEPALIVE_SECONDS # keep the AI service awake while the API is (free plan)
-        value: "600"
       - key: JWT_SECRET_KEY
         generateValue: true
-      - key: AI_SERVICE_TOKEN     # shared with the AI service
-        fromService:
-          type: web
-          name: wandrai-ai
-          envVarKey: AI_SERVICE_TOKEN
-      - key: AI_MODEL_URL
-        value: https://wandrai-ai.onrender.com
+      # AI_MODEL_URL is left unset, so the AI service runs inside the API.
+      - key: AI_SERVICE_TOKEN     # checked by the in-process AI app
+        generateValue: true
+      - key: LLM_BASE_URL         # NVIDIA API catalog (OpenAI-compatible)
+        value: https://integrate.api.nvidia.com/v1
+      - key: LLM_API_KEY          # nvapi-... from build.nvidia.com
+        sync: false
+      - key: LLM_MODEL
+        value: nvidia/nemotron-3.5-lightning-30b-a3b
       - key: FRONTEND_URL
         value: https://wandrai.dhiranreddy.cyou
       - key: COOKIE_DOMAIN
@@ -59,25 +61,3 @@ services:
       - key: OPENWEATHER_API_KEY
         sync: false
 
-  - type: web
-    name: wandrai-ai
-    runtime: docker
-    plan: free
-    region: oregon
-    dockerfilePath: ./ai-model/Dockerfile
-    dockerContext: ./ai-model
-    healthCheckPath: /health/live
-    autoDeploy: true
-    envVars:
-      - key: AI_SERVICE_TOKEN
-        generateValue: true
-      - key: LLM_BASE_URL         # NVIDIA API catalog (OpenAI-compatible)
-        value: https://integrate.api.nvidia.com/v1
-      - key: LLM_API_KEY          # nvapi-... from build.nvidia.com
-        sync: false
-      - key: LLM_MODEL
-        value: nvidia/nemotron-3.5-lightning-30b-a3b
-      - key: DEBUG
-        value: "False"
-      - key: BACKEND_URL
-        value: https://api.wandrai.dhiranreddy.cyou

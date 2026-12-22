@@ -10,15 +10,17 @@ import os
 from typing import Dict, Any, List, Optional
 from dotenv import load_dotenv
 
+from backend.services import ai_inprocess
+
 load_dotenv()
 
-AI_MODEL_URL = os.getenv("AI_MODEL_URL", "http://localhost:8001")
+# Unset (or "inprocess"): the AI app runs inside the API. Otherwise the URL of a separate AI service.
+AI_MODEL_URL = os.getenv("AI_MODEL_URL", "")
 TIMEOUT = float(os.getenv("AI_MODEL_TIMEOUT", "120"))
-AI_SERVICE_TOKEN = os.getenv("AI_SERVICE_TOKEN", "")
 
 
-# Render's free plan sleeps the AI service after 15 idle minutes and only 750 awake hours a
-# month are free, so it is woken when someone is using the app rather than kept awake by cron.
+# A separate AI service on Render's free plan sleeps after 15 idle minutes, so it is woken when
+# someone is using the app. In-process there is nothing to wake.
 WARM_UP_INTERVAL_SECONDS = 5 * 60
 WARM_UP_TIMEOUT_SECONDS = 90.0  # a cold start takes about a minute
 
@@ -27,13 +29,28 @@ class AIModelClient:
     """Client for communicating with the AI Model service"""
     
     def __init__(self):
-        self.base_url = AI_MODEL_URL
+        self.in_process = ai_inprocess.enabled(AI_MODEL_URL)
+        self.base_url = "http://ai.internal" if self.in_process else AI_MODEL_URL.rstrip("/")
         self.timeout = TIMEOUT
         self._last_warm_up = 0.0
         self._warm_up_task: Optional[asyncio.Task] = None
 
+    def client(self, timeout: Optional[float] = None) -> httpx.AsyncClient:
+        """An HTTP client for the AI service, in-process or over the network."""
+        return httpx.AsyncClient(
+            base_url=self.base_url,
+            timeout=self.timeout if timeout is None else timeout,
+            transport=ai_inprocess.transport() if self.in_process else None,
+        )
+
+    async def health(self, timeout: float = 5.0) -> httpx.Response:
+        async with self.client(timeout) as client:
+            return await client.get("/health")
+
     def warm_up(self) -> bool:
         """Wake the AI service in the background. Returns False when a recent call already did."""
+        if self.in_process:
+            return False
         now = time.monotonic()
         if now - self._last_warm_up < WARM_UP_INTERVAL_SECONDS:
             return False
@@ -49,14 +66,14 @@ class AIModelClient:
 
     async def _ping(self) -> None:
         try:
-            async with httpx.AsyncClient(timeout=WARM_UP_TIMEOUT_SECONDS) as client:
-                await client.get(f"{self.base_url}/health")
+            await self.health(WARM_UP_TIMEOUT_SECONDS)
         except Exception:
             pass  # best effort: generation retries the real call anyway
 
     @property
     def headers(self) -> Dict[str, str]:
-        return {"X-Service-Token": AI_SERVICE_TOKEN} if AI_SERVICE_TOKEN else {}
+        token = os.getenv("AI_SERVICE_TOKEN", "")  # read late: in-process mode may generate it
+        return {"X-Service-Token": token} if token else {}
     
     async def generate_itinerary(
         self,
@@ -78,9 +95,9 @@ class AIModelClient:
             Generated itinerary with daily plans
         """
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with self.client() as client:
                 response = await client.post(
-                    f"{self.base_url}/api/generate-itinerary",
+                    "/api/generate-itinerary",
                     headers=self.headers,
                     json={
                         "trip": trip,
@@ -108,9 +125,9 @@ class AIModelClient:
         Returns:
             Preprocessed and aggregated data
         """
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with self.client() as client:
             response = await client.post(
-                f"{self.base_url}/api/preprocess",
+                "/api/preprocess",
                 headers=self.headers,
                 json={"responses": responses}
             )
@@ -134,9 +151,9 @@ class AIModelClient:
         Returns:
             List of recommendations
         """
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with self.client() as client:
             response = await client.post(
-                f"{self.base_url}/api/recommendations",
+                "/api/recommendations",
                 headers=self.headers,
                 json={
                     "preferences": preferences,
@@ -164,9 +181,9 @@ class AIModelClient:
         Returns:
             Optimized itinerary
         """
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with self.client() as client:
             response = await client.post(
-                f"{self.base_url}/api/optimize-itinerary",
+                "/api/optimize-itinerary",
                 headers=self.headers,
                 json={
                     "currentItinerary": current_itinerary,
@@ -193,9 +210,9 @@ class AIModelClient:
             Packing list with categories and tips
         """
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with self.client() as client:
                 response = await client.post(
-                    f"{self.base_url}/api/packing-list",
+                    "/api/packing-list",
                     headers=self.headers,
                     json={
                         "trip": trip_data,
@@ -238,9 +255,9 @@ class AIModelClient:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
+            async with self.client() as client:
                 response = await client.post(
-                    f"{self.base_url}/api/chat",
+                    "/api/chat",
                     headers=self.headers,
                     json=payload,
                 )

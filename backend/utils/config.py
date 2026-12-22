@@ -39,7 +39,7 @@ class Config:
     OPENWEATHER_API_KEY: Optional[str] = os.getenv("OPENWEATHER_API_KEY") or os.getenv("WEATHER_API_KEY")
     
     # AI Model
-    AI_MODEL_URL: str = os.getenv("AI_MODEL_URL", "http://localhost:8001")
+    AI_MODEL_URL: str = os.getenv("AI_MODEL_URL", "")  # empty: AI runs inside the API
     AI_MODEL_TIMEOUT: int = int(os.getenv("AI_MODEL_TIMEOUT", "120"))
     AI_SERVICE_TOKEN: str = os.getenv("AI_SERVICE_TOKEN", "")
     
