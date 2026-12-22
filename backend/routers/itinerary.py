@@ -493,7 +493,6 @@ async def generate_itinerary(
     
     # Get all questionnaires for this trip
     questionnaires = await Questionnaire.find({"trip_id": trip_id}).to_list()
-    questionnaire_ids = [str(q.id) for q in questionnaires]
 
     # Plans are built from the answers: the person generating must have answered every
     # open questionnaire first (the app shows a banner pointing there instead of Generate).
