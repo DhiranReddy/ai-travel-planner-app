@@ -5,11 +5,12 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [triggers]
-# Every 10 minutes, all day. Render sleeps a free service after 15 idle minutes.
-# Render gives each workspace 750 free instance hours a month, shared by its services. The AI
-# service runs inside the API, so one service awake all month uses at most 744 of them.
+# Every 10 minutes, except 21:00-21:59 UTC (02:30-03:29 IST). Render sleeps a free service after
+# 15 idle minutes. Each workspace gets 750 free instance hours a month, shared by its services;
+# using them all suspends every free service until the 1st. Awake 23 hours a day the API uses at
+# most 713, leaving ~37 for deploy overlaps and night-time visits.
 # Don't add a second always-on free service to this workspace: together they'd run out mid-month.
-crons = ["*/10 * * * *"]
+crons = ["*/10 0-20,22-23 * * *"]
 
 [vars]
 TARGETS = "https://api.wandrai.dhiranreddy.cyou/health/live"
