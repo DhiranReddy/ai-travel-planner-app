@@ -4,7 +4,7 @@ services:
   - type: web
     name: wandrai-api
     runtime: docker
-    plan: free               # sleeps after 15 min idle; first request then takes ~1 min
+    plan: free               # sleeps after 15 min idle; first request then takes ~1 min. keepalive/ pings it 09:30-20:20 IST
     region: oregon
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .

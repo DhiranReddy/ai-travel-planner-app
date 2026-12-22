@@ -109,6 +109,13 @@ class AuthService {
     logger.success('Logout successful', { component: 'AuthService' });
   }
 
+  /** Permanently delete the signed-in account; the server clears the session cookies. */
+  async deleteAccount(password: string): Promise<void> {
+    await apiClient.post('/auth/delete-account', { password });
+    await clearNativeTokens();
+    localStorage.removeItem('user');
+  }
+
   async getCurrentUser(): Promise<User> {
     logger.debug('Fetching current user', { component: 'AuthService', action: 'GET_CURRENT_USER' });
     

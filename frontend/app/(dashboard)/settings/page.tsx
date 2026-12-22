@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { authService } from '@/lib/auth-service';
@@ -9,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
-import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone } from 'lucide-react';
+import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 import { Modal } from '@/components/ui/modal';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -192,6 +193,28 @@ export default function SettingsPage() {
       setIsUploadingAvatar(false);
       e.target.value = '';
     }
+  };
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const deleteAccountMutation = useMutation({
+    mutationFn: () => authService.deleteAccount(deletePassword),
+    onSuccess: () => {
+      queryClient.clear();
+      toast.success('Your account and its data have been deleted');
+      router.replace('/');
+    },
+    onError: (error: unknown) => {
+      const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setDeleteError(typeof detail === 'string' ? detail : "Couldn't delete your account. Try again.");
+    },
+  });
+  const closeDelete = () => {
+    if (deleteAccountMutation.isPending) return;
+    setDeleteOpen(false);
+    setDeletePassword('');
+    setDeleteError('');
   };
 
   const handleLogout = async () => {
@@ -573,6 +596,69 @@ export default function SettingsPage() {
           </button>
         </div>
       </div>
+
+      {/* Delete account */}
+      <div className="overflow-hidden rounded-3xl border border-red-200 bg-white">
+        <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-neutral-950">Delete account</p>
+            <p className="mt-0.5 max-w-md text-xs leading-5 text-neutral-500">
+              Permanently delete your account, your trips and your passport. This can&apos;t be undone.{' '}
+              <Link href="/privacy" className="font-medium text-signal hover:underline">How we handle your data</Link>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDeleteOpen(true)}
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-red-200 px-5 py-2.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 sm:self-auto"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete account
+          </button>
+        </div>
+      </div>
+
+      <Modal
+        open={deleteOpen}
+        onClose={closeDelete}
+        title="Delete your account?"
+        description="This permanently deletes your WandrAI account. It can't be undone."
+        footer={
+          <>
+            <button type="button" onClick={closeDelete} className="rounded-full border border-line px-5 py-2.5 text-sm font-medium text-neutral-700 hover:bg-fog">
+              Keep my account
+            </button>
+            <button
+              type="button"
+              disabled={!deletePassword || deleteAccountMutation.isPending}
+              onClick={() => { setDeleteError(''); deleteAccountMutation.mutate(); }}
+              className="inline-flex items-center gap-2 rounded-full bg-red-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
+            >
+              {deleteAccountMutation.isPending ? 'Deleting…' : 'Delete account'}
+            </button>
+          </>
+        }
+      >
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-neutral-600">
+          <li>Trips you own are deleted for everyone in them, with their plans, expenses, files and polls.</li>
+          <li>On other people&apos;s trips you&apos;re shown as &ldquo;Former member&rdquo;. Expenses you added stay, so the group&apos;s totals still add up.</li>
+          <li>Your passport, stamps and photos, Explore posts, saved trips and assistant chats are deleted.</li>
+          <li>Every device you&apos;re signed in on is signed out.</li>
+        </ul>
+        <label htmlFor="delete-password" className="mt-5 block text-sm font-medium text-neutral-900">
+          Enter your password to confirm
+        </label>
+        <input
+          id="delete-password"
+          type="password"
+          autoComplete="current-password"
+          value={deletePassword}
+          onChange={(e) => { setDeletePassword(e.target.value); setDeleteError(''); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && deletePassword && !deleteAccountMutation.isPending) deleteAccountMutation.mutate(); }}
+          className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3 text-sm text-neutral-900 focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20"
+        />
+        {deleteError && <p role="alert" className="mt-2 text-sm text-red-700">{deleteError}</p>}
+      </Modal>
     </div>
   );
 }

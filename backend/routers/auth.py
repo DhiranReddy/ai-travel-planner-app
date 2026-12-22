@@ -15,7 +15,7 @@ from backend.models.auth_session import AuthSession
 from backend.schemas.user import (
     UserCreate, UserLogin, UserResponse, UserUpdate,
     TokenResponse, ChangePassword, PasswordResetRequest, PasswordReset, RefreshRequest,
-    AuthSessionResponse, HometownResponse,
+    AuthSessionResponse, HometownResponse, DeleteAccountRequest,
 )
 from backend.services.hometown import resolve_place
 from backend.services.auth_service import (
@@ -511,6 +511,24 @@ async def refresh(request: Request, response: Response, refresh_data: RefreshReq
         token_type="bearer",
         user=_user_response(user),
     )
+
+
+@router.post("/delete-account")
+@limiter.limit(get_rate_limit("auth"))
+async def delete_my_account(
+    request: Request,
+    response: Response,
+    payload: DeleteAccountRequest,
+    current_user: User = Depends(get_current_active_user),
+):
+    """Permanently delete the signed-in account and its data (see services/account_deletion)."""
+    from backend.services.account_deletion import delete_account
+
+    if not verify_password(payload.password, current_user.hashed_password):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That password isn't right.")
+    counts = await delete_account(current_user)
+    clear_auth_cookies(response)
+    return {"message": "Your account and its data have been deleted.", **counts}
 
 
 @router.post("/logout")

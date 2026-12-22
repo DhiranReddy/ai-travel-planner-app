@@ -505,6 +505,8 @@ export default function HomePage() {
               <li><Link href="/register" className="hover:text-ink">Create account</Link></li>
               <li><Link href="/login" className="hover:text-ink">Sign in</Link></li>
               <li><a href="mailto:work@dhiranreddy.cyou" className="hover:text-ink">Contact</a></li>
+              <li><Link href="/privacy" className="hover:text-ink">Privacy</Link></li>
+              <li><Link href="/terms" className="hover:text-ink">Terms</Link></li>
             </ul>
           </div>
         </div>

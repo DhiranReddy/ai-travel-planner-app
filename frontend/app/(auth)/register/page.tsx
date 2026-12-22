@@ -122,6 +122,11 @@ export default function RegisterPage() {
         <button type="submit" disabled={isLoading} className={authPrimary}>
           {isLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating account…</> : 'Create account'}
         </button>
+        <p className="text-center text-xs leading-5 text-muted">
+          By creating an account you agree to the{' '}
+          <Link href="/terms" className="font-medium text-ink underline-offset-2 hover:underline">terms of use</Link> and{' '}
+          <Link href="/privacy" className="font-medium text-ink underline-offset-2 hover:underline">privacy policy</Link>.
+        </p>
       </form>
     </AuthShell>
   );

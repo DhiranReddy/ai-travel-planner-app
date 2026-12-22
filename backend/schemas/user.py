@@ -126,3 +126,8 @@ class TokenData(BaseModel):
     """Schema for token data"""
     user_id: Optional[str] = None
     email: Optional[str] = None
+
+
+class DeleteAccountRequest(BaseModel):
+    """Deleting an account needs the current password, so a borrowed session can't do it."""
+    password: str = Field(..., min_length=1, max_length=100)

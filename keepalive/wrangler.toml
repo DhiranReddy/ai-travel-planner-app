@@ -1,0 +1,18 @@
+# Cloudflare Worker that keeps the two Render free services awake during the day.
+# Deploy: npx wrangler login && npx wrangler deploy   (from this folder)
+name = "wandrai-keepalive"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+# Every 10 minutes from 04:00 to 14:50 UTC = 09:30 to 20:20 IST. Render sleeps a free service
+# after 15 idle minutes, so this keeps both awake through the day.
+#
+# Why not 24/7: Render gives each workspace 750 free instance hours a month, shared by all its
+# services. Two services awake all month need ~1,490 hours and would be suspended mid-month.
+# ~11 hours a day for both is ~690 hours, leaving room for visits outside the window.
+# Widen the window only after moving a service to a paid plan.
+crons = ["*/10 4-14 * * *"]
+
+[vars]
+TARGETS = "https://api.wandrai.dhiranreddy.cyou/health/live,https://wandrai-ai.onrender.com/health/live"
