@@ -116,9 +116,9 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
         </div>
       )}
 
-      {/* Daily Forecasts */}
+      {/* Daily forecasts: as many days per row as the column allows (the trip page puts this in a narrow side column). */}
       {hasForecasts ? (
-        <div className={`grid ${compact ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'} gap-3`}>
+        <div className={`grid gap-3 ${compact ? 'grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))]' : 'grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))]'}`}>
           {displayDates.map((date) => {
             const dayForecasts = forecastsByDate[date];
             const mainForecast = dayForecasts[0]; // Use first destination's forecast
@@ -128,10 +128,11 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
             return (
               <div
                 key={date}
-                className="bg-neutral-50/50 border border-line rounded-3xl p-4 hover:border-line hover:bg-neutral-50 hover:shadow-sm transition-all"
+                className={`min-w-0 rounded-3xl border border-line bg-neutral-50/50 ${compact ? 'px-2 py-3' : 'px-3 py-4'}`}
               >
-                <p className="text-xs font-medium text-neutral-500 mb-3 text-center">
-                  {format(parseISO(date), 'EEE d MMM')}
+                <p className="mb-3 text-center text-xs font-medium leading-4 text-neutral-500">
+                  <span className="block">{format(parseISO(date), 'EEE')}</span>
+                  <span className="block whitespace-nowrap">{format(parseISO(date), 'd MMM')}</span>
                 </p>
                 <Icon className={`w-8 h-8 ${color} mb-3 mx-auto drop-shadow-sm`} />
                 <div className="text-center">
@@ -144,7 +145,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
                 </div>
                 {!compact && (
                   <>
-                    <p className="text-xs text-neutral-500 text-center mt-2 font-medium">
+                    <p className="mt-2 break-words text-center text-xs font-medium capitalize text-neutral-500">
                       {mainForecast.description}
                     </p>
                     {(mainForecast.precipitation ?? 0) > 20 && (

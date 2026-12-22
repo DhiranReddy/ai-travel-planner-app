@@ -39,6 +39,8 @@ export interface AutoPickTripWinners {
   trip_id: string;
   processed_polls: number;
   winners: AutoPickWinner[];
+  /** Open polls left open: nobody voted yet, or a tie. */
+  skipped?: number;
 }
 
 class GroupVotingService {
@@ -92,6 +94,15 @@ class GroupVotingService {
       logger.error('Failed to auto-pick trip winners', { component: 'GroupVotingService', tripId }, error);
       throw error;
     }
+  }
+
+  async reopenPoll(pollId: string): Promise<GroupVotePoll> {
+    const response = await apiClient.post<GroupVotePoll>(`/group-voting/polls/${pollId}/reopen`);
+    return response.data;
+  }
+
+  async deletePoll(pollId: string): Promise<void> {
+    await apiClient.delete(`/group-voting/polls/${pollId}`);
   }
 }
 

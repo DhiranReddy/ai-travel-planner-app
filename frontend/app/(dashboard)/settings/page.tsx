@@ -12,6 +12,7 @@ import Image from 'next/image';
 import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 import { Modal } from '@/components/ui/modal';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { HometownPanel } from '@/components/HometownPanel';
 
 /** "Chrome on macOS" from a user-agent string; the raw string is unreadable. */
@@ -27,6 +28,7 @@ function describeDevice(ua?: string | null) {
 export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const askConfirm = useConfirm();
 
   // Profile form state
   const [name, setName] = useState('');
@@ -120,6 +122,21 @@ export default function SettingsPage() {
       toast.success('Device signed out');
     },
     onError: () => toast.error("Couldn't sign that device out. Try again."),
+  });
+
+  // This device first, then newest; a long list stays short until asked for.
+  const [showAllDevices, setShowAllDevices] = useState(false);
+  const currentSession = sessions.find((session) => session.current);
+  const orderedSessions = [...sessions].sort((a, b) => Number(b.current) - Number(a.current));
+  const visibleSessions = showAllDevices ? orderedSessions : orderedSessions.slice(0, 5);
+  const otherCount = sessions.length - (currentSession ? 1 : 0);
+  const revokeOthersMutation = useMutation({
+    mutationFn: () => authService.revokeOtherSessions(currentSession!.id),
+    onSuccess: (count) => {
+      void queryClient.invalidateQueries({ queryKey: ['auth-sessions'] });
+      toast.success(count === 1 ? 'Signed out 1 other device' : `Signed out ${count} other devices`);
+    },
+    onError: () => toast.error("Couldn't sign the other devices out. Try again."),
   });
 
   const handleProfileSave = (e: React.FormEvent) => {
@@ -467,11 +484,29 @@ export default function SettingsPage() {
             <h2 className="text-base font-medium text-neutral-950">Signed-in devices</h2>
             <p className="text-xs text-neutral-500 mt-0.5">Sign out any device you no longer use.</p>
           </div>
+          {currentSession && otherCount > 0 && (
+            <button
+              type="button"
+              disabled={revokeOthersMutation.isPending}
+              onClick={async () => {
+                const ok = await askConfirm({
+                  title: 'Sign out all other devices?',
+                  description: `${otherCount === 1 ? '1 other device' : `${otherCount} other devices`} will need to sign in again. This device stays signed in.`,
+                  confirmLabel: 'Sign out others',
+                  destructive: true,
+                });
+                if (ok) revokeOthersMutation.mutate();
+              }}
+              className="ml-auto inline-flex min-h-10 shrink-0 items-center rounded-full border border-line px-3 text-xs font-medium text-neutral-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+            >
+              Sign out all others
+            </button>
+          )}
         </div>
         <div className="divide-y divide-line">
           {sessionsLoading && <p className="p-6 text-sm text-neutral-500">Loading devices…</p>}
           {!sessionsLoading && sessions.length === 0 && <p className="p-6 text-sm text-neutral-500">No other devices are signed in.</p>}
-          {sessions.map((session) => (
+          {visibleSessions.map((session) => (
             <div key={session.id} className="flex items-start justify-between gap-4 p-5 sm:p-6">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -493,6 +528,15 @@ export default function SettingsPage() {
               </button>
             </div>
           ))}
+          {orderedSessions.length > 5 && (
+            <button
+              type="button"
+              onClick={() => setShowAllDevices((v) => !v)}
+              className="w-full p-4 text-center text-sm font-medium text-signal hover:bg-fog"
+            >
+              {showAllDevices ? 'Show fewer' : `Show all ${orderedSessions.length} devices`}
+            </button>
+          )}
         </div>
       </div>
 

@@ -209,7 +209,7 @@ export default function ExplorePage() {
           title={query ? `Nothing published for “${query}” yet` : 'No itineraries yet'}
           description={query
             ? 'Try another place, or clear the search to see everything.'
-            : 'Publish one of your own: open a trip with an AI plan and use the globe button to list it here.'}
+            : 'Publish one of your own: open a trip with an AI plan and choose Publish at the top of the trip.'}
           actionLabel={query ? 'Clear search' : undefined}
           onAction={() => { setSearchQuery(''); setPage(1); }}
         />
@@ -304,58 +304,56 @@ function ItineraryCard({
           </div>
         )}
 
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-3 border-t border-neutral-100">
-          {/* Author */}
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-signal/20 flex items-center justify-center text-[10px] font-bold text-ink">
+        {/* Footer: the author gives way so the actions never clip, and counts keep a fixed width
+            so liking or saving doesn't nudge the icons sideways. */}
+        <div className="flex items-center justify-between gap-2 border-t border-neutral-100 pt-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-signal/20 text-[10px] font-bold text-ink">
               {item.user_name.charAt(0).toUpperCase()}
             </div>
-            <span className="text-xs font-medium text-neutral-600 truncate max-w-[100px]">
-              {item.user_name}
-            </span>
+            <span className="truncate text-xs font-medium text-neutral-600">{item.user_name}</span>
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center gap-1">
-            {/* Views */}
-            <div className="flex items-center gap-1 text-neutral-500 mr-1">
-              <Eye className="w-3 h-3" />
-              <span className="text-[10px] font-medium">{item.views_count}</span>
-            </div>
+          <div className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums">
+            <span className="mr-1 flex items-center gap-1 text-neutral-500" title={`${item.views_count} views`}>
+              <Eye className="h-3.5 w-3.5" />
+              <span className="min-w-[2ch]">{item.views_count}</span>
+            </span>
 
-            {/* Like */}
             <button
+              type="button"
               onClick={(e) => { e.preventDefault(); onLike(); }}
-              className={`p-1.5 rounded-lg transition-all ${
-                item.liked_by_me
-                  ? 'text-red-500 bg-red-50 hover:bg-red-100'
-                  : 'text-neutral-400 hover:text-red-500 hover:bg-red-50'
+              aria-pressed={item.liked_by_me}
+              aria-label={item.liked_by_me ? 'Unlike' : 'Like'}
+              className={`flex items-center gap-1 rounded-lg px-1.5 py-1.5 transition-colors ${
+                item.liked_by_me ? 'bg-red-50 text-red-500 hover:bg-red-100' : 'text-neutral-400 hover:bg-red-50 hover:text-red-500'
               }`}
             >
-              <Heart className={`w-3.5 h-3.5 ${item.liked_by_me ? 'fill-current' : ''}`} />
+              <Heart className={`h-3.5 w-3.5 ${item.liked_by_me ? 'fill-current' : ''}`} />
+              <span className="min-w-[2ch] text-left text-neutral-500">{item.likes_count}</span>
             </button>
-            <span className="text-[10px] font-medium text-neutral-500 -ml-0.5 mr-1">{item.likes_count}</span>
 
-            {/* Save */}
             <button
+              type="button"
               onClick={(e) => { e.preventDefault(); onSave(); }}
-              className={`p-1.5 rounded-lg transition-all ${
-                item.saved_by_me
-                  ? 'text-ink bg-signal/10 hover:bg-signal/20'
-                  : 'text-neutral-400 hover:text-ink hover:bg-signal/10'
+              aria-pressed={item.saved_by_me}
+              aria-label={item.saved_by_me ? 'Remove from saved' : 'Save'}
+              title={item.saved_by_me ? 'Saved' : 'Save'}
+              className={`rounded-lg p-1.5 transition-colors ${
+                item.saved_by_me ? 'bg-signal/10 text-ink hover:bg-signal/20' : 'text-neutral-400 hover:bg-signal/10 hover:text-ink'
               }`}
             >
-              <Bookmark className={`w-3.5 h-3.5 ${item.saved_by_me ? 'fill-current' : ''}`} />
+              <Bookmark className={`h-3.5 w-3.5 ${item.saved_by_me ? 'fill-current' : ''}`} />
             </button>
 
-            {/* Clone */}
             <button
+              type="button"
               onClick={(e) => { e.preventDefault(); onClone(); }}
-              className="p-1.5 rounded-lg text-neutral-400 hover:text-signal hover:bg-mint-soft transition-all"
-              title="Clone to my trips"
+              aria-label="Copy to my trips"
+              title="Copy to my trips"
+              className="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-mint-soft hover:text-signal"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>

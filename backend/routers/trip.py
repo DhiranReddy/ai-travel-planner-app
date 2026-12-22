@@ -4,7 +4,7 @@ Trip router - handles all trip-related endpoints (MongoDB/Beanie)
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 from bson import ObjectId
 from bson.errors import InvalidId
 
@@ -27,7 +27,8 @@ from backend.services.share_service import (
     verify_share_password,
 )
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime, timedelta
+import re
 import secrets
 
 router = APIRouter()
@@ -45,6 +46,34 @@ async def _owner_currency(trip: Trip) -> str:
     except InvalidId:
         owner = None
     return ((owner.currency_preference if owner else None) or "USD").upper()
+
+
+async def _unknown_places(places: list[str]) -> list[str]:
+    """Destinations OpenStreetMap has never heard of. A lookup that fails (OSM down) passes."""
+    from backend.routers.maps import _nominatim
+
+    unknown = []
+    for place in places:
+        text = (place or "").strip()
+        if not re.search(r"[^\W\d_]", text):  # no letters at all
+            unknown.append(text)
+            continue
+        found = await _nominatim(text)
+        if found is not None and found[0] is None:
+            unknown.append(text)
+    return unknown
+
+
+async def _check_new_trip_inputs(destinations: list[str], start: Optional[date]) -> None:
+    """Reject a start date in the past and destinations that don't exist."""
+    if start is not None and start < date.today() - timedelta(days=1):  # a day of slack for time zones
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Pick a start date from today onwards.")
+    unknown = await _unknown_places(destinations)
+    if unknown:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"We couldn't find “{unknown[0]}”. Check the spelling, or add the country, like “Jaipur, India”.",
+        )
 
 
 async def _get_trip_with_access(trip_id: str, user: User) -> Trip:
@@ -116,6 +145,8 @@ async def create_trip(
                 detail="At least one destination is required"
             )
         
+        await _check_new_trip_inputs(destinations, trip_data.start_date)
+
         # Trips start from home unless the form says otherwise.
         home = current_user.hometown.label if current_user.hometown else None
         origin = trip_data.origin or home or destinations[0]
@@ -304,6 +335,13 @@ async def update_trip(
                     detail="End date can't be before the start date"
                 )
         
+        # Only what changed is checked: an existing trip may already be under way.
+        old_start = trip.start_date.date() if isinstance(trip.start_date, datetime) else trip.start_date
+        new_start = trip_data.start_date if trip_data.start_date and trip_data.start_date != old_start else None
+        new_places = [d for d in update_data.get("destinations") or [] if d not in (trip.destinations or [])]
+        if new_start or new_places:
+            await _check_new_trip_inputs(new_places, new_start)
+
         is_public_changed = "is_public" in update_data and update_data["is_public"] != trip.is_public
         
         logger.debug(f"[UPDATE_TRIP] Updating trip fields: {', '.join(update_data.keys())}")

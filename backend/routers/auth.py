@@ -539,7 +539,7 @@ async def list_sessions(request: Request, current_user: User = Depends(get_curre
     return [
         AuthSessionResponse(
             id=str(session.id),
-            created_at=session.created_at.isoformat(),
+            created_at=(session.signed_in_at or session.created_at).isoformat(),
             expires_at=session.expires_at.isoformat(),
             user_agent=session.user_agent,
             ip_address=session.ip_address,
@@ -547,6 +547,20 @@ async def list_sessions(request: Request, current_user: User = Depends(get_curre
         )
         for session in sessions
     ]
+
+
+@router.delete("/sessions", status_code=status.HTTP_200_OK)
+async def revoke_other_sessions(keep: str, current_user: User = Depends(get_current_active_user)):
+    """Sign out every device except the one named in `keep` (this device)."""
+    try:
+        kept = ObjectId(keep)
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown device")
+    result = await AuthSession.get_motor_collection().update_many(
+        {"user_id": str(current_user.id), "revoked_at": None, "_id": {"$ne": kept}},
+        {"$set": {"revoked_at": datetime.utcnow()}},
+    )
+    return {"signed_out": result.modified_count}
 
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)

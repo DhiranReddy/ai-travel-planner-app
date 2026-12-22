@@ -11,6 +11,7 @@ import { TripListSkeleton } from '@/components/LoadingSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { TripCard } from '@/components/TripCard';
 import { sortTripsSoonest } from '@/lib/trip-order';
+import { tripPhase } from '@/lib/trip-status';
 
 type SortBy = 'soonest' | 'latest' | 'az';
 
@@ -48,8 +49,8 @@ export default function TripsPage() {
         filterStatus === 'all'
           ? true
           : filterStatus === 'active'
-          ? trip.status !== 'completed' && trip.status !== 'cancelled'
-          : trip.status === filterStatus;
+          ? ['upcoming', 'in_progress'].includes(tripPhase(trip))
+          : tripPhase(trip) === filterStatus;
       return matchesSearch && matchesFilter;
     });
 

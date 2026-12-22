@@ -154,7 +154,8 @@ async def get_converted_trip_summary(
             total_expenses += expense.amount * rate
             category_totals[expense.category] += expense.amount * rate
             for split in expense.split_between:
-                if not split.paid:
+                # The payer's own share isn't owed to anyone (same rule as the expense summary).
+                if not split.paid and split.participant_id != expense.paid_by:
                     outstanding += split.amount * rate
         base_rate = await rate_to_target(base_currency)
     except Exception as e:

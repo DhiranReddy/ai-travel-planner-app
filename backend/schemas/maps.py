@@ -18,3 +18,5 @@ class TripMapResponse(BaseModel):
     trip_name: str
     has_coordinates: bool
     locations: List[TripMapLocation]
+    # True while some places are still being looked up; ask again in a few seconds for more pins.
+    pending: bool = False

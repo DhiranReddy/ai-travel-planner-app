@@ -15,12 +15,15 @@ import {
   Calendar,
   MapPin,
   Activity,
+  RotateCcw,
+  Trash2,
   type LucideIcon,
 } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { authService } from '@/lib/auth-service';
 import { groupVotingService, type GroupVotePoll, type VoteCategory } from '@/lib/group-voting-service';
 import { parseTimestamp } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -143,11 +146,40 @@ export default function TripVotingPage() {
     },
   });
 
+  const askConfirm = useConfirm();
+  const reopenMutation = useMutation({
+    mutationFn: (pollId: string) => groupVotingService.reopenPoll(pollId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+      toast.success('Poll reopened');
+    },
+    onError: (error: ApiError) => toast.error(error?.response?.data?.detail || "Couldn't reopen the poll"),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (pollId: string) => groupVotingService.deletePoll(pollId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+      toast.success('Poll deleted');
+    },
+    onError: (error: ApiError) => toast.error(error?.response?.data?.detail || "Couldn't delete the poll"),
+  });
+  const deletePoll = async (poll: GroupVotePoll) => {
+    const ok = await askConfirm({
+      title: 'Delete this poll?',
+      description: `“${poll.title}” and its ${plural(poll.total_votes, 'vote')} will be removed. This can't be undone.`,
+      confirmLabel: 'Delete poll',
+      destructive: true,
+    });
+    if (ok) deleteMutation.mutate(poll.id);
+  };
+
   const autoPickTripMutation = useMutation({
     mutationFn: () => groupVotingService.autoPickTripWinners(tripId),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
-      toast.success(`Auto-picked ${plural(result.processed_polls, 'poll winner')}`);
+      const skipped = result.skipped ?? 0;
+      if (!result.processed_polls && skipped) toast.info(`No winners yet: ${plural(skipped, 'open poll')} ${skipped === 1 ? 'has' : 'have'} no votes or a tie.`);
+      else toast.success(`Picked ${plural(result.processed_polls, 'winner')}${skipped ? `. ${plural(skipped, 'poll')} left open (no votes or a tie).` : ''}`);
     },
     onError: (error: ApiError) => {
       toast.error(error?.response?.data?.detail || 'Failed to auto-pick winners');
@@ -178,18 +210,19 @@ export default function TripVotingPage() {
         <div>
           <h2 className="text-2xl font-medium text-neutral-950">Voting</h2>
           <p className="mt-2 text-sm text-neutral-500">
-            Let participants vote on destinations, activities, and dates, then auto-pick winners.
+            Let participants vote on destinations, activities, and dates, then pick the winners.
           </p>
         </div>
 
         {isOwner && (
           <button
             onClick={() => autoPickTripMutation.mutate()}
-            disabled={autoPickTripMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2 text-sm text-neutral-900 hover:bg-white transition-colors disabled:opacity-60"
+            disabled={autoPickTripMutation.isPending || !polls.some((poll) => !poll.is_closed && poll.total_votes > 0)}
+            title={polls.some((poll) => !poll.is_closed && poll.total_votes > 0) ? undefined : 'No open poll has votes yet'}
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-neutral-200 px-4 py-2 text-sm text-neutral-900 transition-colors hover:bg-white disabled:opacity-60"
           >
             {autoPickTripMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            Auto-pick all winners
+            Pick all winners
           </button>
         )}
       </div>
@@ -252,19 +285,19 @@ export default function TripVotingPage() {
           })}
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Poll title (optional)"
-            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-signal/30"
           />
           <textarea
             value={optionsInput}
             onChange={(event) => setOptionsInput(event.target.value)}
             rows={5}
             placeholder={`One option per line, e.g.\n${OPTION_EXAMPLES[category]}`}
-            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-white/20"
+            className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-signal/30"
           />
         </div>
 
@@ -303,7 +336,7 @@ export default function TripVotingPage() {
                       <CategoryIcon className="h-3.5 w-3.5" />
                       {CATEGORY_META[poll.category].label}
                       {poll.is_closed ? (
-                        <span className="rounded-full border border-mint/30 bg-mint-soft px-2 py-0.5 text-signal font-medium">Closed</span>
+                        <span className="rounded-full border border-line bg-fog px-2 py-0.5 font-medium text-neutral-600">Closed</span>
                       ) : (
                         <span className="rounded-full border border-mint/30 bg-mint-soft px-2 py-0.5 text-signal font-medium">Open</span>
                       )}
@@ -314,15 +347,35 @@ export default function TripVotingPage() {
                     </p>
                   </div>
 
-                  {isOwner && !poll.is_closed && (
-                    <button
-                      onClick={() => autoPickPollMutation.mutate(poll.id)}
-                      disabled={autoPickPollMutation.isPending}
-                      className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2 text-xs text-neutral-900 hover:bg-white transition-colors disabled:opacity-60"
-                    >
-                      {autoPickPollMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crown className="h-3.5 w-3.5" />}
-                      Auto-pick winner
-                    </button>
+                  {isOwner && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {poll.is_closed ? (
+                        <button
+                          onClick={() => reopenMutation.mutate(poll.id)}
+                          disabled={reopenMutation.isPending}
+                          className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2 text-xs text-neutral-900 transition-colors hover:bg-fog disabled:opacity-60"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" /> Reopen
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => autoPickPollMutation.mutate(poll.id)}
+                          disabled={autoPickPollMutation.isPending || poll.total_votes === 0}
+                          title={poll.total_votes === 0 ? 'Needs at least one vote' : undefined}
+                          className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-4 py-2 text-xs text-neutral-900 transition-colors hover:bg-fog disabled:opacity-60"
+                        >
+                          {autoPickPollMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crown className="h-3.5 w-3.5" />}
+                          Pick winner
+                        </button>
+                      )}
+                      <button
+                        onClick={() => deletePoll(poll)}
+                        aria-label={`Delete poll ${poll.title}`}
+                        className="grid h-8 w-8 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   )}
                 </div>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams, usePathname } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripService, type Trip } from '@/lib/trip-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
@@ -11,7 +11,7 @@ import { expenseService } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { authService } from '@/lib/auth-service';
-import { tripStatusLabel } from '@/lib/trip-status';
+import { tripBadgeLabel } from '@/lib/trip-status';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { differenceInCalendarDays, format, formatDistanceToNow, parseISO } from 'date-fns';
@@ -44,7 +44,6 @@ import {
   Crown,
   Share2,
   Globe,
-  Lock,
 } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 
@@ -60,7 +59,7 @@ function getCountdownInfo(startDate: string, endDate: string) {
   const daysUntil = differenceInCalendarDays(start, today);
   const tripLen = tripLength(startDate, endDate);
   if (differenceInCalendarDays(today, end) > 0) return null;
-  if (daysUntil <= 0) return { days: null, label: 'Currently underway', sub: `${tripLen} day trip`, kind: 'active' as const };
+  if (daysUntil <= 0) return { days: null, label: 'In progress', sub: `${tripLen} day trip`, kind: 'active' as const };
   if (daysUntil === 1) return { days: 1, label: 'day until departure', sub: 'Tomorrow!', kind: 'urgent' as const };
   return { days: daysUntil, label: daysUntil === 1 ? 'day until departure' : 'days until departure', sub: `${tripLen} day trip`, kind: daysUntil <= 7 ? 'urgent' as const : 'normal' as const };
 }
@@ -71,7 +70,16 @@ export default function TripDetailPage() {
   const queryClient = useQueryClient();
   const tripId = params?.id as string;
   const [showAnswers, setShowAnswers] = useState(false);
-  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [shareOpenState, setShareOpenState] = useState(false);
+  // The itinerary page's Share button lands here with ?share=1, so every page shares the same way.
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const shareRequested = searchParams?.get('share') === '1';
+  const shareDialogOpen = shareOpenState || shareRequested;
+  const setShareDialogOpen = (open: boolean) => {
+    setShareOpenState(open);
+    if (!open && shareRequested) router.replace(pathname, { scroll: false });
+  };
   const askConfirm = useConfirm();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteTyped, setDeleteTyped] = useState('');
@@ -236,7 +244,7 @@ export default function TripDetailPage() {
     );
   }
 
-  const statusText = tripStatusLabel(trip.status);
+  const statusText = tripBadgeLabel(trip);
 
   // Determine if the current logged-in user is the trip owner
   const storedUser = authService.getStoredUser();
@@ -287,7 +295,7 @@ export default function TripDetailPage() {
             </div>
 
             {isOwner && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 flex-nowrap items-center gap-2">
                 <button
                   onClick={async () => {
                     const newIsPublic = !trip.is_public;
@@ -315,11 +323,12 @@ export default function TripDetailPage() {
                       }
                     );
                   }}
-                  className="inline-flex items-center rounded-full p-2.5 transition-colors border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
-                  title={trip.is_public ? 'Public on Explore page' : 'Not listed on Explore'}
+                  className={`inline-flex items-center gap-2 rounded-full p-2.5 text-sm font-medium transition-colors lg:px-4 lg:py-2 ${trip.is_public ? 'bg-white text-ink hover:bg-white/90' : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20'}`}
+                  title={trip.is_public ? 'Listed on Explore' : 'Not listed on Explore'}
                   aria-label={trip.is_public ? 'Remove from Explore' : 'Publish to Explore'}
                 >
-                  {trip.is_public ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                  <Globe className="w-4 h-4" />
+                  <span className="hidden lg:inline">{trip.is_public ? 'On Explore' : 'Publish'}</span>
                 </button>
                 <button
                   onClick={() => setShareDialogOpen(true)}

@@ -84,12 +84,19 @@ async def generate_packing_list(
         destinations=trip.destinations,
         duration_days=duration_days,
         trip_description=trip.description,
-        categories=request.include_categories
+        categories=request.include_categories,
+        international=await _is_international(trip, current_user),
     )
-    
+
+    # Regenerating adds only what's missing: items already on the list (packed or not) stay as they are.
+    existing = await PackingItem.find({"trip_id": request.trip_id}).to_list()
+    have = {(i.item_name or "").strip().lower() for i in existing}
+
     # Create packing items
     created_items = []
     for suggestion in packing_suggestions:
+        if suggestion["item"].strip().lower() in have:
+            continue
         item = PackingItem(
             trip_id=request.trip_id,
             category=suggestion['category'],
@@ -110,11 +117,36 @@ async def generate_packing_list(
     }
 
 
+async def _country_code(place: Optional[str]) -> Optional[str]:
+    if not place:
+        return None
+    from backend.routers.maps import nominatim_search
+
+    rows = await nominatim_search({"q": place, "format": "json", "limit": 1, "addressdetails": 1})
+    return ((rows or [{}])[0].get("address") or {}).get("country_code") if rows else None
+
+
+async def _is_international(trip: Trip, user: User) -> Optional[bool]:
+    """True/False when both ends could be placed in a country, None when unknown."""
+    home = trip.origin or (user.hometown.label if getattr(user, "hometown", None) else None)
+    here = await _country_code(home)
+    if not here:
+        return None
+    for dest in trip.destinations or []:
+        there = await _country_code(dest)
+        if there is None:
+            return None
+        if there != here:
+            return True
+    return False
+
+
 def generate_smart_packing_list(
     destinations: List[str],
     duration_days: int,
     trip_description: Optional[str] = None,
-    categories: Optional[List[str]] = None
+    categories: Optional[List[str]] = None,
+    international: Optional[bool] = None,
 ) -> List[dict]:
     """
     Generate smart packing suggestions based on trip details
@@ -152,9 +184,16 @@ def generate_smart_packing_list(
         {"category": "electronics", "item": "Headphones", "quantity": 1},
     ]
     
-    # Documents
+    # Documents: a passport only matters when the trip crosses a border.
+    id_doc = (
+        {"category": "documents", "item": "Government photo ID", "quantity": 1}
+        if international is False
+        else {"category": "documents", "item": "Passport", "quantity": 1, "notes": "Check it's valid for 6 months after you return"}
+    )
+    if international is False:
+        electronics = [e for e in electronics if e["item"] != "Universal adapter"]
     documents = [
-        {"category": "documents", "item": "Passport", "quantity": 1, "notes": "Check expiration date"},
+        id_doc,
         {"category": "documents", "item": "Travel insurance documents", "quantity": 1},
         {"category": "documents", "item": "Booking confirmations", "quantity": 1},
         {"category": "documents", "item": "Emergency contacts list", "quantity": 1},

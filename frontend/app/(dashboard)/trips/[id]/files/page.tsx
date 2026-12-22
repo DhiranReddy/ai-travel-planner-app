@@ -246,7 +246,7 @@ export default function TripFilesPage() {
         <div className="bg-white border border-line rounded-3xl overflow-hidden">
           <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-neutral-900">
-              {files?.length || 0} File{files?.length !== 1 ? 's' : ''}
+              {files?.length || 0} {files?.length === 1 ? 'file' : 'files'}
             </h2>
           </div>
 
@@ -264,7 +264,7 @@ export default function TripFilesPage() {
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-neutral-900 truncate">{file.filename}</p>
+                    <p className="text-sm font-medium text-neutral-900 truncate">{file.original_filename || file.filename}</p>
                     <div className="flex flex-wrap items-center gap-2 mt-1">
                       {file.category && (
                         <span className="text-xs text-neutral-500 capitalize bg-white px-2 py-0.5 rounded-full">
@@ -284,13 +284,13 @@ export default function TripFilesPage() {
                   {/* Actions */}
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button
-                      onClick={() => handleDownload(file.id, file.filename)}
+                      onClick={() => handleDownload(file.id, file.original_filename || file.filename)}
                       className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
                     >
                       <Download className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => handleDelete(file.id, file.filename)}
+                      onClick={() => handleDelete(file.id, file.original_filename || file.filename)}
                       disabled={deleteMutation.isPending}
                       className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-red-600 hover:bg-red-400/10 transition-colors disabled:opacity-40"
                     >

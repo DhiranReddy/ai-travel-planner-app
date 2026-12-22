@@ -87,6 +87,13 @@ class GroupVote(Document):
         max_votes = max(option_vote_counts)
         tied = [option for option in self.options if len(option.voter_ids) == max_votes]
 
+        # A winner needs votes, and a clear lead: the poll stays open otherwise.
+        if max_votes == 0:
+            raise ValueError("Nobody has voted yet, so there's no winner to pick.")
+        if len(tied) > 1:
+            names = " and ".join(o.label for o in tied[:3])
+            raise ValueError(f"It's a tie between {names}. Ask someone else to vote, then pick again.")
+
         winner = tied[0]
         self.winner_option_id = winner.option_id
         self.winner_label = winner.label

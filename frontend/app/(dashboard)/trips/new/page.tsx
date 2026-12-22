@@ -13,16 +13,22 @@ import { logger } from '@/lib/logger';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
+/** Today as YYYY-MM-DD in the traveller's time zone (what a date input compares against). */
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 const tripSchema = z.object({
   name: z.string().trim().min(3, 'Give the trip a name of at least 3 characters').max(100, 'Keep the name under 100 characters'),
   destination: z.string().trim().min(2, 'Add a destination'),
   origin: z.string().trim().optional(),
-  start_date: z.string().min(1, 'Pick a start date'),
+  start_date: z.string().min(1, 'Pick a start date').refine((v) => v >= localToday(), 'Pick a start date from today onwards'),
   end_date: z.string().min(1, 'Pick an end date'),
   description: z.string().optional(),
   budget: z.preprocess(
     (value) => value === '' || (typeof value === 'number' && Number.isNaN(value)) ? undefined : value,
-    z.number().min(0).optional(),
+    z.number({ message: 'Enter the budget as a number.' }).min(0, 'Budget can’t be negative.').optional(),
   ),
 }).refine((data) => new Date(data.end_date) >= new Date(data.start_date), {
   message: 'The trip has to end on or after the day it starts',
@@ -202,6 +208,7 @@ export default function NewTripPage() {
               <input
                 {...register('start_date')}
                 type="date"
+                min={localToday()}
                 id="start_date"
                 className={inputClass}
               />
@@ -212,6 +219,7 @@ export default function NewTripPage() {
               <input
                 {...register('end_date')}
                 type="date"
+                min={localToday()}
                 id="end_date"
                 className={inputClass}
               />
@@ -229,7 +237,7 @@ export default function NewTripPage() {
               className={inputClass}
               placeholder="5000"
               min="0"
-              step="100"
+              step="any"
             />
             <p className="mt-1.5 text-xs text-neutral-500">In {userCurrency}, your currency in Settings.</p>
             {errors.budget && <p role="alert" className={errorClass}>{errors.budget.message}</p>}

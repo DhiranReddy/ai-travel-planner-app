@@ -158,7 +158,7 @@ export default function ExploreDetailPage() {
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-signal text-white hover:bg-signal-hover transition-all shadow-md disabled:opacity-50"
             >
               <Copy className="w-4 h-4" />
-              {cloneMutation.isPending ? 'Cloning...' : 'Clone trip'}
+              {cloneMutation.isPending ? 'Copying…' : 'Copy to my trips'}
             </button>
           </div>
         </div>

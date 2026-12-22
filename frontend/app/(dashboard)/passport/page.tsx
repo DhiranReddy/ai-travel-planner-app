@@ -183,12 +183,13 @@ export default function PassportPage() {
   const waitingTrips = [...tripList]
     .filter((t) => !stampedTripIds.has(t.id))
     .sort((a, b) => (a.start_date < b.start_date ? 1 : -1));
-  const countries = new Set(stamps.map((s) => s.country).filter(Boolean)).size;
+  // Same count as the passport summary: home photos and the home country don't count.
+  const countries = passport.total_countries;
   const today = new Date().toISOString().slice(0, 10);
 
   const badges = [
     { id: 'first', title: 'First stamp', detail: 'Add a stamp from any trip', value: stamps.length, goal: 1, icon: Stamp },
-    { id: 'countries', title: 'Three countries', detail: 'Stamps from three different countries', value: countries, goal: 3, icon: Globe2 },
+    { id: 'countries', title: 'Three countries', detail: 'Stamps from three countries away from home', value: countries, goal: 3, icon: Globe2 },
     { id: 'five', title: 'Five stamps', detail: 'Five places stamped in your passport', value: stamps.length, goal: 5, icon: Compass },
     ...(tripList.length > 0
       ? [{ id: 'every', title: 'Every trip stamped', detail: 'A stamp from each of your trips', value: stampedTripIds.size, goal: tripList.length, icon: Plane }]
@@ -337,7 +338,9 @@ export default function PassportPage() {
               <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                 {waitingTrips.slice(0, 6).map((trip) => {
                   const upcoming = trip.start_date > today;
-                  const when = formatDay(trip.start_date, trip.start_date.slice(0, 4) === today.slice(0, 4) ? 'd MMM' : 'd MMM yyyy');
+                  // No year for the coming months ("Starts 21 Jan"); only a date a year or more away needs one.
+                  const soon = (Date.parse(trip.start_date) - Date.parse(today)) / 86_400_000 < 300;
+                  const when = formatDay(trip.start_date, soon ? 'd MMM' : 'd MMM yyyy');
                   // Stamps come from photos taken on the trip, so a future trip can't take one yet.
                   const open = canAddTripPhotos(trip.start_date);
                   return (
@@ -353,11 +356,13 @@ export default function PassportPage() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium text-neutral-900">{trip.name}</span>
-                          <span className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted">
-                            {upcoming && when ? <><CalendarDays className="h-3.5 w-3.5 shrink-0" /> Starts {when}</> : <><MapPin className="h-3.5 w-3.5 shrink-0" /> {trip.destinations.join(', ')}</>}
+                          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted">
+                            {upcoming && when
+                              ? <><CalendarDays className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Starts {when}</span></>
+                              : <><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{trip.destinations.join(', ')}</span></>}
                           </span>
                         </span>
-                        <span className={`hidden shrink-0 text-sm sm:block ${open ? 'font-medium text-signal' : 'text-muted'}`}>
+                        <span className={`hidden shrink-0 whitespace-nowrap text-sm sm:block ${open ? 'font-medium text-signal' : 'text-muted'}`}>
                           {open ? 'Add photo' : `Opens ${format(photosOpenOn(trip.start_date), 'd MMM')}`}
                         </span>
                       </button>

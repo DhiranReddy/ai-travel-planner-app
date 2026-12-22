@@ -22,7 +22,8 @@ async def test_update_maps_destination_and_allows_same_day():
     user = SimpleNamespace(id="owner", email="o@example.test")
     body = UpdateTripRequest(name="Porto again", destination=" Lisbon ", end_date=date(2027, 6, 4))
 
-    with patch.object(trip_router.Trip, "get", AsyncMock(return_value=trip)):
+    with patch.object(trip_router.Trip, "get", AsyncMock(return_value=trip)), \
+            patch.object(trip_router, "_unknown_places", AsyncMock(return_value=[])):
         result = await trip_router.update_trip(trip_id, body, user)
 
     assert result["destinations"] == ["Lisbon"]
@@ -33,3 +34,18 @@ async def test_update_maps_destination_and_allows_same_day():
 def test_same_day_trip_can_be_created():
     req = CreateTripRequest(name="Day trip", destination="Sintra", start_date=date(2027, 6, 4), end_date=date(2027, 6, 4))
     assert req.end_date == req.start_date
+
+
+@pytest.mark.asyncio
+async def test_new_trip_rejects_past_start_and_unknown_place():
+    from fastapi import HTTPException
+    from datetime import timedelta
+
+    with pytest.raises(HTTPException) as past:
+        await trip_router._check_new_trip_inputs(["Porto"], date.today() - timedelta(days=10))
+    assert "today" in past.value.detail
+
+    with patch.object(trip_router, "_unknown_places", AsyncMock(return_value=["asdfqwer"])):
+        with pytest.raises(HTTPException) as unknown:
+            await trip_router._check_new_trip_inputs(["asdfqwer"], date.today() + timedelta(days=5))
+    assert "asdfqwer" in unknown.value.detail

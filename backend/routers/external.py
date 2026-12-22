@@ -11,6 +11,7 @@ import httpx
 import asyncio
 
 from backend.services.external_api_service import google_maps, weather_service
+from backend.services import osm_tools
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
 from backend.models.image_cache import ImageCache
@@ -40,6 +41,8 @@ class DistanceMatrixRequest(BaseModel):
     origins: List[Location] = Field(..., min_length=1, max_length=10)
     destinations: List[Location] = Field(..., min_length=1, max_length=10)
     mode: TravelMode = "driving"
+    # The trip's destination, so "Hawa Mahal" is looked up in Jaipur rather than anywhere.
+    context: Optional[Location] = None
 
 
 class DirectionsRequest(BaseModel):
@@ -83,10 +86,21 @@ async def calculate_distance_matrix(
             destinations=payload.destinations,
             mode=payload.mode
         )
+        if result.get("status") not in (None, "OK"):
+            raise ValueError(f"Google distance matrix status {result.get('status')}")
         logger.info(f"[DISTANCE_MATRIX] OK Successfully calculated distances")
         return result
     except Exception as e:
-        logger.error("[DISTANCE_MATRIX] Provider failure: %s", type(e).__name__)
+        logger.info("[DISTANCE_MATRIX] Google unavailable (%s); using OpenStreetMap", type(e).__name__)
+    try:
+        from backend.routers.maps import _geocode_with_fallback
+
+        async def geocode(name: str):
+            return await _geocode_with_fallback(name, context=payload.context or "")
+
+        return await osm_tools.distance_matrix(list(payload.origins), list(payload.destinations), payload.mode, geocode)
+    except Exception as e:
+        logger.error("[DISTANCE_MATRIX] OpenStreetMap failure: %r", e)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to calculate distances right now"
@@ -196,10 +210,20 @@ async def search_places(
             radius=payload.radius,
             place_type=payload.place_type
         )
+        if result.get("status") not in (None, "OK", "ZERO_RESULTS"):
+            raise ValueError(f"Google places status {result.get('status')}")
         logger.info(f"[SEARCH_PLACES] ✓ Successfully searched places")
         return result
     except Exception as e:
-        logger.error("[SEARCH_PLACES] Provider failure: %s", type(e).__name__)
+        logger.info("[SEARCH_PLACES] Google unavailable (%s); using OpenStreetMap", type(e).__name__)
+    try:
+        from backend.routers.maps import _geocode_with_fallback, nominatim_search
+
+        # `location` is the trip destination as a name (the app never sends coordinates here).
+        near = payload.location if payload.location and not re.match(r"^-?\d+(\.\d+)?,\s*-?\d+(\.\d+)?$", payload.location) else None
+        return await osm_tools.search_places(payload.query, near, _geocode_with_fallback, nominatim_search, payload.radius)
+    except Exception as e:
+        logger.error("[SEARCH_PLACES] OpenStreetMap failure: %r", e)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Unable to search places right now"
@@ -306,12 +330,42 @@ def _clean_travel_query(q: str) -> str:
     return " ".join(cleaned_words)
 
 
+_PLACE_FILLER = {
+    "the", "and", "of", "at", "in", "to", "for", "with", "visit", "tour", "walk", "lunch", "dinner",
+    "breakfast", "explore", "trip", "day", "old", "new", "city", "local", "market", "street", "road",
+    "temple", "fort", "palace", "museum", "park", "lake", "beach", "garden", "gardens", "restaurant",
+    "cafe", "hotel", "zoo", "national", "ride", "evening", "morning", "afternoon", "night",
+}
+
+
+def _words(text: str | None) -> list[str]:
+    return [w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 2]
+
+
+def _distinct_place_words(place: str, near: str) -> set[str]:
+    """Words that name this stop rather than its city or its kind, e.g. 'amber' in 'Amber Fort'.
+
+    When a stop is only a kind plus the city ("Jaipur Zoo"), the kind word stays, so the
+    article title has to say "zoo" too.
+    """
+    place_set = _words(place)
+    city = set(_words(near))
+    distinct = {w for w in place_set if w not in city and w not in _PLACE_FILLER}
+    return distinct or {w for w in place_set if w not in city} or set(place_set)
+
+
+def _names_place(title: str, place_words: set[str]) -> bool:
+    return bool(place_words & set(_words(title)))
+
+
 @router.get("/image")
 # Own bucket: one itinerary page shows dozens of images and most are served from the cache.
 @limiter.limit("120/minute", key_func=get_user_identifier)
 async def get_image(
     request: Request,
     q: str = Query(..., min_length=1, max_length=200, description="Search query, e.g. 'Charminar Hyderabad'"),
+    place: Optional[str] = Query(None, max_length=200, description="The stop's own name; photos must be of it"),
+    near: Optional[str] = Query(None, max_length=200, description="The trip destination the stop is in"),
     current_user=Depends(get_current_user),
 ):
     """
@@ -329,6 +383,12 @@ async def get_image(
     cleaned = _clean_travel_query(q)
     if not normalised:
         raise HTTPException(status_code=400, detail="Query must not be empty")
+
+    # A stop's photo has to show that stop: "Jaipur Zoo" must not borrow the Jaipur article's
+    # Hawa Mahal photo. Keyed apart from destination photos (and from older, looser matches).
+    place_words = _distinct_place_words(place, near or "") if place else set()
+    if place:
+        normalised = f"place:{normalised}"
 
     # ── 1. Cache lookup ──────────────────────────────────────────────────────
     cached = await ImageCache.find_one({"query": normalised})
@@ -360,6 +420,8 @@ async def get_image(
                 resp.raise_for_status()
                 pages = (resp.json().get("query") or {}).get("pages") or {}
                 for page in pages.values():
+                    if place_words and not _names_place(page.get("title", ""), place_words):
+                        continue
                     info_list = (page.get("imageinfo") or [])
                     if not info_list: continue
                     thumb = info_list[0].get("thumburl") or info_list[0].get("url")
@@ -375,11 +437,15 @@ async def get_image(
             async with _WIKIMEDIA_SLOTS, httpx.AsyncClient(timeout=6.0, headers={"User-Agent": _WIKIMEDIA_UA}) as client:
                 resp = await client.get(
                     "https://en.wikipedia.org/w/api.php",
-                    params={"action": "query", "generator": "search", "gsrsearch": search_term, "gsrlimit": "1",
+                    params={"action": "query", "generator": "search", "gsrsearch": search_term,
+                            "gsrlimit": "5" if place_words else "1",
                             "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": "1200", "format": "json"},
                 )
                 resp.raise_for_status()
-                for page in ((resp.json().get("query") or {}).get("pages") or {}).values():
+                pages = sorted(((resp.json().get("query") or {}).get("pages") or {}).values(), key=lambda pg: pg.get("index", 0))
+                for page in pages:
+                    if place_words and not _names_place(page.get("title", ""), place_words):
+                        continue  # the city's article, not the stop's
                     src = (page.get("thumbnail") or {}).get("source")
                     if src and ".svg" not in src.lower():  # maps, flags and logos are SVGs
                         return src
@@ -389,8 +455,9 @@ async def get_image(
 
     resolved_url = await _search_wikipedia(cleaned) or await _search_wikimedia(cleaned)
 
-    # If everything failed, try just the destination word in Wikimedia
-    if not resolved_url:
+    # If everything failed, try just the destination word in Wikimedia. Not for a stop: the
+    # city's photo on every unmatched stop is what made the plan's pictures repeat.
+    if not resolved_url and not place:
         terms = cleaned.split()
         if len(terms) > 1:
             fallback_q = terms[-1]

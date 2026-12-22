@@ -151,7 +151,7 @@ async def nominatim_search(params: dict) -> list | None:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.get(
                     "https://nominatim.openstreetmap.org/search",
-                    params=params,
+                    params={"accept-language": "en", **params},
                     headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
                 )
             response.raise_for_status()
@@ -498,4 +498,5 @@ async def get_trip_map_locations(
         trip_name=trip.name,
         has_coordinates=has_coordinates,
         locations=locations,
+        pending=bool(pending),
     )

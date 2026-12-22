@@ -22,22 +22,61 @@ from backend.schemas.chatbot import (
     ChatResponse,
 )
 from backend.services.ai_client import ai_client
+from backend.services import plan_rules
+from backend.models.itinerary import Itinerary
+from backend.models.questionnaire import Questionnaire, QuestionnaireResponse
 from backend.utils.logging_config import logger
 
 router = APIRouter()
 
 
-def _build_trip_context(trip: Trip) -> Dict[str, Any]:
-    """Create a compact trip context payload for the chatbot model."""
+def _plan_summary(itinerary: Optional[Itinerary]) -> list[str]:
+    """One line per day naming every stop, so the assistant answers from the real plan."""
+    if not itinerary:
+        return []
+    lines = []
+    for idx, day in enumerate(itinerary.daily_schedule or []):
+        if not isinstance(day, dict):
+            continue
+        names = []
+        for section in ("activities", "attractions", "restaurants"):
+            for item in day.get(section) or []:
+                if isinstance(item, dict):
+                    label = item.get("activity") or item.get("name")
+                    if label:
+                        prefix = f"{item.get('meal')}: " if section == "restaurants" and item.get("meal") else ""
+                        names.append(prefix + str(label)[:80])
+        lines.append(f"Day {day.get('day') or idx + 1} ({day.get('date', '')}): " + "; ".join(names))
+    return lines
+
+
+async def _build_trip_context(trip: Trip) -> Dict[str, Any]:
+    """Trip, the group's answers and the saved plan: everything the assistant may talk about."""
+    from backend.routers.trip import _owner_currency
+
+    trip_id = str(trip.id)
+    questionnaires = await Questionnaire.find({"trip_id": trip_id}).to_list()
+    responses = await QuestionnaireResponse.find(
+        {"questionnaire_id": {"$in": [str(q.id) for q in questionnaires]}}
+    ).to_list() if questionnaires else []
+    answers = plan_rules.answers_for_ai(responses, questionnaires)
+    answer_lines = [
+        f"{a['question']}: {a['value']}" for r in answers for a in r["answers"]
+    ] + [f"Note: {r['additionalNotes']}" for r in answers if r.get("additionalNotes")]
+    latest = await Itinerary.find({"trip_id": trip_id}).sort("-version").first_or_none()
     return {
-        "id": str(trip.id),
+        "id": trip_id,
         "name": trip.name,
         "startDate": trip.start_date.isoformat() if trip.start_date else None,
         "endDate": trip.end_date.isoformat() if trip.end_date else None,
         "origin": trip.origin,
         "destinations": trip.destinations,
         "budget": trip.budget,
+        "currency": await _owner_currency(trip),
         "constraints": trip.constraints or {},
+        "questionnaireAnswers": answer_lines[:40],
+        "requirements": plan_rules.requirements_prompt(plan_rules.extract_requirements(answers)),
+        "currentPlan": _plan_summary(latest),
     }
 
 
@@ -76,7 +115,7 @@ async def _get_trip_context(trip_id: Optional[str], current_user: User) -> Optio
                 detail="You do not have permission to access this trip",
             )
 
-    return _build_trip_context(trip)
+    return await _build_trip_context(trip)
 
 
 async def _find_memory(user_id: str, trip_id: Optional[str]) -> Optional[ChatMemory]:

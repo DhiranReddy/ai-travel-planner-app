@@ -29,12 +29,15 @@ export default function DynamicImage({
   size = '400x300',
 }: DynamicImageProps) {
   const query = imageService.buildQuery(title, destination);
+  // A stop in a plan (its title isn't the destination itself) needs a photo of that stop.
+  const isStop = Boolean(destination) && title.trim().toLowerCase() !== destination.trim().toLowerCase();
 
   const { data: imgUrl, isLoading } = useQuery({
-    queryKey: ['external-image', query],
+    queryKey: ['external-image', isStop ? 'stop' : 'place', query],
     queryFn: async () => {
       try {
-        return (await imageService.getImage(query))?.url ?? null;
+        const stop = isStop ? { place: title, near: destination } : undefined;
+        return (await imageService.getImage(query, stop))?.url ?? null;
       } catch {
         return null;
       }

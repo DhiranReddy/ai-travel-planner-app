@@ -16,8 +16,14 @@ async def fake_convert(amount, src, dst):
 
 @pytest.mark.asyncio
 async def test_mixed_currency_expenses_are_converted_individually():
-    usd = SimpleNamespace(amount=100.0, currency="USD", category="food", split_between=[SimpleNamespace(paid=False, amount=50.0)])
-    eur = SimpleNamespace(amount=10.0, currency="EUR", category="food", split_between=[SimpleNamespace(paid=True, amount=5.0)])
+    # The payer's own unpaid share (p1 on the USD bill) isn't owed to anyone.
+    usd = SimpleNamespace(amount=100.0, currency="USD", category="food", paid_by="p1", split_between=[
+        SimpleNamespace(participant_id="p1", paid=False, amount=50.0),
+        SimpleNamespace(participant_id="p2", paid=False, amount=50.0),
+    ])
+    eur = SimpleNamespace(amount=10.0, currency="EUR", category="food", paid_by="p2", split_between=[
+        SimpleNamespace(participant_id="p1", paid=True, amount=5.0),
+    ])
     user = SimpleNamespace(currency_preference="EUR")
     query = SimpleNamespace(to_list=AsyncMock(return_value=[usd, eur]))
 

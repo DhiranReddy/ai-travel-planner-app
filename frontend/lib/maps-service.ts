@@ -15,6 +15,8 @@ export interface TripMapResponse {
   trip_id: string;
   trip_name: string;
   has_coordinates: boolean;
+  /** Some places are still being looked up; fetch again shortly for more pins. */
+  pending?: boolean;
   locations: TripMapLocation[];
 }
 

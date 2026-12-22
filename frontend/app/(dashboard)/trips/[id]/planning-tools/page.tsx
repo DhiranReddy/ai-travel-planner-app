@@ -5,7 +5,7 @@ import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Navigation, Cloud, Car, Search, Route, Loader2, ExternalLink, MessageCircle, Send, Sparkles, RotateCcw, HandCoins, CheckCircle2, Luggage, CheckSquare, Square, Plus, X } from 'lucide-react';
+import { MapPin, Navigation, Cloud, Car, Search, Route, Loader2, ExternalLink, MessageCircle, Send, Sparkles, RotateCcw, HandCoins, CheckCircle2, Luggage, CheckSquare, Square, Plus, X, Trash2 } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { externalApiService } from '@/lib/external-api-service';
 import { mapsService } from '@/lib/maps-service';
@@ -387,8 +387,9 @@ export default function PlanningToolsPage() {
   const handlePackingGenerate = async () => {
     setPackingGenerating(true);
     try {
-      await packingListService.generatePackingList({ trip_id: tripId });
+      const res = await packingListService.generatePackingList({ trip_id: tripId });
       await handlePackingLoad();
+      toast.success(res.items.length ? `Added ${res.items.length} ${res.items.length === 1 ? 'item' : 'items'}` : 'Your list already has everything we’d suggest');
       logger.info('Trip packing list generated', { component: 'PlanningTools', action: 'PACKING_GENERATE' });
     } catch (error) {
       logger.error('Failed to generate packing list', { component: 'PlanningTools' }, error);
@@ -405,6 +406,18 @@ export default function PlanningToolsPage() {
     } catch (error) {
       logger.error('Failed to update packing item', { component: 'PlanningTools' }, error);
       toast.error(apiErrorMessage(error, 'Couldn’t update that item.'));
+    }
+  };
+
+  const handlePackingDelete = async (item: PackingItem) => {
+    setPackingItems((items) => items.filter((i) => i.id !== item.id));
+    try {
+      await packingListService.deletePackingItem(item.id);
+      await handlePackingLoad();
+    } catch (error) {
+      logger.error('Failed to delete packing item', { component: 'PlanningTools' }, error);
+      toast.error(apiErrorMessage(error, 'Couldn’t remove that item.'));
+      await handlePackingLoad();
     }
   };
 
@@ -551,7 +564,8 @@ export default function PlanningToolsPage() {
       const result = await externalApiService.getDistanceMatrix({
         origins: validOrigins,
         destinations: validDestinations,
-        mode: distanceMode
+        mode: distanceMode,
+        context: trip?.destinations?.[0] || trip?.destination,
       });
       setDistanceData({ ...result, _source: distanceSource, _locations: distanceSource === 'itinerary' ? validOrigins.concat(validDestinations.slice(-1)) : undefined });
       logger.info('Distance calculated', { component: 'PlanningTools', source: distanceSource });
@@ -571,7 +585,7 @@ export default function PlanningToolsPage() {
     try {
       const result = await externalApiService.searchPlaces({
         query: placeQuery,
-        location: trip?.destination,
+        location: trip?.destinations?.[0] || trip?.destination,
         radius: 5000
       });
       setPlacesData(result);
@@ -1010,6 +1024,7 @@ export default function PlanningToolsPage() {
           {distanceData && (
             <div className="bg-white rounded-xl p-4 border border-neutral-100 shadow-sm">
               <p className="text-xs font-semibold text-neutral-500 mb-4">Results</p>
+              {distanceData.note && <p className="mb-4 rounded-xl bg-brass-soft px-3 py-2 text-xs text-brass-deep">{distanceData.note}</p>}
               
               {distanceData.status && distanceData.status !== 'OK' ? (
                 <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100">
@@ -1124,13 +1139,16 @@ export default function PlanningToolsPage() {
 
             {placesData && (
               <>
-                <p className="text-xs text-neutral-500">Found {placesData.results?.length ?? 0} places</p>
+                <p className="text-xs text-neutral-500">{placesData.results?.length ? `Found ${placesData.results.length} ${placesData.results.length === 1 ? 'place' : 'places'}` : 'Nothing found. Try a simpler search, like "cafes" or "museums".'}{placesData.source === 'OpenStreetMap' && placesData.results?.length ? ' from OpenStreetMap' : ''}</p>
                 <div className="grid md:grid-cols-2 gap-3">
                   {placesData.results?.map((place: any, i: number) => (
                     <div key={i} className="bg-white border border-neutral-200 rounded-xl p-4">
                       <p className="text-sm font-semibold text-neutral-900 mb-1">{place.name}</p>
-                      {place.address && <p className="text-xs text-neutral-500 mb-2 flex items-center gap-1"><MapPin className="w-3 h-3" />{place.address}</p>}
+                      {place.kind && <p className="mb-1 text-xs capitalize text-neutral-500">{place.kind}</p>}
+                      {(place.address || place.formatted_address) && <p className="text-xs text-neutral-500 mb-2 flex items-start gap-1"><MapPin className="mt-0.5 w-3 h-3 shrink-0" />{place.address || place.formatted_address}</p>}
+                      {place.opening_hours && <p className="mb-2 text-xs text-neutral-500">Open {place.opening_hours}</p>}
                       {place.rating  && <span className="text-xs text-brass-deep">★ {place.rating}</span>}
+                      {place.map_url && <a href={place.map_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-signal hover:underline"><MapPin className="h-3 w-3" /> View on map</a>}
                     </div>
                   ))}
                 </div>
@@ -1390,28 +1408,38 @@ export default function PlanningToolsPage() {
           ) : visiblePackingItems.length > 0 ? (
             <div className="space-y-2">
               {visiblePackingItems.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => handlePackingToggle(item)}
-                  aria-pressed={item.is_packed}
-                  className="w-full text-left bg-white border border-neutral-200 rounded-xl p-3 flex items-start gap-3 hover:bg-fog transition-colors"
-                >
-                  <div className="pt-0.5">
-                    {item.is_packed ? (
-                      <CheckSquare className="w-4 h-4 text-signal" />
-                    ) : (
-                      <Square className="w-4 h-4 text-neutral-500" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium ${item.is_packed ? 'text-neutral-500 line-through' : 'text-neutral-900'}`}>
-                      {item.item_name}
-                      {item.quantity > 1 ? ` x${item.quantity}` : ''}
-                    </p>
-                    <p className="text-xs text-neutral-500 mt-0.5 capitalize">{item.category}</p>
-                    {item.notes && <p className="text-xs text-neutral-500 mt-0.5">{item.notes}</p>}
-                  </div>
-                </button>
+                <div key={item.id} className="flex items-start gap-1 rounded-xl border border-neutral-200 bg-white transition-colors hover:bg-fog">
+                  <button
+                    type="button"
+                    onClick={() => handlePackingToggle(item)}
+                    aria-pressed={item.is_packed}
+                    className="flex min-w-0 flex-1 items-start gap-3 p-3 text-left"
+                  >
+                    <div className="pt-0.5">
+                      {item.is_packed ? (
+                        <CheckSquare className="w-4 h-4 text-signal" />
+                      ) : (
+                        <Square className="w-4 h-4 text-neutral-500" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-medium ${item.is_packed ? 'text-neutral-500 line-through' : 'text-neutral-900'}`}>
+                        {item.item_name}
+                        {item.quantity > 1 ? ` x${item.quantity}` : ''}
+                      </p>
+                      <p className="text-xs text-neutral-500 mt-0.5 capitalize">{item.category}</p>
+                      {item.notes && <p className="text-xs text-neutral-500 mt-0.5">{item.notes}</p>}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePackingDelete(item)}
+                    aria-label={`Remove ${item.item_name}`}
+                    className="m-2 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-700"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               ))}
             </div>
           ) : (

@@ -134,6 +134,8 @@ async def _reverse_geocode(lat: float, lon: float) -> dict:
                     "format": "json",
                     "zoom": 10,
                     "addressdetails": 1,
+                    # Stamps read in English, not the local script (a Riyadh photo said "الرياض").
+                    "accept-language": "en",
                 },
                 headers={"User-Agent": "WandrAI-TravelPlanner/1.0"},
             )
@@ -202,12 +204,16 @@ def _stamp_out(stamp: PassportStamp, home) -> dict:
     return item
 
 
-async def _owner_hometown(user_id: str):
+async def _owner(user_id: str) -> User | None:
     try:
-        owner = await User.get(ObjectId(user_id))
+        return await User.get(ObjectId(user_id))
     except InvalidId:
         return None
-    return owner.hometown if owner else None
+
+
+def _member_since(user: User | None) -> str | None:
+    """The account's join date, so the passport and Settings show the same 'Member since'."""
+    return user.created_at.isoformat() if user and getattr(user, "created_at", None) else None
 
 
 def _home_out(home, public: bool = False) -> dict | None:
@@ -216,6 +222,36 @@ def _home_out(home, public: bool = False) -> dict | None:
     if public:  # a shared passport says the hometown is verified, not where it is
         return {"verified": home.verified}
     return {"label": home.label, "country": home.country, "verified": home.verified}
+
+
+def _not_latin(text: Optional[str]) -> bool:
+    """True when a name has letters outside the Latin script, e.g. Arabic or Devanagari."""
+    import unicodedata
+    for ch in text or "":
+        if ch.isalpha() and not unicodedata.name(ch, "").startswith("LATIN"):
+            return True
+    return False
+
+
+async def _rename_foreign_stamps(user: User, limit: int = 3) -> bool:
+    """Re-geocode older stamps saved in a local script so they read in English.
+
+    A few per visit keeps Nominatim's one-request-a-second rule. Returns True if any changed.
+    """
+    stamps = await PassportStamp.find({"user_id": str(user.id)}).to_list()
+    changed = False
+    for stamp in [s for s in stamps if _not_latin(s.city) or _not_latin(s.country)][:limit]:
+        if stamp.latitude is None or stamp.longitude is None:
+            continue
+        geo = await _reverse_geocode(stamp.latitude, stamp.longitude)
+        if not geo.get("country") or _not_latin(geo.get("city")) or _not_latin(geo.get("country")):
+            continue
+        stamp.city, stamp.country = geo["city"], geo["country"]
+        if _not_latin(stamp.location_name):  # keep a name the traveller typed in English
+            stamp.location_name = geo["location_name"]
+        await stamp.save()
+        changed = True
+    return changed
 
 
 async def _get_owned_passport(user: User) -> DigitalPassport:
@@ -343,6 +379,8 @@ async def get_passport(
     current_user: User = Depends(get_current_user),
 ):
     """Get current user's digital passport data."""
+    if await _rename_foreign_stamps(current_user):
+        await _refresh_passport(current_user)
     passport = await _get_owned_passport(current_user)
     if not passport:
         # Create empty passport
@@ -364,7 +402,7 @@ async def get_passport_card(
     stamps = await PassportStamp.find({"user_id": str(current_user.id)}).sort([("created_at", -1)]).limit(9).to_list()
 
     return {
-        "passport": passport.to_dict(),
+        "passport": {**passport.to_dict(), "member_since": _member_since(current_user)},
         "stamps": [_stamp_out(s, current_user.hometown) for s in stamps],
         "share_enabled": bool(passport.share_token),
         "hometown": _home_out(current_user.hometown),
@@ -468,9 +506,10 @@ async def get_shared_passport(share_token: str):
         raise HTTPException(status_code=404, detail="Passport not found")
 
     stamps = await PassportStamp.find({"user_id": passport.user_id}).sort([("created_at", -1)]).limit(9).to_list()
-    home = await _owner_hometown(passport.user_id)
+    owner = await _owner(passport.user_id)
+    home = owner.hometown if owner else None
 
-    public_passport = passport.to_dict()
+    public_passport = {**passport.to_dict(), "member_since": _member_since(owner)}
     public_passport.pop("user_id", None)
     public_stamps = []
     for stamp in stamps:

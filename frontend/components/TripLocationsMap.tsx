@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { TripMapLocation } from '@/lib/maps-service';
 import L from 'leaflet';
+import { CATEGORY_HEX } from '@/lib/category-colors';
 
 interface TripLocationsMapProps {
   locations: TripMapLocation[];
@@ -13,6 +14,8 @@ interface TripLocationsMapProps {
   heightClass?: string;
   /** Show the stay/activity/dining key on the framed map. */
   legend?: boolean;
+  /** Places are still being looked up (more pins coming). */
+  pending?: boolean;
 }
 
 function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[]; reserveLeft?: number }) {
@@ -49,27 +52,39 @@ function FitBounds({ locations, reserveLeft = 0 }: { locations: TripMapLocation[
   return null;
 }
 
+// The trip's destination itself: the brand forest, so it reads as the anchor, not a stop.
+const DESTINATION_HEX = '#0b2e28';
+
+const LEGEND = [
+  { label: 'Destination', hex: DESTINATION_HEX },
+  { label: 'Stay / Base', hex: CATEGORY_HEX.accommodation },
+  { label: 'Activity', hex: CATEGORY_HEX.activities },
+  { label: 'Dining', hex: CATEGORY_HEX.food },
+];
+
 const getMarkerColor = (kind?: string) => {
   switch (kind?.toLowerCase()) {
     case 'stamp':
       return '#0f5246'; // Signal green for passport stamps
+    case 'destination':
+      return DESTINATION_HEX;
     case 'day_destination':
     case 'hotel':
     case 'accommodation':
-      return '#3b82f6'; // Blue for Stay/Base
+      return CATEGORY_HEX.accommodation;
     case 'restaurant':
     case 'food':
     case 'dining':
-      return '#f59e0b'; // Amber for Dining
+      return CATEGORY_HEX.food;
     case 'activity':
     case 'attraction':
-      return '#10b981'; // Emerald for Activities
+      return CATEGORY_HEX.activities;
     default:
-      return '#ef4444'; // Red fallback
+      return CATEGORY_HEX.other;
   }
 };
 
-export default function TripLocationsMap({ locations, fill = false, heightClass = 'h-[420px]', legend = true }: TripLocationsMapProps) {
+export default function TripLocationsMap({ locations, fill = false, heightClass = 'h-[420px]', legend = true, pending = false }: TripLocationsMapProps) {
   const markerLocations = locations.filter(
     (loc) => typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
   );
@@ -135,20 +150,20 @@ export default function TripLocationsMap({ locations, fill = false, heightClass 
         })}
       </MapContainer>
 
+      {markerLocations.length === 0 && (
+        <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-white/70 p-6 text-center text-sm text-neutral-600 backdrop-blur-[2px]">
+          {pending ? 'Finding the places on the map…' : locations.length ? "Couldn't place these stops on the map yet." : 'Places in the plan will appear here.'}
+        </div>
+      )}
+
       {/* Floating Legend Overlay */}
       {!fill && legend && <div className="absolute bottom-4 left-4 z-[1000] bg-white/95 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/80 shadow-md flex gap-4 text-[10px] font-bold text-neutral-700 pointer-events-auto select-none">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] border border-white shadow-sm" />
-          Stay / Base
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] border border-white shadow-sm" />
-          Activity
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] border border-white shadow-sm" />
-          Dining
-        </div>
+        {LEGEND.map((item) => (
+          <div key={item.label} className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border border-white shadow-sm" style={{ backgroundColor: item.hex }} />
+            {item.label}
+          </div>
+        ))}
       </div>}
     </div>
   );

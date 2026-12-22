@@ -6,6 +6,8 @@ export interface DistanceMatrixRequest {
   origins: string[];
   destinations: string[];
   mode?: 'driving' | 'walking' | 'bicycling' | 'transit';
+  /** Trip destination, so stop names are looked up there. */
+  context?: string;
 }
 
 export interface DirectionsRequest {

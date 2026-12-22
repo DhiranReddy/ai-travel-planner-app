@@ -9,7 +9,7 @@ import { Trip } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 import { authService } from '@/lib/auth-service';
 import DynamicImage from '@/components/DynamicImage';
-import { tripStatusLabel } from '@/lib/trip-status';
+import { tripBadgeLabel } from '@/lib/trip-status';
 
 interface TripCardProps {
   trip: Trip;
@@ -91,7 +91,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
           <div className="flex items-start justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium backdrop-blur-md">
               {trip.status === 'completed' && <PartyPopper className="h-3 w-3" />}
-              {tripStatusLabel(trip.status)}
+              {tripBadgeLabel(trip)}
             </span>
             {isOwner !== undefined && (
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${

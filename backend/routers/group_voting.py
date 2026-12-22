@@ -223,7 +223,10 @@ async def auto_pick_poll_winner(
             detail="Only trip owner/admin can auto-pick winners",
         )
 
-    result = poll.auto_pick_winner()
+    try:
+        result = poll.auto_pick_winner()
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     await poll.save()
 
     logger.info(f"[GROUP_VOTE] Auto-picked winner for poll {poll_id} by {current_user.email}")
@@ -253,9 +256,14 @@ async def auto_pick_trip_winners(
 
     polls = await GroupVote.find({"trip_id": trip_id, "is_closed": False}).to_list()
     winners = []
+    skipped = 0
 
     for poll in polls:
-        result = poll.auto_pick_winner()
+        try:
+            result = poll.auto_pick_winner()
+        except ValueError:
+            skipped += 1  # no votes yet, or a tie: leave it open
+            continue
         await poll.save()
         winners.append(
             AutoPickWinnerResponse(
@@ -274,7 +282,42 @@ async def auto_pick_trip_winners(
         trip_id=trip_id,
         processed_polls=len(winners),
         winners=winners,
+        skipped=skipped,
     )
+
+
+async def _managed_poll(poll_id: str, current_user: User) -> GroupVote:
+    try:
+        poll = await GroupVote.get(ObjectId(poll_id))
+    except InvalidId:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid poll ID format")
+    if not poll:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Poll not found")
+    trip = await _get_trip_with_access(poll.trip_id, current_user)
+    if not await _can_manage_polls(trip, current_user) and poll.created_by_user_id != str(current_user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the trip owner or the poll's creator can change it")
+    return poll
+
+
+@router.post("/polls/{poll_id}/reopen", response_model=GroupVoteResponse)
+async def reopen_poll(poll_id: str, current_user: User = Depends(get_current_user)):
+    """Open a closed poll again so people can keep voting; its winner is cleared."""
+    poll = await _managed_poll(poll_id, current_user)
+    poll.is_closed = False
+    poll.winner_option_id = None
+    poll.winner_label = None
+    poll.auto_picked_at = None
+    poll.updated_at = datetime.utcnow()
+    await poll.save()
+    logger.info(f"[GROUP_VOTE] Reopened poll {poll_id} by {current_user.email}")
+    return _serialize_poll(poll, str(current_user.id))
+
+
+@router.delete("/polls/{poll_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_poll(poll_id: str, current_user: User = Depends(get_current_user)):
+    poll = await _managed_poll(poll_id, current_user)
+    await poll.delete()
+    logger.info(f"[GROUP_VOTE] Deleted poll {poll_id} by {current_user.email}")
 
 
 @router.get("/trips/{trip_id}/winners")

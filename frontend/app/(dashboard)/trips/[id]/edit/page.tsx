@@ -20,7 +20,7 @@ const tripSchema = z.object({
   end_date: z.string().min(1, 'Pick an end date'),
   description: z.string().optional(),
   // An empty number input gives NaN; treat it as "no budget" (null clears it on the server).
-  budget: z.preprocess((v) => (typeof v === 'number' && Number.isNaN(v) ? null : v), z.number().min(0).nullable().optional()),
+  budget: z.preprocess((v) => (typeof v === 'number' && Number.isNaN(v) ? null : v), z.number({ message: 'Enter the budget as a number.' }).min(0, 'Budget can’t be negative.').nullable().optional()),
   status: z.enum(['planning', 'confirmed', 'completed', 'cancelled']),
 }).refine((data) => new Date(data.end_date) >= new Date(data.start_date), {
   message: 'The trip has to end on or after the day it starts',
@@ -194,7 +194,7 @@ export default function EditTripPage() {
           <div>
             <label htmlFor="budget" className={labelClass}>Budget ({currency})</label>
             <input {...register('budget', { valueAsNumber: true })} type="number" id="budget"
-              className={inputClass} min="0" step="100" />
+              className={inputClass} min="0" step="any" />
             {errors.budget && <p role="alert" className={errorClass}>{errors.budget.message}</p>}
           </div>
 

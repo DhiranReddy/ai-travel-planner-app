@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { differenceInCalendarDays, format, isBefore, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { ArrowRight, CalendarDays, ChevronDown, Clock, Loader2, MapPin, Plus, Sparkles, UserPlus, Users, Wallet } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
@@ -20,6 +20,7 @@ import { MapBackdrop } from '@/components/MapBackdrop';
 import DynamicImage from '@/components/DynamicImage';
 import { formatCurrency } from '@/lib/currency';
 import { sortTripsSoonest } from '@/lib/trip-order';
+import { tripPhase } from '@/lib/trip-status';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), { ssr: false });
 
@@ -47,8 +48,8 @@ function costLabel(cost?: string) {
 }
 
 function isPast(trip: Trip) {
-  const end = safeDate(trip.end_date);
-  return trip.status === 'completed' || (end ? isBefore(end, new Date()) : false);
+  const phase = tripPhase(trip);
+  return phase === 'completed' || phase === 'cancelled';
 }
 
 function Chip({ icon: Icon, children }: { icon: typeof MapPin; children: React.ReactNode }) {
@@ -198,6 +199,7 @@ export default function DashboardPage() {
     queryKey: ['map-locations', selected?.id],
     queryFn: () => mapsService.getTripLocations(selected!.id),
     enabled: !!selected,
+    refetchInterval: (q) => (q.state.data?.pending && q.state.dataUpdateCount < 12 ? 5000 : false),
   });
 
   const initials = (user?.name || user?.email || 'You').split(' ').map((p) => p[0]).join('').toUpperCase().slice(0, 2);

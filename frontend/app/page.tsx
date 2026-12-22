@@ -214,7 +214,7 @@ function AppMockup() {
       <div className="flex items-center gap-3 border-b border-line bg-[#fbfbfb] px-4 py-2.5">
         <span className="flex gap-1.5" aria-hidden><i className="h-2.5 w-2.5 rounded-full bg-[#ff6159]" /><i className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" /><i className="h-2.5 w-2.5 rounded-full bg-[#28c941]" /></span>
         <span className="hidden items-center gap-3 text-muted sm:flex"><PanelLeft className="h-3.5 w-3.5" /><ChevronLeft className="h-3.5 w-3.5" /><ChevronRight className="h-3.5 w-3.5" /></span>
-        <span className="mx-auto w-full max-w-md truncate rounded-md bg-fog px-3 py-1 text-center text-[11px] text-muted">wandrai.app</span>
+        <span className="mx-auto w-full max-w-md truncate rounded-md bg-fog px-3 py-1 text-center text-[11px] text-muted">wandrai.dhiranreddy.cyou</span>
         <span className="hidden w-[60px] sm:block" aria-hidden />
       </div>
 
@@ -504,7 +504,7 @@ export default function HomePage() {
             <ul className="mt-4 space-y-3 text-sm text-muted">
               <li><Link href="/register" className="hover:text-ink">Create account</Link></li>
               <li><Link href="/login" className="hover:text-ink">Sign in</Link></li>
-              <li><a href="mailto:hello@wandrai.app" className="hover:text-ink">Contact</a></li>
+              <li><a href="mailto:wandrAI@dhiranreddy.cyou" className="hover:text-ink">Contact</a></li>
             </ul>
           </div>
         </div>

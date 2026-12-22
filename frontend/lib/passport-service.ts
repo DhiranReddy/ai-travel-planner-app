@@ -35,6 +35,8 @@ export interface DigitalPassport {
   total_stamps: number;
   countries_visited: string[];
   cities_visited: string[];
+  /** The account's join date; the passport's own created_at is when it was first opened. */
+  member_since?: string;
   created_at?: string;
   updated_at?: string;
 }

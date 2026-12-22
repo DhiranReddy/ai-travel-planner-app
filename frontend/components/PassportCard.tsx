@@ -1,6 +1,7 @@
 'use client';
 
 import { format } from 'date-fns';
+import { parseTimestamp } from '@/lib/utils';
 import { type DigitalPassport, type PassportStamp } from '@/lib/passport-service';
 
 interface PassportCardProps {
@@ -51,7 +52,8 @@ function InkStamp({ stamp, index }: { stamp: PassportStamp; index: number }) {
 export default function PassportCard({ passport, stamps, open, onToggle }: PassportCardProps) {
   const name = passport.user_name || 'Traveller';
   const number = `WA ${(passport.id || '000000').slice(-6).toUpperCase()}`;
-  const since = stampDate(passport.created_at);
+  const joined = passport.member_since || passport.created_at;
+  const since = joined ? format(parseTimestamp(joined), 'd MMM yyyy') : null;
   const shown = stamps.slice(0, SLOTS);
   const interactive = Boolean(onToggle);
 

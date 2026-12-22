@@ -8,11 +8,12 @@ export interface ImageResult {
 class ImageService {
   /**
    * Fetch a contextually relevant image URL for the given query.
-   * The backend resolves it from Unsplash and caches it in MongoDB for 7 days.
+   * The backend resolves it from Wikipedia or Wikimedia Commons and caches it for 7 days.
    */
-  async getImage(query: string): Promise<ImageResult> {
+  async getImage(query: string, stop?: { place: string; near: string }): Promise<ImageResult> {
+    // With a stop, the backend only accepts a photo of that stop, never the city's.
     const response = await apiClient.get<ImageResult>('/external/image', {
-      params: { q: query },
+      params: stop ? { q: query, place: stop.place, near: stop.near } : { q: query },
     });
     return response.data;
   }
@@ -28,9 +29,14 @@ class ImageService {
       .replace(/^(morning|afternoon|evening|night)\s*:\s*/i, '')
       .trim();
 
+    // A destination's own photo: same query everywhere (trip header, Explore, Saved), so one
+    // place gets one cover instead of "Jaipur, Rajasthan Jaipur, Rajasthan" finding a desert.
+    const dest = destination.trim();
+    if (!dest || cleaned.toLowerCase() === dest.toLowerCase()) return cleaned;
+
     // Take at most the first 4 words + the destination
     const words = cleaned.split(/\s+/).slice(0, 4).join(' ');
-    return `${words} ${destination}`.trim();
+    return `${words} ${dest}`.trim();
   }
 }
 

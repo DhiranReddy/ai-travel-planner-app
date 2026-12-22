@@ -84,7 +84,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const { data: trips = [] } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips(), enabled: !!user });
+  const { data: trips = [], isPending: tripsLoading } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips(), enabled: !!user });
   const recentTrips = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sortTripsSoonest(trips)
@@ -149,7 +149,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </nav>
 
         {!collapsed && (
-          <div className="mt-5 min-h-0 flex-1 border-t border-line pt-4">
+          <div className="mt-5 min-h-0 flex-1 overflow-y-auto border-t border-line pt-4">
             <button type="button" onClick={() => setRecentOpen((v) => !v)} aria-expanded={recentOpen} className="flex w-full items-center justify-between px-2 text-xs font-medium text-muted hover:text-ink">
               {search ? 'Search results' : 'Your trips'} <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ease-out ${recentOpen ? '' : '-rotate-90'}`} />
             </button>
@@ -159,7 +159,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <Link key={trip.id} href={`/trips/${trip.id}`} className={`block truncate rounded-lg px-2 py-1.5 text-sm ${pathname.startsWith(`/trips/${trip.id}`) ? 'bg-fog text-ink' : 'text-muted hover:bg-fog hover:text-ink'}`}>
                     {trip.name || trip.destinations?.[0] || 'Untitled trip'}
                   </Link>
-                )) : <p className="px-2 py-1.5 text-sm text-muted">{search ? 'No trips match your search.' : 'Your trips will show up here.'}</p>}
+                )) : tripsLoading ? (
+                  <div className="space-y-2 px-2 py-1.5" aria-label="Loading trips">
+                    {[0, 1, 2].map((i) => <div key={i} className="h-4 animate-pulse rounded bg-fog" style={{ width: `${80 - i * 15}%` }} />)}
+                  </div>
+                ) : <p className="px-2 py-1.5 text-sm text-muted">{search ? 'No trips match your search.' : 'Your trips will show up here.'}</p>}
               </div>
             </Collapse>
           </div>

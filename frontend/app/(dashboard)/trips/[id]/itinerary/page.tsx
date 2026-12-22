@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
-import { useParams } from 'next/navigation';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { tripService } from '@/lib/trip-service';
@@ -12,9 +12,13 @@ import { useQuestionnaireStatus } from '@/lib/use-questionnaire-status';
 import { QuestionnaireRequired } from '@/components/QuestionnaireRequired';
 import DynamicImage from '@/components/DynamicImage';
 import { GeneratingPlan } from '@/components/GeneratingPlan';
+import { PlanEditor } from '@/components/itinerary/PlanEditor';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { authService } from '@/lib/auth-service';
+import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
-import { Sparkles, MapPin, Users, Calendar, Edit3, Eye, Share2, Download, Plus, Edit, Trash2, Send, Wand2, ChevronRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { Sparkles, MapPin, Users, Calendar, Edit3, Share2, Download, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
@@ -33,6 +37,8 @@ function MapWidget({ tripId }: { tripId: string }) {
     queryFn: () => mapsService.getTripLocations(tripId),
     enabled: !!tripId,
     staleTime: 5 * 60 * 1000,
+    // Places still being looked up arrive on the next request.
+    refetchInterval: (q) => (q.state.data?.pending && q.state.dataUpdateCount < 12 ? 5000 : false),
   });
 
   if (isLoading) {
@@ -46,7 +52,7 @@ function MapWidget({ tripId }: { tripId: string }) {
   const locations = mapData?.locations ?? [];
 
   return (
-    <TripLocationsMap locations={locations} heightClass="h-[260px]" />
+    <TripLocationsMap locations={locations} pending={mapData?.pending} heightClass="h-[260px]" />
   );
 }
 
@@ -55,10 +61,11 @@ export default function TripItineraryPage() {
   const tripId = params?.id as string;
   const queryClient = useQueryClient();
 
+  const router = useRouter();
+  const askConfirm = useConfirm();
   const [layoutMode, setLayoutMode] = useState<'editorial' | 'builder'>('editorial');
   const [selectedDay, setSelectedDay] = useState<number>(1);
-  const [aiPrompt, setAiPrompt] = useState('');
-  const [isSubmittingPrompt, setIsSubmittingPrompt] = useState(false);
+  const currency = authService.getStoredUser()?.currency_preference || 'USD';
 
   useEffect(() => {
     logger.componentMount('TripItineraryPage', { tripId });
@@ -89,15 +96,42 @@ export default function TripItineraryPage() {
   // Plans are built from the questionnaire, so Generate waits until it is answered.
   const questionnaireStatus = useQuestionnaireStatus(tripId);
 
+  // A plan started earlier (even before a reload) keeps generating on the server: pick it back up.
+  const { data: genStatus } = useQuery({
+    queryKey: ['itinerary-generation', tripId],
+    queryFn: () => itineraryService.getGenerationStatus(tripId),
+    enabled: !!tripId,
+    refetchInterval: (q) => (q.state.data?.generating ? 4000 : false),
+  });
+  const serverGenerating = !!genStatus?.generating;
+  // When a plan finishes generating, load it (and its map pins).
+  const wasGenerating = useRef(false);
+  useEffect(() => {
+    if (serverGenerating) wasGenerating.current = true;
+    else if (wasGenerating.current) {
+      wasGenerating.current = false;
+      queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['map-locations', tripId] });
+    }
+  }, [serverGenerating, queryClient, tripId]);
+
   // Mutation to trigger AI Generation
   const generateMutation = useMutation({
     mutationFn: () => itineraryService.generateItinerary(tripId),
     // The request returns once the plan is saved, so refresh straight away.
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['map-locations', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['itinerary-generation', tripId] });
+      setLayoutMode('editorial');
       toast.success('Your plan is ready');
     },
     onError: (err: any) => {
+      if (err?.response?.status === 409) {
+        // Already running (another tab, or before a reload): wait for that one.
+        queryClient.invalidateQueries({ queryKey: ['itinerary-generation', tripId] });
+        return;
+      }
       const timedOut = err?.code === 'ECONNABORTED';
       toast.error(
         timedOut
@@ -118,6 +152,20 @@ export default function TripItineraryPage() {
   const travelersCount = Math.max(1, participants.filter((p: { status?: string }) => p.status === 'accepted').length);
   const travelersLabel = `${travelersCount} ${travelersCount === 1 ? 'traveller' : 'travellers'}`;
   const activeItinerary = itineraries[0] || null;
+  const isGenerating = generateMutation.isPending || serverGenerating;
+  const planDays = activeItinerary?.daily_schedule?.length ?? 0;
+  const planStart = activeItinerary?.daily_schedule?.[0]?.date;
+  // The trip's dates changed after this plan was made: say so instead of quietly showing a short plan.
+  const planOutOfDate = !!activeItinerary && !!trip && (planDays !== tripDays || (!!planStart && planStart.slice(0, 10) !== trip.start_date.slice(0, 10)));
+
+  const regenerate = async () => {
+    const ok = await askConfirm({
+      title: 'Regenerate the plan?',
+      description: "WandrAI builds a new plan from the trip's dates, the group's answers and votes. The current plan stays in the version history.",
+      confirmLabel: 'Regenerate',
+    });
+    if (ok) generateMutation.mutate();
+  };
 
   // Process itinerary schedule
   // Order a day's stops by clock time; words like "Lunch" or "Evening" get their usual hour.
@@ -165,38 +213,14 @@ export default function TripItineraryPage() {
       }
       return {
         day: day.day,
-        title: day.title || `Day ${day.day}`,
-        date: `Day ${day.day}`,
+        title: day.theme || day.title || `Day ${day.day}`,
+        date: day.date || '',
         activities: items.sort((a, b) => timeRank(a.time) - timeRank(b.time)),
       };
     });
   }, [activeItinerary]);
 
   const stopsCount = currentItineraryDays.reduce((total, day) => total + day.activities.length, 0);
-
-  const handleAiAdjust = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!aiPrompt.trim()) return;
-
-    setIsSubmittingPrompt(true);
-    logger.userAction('AI Itinerary adjust requested', 'Chat Input', {
-      component: 'TripItineraryPage',
-      prompt: aiPrompt,
-    });
-
-    try {
-      if (activeItinerary) {
-        await itineraryService.optimizeItinerary(activeItinerary.id, aiPrompt, 'general');
-        toast.success('Itinerary adjustment requested');
-        queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] });
-        setIsSubmittingPrompt(false);
-        setAiPrompt('');
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'AI adjustment failed');
-      setIsSubmittingPrompt(false);
-    }
-  };
 
   // Scroll helper for Editorial View day tabs
   const scrollToDaySection = (dayNum: number) => {
@@ -218,7 +242,7 @@ export default function TripItineraryPage() {
           <h3 className="mb-2 font-serif text-2xl text-neutral-950">No plan yet</h3>
           <p className="text-neutral-500 text-sm mb-6">
             Generate a day-by-day plan from your dates, destination and the group&apos;s preferences.</p>
-          {generateMutation.isPending ? (
+          {isGenerating ? (
             <GeneratingPlan destination={destination} />
           ) : (
             <div className="w-full space-y-3">
@@ -253,20 +277,8 @@ export default function TripItineraryPage() {
     );
   }
 
-  const handleShare = async () => {
-    const token = trip?.share_token;
-    const url = token ? `${window.location.origin}/shared/${token}` : window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: trip?.name || destination, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      toast.success(token ? 'Public link copied' : 'Link copied. Only people on this trip can open it.');
-    } catch (err) {
-      if ((err as DOMException)?.name !== 'AbortError') toast.error('Could not share the link. Copy it from the address bar instead.');
-    }
-  };
+  // One way to share a trip: the dialog on the trip overview (guest link, password, revoke).
+  const handleShare = () => router.push(`/trips/${tripId}?share=1`);
 
   return (
     <div className="w-full font-sans">
@@ -295,11 +307,29 @@ export default function TripItineraryPage() {
               <button type="button" onClick={() => window.print()} className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
                 <Download className="h-3.5 w-3.5" /> Save as PDF
               </button>
-              <button type="button" onClick={() => setLayoutMode('builder')} className="flex h-10 items-center gap-2 rounded-full bg-signal px-5 text-sm font-medium text-white transition hover:bg-signal-hover">
+              <button type="button" onClick={regenerate} disabled={isGenerating} className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog disabled:opacity-50">
+                <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} /> Regenerate
+              </button>
+              <button type="button" onClick={() => setLayoutMode('builder')} disabled={isGenerating} className="flex h-10 items-center gap-2 rounded-full bg-signal px-5 text-sm font-medium text-white transition hover:bg-signal-hover disabled:opacity-50">
                 <Edit3 className="h-3.5 w-3.5" /> Edit plan
               </button>
             </div>
           </div>
+
+          {isGenerating ? (
+            <div className="rounded-3xl border border-line bg-white p-6 print:hidden">
+              <GeneratingPlan destination={destination} />
+              <p className="mt-3 text-center text-xs text-neutral-500">You can leave this page. The new plan replaces this one when it&apos;s ready.</p>
+            </div>
+          ) : planOutOfDate && (
+            <div className="flex flex-col gap-3 rounded-3xl border border-brass/30 bg-brass-soft p-5 sm:flex-row sm:items-center sm:justify-between print:hidden">
+              <p className="flex items-start gap-2 text-sm text-brass-deep">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Your trip is {durationText} from {datesText}, but this plan covers {planDays} {planDays === 1 ? 'day' : 'days'}{planStart && isValid(parseISO(planStart)) ? ` from ${format(parseISO(planStart), 'd MMM')}` : ''}. Regenerate to plan the trip as it is now.</span>
+              </p>
+              <button type="button" onClick={regenerate} className="h-10 shrink-0 rounded-full bg-signal px-5 text-sm font-medium text-white hover:bg-signal-hover">Regenerate</button>
+            </div>
+          )}
 
           {/* Day tabs */}
           <div className="flex items-center gap-4 border-b border-line py-3 print:hidden">
@@ -429,7 +459,7 @@ export default function TripItineraryPage() {
                       {trip?.budget && (
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-neutral-500 font-medium">Budget</span>
-                          <span className="font-bold text-neutral-900">${trip.budget.toLocaleString()}</span>
+                          <span className="font-bold text-neutral-900">{formatCurrency(trip.budget, currency)}</span>
                         </div>
                       )}
                       {activeItinerary && (
@@ -450,222 +480,15 @@ export default function TripItineraryPage() {
         </div>
       )}
 
-      {/* ==================== 2. BUILDER VIEW (IMAGE 2) ==================== */}
-      {layoutMode === 'builder' && (
-        <div className="grid grid-cols-1 lg:grid-cols-10 gap-6 pb-12 min-h-[calc(100vh-64px)] items-stretch">
-          
-          {/* Left Column: Sidebar Details & Days Selector (3 spans) */}
-          <div className="lg:col-span-3 space-y-4 flex flex-col justify-start">
-            
-            {/* Trip Details Card */}
-            <div className="bg-white rounded-3xl border border-line shadow-sm p-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-signal/10 flex items-center justify-center flex-shrink-0">
-                  <MapPin className="w-5 h-5 text-ink" />
-                </div>
-                <div>
-                  <h2 className="font-serif font-bold text-neutral-900 text-xl leading-snug">
-                    {destination}
-                  </h2>
-                  <p className="text-neutral-500 text-xs font-medium">{durationText}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 text-neutral-500 text-xs font-semibold border-t border-neutral-50 pt-3">
-                <span>📅 {datesText}</span>
-                <span>•</span>
-                <span>👥 {travelersLabel}</span>
-              </div>
-            </div>
-
-            {/* Days list selector menu */}
-            <div className="bg-white rounded-3xl border border-line shadow-sm p-4 space-y-2 flex-1">
-              <span className="mb-2 block px-1 text-sm text-neutral-500">
-                Days
-              </span>
-              
-              <div className="space-y-1.5">
-                {currentItineraryDays.map((day) => {
-                  const isActive = selectedDay === day.day;
-                  return (
-                    <button
-                      key={day.day}
-                      onClick={() => setSelectedDay(day.day)}
-                      className={`w-full rounded-xl p-3 text-left transition flex items-center justify-between border ${
-                        isActive
-                          ? 'bg-signal border-ink text-white shadow-md'
-                          : 'bg-white hover:bg-neutral-50 border-neutral-100 text-neutral-700'
-                      }`}
-                    >
-                      <div className="min-w-0 pr-2">
-                        <div className="font-semibold text-xs opacity-75">
-                          Day {day.day}
-                        </div>
-                        <div className="font-bold text-sm truncate mt-0.5">
-                          {day.title}
-                        </div>
-                      </div>
-                      
-                      {day.day < selectedDay ? (
-                        <CheckCircle2 className={`w-4 h-4 ${isActive ? 'text-white' : 'text-signal'}`} />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 opacity-50" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Toggle back to Editorial View */}
-              <button
-                onClick={() => setLayoutMode('editorial')}
-                className="w-full h-11 border border-neutral-200 hover:bg-neutral-50 rounded-xl font-semibold text-xs text-neutral-600 flex items-center justify-center gap-1.5 transition mt-6"
-              >
-                <Eye className="w-4 h-4" />
-                Back to the plan
-              </button>
-            </div>
-          </div>
-
-          {/* Center Column: Activities Editor & Assistant (4 spans) */}
-          <div className="lg:col-span-4 bg-white rounded-3xl border border-line p-6 flex flex-col justify-between min-h-[500px]">
-            
-            {/* Header */}
-            <div>
-              <div className="flex items-center justify-between pb-4 border-b border-neutral-100 mb-6">
-                <div>
-                  <span className="text-sm text-neutral-500">
-                    Day {selectedDay}
-                  </span>
-                  <h2 className="text-2xl font-serif font-bold text-neutral-900 mt-0.5">
-                    {currentItineraryDays[selectedDay - 1]?.title || 'Day plan'}
-                  </h2>
-                </div>
-
-                <button className="h-9 px-4 bg-signal/10 text-ink font-bold text-xs rounded-xl hover:bg-signal/20 transition flex items-center gap-1">
-                  <Wand2 className="w-3.5 h-3.5" />
-                  Optimize day
-                </button>
-              </div>
-
-              {/* Timeline stop items list */}
-              <div className="space-y-4">
-                {(currentItineraryDays[selectedDay - 1]?.activities || []).map((act: any, index: number) => (
-                  <div key={index} className="group relative">
-                    
-                    {/* Activity Item Card */}
-                    <div className="flex items-start gap-4 bg-neutral-50/60 rounded-3xl p-4 border border-line hover:border-line transition">
-                      <div className="font-bold text-sm text-neutral-700 w-12 flex-shrink-0 pt-0.5">
-                        {act.time}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-baseline gap-2">
-                          <h4 className="font-bold text-neutral-950 text-base truncate">
-                            {act.title}
-                          </h4>
-                          <span className="rounded-full bg-neutral-200/60 px-2 py-0.5 text-[11px] capitalize text-neutral-600">
-                            {act.category}
-                          </span>
-                        </div>
-                        <p className="text-neutral-500 text-xs mt-1.5 leading-relaxed">
-                          {act.description}
-                        </p>
-                      </div>
-
-                      {/* Edit / Delete control icons */}
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button className="p-1.5 rounded-lg hover:bg-neutral-200 text-neutral-500 hover:text-neutral-700 transition">
-                          <Edit className="w-3.5 h-3.5" />
-                        </button>
-                        <button className="p-1.5 rounded-lg hover:bg-red-50 text-neutral-500 hover:text-red-600 transition">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Timeline Add Activity Line Segment Indicator */}
-                    <div className="flex justify-center my-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button className="h-6 px-3 bg-white border border-neutral-200 rounded-full text-[10px] font-semibold text-neutral-500 hover:border-ink hover:text-ink flex items-center gap-1 shadow-sm transition">
-                        <Plus className="w-3 h-3" /> Add activity
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Empty State / Bottom Add activity button */}
-                {(!currentItineraryDays[selectedDay - 1]?.activities || currentItineraryDays[selectedDay - 1].activities.length === 0) && (
-                  <div className="text-center py-10 border-2 border-dashed border-neutral-100 rounded-2xl">
-                    <p className="text-neutral-500 text-xs">No activities planned for this day yet.</p>
-                  </div>
-                )}
-                <button className="w-full h-11 border border-dashed border-neutral-200 hover:border-ink rounded-2xl text-xs font-semibold text-neutral-500 hover:text-ink flex items-center justify-center gap-1.5 transition">
-                  <Plus className="w-4 h-4" /> Add activity
-                </button>
-              </div>
-            </div>
-
-            {/* Bottom prompt editor form */}
-            <form onSubmit={handleAiAdjust} className="mt-8 border-t border-neutral-100/60 pt-4 flex items-center gap-2">
-              <input
-                type="text"
-                placeholder="Ask AI to adjust your day..."
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-                disabled={isSubmittingPrompt}
-                className="flex-1 h-12 bg-neutral-50 border border-neutral-100 rounded-xl px-4 text-sm text-neutral-900 placeholder-neutral-400 outline-none transition focus:border-ink focus:ring-1 focus:ring-signal"
-              />
-              <button
-                type="submit"
-                disabled={isSubmittingPrompt || !aiPrompt.trim()}
-                className="w-12 h-12 rounded-xl bg-signal hover:bg-signal-hover text-white flex items-center justify-center flex-shrink-0 transition shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
-          </div>
-
-          {/* Right Column: Map & Day Statistics Summary (3 spans) */}
-          <div className="lg:col-span-3 space-y-4 flex flex-col justify-start">
-            
-            {/* Map Area */}
-            <div className="rounded-2xl overflow-hidden flex-1 min-h-[220px]">
-                              <MapWidget tripId={tripId} />
-              
-            </div>
-
-            {/* Day Summary statistics card */}
-            <div className="bg-white rounded-3xl border border-line shadow-sm p-5 space-y-4">
-              <h3 className="border-b border-line pb-2 font-serif text-xl text-neutral-950">
-                Day summary
-              </h3>
-              
-              <div className="space-y-3 text-sm font-semibold">
-                <div className="flex justify-between items-center">
-                  <span className="text-neutral-500 font-medium">🚶 Walking Distance</span>
-                  <span className="text-neutral-950">4.2 km</span>
-                </div>
-                
-                <div className="flex justify-between items-center">
-                  <span className="text-neutral-500 font-medium">Est. Cost</span>
-                  <span className="text-neutral-950">¥18,400</span>
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-neutral-500 font-medium">🌤️ Weather</span>
-                  <span className="text-neutral-950">18°C • Sunny</span>
-                </div>
-              </div>
-
-              {/* Action Button */}
-              <button className="w-full h-11 bg-signal text-white hover:bg-signal-hover rounded-full font-medium text-xs flex items-center justify-center gap-1.5 transition mt-6">
-                <Download className="w-4 h-4" />
-                Export itinerary
-              </button>
-            </div>
-          </div>
-
-        </div>
+      {layoutMode === 'builder' && activeItinerary && (
+        <PlanEditor
+          key={activeItinerary.id + activeItinerary.updated_at}
+          itinerary={activeItinerary}
+          currency={currency}
+          onClose={() => setLayoutMode('editorial')}
+          onSaved={() => queryClient.invalidateQueries({ queryKey: ['itineraries', tripId] })}
+          onRegenerateRequest={regenerate}
+        />
       )}
 
     </div>

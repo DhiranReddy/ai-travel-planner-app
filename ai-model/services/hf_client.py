@@ -172,7 +172,10 @@ RULES (strictly enforced):
    GOOD: "Burj Khalifa observation deck (Level 148)" | BAD: "famous tower"
    GOOD: "Nobu Dubai, Atlantis The Palm" | BAD: "upscale restaurant"
    GOOD: "Gold Souk, Deira, Sikkat Al Khail St" | BAD: "local souk"
-2. Each day: 3 activities (with times), 3 restaurants (Breakfast/Lunch/Dinner), 2 attractions.
+2. Each day: 3 restaurants (Breakfast/Lunch/Dinner), up to 3 activities (with times) and up to 2 attractions.
+   Use fewer when the group asked for a relaxed pace. Any "NON-NEGOTIABLE GROUP REQUIREMENTS" above
+   override these rules and the example below: diet, places to avoid and must-include events come first.
+   On the last day nothing may be scheduled after the departure to the airport or station.
 3. Give every cost as a realistic amount in {currency}.
 4. YOU MUST OUTPUT ALL {duration} DAYS — the slots below define exactly which days are needed.
 5. If group voting winners are present, treat them as constraints:

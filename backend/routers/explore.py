@@ -320,31 +320,52 @@ async def clone_itinerary(
     """Clone a published itinerary into the user's own trips."""
     pub = await _get_published_itinerary(itinerary_id)
 
-    # Create new trip
+    # Keep the plan's length and give it real, future dates (a month out) the owner can change.
+    import copy
+    from datetime import timedelta
+    from backend.models.trip import TripStatus
+    from backend.routers.trip import _attach_default_questionnaire
+
+    days = max(len(pub.daily_schedule or []), pub.duration_days or 1, 1)
+    start = datetime.combine((datetime.utcnow() + timedelta(days=30)).date(), datetime.min.time())
+    end = start + timedelta(days=days - 1)
+    schedule = copy.deepcopy(pub.daily_schedule or [])
+    for i, day in enumerate(schedule):
+        if isinstance(day, dict):
+            day["day"] = i + 1
+            day["date"] = (start + timedelta(days=i)).strftime("%Y-%m-%d")
+
+    home = current_user.hometown.label if getattr(current_user, "hometown", None) else None
+    # Two trips with the same name in the sidebar can't be told apart.
+    name = pub.title
+    if await Trip.find_one({"owner_id": str(current_user.id), "name": name}):
+        name = f"{pub.title} (copy)"[:100]
     new_trip = Trip(
-        name=f"{pub.title} (Cloned)",
-        start_date=datetime.utcnow(),
-        end_date=datetime.utcnow(),
-        origin="",
+        name=name,
+        start_date=start,
+        end_date=end,
+        origin=home or (pub.destinations[0] if pub.destinations else ""),
         destinations=pub.destinations,
-        description=f"Cloned from {pub.user_name}'s itinerary: {pub.title}",
+        description=f"Based on {pub.user_name}'s itinerary on Explore. Change the dates to suit you.",
         budget=pub.budget_estimate,
         owner_id=str(current_user.id),
         owner_email=current_user.email,
+        status=TripStatus.PLANNING,
     )
     await new_trip.insert()
+    await _attach_default_questionnaire(new_trip, current_user)
 
     # Create itinerary copy
     new_itin = Itinerary(
         trip_id=str(new_trip.id),
-        daily_schedule=pub.daily_schedule,
+        daily_schedule=schedule,
     )
     await new_itin.insert()
 
     logger.info(f"[EXPLORE] User {current_user.email} cloned {itinerary_id} → trip {new_trip.id}")
     return {
         "trip_id": str(new_trip.id),
-        "message": "Itinerary cloned successfully! You can now customise your trip.",
+        "message": "Copied to your trips. Change the dates to suit you.",
     }
 
 

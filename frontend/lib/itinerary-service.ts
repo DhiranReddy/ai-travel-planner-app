@@ -109,6 +109,12 @@ class ItineraryService {
     }
   }
 
+  /** Whether a plan is being generated for the trip right now (e.g. started before a page reload). */
+  async getGenerationStatus(tripId: string): Promise<{ generating: boolean }> {
+    const response = await apiClient.get<{ generating: boolean }>(`/itineraries/generation-status/${tripId}`);
+    return response.data;
+  }
+
   async optimizeItinerary(
     itineraryId: string,
     feedback: string,

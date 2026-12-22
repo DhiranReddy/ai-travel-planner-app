@@ -198,6 +198,12 @@ class AuthService {
     await apiClient.delete(`/auth/sessions/${sessionId}`);
   }
 
+  /** Sign out every device except this one. */
+  async revokeOtherSessions(keepSessionId: string): Promise<number> {
+    const response = await apiClient.delete<{ signed_out: number }>('/auth/sessions', { params: { keep: keepSessionId } });
+    return response.data.signed_out;
+  }
+
   getStoredUser(): User | null {
     if (typeof window === 'undefined') return null;
     const userStr = localStorage.getItem('user');

@@ -59,9 +59,8 @@ export default function AnalyticsPage() {
     );
   }
 
-  const budgetProgress = analytics.budget
-    ? Math.min((analytics.total_spent / analytics.budget) * 100, 100)
-    : 0;
+  // The figure shows the real share (it can pass 100%); only the bar is capped.
+  const budgetProgress = analytics.budget ? (analytics.total_spent / analytics.budget) * 100 : 0;
   const budgetRemaining = analytics.budget ? analytics.budget - analytics.total_spent : 0;
   const isOverBudget = analytics.budget ? analytics.total_spent > analytics.budget : false;
 

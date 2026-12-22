@@ -123,7 +123,7 @@ export default function ShareDialog({
         <div>
           <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2 mb-2">
             <Share2 className="h-5 w-5" />
-            Share Trip: {tripName}
+            Share {tripName}
           </h2>
           <p className="text-sm text-neutral-500">
             Create an unlisted link to share your trip with selected people

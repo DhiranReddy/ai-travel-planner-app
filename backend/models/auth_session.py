@@ -13,6 +13,9 @@ class AuthSession(Document):
     token_hash: Indexed(str, unique=True)
     expires_at: datetime
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    # When the person actually signed in. Refresh rotation makes a new row each time, so
+    # created_at moves; this stays put so "Signed in" matches "Last signed in".
+    signed_in_at: Optional[datetime] = None
     revoked_at: Optional[datetime] = None
     replaced_by: Optional[str] = None
     user_agent: Optional[str] = None

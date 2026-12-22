@@ -96,6 +96,7 @@ export default function TripExpensesPage() {
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['converted-expense-summary', tripId] });
       toast.success('Expense deleted');
     },
     onError: (error: any) => {
@@ -111,6 +112,7 @@ export default function TripExpensesPage() {
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['converted-expense-summary', tripId] });
       toast.success('Payment status updated');
     },
     onError: (error: any) => {
@@ -589,7 +591,8 @@ function ExpenseFormModal({
     amount: editingExpense?.amount || 0,
     currency: editingExpense?.currency,
     category: editingExpense?.category || 'other',
-    date: editingExpense?.date || defaultExpenseDate(tripStartDate, tripEndDate),
+    // The API sends a timestamp; a date input only shows YYYY-MM-DD.
+    date: editingExpense?.date ? String(editingExpense.date).slice(0, 10) : defaultExpenseDate(tripStartDate, tripEndDate),
     // Default to the user's own trip identity so the select shows what will be saved.
     paid_by: editingExpense?.paid_by || participants.find((p) => p.user_id === currentUserId)?.id || currentUserId || '',
     split_between: editingExpense?.split_between.map(s => ({ participant_id: s.participant_id, amount: s.amount })) || [],
@@ -597,7 +600,12 @@ function ExpenseFormModal({
     location: editingExpense?.location || '',
   });
 
-  const [splitEqually, setSplitEqually] = useState(!editingExpense);
+  // An expense that was split evenly opens with "Split equally" still on.
+  const [splitEqually, setSplitEqually] = useState(() => {
+    if (!editingExpense) return true;
+    const amounts = editingExpense.split_between.map((s) => s.amount);
+    return amounts.length > 0 && Math.max(...amounts) - Math.min(...amounts) <= 0.02;
+  });
   // New expenses split across everyone until the user changes the selection.
   const [selectionTouched, setSelectionTouched] = useState(!!editingExpense);
 
@@ -617,6 +625,7 @@ function ExpenseFormModal({
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['converted-expense-summary', tripId] });
       toast.success('Expense added');
       onClose();
     },
@@ -632,6 +641,7 @@ function ExpenseFormModal({
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
+      queryClient.invalidateQueries({ queryKey: ['converted-expense-summary', tripId] });
       toast.success('Expense updated');
       onClose();
     },
@@ -757,7 +767,7 @@ function ExpenseFormModal({
 
           <div>
             <label className="block text-sm font-medium text-neutral-600 mb-2">
-              Paid By *
+              Paid by *
             </label>
             <select
               value={formData.paid_by}
@@ -803,7 +813,7 @@ function ExpenseFormModal({
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="block text-sm font-medium text-neutral-600">
-                Split Between *
+                Split between *
               </label>
               <label className="flex items-center gap-2 text-sm text-neutral-500">
                 <input
@@ -862,7 +872,7 @@ function ExpenseFormModal({
                       )}
                       {split && (
                         <span className="text-sm text-neutral-500">
-                          {currency} {split.amount.toFixed(2)}
+                          {formatCurrency(split.amount, currency)}
                         </span>
                       )}
                     </div>

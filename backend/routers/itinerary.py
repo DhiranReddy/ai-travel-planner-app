@@ -22,6 +22,8 @@ from backend.models.questionnaire import QuestionnaireResponse, Questionnaire
 from backend.schemas.itinerary import ItineraryResponse
 from backend.services.ai_client import ai_client
 from backend.services.place_verification import VERIFY_BUDGET_S, drop_flagged, safe_verify
+from backend.services import plan_rules
+from backend.services.currency_service import currency_service
 from backend.routers.trip import _owner_currency
 from backend.dependencies.auth import get_current_user
 from backend.models.user import User
@@ -332,42 +334,86 @@ async def _drop_closed_places(result: Dict[str, Any], trip: Trip) -> Dict[str, A
     return result
 
 
-async def _generate_open_places_plan(trip: Trip, trip_data: dict, responses_data: list, payload) -> Dict[str, Any]:
-    """Generate a plan, then check its restaurants and sights are open when it sends people.
+async def _usd_rate(currency: str) -> Optional[float]:
+    """USD -> trip currency. None when rates are unreachable (the model then prices locally)."""
+    if currency == "USD":
+        return 1.0
+    try:
+        return float((await currency_service.convert(1.0, "USD", currency))["rate"])
+    except Exception as exc:
+        logger.warning(f"[PLAN_COSTS] no USD->{currency} rate, pricing in {currency} directly: {exc!r}")
+        return None
 
-    If some aren't, ask the AI once more with the closures spelled out (time permitting),
-    and drop whatever is still closed after that.
+
+def _finish_plan(result: Dict[str, Any], req: "plan_rules.Requirements", rate: Optional[float], currency: str,
+                 trip_id: Any) -> Dict[str, Any]:
+    """Last pass on a plan: drop what still breaks the rules, fix the shape, convert prices."""
+    schedule = _schedule_of(result)
+    left = plan_rules.find_violations(schedule, req)
+    if left:
+        logger.info(f"[PLAN_RULES] dropping {len(left)} entr(ies) that still break the requirements for trip {trip_id}")
+        plan_rules.drop_violations(schedule, left)
+    trimmed = plan_rules.trim_after_departure(schedule) + plan_rules.apply_pace(schedule, req.pace)
+    if trimmed:
+        logger.info(f"[PLAN_RULES] trimmed {trimmed} stop(s) for pace/departure on trip {trip_id}")
+    result["daily_schedule"] = schedule
+    if rate is not None and currency != "USD":
+        plan_rules.convert_plan_costs(result, rate, currency)
+    elif isinstance(result.get("estimated_cost"), dict):
+        result["estimated_cost"]["currency"] = currency
+    return result
+
+
+async def _generate_open_places_plan(trip: Trip, trip_data: dict, responses_data: list, payload,
+                                     req: Optional["plan_rules.Requirements"] = None,
+                                     rate: Optional[float] = 1.0, currency: str = "USD") -> Dict[str, Any]:
+    """Generate a plan, then check it against the group's requirements and opening hours.
+
+    If anything breaks (a place the group ruled out, a dish that breaks their diet, a closed
+    venue), ask the AI once more with the problems spelled out, time permitting, and drop
+    whatever is still wrong after that.
     """
+    req = req or plan_rules.Requirements()
     started = time.monotonic()
-    extra = payload.additional_instructions if payload else None
+    extra = "\n\n".join(filter(None, [plan_rules.requirements_prompt(req), payload.additional_instructions if payload else None]))
     criteria = payload.optimization_criteria if payload else None
     result = await ai_client.generate_itinerary(
         trip=trip_data, responses=responses_data,
-        optimization_criteria=criteria, additional_instructions=extra,
+        optimization_criteria=criteria, additional_instructions=extra or None,
     )
     schedule = _schedule_of(result)
+    violations = plan_rules.find_violations(schedule, req)
     check = await safe_verify(schedule, trip.destinations, _trip_start(trip), _geocode, _osm_search)
-    if not check or not check.flags:
+    closed = bool(check and check.flags)
+    if not violations and not closed:
         result["daily_schedule"] = schedule
-        return result
+        return _finish_plan(result, req, rate, currency, trip.id)
 
-    logger.info(f"[PLACE_VERIFY] {len(check.flags)} closed place(s) in first plan for trip {trip.id}")
+    logger.info(f"[PLAN_CHECK] trip {trip.id}: {len(violations)} requirement break(s), "
+                f"{len(check.flags) if closed else 0} closed place(s) in first plan")
     retry_budget = GENERATION_BUDGET_S - (time.monotonic() - started) - VERIFY_BUDGET_S
     if retry_budget >= MIN_RETRY_S:
+        feedback = [extra]
+        if violations:
+            feedback.append(plan_rules.violations_prompt(violations))
+        if closed:
+            feedback.append(check.instructions())
         try:
             retry = await asyncio.wait_for(
                 ai_client.generate_itinerary(
                     trip=trip_data, responses=responses_data, optimization_criteria=criteria,
-                    additional_instructions="\n\n".join(filter(None, [extra, check.instructions()])),
+                    additional_instructions="\n\n".join(filter(None, feedback)),
                 ),
                 retry_budget,
             )
-            return await _drop_closed_places(retry, trip)
+            retry = await _drop_closed_places(retry, trip)
+            return _finish_plan(retry, req, rate, currency, trip.id)
         except Exception as exc:
-            logger.warning(f"[PLACE_VERIFY] regeneration failed, keeping first plan: {exc!r}")
-    drop_flagged(schedule, check)
+            logger.warning(f"[PLAN_CHECK] regeneration failed, keeping first plan: {exc!r}")
+    if closed:
+        drop_flagged(schedule, check)
     result["daily_schedule"] = schedule
-    return result
+    return _finish_plan(result, req, rate, currency, trip.id)
 
 
 @router.post("/warm-up", status_code=status.HTTP_202_ACCEPTED)
@@ -401,6 +447,18 @@ async def get_itinerary(
     itinerary, _ = await _get_itinerary_with_access(itinerary_id, current_user)
     logger.info(f"[GET_ITINERARY] OK Successfully retrieved itinerary")
     return itinerary.to_dict()
+
+
+# Plans being generated right now, by trip id (one API instance on the free plan).
+_GENERATING: Dict[str, "asyncio.Task"] = {}
+
+
+@router.get("/generation-status/{trip_id}")
+async def generation_status(trip_id: str, current_user: User = Depends(get_current_user)):
+    """Whether a plan is being generated for this trip, so a page opened mid-run can wait for it."""
+    await _get_trip_with_access(trip_id, current_user)
+    task = _GENERATING.get(trip_id)
+    return {"generating": bool(task and not task.done())}
 
 
 @router.post("/generate/{trip_id}", status_code=status.HTTP_202_ACCEPTED)
@@ -441,15 +499,34 @@ async def generate_itinerary(
     # open questionnaire first (the app shows a banner pointing there instead of Generate).
     await _require_questionnaire_answered(trip, questionnaires, current_user)
 
+    running = _GENERATING.get(trip_id)
+    if running and not running.done():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A plan is already being generated for this trip. It will appear here when it's ready.",
+        )
+
     # Enforce max new versions per day for this trip.
     await _enforce_daily_itinerary_version_limit(trip)
-    
+
+    # Run as its own task: if the person closes the page the plan still gets saved,
+    # and the page can ask /generation-status to pick the progress back up.
+    task = asyncio.create_task(_run_generation(trip, trip_id, questionnaires, payload))
+    _GENERATING[trip_id] = task
+    task.add_done_callback(lambda _t, tid=trip_id: _GENERATING.pop(tid, None) if _GENERATING.get(tid) is _t else None)
+    return await asyncio.shield(task)
+
+
+async def _run_generation(trip: Trip, trip_id: str, questionnaires: list, payload) -> Dict[str, Any]:
+    questionnaire_ids = [str(q.id) for q in questionnaires]
     # Get all responses for these questionnaires
     responses = await QuestionnaireResponse.find(
         {"questionnaire_id": {"$in": questionnaire_ids}}
     ).to_list()
     
-    # Prepare trip data
+    # The model prices most reliably in US dollars; the plan is converted to the trip's currency after.
+    currency = await _owner_currency(trip)
+    rate = await _usd_rate(currency)
     trip_data = {
         "id": str(trip.id),
         "name": trip.name,
@@ -458,24 +535,20 @@ async def generate_itinerary(
         "origin": trip.origin,
         "destinations": trip.destinations,
         "constraints": trip.constraints,
-        "budget": trip.budget,
-        "currency": await _owner_currency(trip),
+        "budget": (round(trip.budget / rate, 2) if trip.budget and rate else trip.budget),
+        "currency": "USD" if rate else currency,
         "groupVoting": await _build_group_voting_context(trip_id),
     }
-    
-    # Prepare responses data
-    responses_data = [
-        {
-            "participantId": str(r.participant_id),
-            "answers": r.answers,
-            "additionalNotes": getattr(r, 'additional_notes', None)
-        }
-        for r in responses
-    ]
-    
+
+    # Answers are stored by question id; the planner needs the question text next to each one.
+    responses_data = plan_rules.answers_for_ai(responses, questionnaires)
+    requirements = plan_rules.extract_requirements(responses_data)
+
     try:
-        # Call AI service to generate itinerary, then weed out places that are closed.
-        ai_result = await _generate_open_places_plan(trip, trip_data, responses_data, payload)
+        # Generate, then check the plan against the group's requirements and opening hours.
+        ai_result = await _generate_open_places_plan(
+            trip, trip_data, responses_data, payload, requirements, rate, currency,
+        )
         
         # Get the latest version number
         latest_itinerary = await Itinerary.find(
@@ -558,7 +631,14 @@ async def optimize_itinerary(
 
     # Enforce max new versions per day for this trip.
     await _enforce_daily_itinerary_version_limit(trip)
-    
+
+    questionnaires = await Questionnaire.find({"trip_id": itinerary.trip_id}).to_list()
+    responses = await QuestionnaireResponse.find(
+        {"questionnaire_id": {"$in": [str(q.id) for q in questionnaires]}}
+    ).to_list() if questionnaires else []
+    requirements = plan_rules.extract_requirements(plan_rules.answers_for_ai(responses, questionnaires))
+    currency = await _owner_currency(trip)
+
     try:
         # Call AI service to optimize
         ai_result = await ai_client.optimize_itinerary(
@@ -573,11 +653,16 @@ async def optimize_itinerary(
                     "endDate": trip.end_date.strftime("%Y-%m-%d") if trip.end_date else None,
                 },
             },
-            feedback=optimize_request.feedback,
+            feedback="\n\n".join(filter(None, [
+                optimize_request.feedback,
+                plan_rules.requirements_prompt(requirements),
+                f"Keep every cost in {currency}, as in the current plan.",
+            ])),
             optimization_type=optimize_request.optimization_type
         )
         if _schedule_of(ai_result):
             ai_result = await _drop_closed_places(ai_result, trip)
+            ai_result = _finish_plan(ai_result, requirements, None, currency, trip.id)
         # Optimizing an older version must not reuse a version number that already exists.
         latest = await Itinerary.find({"trip_id": itinerary.trip_id}).sort("-version").first_or_none()
         

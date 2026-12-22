@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PHOTO_ACCEPT, canAddTripPhotos, isHeic, isImageFile, photosOpenOn } from '@/lib/image-files';
 import { tripService } from '@/lib/trip-service';
 import { useParams } from 'next/navigation';
@@ -226,7 +227,7 @@ export default function TripPhotosPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = photo.filename;
+      a.download = photo.original_filename || photo.filename;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -255,6 +256,16 @@ export default function TripPhotosPage() {
     if (e.key === 'ArrowRight') nextPhoto();
     if (e.key === 'Escape') closeLightbox();
   });
+
+  // Escape closes the upload dialog like every other dialog (not mid-upload).
+  useEffect(() => {
+    if (!uploadModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !uploadMutation.isPending) setUploadModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [uploadModalOpen, uploadMutation.isPending]);
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -353,8 +364,12 @@ export default function TripPhotosPage() {
       </div>
 
       {/* ── Upload Modal ────────────────────────────────────────────────── */}
-      {uploadModalOpen && (
-        <div className="fixed inset-0 bg-neutral-900/80 backdrop-blur-sm flex animate-overlay-in items-center justify-center z-50 p-4">
+      {/* Both overlays render into <body> so nothing on the page can clip or offset them. */}
+      {uploadModalOpen && createPortal(
+        <div
+          className="fixed inset-0 bg-neutral-900/80 backdrop-blur-sm flex animate-overlay-in items-center justify-center z-50 p-4"
+          onMouseDown={(e) => e.target === e.currentTarget && !uploadMutation.isPending && setUploadModalOpen(false)}
+        >
           <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col animate-pop-in">
             
             {/* Modal Header */}
@@ -467,11 +482,12 @@ export default function TripPhotosPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* ── Lightbox Viewer ─────────────────────────────────────────────── */}
-      {lightboxOpen && currentPhoto && (
+      {lightboxOpen && currentPhoto && createPortal(
         <div className="fixed inset-0 bg-neutral-900 z-50 flex flex-col animate-overlay-in">
           
           {/* Lightbox Header */}
@@ -611,7 +627,8 @@ export default function TripPhotosPage() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

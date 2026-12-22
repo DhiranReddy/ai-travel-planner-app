@@ -130,8 +130,11 @@ async def link_participants(user) -> None:
     await Participant.find({"email": user.email.lower(), "user_id": None}).update({"$set": {"user_id": str(user.id)}})
 
 
-async def issue_session(user, request: Request) -> tuple[str, str, str]:
-    """Create an access token and a server-revocable opaque refresh token."""
+async def issue_session(user, request: Request, signed_in_at: datetime | None = None) -> tuple[str, str, str]:
+    """Create an access token and a server-revocable opaque refresh token.
+
+    signed_in_at carries the original sign-in time across refresh rotations.
+    """
     await link_participants(user)
     refresh_token = secrets.token_urlsafe(48)
     csrf_token = secrets.token_urlsafe(32)
@@ -141,6 +144,7 @@ async def issue_session(user, request: Request) -> tuple[str, str, str]:
         expires_at=datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         user_agent=request.headers.get("user-agent"),
         ip_address=client_ip(request),
+        signed_in_at=signed_in_at or datetime.utcnow(),
     )
     await session.insert()
     access_token = create_access_token({
@@ -178,6 +182,7 @@ async def rotate_session(refresh_token: str, request: Request) -> tuple[object, 
     )
     if claimed:
         user_id = claimed["user_id"]
+        signed_in_at = claimed.get("signed_in_at") or claimed.get("created_at")
     else:
         session = await AuthSession.find_one(AuthSession.token_hash == token_hash)
         if not session or not session.revoked_at or not session.replaced_by:
@@ -186,12 +191,13 @@ async def rotate_session(refresh_token: str, request: Request) -> tuple[object, 
             await revoke_user_sessions(session.user_id)  # a rotated token came back: treat as theft
             return None
         user_id = session.user_id
+        signed_in_at = session.signed_in_at or session.created_at
     from backend.models.user import User
     from bson import ObjectId
     user = await User.get(ObjectId(user_id))
     if not user or not user.is_active:
         return None
-    access, replacement, csrf = await issue_session(user, request)
+    access, replacement, csrf = await issue_session(user, request, signed_in_at)
     if claimed:
         await AuthSession.get_motor_collection().update_one(
             {"_id": claimed["_id"]}, {"$set": {"replaced_by": hash_refresh_token(replacement)}}
