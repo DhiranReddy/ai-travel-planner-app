@@ -257,7 +257,8 @@ export default function DashboardPage() {
           {mappable.length > 0 ? <TripLocationsMap locations={mappable} fill /> : <MapBackdrop />}
         </div>
         <div className="relative z-10 grid gap-4 p-4 pb-24 md:absolute md:inset-0 md:grid-cols-2 md:p-5 lg:right-auto lg:w-[min(820px,calc(100%-180px))] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <div className="h-[560px] md:h-auto md:min-h-0">
+          {/* Phones: the chat fills the screen between the trip bar and the tab bar, so its message box is in view. */}
+          <div className="h-[calc(100dvh-15rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] min-h-[22rem] md:h-auto md:min-h-0">
             <AssistantPanel
               key={selected?.id ?? 'general'}
               tripId={selected?.id}

@@ -288,8 +288,8 @@ export default function TripPhotosPage() {
       <div className="w-full space-y-6">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-2xl font-medium text-neutral-950">Photos</h2>
@@ -303,7 +303,7 @@ export default function TripPhotosPage() {
           <button
             onClick={() => setUploadModalOpen(true)}
             disabled={photos.length >= MAX_PHOTOS_PER_TRIP || !photosOpen}
-            className="flex items-center gap-2 rounded-full bg-signal px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
             {!photosOpen ? `Opens ${opensOn}` : photos.length >= MAX_PHOTOS_PER_TRIP ? 'Trip is full' : 'Add photos'}

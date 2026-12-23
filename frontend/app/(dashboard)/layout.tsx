@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, ChevronDown, Globe2, LogOut, Map, MessageCircle, PanelLeft, Plus, Search, Settings, Stamp } from 'lucide-react';
 import { toast } from 'sonner';
 import apiClient from '@/lib/api-client';
-import { authService } from '@/lib/auth-service';
+import { authService, type User } from '@/lib/auth-service';
 import { tripService } from '@/lib/trip-service';
 import { sortTripsSoonest } from '@/lib/trip-order';
 import { logger } from '@/lib/logger';
@@ -36,6 +36,9 @@ const navigation = [
   { name: 'Saved', href: '/saved', icon: Bookmark, matches: (path: string) => path.startsWith('/saved') },
 ];
 
+const noSubscribe = () => () => {};
+const readCachedUser = () => localStorage.getItem('user');
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || '';
@@ -52,6 +55,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
+  // The profile saved on the last visit draws the app's frame (header, tabs, sidebar) at once,
+  // instead of a blank logo while the server confirms the session. Page content still waits.
+  const cachedUserJson = useSyncExternalStore(noSubscribe, readCachedUser, () => null);
+  const cachedUser = useMemo<User | null>(() => {
+    try {
+      return cachedUserJson ? (JSON.parse(cachedUserJson) as User) : null;
+    } catch {
+      return null;
+    }
+  }, [cachedUserJson]);
+  const shellUser = user ?? (authFailed ? null : cachedUser);
   // Stays mounted once shown, so it can go on to the verify step after the hometown is saved.
   const [askHometown, setAskHometown] = useState(false);
   if (user && !user.hometown && !askHometown) setAskHometown(true);
@@ -100,7 +114,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push('/login');
   };
 
-  if (!user) {
+  if (!shellUser) {
     return (
       <div className="grid min-h-screen place-items-center bg-white" role="status">
         <div className="text-center"><span className="inline-block animate-pulse"><LogoMark /></span><p className="mt-3 text-sm text-muted">Opening your trips…</p></div>
@@ -108,7 +122,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const initials = user.name ? user.name.split(' ').map((part) => part[0]).join('').toUpperCase().slice(0, 2) : user.email.slice(0, 2).toUpperCase();
+  const initials = shellUser.name ? shellUser.name.split(' ').map((part) => part[0]).join('').toUpperCase().slice(0, 2) : shellUser.email.slice(0, 2).toUpperCase();
   const isWorkspace = pathname === '/dashboard';
 
   return (
@@ -172,7 +186,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className={`relative ${collapsed ? 'mt-auto' : 'mt-auto border-t border-line pt-3'}`} ref={profileRef}>
           <button type="button" onClick={() => setIsProfileOpen((open) => !open)} aria-label="Open profile menu" aria-expanded={isProfileOpen} className={`flex w-full items-center gap-2.5 rounded-[10px] text-left hover:bg-fog ${collapsed ? 'justify-center p-1' : 'p-1.5'}`}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-xs font-medium text-white">{initials}</span>
-            {!collapsed && <span className="min-w-0"><span className="block truncate text-sm font-medium">{user.name}</span><span className="block truncate text-xs text-muted">{user.email}</span></span>}
+            {!collapsed && <span className="min-w-0"><span className="block truncate text-sm font-medium">{shellUser.name}</span><span className="block truncate text-xs text-muted">{shellUser.email}</span></span>}
           </button>
           {isProfileOpen && (
             <div className={`absolute bottom-full z-50 mb-2 w-60 origin-bottom animate-menu-in rounded-xl border border-line bg-white p-1.5 shadow-xl ${collapsed ? 'left-0' : 'left-0 right-0 w-auto'}`}>
@@ -187,14 +201,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header data-app-chrome className="safe-top sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top,0px))] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur md:hidden">
           <Logo href="/dashboard" size="sm" />
           <div className="flex items-center gap-2">
-            <Link href="/saved" className="grid h-9 w-9 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>
-            <Link href="/settings" className="grid h-9 w-9 place-items-center rounded-full bg-forest text-[11px] font-medium text-white" aria-label="Account settings">{initials}</Link>
+            <Link href="/saved" className="grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>
+            <Link href="/settings" className="grid h-10 w-10 place-items-center rounded-full bg-forest text-xs font-medium text-white" aria-label="Account settings">{initials}</Link>
           </div>
         </header>
         <AiStatusBanner />
-        {askHometown && <HometownGate user={user} />}
+        {askHometown && user && <HometownGate user={user} />}
         <main id="main" tabIndex={-1} className="min-h-[calc(100vh-3.5rem)] outline-none md:min-h-screen">
-          {isWorkspace ? children : (
+          {!user ? (
+            <div className="grid min-h-[50vh] place-items-center" role="status" aria-label="Loading">
+              <span className="inline-block animate-pulse"><LogoMark /></span>
+            </div>
+          ) : isWorkspace ? children : (
             <div className="px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-10">
               <div className="mx-auto w-full max-w-7xl">{children}</div>
             </div>

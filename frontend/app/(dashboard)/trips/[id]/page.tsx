@@ -255,10 +255,10 @@ export default function TripDetailPage() {
   const isOwner = storedUser?.email?.toLowerCase() === trip.owner_email?.toLowerCase();
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in md:space-y-8">
 
       {/* Hero: the destination is the page's one bold moment. */}
-      <section className="relative isolate overflow-hidden rounded-[28px] bg-forest text-white shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)]">
+      <section className="relative isolate -mx-4 -mt-6 overflow-hidden rounded-b-[28px] bg-forest text-white shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)] sm:mx-0 sm:mt-0 sm:rounded-[28px]">
         <DynamicImage
           title={trip.destinations?.[0] || trip.destination || trip.name}
           destination=""
@@ -267,9 +267,9 @@ export default function TripDetailPage() {
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest via-forest/45 to-forest/10" />
 
-        <div className="flex min-h-[22rem] flex-col justify-between gap-10 p-6 md:min-h-[26rem] md:p-9">
+        <div className="flex min-h-[16rem] flex-col justify-between gap-6 p-5 sm:min-h-[22rem] sm:gap-10 sm:p-6 md:min-h-[26rem] md:p-9">
           <div className="flex items-start justify-between gap-3">
-            <Link href="/trips" aria-label="Back to trips" className="rounded-full border border-white/25 bg-white/10 p-2 backdrop-blur-md transition-colors hover:bg-white/20">
+            <Link href="/trips" aria-label="Back to trips" className="grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/10 backdrop-blur-md transition-colors hover:bg-white/20">
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="flex items-center gap-2 text-xs">
@@ -283,7 +283,7 @@ export default function TripDetailPage() {
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <p className="text-sm text-white/75">{trip.destinations?.[0] || trip.destination}</p>
-              <h1 className={`mt-1 line-clamp-3 break-words font-serif leading-[1.04] ${trip.name.length > 32 ? 'text-4xl md:text-5xl' : 'text-5xl md:text-7xl'}`} title={trip.name}>{trip.name}</h1>
+              <h1 className={`mt-1 line-clamp-3 break-words font-serif leading-[1.04] ${trip.name.length > 32 ? 'text-3xl md:text-5xl' : 'text-4xl sm:text-5xl md:text-7xl'}`} title={trip.name}>{trip.name}</h1>
               {(() => {
                 const cd = getCountdownInfo(trip.start_date, trip.end_date);
                 return (
@@ -327,7 +327,7 @@ export default function TripDetailPage() {
                       }
                     );
                   }}
-                  className={`inline-flex items-center gap-2 rounded-full p-2.5 text-sm font-medium transition-colors lg:px-4 lg:py-2 ${trip.is_public ? 'bg-white text-ink hover:bg-white/90' : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20'}`}
+                  className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-medium transition-colors lg:px-4 ${trip.is_public ? 'bg-white text-ink hover:bg-white/90' : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20'}`}
                   title={trip.is_public ? 'Listed on Explore' : 'Not listed on Explore'}
                   aria-label={trip.is_public ? 'Remove from Explore' : 'Publish to Explore'}
                 >
@@ -336,16 +336,18 @@ export default function TripDetailPage() {
                 </button>
                 <button
                   onClick={() => setShareDialogOpen(true)}
-                  className="inline-flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-colors border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
+                  className="inline-flex h-10 min-w-10 items-center justify-center gap-2 px-2.5 md:px-4 rounded-full text-sm font-medium transition-colors border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
                   title="Share"
+                  aria-label="Share trip"
                 >
                   <Share2 className="w-4 h-4" />
                   <span className="hidden md:inline">Share</span>
                 </button>
                 <button
                   onClick={() => router.push(`/trips/${tripId}/edit`)}
-                  className="inline-flex items-center gap-2 px-3 md:px-4 py-2 rounded-full text-sm font-medium transition-colors bg-white text-ink hover:bg-white/90"
+                  className="inline-flex h-10 min-w-10 items-center justify-center gap-2 px-2.5 md:px-4 rounded-full text-sm font-medium transition-colors bg-white text-ink hover:bg-white/90"
                   title="Edit"
+                  aria-label="Edit trip"
                 >
                   <Edit className="w-4 h-4" />
                   <span className="hidden md:inline">Edit</span>
@@ -362,7 +364,7 @@ export default function TripDetailPage() {
                 <button
                   type="button"
                   onClick={() => { setDeleteTyped(''); setDeleteOpen(true); }}
-                  className="inline-flex items-center rounded-full border border-white/25 bg-white/10 p-2.5 text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20"
                   title="Delete trip"
                   aria-label="Delete trip"
                 >

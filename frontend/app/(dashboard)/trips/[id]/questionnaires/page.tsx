@@ -106,9 +106,9 @@ function QuestionnaireCard({
 
   return (
     <div className="overflow-hidden rounded-3xl border border-line bg-white">
-      {/* Card header */}
-      <div className="p-6">
-        <div className="flex items-start justify-between gap-4">
+      {/* Card header: stacked on a phone, side by side from tablet width */}
+      <div className="p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <h3 className="truncate text-base font-medium text-neutral-950">{questionnaire.title}</h3>
@@ -140,10 +140,10 @@ function QuestionnaireCard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:flex-shrink-0">
             <button
               onClick={handleCopyLink}
-              className={`p-2 rounded-xl transition-colors ${
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${
                 linkCopied ? 'text-signal bg-mint-soft' : 'text-neutral-600 hover:text-neutral-900 hover:bg-white'
               }`}
               title="Copy link to share"
@@ -155,7 +155,7 @@ function QuestionnaireCard({
               <button
                 onClick={() => onDelete(questionnaire.id, questionnaire.title)}
                 disabled={isDeleting}
-                className="p-2 text-neutral-600 hover:text-red-600 hover:bg-white rounded-xl transition-colors disabled:opacity-40"
+                className="grid h-10 w-10 shrink-0 place-items-center text-neutral-600 hover:text-red-600 hover:bg-white rounded-xl transition-colors disabled:opacity-40"
                 title="Delete questionnaire"
                 aria-label={`Delete ${questionnaire.title}`}
               >
@@ -166,7 +166,7 @@ function QuestionnaireCard({
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
-              className={`inline-flex min-w-[9.5rem] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              className={`order-first inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors sm:order-none sm:h-10 sm:min-w-[9.5rem] sm:flex-none ${
                 !expanded && !isAnswered
                   ? 'bg-signal text-white hover:bg-signal-hover'
                   : 'border border-line text-neutral-700 hover:bg-fog hover:text-neutral-950'

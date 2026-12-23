@@ -194,12 +194,6 @@ textarea {
     main {
       padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }
-
-    input,
-    select,
-    textarea {
-      font-size: 16px;
-    }
   }
 
   /* Matches components/ui/input.tsx for forms that use native inputs. */
@@ -270,4 +264,45 @@ html { scroll-behavior: smooth; }
 @media print {
   [data-app-chrome] { display: none !important; }
   body { background: #fff; }
+}
+
+/* Phones. Outside any @layer on purpose, so it beats utility classes like text-sm. */
+@media (pointer: coarse) {
+  /* iOS zooms the page into any field under 16px, and stays zoomed after typing. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    /* No double-tap zoom delay on taps; pinch zoom still works. */
+    touch-action: manipulation;
+  }
+
+  /* Pressed state you can feel, in place of the browser's grey tap flash. */
+  button:not(:disabled):active,
+  [role="button"]:active,
+  a.btn-press:active {
+    transform: scale(0.97);
+    transition: transform 80ms ease-out;
+  }
+}
+
+/* Inside the iOS and Android apps: behave like an app, not a web page. */
+.native-app body {
+  overscroll-behavior-y: none;
+}
+.native-app :is(nav, header, button, [role="button"], [role="tab"], label, img) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.native-app a {
+  -webkit-touch-callout: none;
+}
+/* The keyboard covers the bottom of the screen; the tab bar would only sit on top of it. */
+.keyboard-open .mobile-bottom-nav {
+  display: none;
 }
