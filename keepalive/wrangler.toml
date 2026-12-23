@@ -16,5 +16,6 @@ crons = ["*/10 0-20,22-23 * * *", "*/10 21 * * *"]
 # for deploy overlaps and night-time visits.
 TARGETS = "https://api.wandrai.dhiranreddy.cyou/health/live"
 # Awake around the clock: at most 744 hours in a 31-day month. Only for a service that is the
-# sole always-on free service in its Render workspace (sdlc-agent-api, workspace "rag-atlas").
-ALWAYS_TARGETS = "https://sdlc-agent-api-0j0c.onrender.com/health"
+# sole always-on free service in its Render workspace (sdlc-agent-api in "rag-atlas", ai-auto-scrum
+# in "AI Auto Scrum").
+ALWAYS_TARGETS = "https://sdlc-agent-api-0j0c.onrender.com/health,https://ai-auto-scrum-0nh5.onrender.com/health/live"
