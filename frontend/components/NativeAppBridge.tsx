@@ -11,8 +11,9 @@ export function NativeAppBridge() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    void StatusBar.setStyle({ style: Style.Dark });
-    void StatusBar.setBackgroundColor({ color: '#292928' });
+    // Dark text on white, matching the app's white header (Style.Light means a light background).
+    void StatusBar.setStyle({ style: Style.Light });
+    if (Capacitor.getPlatform() === 'android') void StatusBar.setBackgroundColor({ color: '#ffffff' });
     void SplashScreen.hide();
 
     const backListener = App.addListener('backButton', ({ canGoBack }) => {

@@ -89,7 +89,7 @@ function SiteHeader() {
   const solid = scrolled || open;
   return (
     <header
-      className={`sticky top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-out ${
+      className={`safe-top sticky top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-out ${
         solid ? 'bg-white/85 shadow-[0_1px_0_#e6e8e4] backdrop-blur-md' : 'bg-transparent'
       }`}
     >

@@ -184,7 +184,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header data-app-chrome className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur md:hidden">
+        <header data-app-chrome className="safe-top sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top,0px))] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur md:hidden">
           <Logo href="/dashboard" size="sm" />
           <div className="flex items-center gap-2">
             <Link href="/saved" className="grid h-9 w-9 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>

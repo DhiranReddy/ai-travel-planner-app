@@ -180,6 +180,11 @@ textarea {
     @apply -mt-5 flex h-11 w-11 items-center justify-center rounded-full bg-signal text-white shadow-lg ring-4 ring-fog;
   }
 
+  /* Keeps pinned headers clear of the notch and status bar in the iOS and Android apps. */
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
   .auth-page-panel {
     padding-top: max(2rem, calc(1.5rem + env(safe-area-inset-top, 0px)));
     padding-bottom: max(2rem, calc(1.5rem + env(safe-area-inset-bottom, 0px)));
