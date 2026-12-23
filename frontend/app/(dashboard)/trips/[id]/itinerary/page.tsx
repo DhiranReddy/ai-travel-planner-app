@@ -142,6 +142,19 @@ export default function TripItineraryPage() {
   });
 
 
+  // Arriving from the new-trip flow (?generate=1): start the plan once the answers are confirmed
+  // saved, unless there is already a plan or one is being made.
+  const startGeneration = generateMutation.mutate;
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current) return;
+    if (new URLSearchParams(window.location.search).get('generate') !== '1') return;
+    if (isItineraryLoading || questionnaireStatus.isLoading || genStatus === undefined) return;
+    autoStarted.current = true;
+    router.replace(`/trips/${tripId}/itinerary`, { scroll: false });
+    if (!itineraries.length && questionnaireStatus.answered && !genStatus.generating) startGeneration();
+  }, [isItineraryLoading, questionnaireStatus.isLoading, questionnaireStatus.answered, genStatus, itineraries.length, router, tripId, startGeneration]);
+
   // Dynamic values
   const destination = trip?.destinations?.[0] || trip?.destination || 'Your trip';
   const tripDays = trip ? differenceInCalendarDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1 : 0;
