@@ -12,6 +12,11 @@ services:
     dockerContext: .
     healthCheckPath: /health/live
     autoDeploy: true
+    buildFilter:             # web-only commits (frontend/, docs) don't rebuild or restart the API
+      paths:
+        - backend/**
+        - ai-model/**
+        - render.yaml
     envVars:
       - key: NODE_ENV
         value: production
