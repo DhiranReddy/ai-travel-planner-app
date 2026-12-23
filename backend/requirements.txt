@@ -18,6 +18,9 @@ python-multipart==0.0.6
 cryptography==42.0.0
 slowapi==0.1.9
 
+# Error tracking (only active when SENTRY_DSN is set)
+sentry-sdk[fastapi]>=2.19,<3
+
 # Environment Variables
 python-dotenv==1.0.0
 

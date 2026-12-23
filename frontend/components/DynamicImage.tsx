@@ -2,7 +2,33 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
+import { BedDouble, Bus, Landmark, ShoppingBag, Trees, UtensilsCrossed } from 'lucide-react';
 import { imageService } from '@/lib/image-service';
+
+const CATEGORY_ICONS = {
+  food: UtensilsCrossed,
+  stay: BedDouble,
+  transport: Bus,
+  shopping: ShoppingBag,
+  nature: Trees,
+  sight: Landmark,
+};
+
+/** The kind of stop, read from its itinerary category or title; picks the icon a stop without a photo shows. */
+export function categoryKind(category: string): keyof typeof CATEGORY_ICONS {
+  const c = category.toLowerCase();
+  if (/food|breakfast|lunch|dinner|meal|cafe|restaurant|drink|snack/.test(c)) return 'food';
+  if (/hotel|stay|accommodation|lodging|check.?in|\brest\b/.test(c)) return 'stay';
+  if (/transport|transfer|drive|flight|train|\bbus\b|commute|airport/.test(c)) return 'transport';
+  if (/shop|market/.test(c)) return 'shopping';
+  if (/nature|park|outdoor|hike|garden|beach|zoo|lake|waterfall/.test(c)) return 'nature';
+  return 'sight';
+}
+
+function CategoryIcon({ category }: { category: string }) {
+  const Icon = CATEGORY_ICONS[categoryKind(category)];
+  return <Icon className="h-6 w-6" strokeWidth={1.75} />;
+}
 
 interface DynamicImageProps {
   /** Human-readable activity or place title */
@@ -13,6 +39,8 @@ interface DynamicImageProps {
   className?: string;
   /** Width x Height hint passed to Unsplash Source URL when pre-resolving */
   size?: '400x300' | '800x500';
+  /** An itinerary stop's category: with it, a stop without a photo shows a matching icon. */
+  category?: string;
 }
 
 /**
@@ -27,6 +55,7 @@ export default function DynamicImage({
   alt,
   className = '',
   size = '400x300',
+  category,
 }: DynamicImageProps) {
   const query = imageService.buildQuery(title, destination);
   // A stop in a plan (its title isn't the destination itself) needs a photo of that stop.
@@ -56,7 +85,15 @@ export default function DynamicImage({
   }
 
   if (!imgUrl) {
-    // No photo found: a quiet brand tint beats an unrelated random stock photo.
+    // No photo found: a stop shows what kind of place it is; a trip cover keeps a quiet brand tint.
+    // Either beats an unrelated random stock photo.
+    if (category !== undefined) {
+      return (
+        <div aria-hidden className={`grid place-items-center bg-signal/10 text-signal ${className}`}>
+          <CategoryIcon category={category} />
+        </div>
+      );
+    }
     return <div aria-hidden className={`bg-gradient-to-br from-signal via-signal-hover to-neutral-800 ${className}`} />;
   }
 

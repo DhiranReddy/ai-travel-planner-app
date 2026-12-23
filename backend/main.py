@@ -25,6 +25,10 @@ from backend.utils.logging_config import logger
 from backend.utils.responses import error_response
 from backend.utils.rate_limiter import limiter, RateLimitExceeded
 from backend.services.file_storage_service import file_storage
+from backend.utils.error_tracking import init_error_tracking
+
+# Before the app is built, so Sentry's FastAPI integration can hook in.
+init_error_tracking()
 
 
 @asynccontextmanager

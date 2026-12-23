@@ -3,6 +3,8 @@
  * Provides structured logging with levels, context, and console formatting
  */
 
+import { reportError } from './error-tracking';
+
 type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'success';
 
 interface LogContext {
@@ -159,9 +161,8 @@ class Logger {
     }
   }
 
-  private sendToRemote(level: LogLevel, message: string, context?: LogContext, data?: any) {
-    // TODO: Implement remote logging service integration
-    // Example: Send to Sentry, LogRocket, or custom endpoint
+  private sendToRemote(_level: LogLevel, _message: string, context?: LogContext, data?: any) {
+    reportError(data, context?.component);
   }
 
   /**

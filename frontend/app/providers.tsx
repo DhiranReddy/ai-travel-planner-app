@@ -5,6 +5,7 @@ import { Toaster, toast } from 'sonner';
 import { ConfirmProvider } from '@/components/ui/confirm-dialog';
 import { useEffect, useState } from 'react';
 import { logger } from '@/lib/logger';
+import { initErrorTracking } from '@/lib/error-tracking';
 import { useOfflineMode } from '@/lib/useOfflineMode';
 import { NativeAppBridge } from '@/components/NativeAppBridge';
 
@@ -41,6 +42,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    void initErrorTracking();
     logger.info('WandrAI App initialized', {
       component: 'Providers',
       action: 'APP_INIT',

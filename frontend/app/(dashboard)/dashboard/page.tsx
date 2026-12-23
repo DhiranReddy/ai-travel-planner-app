@@ -127,7 +127,7 @@ function PlanPanel({ trip }: { trip: Trip }) {
                   <div className="mt-3 space-y-3">
                     {day.activities.slice(0, STOPS_PER_DAY).map((a, i) => (
                       <div key={`${a.time}-${i}`} className="flex gap-3">
-                        <DynamicImage title={a.activity} destination={destination} className="h-12 w-14 shrink-0 rounded-lg" />
+                        <DynamicImage title={a.activity} destination={destination} category={a.activity} className="h-12 w-14 shrink-0 rounded-lg" />
                         <div className="min-w-0">
                           <p className="text-sm font-medium leading-snug">{a.activity}</p>
                           <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted">{[a.time, a.location, costLabel(a.cost)].filter(Boolean).join(', ')}</p>

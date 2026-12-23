@@ -5,6 +5,7 @@ import { useRouter, useParams, useSearchParams, usePathname } from 'next/navigat
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripService, type Trip } from '@/lib/trip-service';
 import { questionnaireService } from '@/lib/questionnaire-service';
+import { useQuestionnaireStatus } from '@/lib/use-questionnaire-status';
 import { itineraryService } from '@/lib/itinerary-service';
 import { participantService } from '@/lib/participant-service';
 import { expenseService } from '@/lib/expense-service';
@@ -111,6 +112,9 @@ export default function TripDetailPage() {
   });
 
   const firstQuestionnaire = questionnaires[0] ?? null;
+  // Same rule as the itinerary page: a plan is generated only from answered questionnaires.
+  const questionnaireStatus = useQuestionnaireStatus(tripId);
+  const needsAnswers = !questionnaireStatus.isLoading && !questionnaireStatus.answered;
 
   // Fetch itineraries for this trip — show latest version on dashboard
   const { data: itineraries = [] } = useQuery({
@@ -397,13 +401,28 @@ export default function TripDetailPage() {
                 <p className="mx-auto mt-2 max-w-sm text-sm text-neutral-500">
                   WandrAI writes a day-by-day plan from your dates, the group&rsquo;s answers and any poll winners.
                 </p>
-                <Link
-                  href={`/trips/${tripId}/itinerary`}
-                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  Generate the plan
-                </Link>
+                {needsAnswers ? (
+                  <>
+                    <p className="mx-auto mt-4 max-w-sm text-sm text-neutral-600">
+                      Answer the trip questionnaire first. It takes about two minutes.
+                    </p>
+                    <Link
+                      href={`/trips/${tripId}/questionnaires`}
+                      className="mt-4 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+                    >
+                      <ClipboardList className="h-4 w-4" aria-hidden />
+                      {questionnaireStatus.hasQuestionnaire ? 'Answer the questionnaire' : 'Set up the questionnaire'}
+                    </Link>
+                  </>
+                ) : (
+                  <Link
+                    href={`/trips/${tripId}/itinerary`}
+                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden />
+                    Generate the plan
+                  </Link>
+                )}
               </div>
             ) : (
               <>

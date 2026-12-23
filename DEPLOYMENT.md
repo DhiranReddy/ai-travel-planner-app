@@ -53,6 +53,17 @@ The rate limiter stores its counters in memory per instance. If you scale `wandr
 2. Environment variable (Production and Preview): `NEXT_PUBLIC_API_URL=https://api.yourdomain.com`. A production build fails if it's missing.
 3. **Settings → Domains** → add `app.yourdomain.com` and create the DNS record Vercel shows.
 
+Optional: `NEXT_PUBLIC_SITE_URL` (the public address used in the sitemap; defaults to `https://wandrai.dhiranreddy.cyou`).
+
+### Error tracking (optional)
+
+Create a free Sentry account with two projects, one **Python (FastAPI)** and one **Browser JavaScript**, and copy each project's DSN.
+
+- Render, `wandrai-api`: `SENTRY_DSN=<the FastAPI project's DSN>`
+- Vercel, Production: `NEXT_PUBLIC_SENTRY_DSN=<the browser project's DSN>`, then redeploy, because the browser DSN is built into the page.
+
+Without these, nothing is sent. Reports leave out cookies, auth headers, request bodies and query strings. The web app reports code errors and 5xx responses, not 4xx answers or dropped connections.
+
 Preview deployments on `*.vercel.app` can't sign in, because they're on a different site from the API. Use them for visual review only, or give previews their own subdomain.
 
 ## 5. Smoke test (about 15 minutes)
