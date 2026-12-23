@@ -418,7 +418,7 @@ export default function TripItineraryPage() {
                                                       <DynamicImage
                               title={act.title}
                               destination={destination}
-                              category={act.category ?? ''}
+                              category={`${act.category ?? ''} ${act.title}`}
                               className="w-full h-full"
                             />
                           
