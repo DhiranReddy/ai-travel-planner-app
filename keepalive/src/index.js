@@ -1,7 +1,7 @@
 /**
- * Pings each Render service listed in TARGETS so it doesn't spin down. Runs on the cron in wrangler.toml.
- * /health/live answers without touching the database or the AI provider, so a ping costs
- * nothing beyond keeping the instance awake.
+ * Pings Render services so they don't spin down. Runs on the crons in wrangler.toml.
+ * The endpoints answer without calling an AI provider (sdlc's /health runs one `SELECT 1`), so a
+ * ping costs nothing beyond keeping the instance awake.
  */
 export async function pingAll(targets, fetchImpl = fetch) {
   const urls = targets.split(',').map((url) => url.trim()).filter(Boolean);
@@ -22,10 +22,19 @@ export async function pingAll(targets, fetchImpl = fetch) {
   );
 }
 
+// The night-time cron in wrangler.toml: only the services meant to stay awake around the clock.
+export const NIGHT_CRON = '*/10 21 * * *';
+
+/** The URLs to ping for a cron run: ALWAYS_TARGETS every time, TARGETS outside the night hour. */
+export function targetsFor(cron, env) {
+  const always = env.ALWAYS_TARGETS ?? '';
+  return cron === NIGHT_CRON ? always : [env.TARGETS ?? '', always].join(',');
+}
+
 export default {
-  async scheduled(_event, env, ctx) {
+  async scheduled(event, env, ctx) {
     ctx.waitUntil(
-      pingAll(env.TARGETS).then((results) => {
+      pingAll(targetsFor(event.cron, env)).then((results) => {
         for (const r of results) console.log(JSON.stringify(r));
       }),
     );
