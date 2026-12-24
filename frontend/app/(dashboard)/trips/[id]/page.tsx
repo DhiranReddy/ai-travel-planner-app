@@ -268,8 +268,8 @@ export default function TripDetailPage() {
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest via-forest/45 to-forest/10" />
 
         <div className="flex min-h-[16rem] flex-col justify-between gap-6 p-5 sm:min-h-[22rem] sm:gap-10 sm:p-6 md:min-h-[26rem] md:p-9">
-          <div className="flex items-start justify-between gap-3">
-            <Link href="/trips" aria-label="Back to trips" className="grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/10 backdrop-blur-md transition-colors hover:bg-white/20">
+          <div className="flex items-start justify-between gap-3 max-md:justify-end">
+            <Link href="/trips" aria-label="Back to trips" className="hidden h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/10 backdrop-blur-md transition-colors hover:bg-white/20 md:grid">
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="flex items-center gap-2 text-xs">
@@ -387,7 +387,7 @@ export default function TripDetailPage() {
           )}
 
           {/* The plan, day by day */}
-          <section className="rounded-3xl border border-line bg-white p-7">
+          <section className="rounded-3xl border border-line bg-white p-5 md:p-7">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="text-lg font-semibold text-neutral-900">The plan</h2>
               {latestItinerary && (
@@ -456,7 +456,7 @@ export default function TripDetailPage() {
                 </ol>
                 <Link
                   href={`/trips/${tripId}/itinerary`}
-                  className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-signal hover:text-signal-hover"
+                  className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-signal hover:text-signal-hover"
                 >
                   {latestItinerary.daily_schedule.length > 5
                     ? `See all ${latestItinerary.daily_schedule.length} days`
@@ -498,7 +498,7 @@ export default function TripDetailPage() {
             const recent = feed.slice(0, 6);
 
             return (
-              <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
+              <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 md:p-7">
                 <h3 className="text-lg font-semibold text-neutral-900 mb-5">Activity</h3>
                 <div className="space-y-1">
                   {recent.map((item, idx) => (
@@ -616,12 +616,12 @@ export default function TripDetailPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Participants */}
-          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-7">
+          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 md:p-7">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-neutral-900">Participants</h2>
               <Link
                 href={`/trips/${tripId}/participants`}
-                className="text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
+                className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-neutral-500 hover:text-neutral-900 transition-colors"
               >
                 {isOwner ? 'Manage' : 'View all'}
               </Link>
@@ -681,10 +681,10 @@ export default function TripDetailPage() {
             const over = !!expenseSummary.over_budget;
             const remaining = expenseSummary.budget_remaining ?? trip.budget - expenseSummary.total_expenses;
             return (
-              <section className="rounded-3xl border border-line bg-white p-7">
+              <section className="rounded-3xl border border-line bg-white p-5 md:p-7">
                 <div className="flex items-baseline justify-between">
                   <h3 className="text-lg font-semibold text-neutral-900">Budget</h3>
-                  <Link href={`/trips/${tripId}/expenses`} className="text-sm font-medium text-signal hover:text-signal-hover">
+                  <Link href={`/trips/${tripId}/expenses`} className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-signal hover:text-signal-hover">
                     Expenses
                   </Link>
                 </div>

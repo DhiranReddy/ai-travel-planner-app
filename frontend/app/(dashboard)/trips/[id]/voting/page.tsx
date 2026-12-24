@@ -219,7 +219,7 @@ export default function TripVotingPage() {
             onClick={() => autoPickTripMutation.mutate()}
             disabled={autoPickTripMutation.isPending || !polls.some((poll) => !poll.is_closed && poll.total_votes > 0)}
             title={polls.some((poll) => !poll.is_closed && poll.total_votes > 0) ? undefined : 'No open poll has votes yet'}
-            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-neutral-200 px-4 py-2 text-sm text-neutral-900 transition-colors hover:bg-white disabled:opacity-60"
+            className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-neutral-200 px-4 text-sm text-neutral-900 transition-colors hover:bg-white disabled:opacity-60"
           >
             {autoPickTripMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             Pick all winners

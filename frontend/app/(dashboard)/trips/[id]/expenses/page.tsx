@@ -164,7 +164,7 @@ export default function TripExpensesPage() {
               setEditingExpense(null);
               setShowAddForm(true);
             }}
-            className="inline-flex items-center gap-2 rounded-full bg-signal px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
           >
             <Plus className="h-4 w-4" />
             Add expense
@@ -245,7 +245,7 @@ export default function TripExpensesPage() {
         <select
           value={categoryFilter || ''}
           onChange={(e) => setCategoryFilter(e.target.value || undefined)}
-          className="bg-white text-neutral-900 rounded-lg px-4 py-2 text-sm border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+          className="h-10 bg-white text-neutral-900 rounded-lg px-4 text-sm border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
         >
           <option value="">All categories</option>
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => (

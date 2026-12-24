@@ -31,8 +31,8 @@ export default function SavedPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div>
+      {/* Header (phones: the title is in the top bar) */}
+      <div className="hidden md:block max-md:[&+*]:!mt-0">
         <h1 className="mb-2 font-serif text-4xl text-neutral-950 sm:text-5xl">Saved</h1>
         <p className="text-sm text-neutral-500">
           Your bookmarked travel plans from the community.
@@ -95,8 +95,10 @@ export default function SavedPage() {
                     <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {item.views_count}</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => unsaveMutation.mutate(item.id)}
-                    className="p-1.5 rounded-lg text-ink bg-signal/10 hover:bg-signal/20 transition"
+                    aria-label="Remove from saved"
+                    className="grid h-10 w-10 place-items-center md:h-auto md:w-auto md:p-1.5 rounded-lg text-ink bg-signal/10 hover:bg-signal/20 transition"
                     title="Remove from saved"
                   >
                     <Bookmark className="w-3.5 h-3.5 fill-current" />

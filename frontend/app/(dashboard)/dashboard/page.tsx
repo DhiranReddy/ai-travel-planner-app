@@ -106,7 +106,7 @@ function PlanPanel({ trip }: { trip: Trip }) {
   const firstDate = safeDate(days[0]?.date) ?? safeDate(trip.start_date);
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Trip plan">
+    <section className="flex h-full min-h-0 flex-col bg-white md:rounded-2xl md:shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Trip plan">
       <div className="px-4 pt-4">
         <p className="flex items-center gap-1.5 text-sm font-medium"><Sparkles className="h-4 w-4 text-signal" /> AI recommendation</p>
         <h2 className="mt-3 font-serif text-2xl leading-snug">{latest ? `${days.length}-day plan for ${destination || tripTitle(trip)}` : tripTitle(trip)}</h2>
@@ -202,6 +202,8 @@ export default function DashboardPage() {
     refetchInterval: (q) => (q.state.data?.pending && q.state.dataUpdateCount < 12 ? 5000 : false),
   });
 
+  // Phones show one panel at a time.
+  const [mobileView, setMobileView] = useState<'assistant' | 'plan'>('assistant');
   const initials = (user?.name || user?.email || 'You').split(' ').map((p) => p[0]).join('').toUpperCase().slice(0, 2);
   const money = (amount: number) => {
     try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: user?.currency_preference || 'USD', maximumFractionDigits: 0 }).format(amount); }
@@ -211,20 +213,66 @@ export default function DashboardPage() {
   const travelers = participants?.length || 1;
   const mappable = (mapData?.locations ?? []).filter((l) => typeof l.latitude === 'number' && typeof l.longitude === 'number');
 
+  const tripSwitcher = (className: string) => selected ? (
+    <label className={`relative flex min-w-0 items-center ${className}`}>
+      <span className="sr-only">Current trip</span>
+      <select value={selected.id} onChange={(e) => setSelectedId(e.target.value)} className="h-11 w-full min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none focus:ring-0 md:h-auto">
+        {trips.map((t) => <option key={t.id} value={t.id}>{tripTitle(t)}</option>)}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-0 h-4 w-4 shrink-0" aria-hidden />
+    </label>
+  ) : null;
+
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] flex-col md:h-screen md:min-h-[640px]">
-      {/* Trip bar */}
-      <div className="border-b border-line bg-white">
+    // Phones: exactly one screen tall, between the top and the tab bar; only the panel inside scrolls.
+    <div className="flex h-[calc(100dvh-3.75rem-max(env(safe-area-inset-bottom,0px),0.35rem))] flex-col overflow-hidden md:h-screen md:min-h-[640px]">
+      {/* Phone bar: the trip is the title */}
+      <div className="safe-top shrink-0 border-b border-line bg-white md:hidden">
+        <div className="flex h-14 items-center gap-1 pl-4 pr-1">
+          {selected
+            ? tripSwitcher('flex-1 font-serif text-[22px] leading-none text-ink')
+            : <h1 className="flex-1 font-serif text-[22px] text-ink">{isLoading ? 'Loading…' : 'WandrAI'}</h1>}
+          <Link href="/trips/new" aria-label="New trip" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-fog">
+            <Plus className="h-[22px] w-[22px]" aria-hidden />
+          </Link>
+          <Link href="/settings" aria-label="Account settings" className="grid h-11 w-11 shrink-0 place-items-center rounded-full">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-forest text-xs font-medium text-white">{initials}</span>
+          </Link>
+        </div>
+        {selected && (
+          <div className="flex gap-2 overflow-x-auto px-4 pb-2.5 text-xs text-neutral-700 [scrollbar-width:none]">
+            {[
+              { icon: MapPin, text: destinationOf(selected) || 'No destination' },
+              { icon: CalendarDays, text: `${dateRange(selected)} · ${days} ${days === 1 ? 'day' : 'days'}` },
+              { icon: Users, text: `${travelers} ${travelers === 1 ? 'traveller' : 'travellers'}` },
+              { icon: Wallet, text: selected.budget ? money(selected.budget) : 'No budget' },
+            ].map(({ icon: Icon, text }) => (
+              <span key={text} className="flex shrink-0 items-center gap-1.5 rounded-full bg-fog px-3 py-1.5"><Icon className="h-3.5 w-3.5 text-muted" aria-hidden />{text}</span>
+            ))}
+          </div>
+        )}
+        <div role="tablist" aria-label="Home view" className="mx-4 mb-3 grid grid-cols-2 rounded-xl bg-fog p-1">
+          {([['assistant', 'Assistant'], ['plan', 'Plan']] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mobileView === key}
+              onClick={() => setMobileView(key)}
+              className={`h-9 rounded-lg text-sm transition-colors ${mobileView === key ? 'bg-white font-medium text-ink shadow-sm' : 'text-neutral-600'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Trip bar (tablet and up) */}
+      <div className="hidden border-b border-line bg-white md:block">
         <div className="flex h-14 items-center gap-3 px-4 md:px-5">
-          {selected ? (
-            <label className="relative flex min-w-0 items-center">
-              <span className="sr-only">Current trip</span>
-              <select value={selected.id} onChange={(e) => setSelectedId(e.target.value)} className="max-w-[220px] cursor-pointer appearance-none truncate bg-transparent pr-6 text-[15px] font-medium outline-none focus:ring-0 sm:max-w-[320px]">
-                {trips.map((t) => <option key={t.id} value={t.id}>{tripTitle(t)}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-0 h-4 w-4" />
-            </label>
-          ) : <p className="text-[15px] font-medium">{isLoading ? 'Loading trips…' : 'Travel assistant'}</p>}
+          {selected
+            ? tripSwitcher('max-w-[320px] text-[15px] font-medium')
+            : <p className="text-[15px] font-medium">{isLoading ? 'Loading trips…' : 'Travel assistant'}</p>}
 
           {selected && (
             <div className="mx-auto hidden items-center divide-x divide-line rounded-[10px] border border-line text-sm xl:flex">
@@ -236,8 +284,8 @@ export default function DashboardPage() {
           )}
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 xl:ml-0">
-            {selected && <Link href={`/trips/${selected.id}/participants`} className="hidden items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm hover:bg-fog sm:flex"><UserPlus className="h-4 w-4" /> Invite</Link>}
-            {selected && <Link href={`/trips/${selected.id}`} className="hidden items-center rounded-[10px] px-3 py-2 text-sm hover:bg-fog sm:flex">Open trip</Link>}
+            {selected && <Link href={`/trips/${selected.id}/participants`} className="flex items-center gap-1.5 rounded-[10px] px-3 py-2 text-sm hover:bg-fog"><UserPlus className="h-4 w-4" /> Invite</Link>}
+            {selected && <Link href={`/trips/${selected.id}`} className="flex items-center rounded-[10px] px-3 py-2 text-sm hover:bg-fog">Open trip</Link>}
             <Link href="/trips/new" className="flex items-center gap-1.5 rounded-[10px] bg-signal px-3.5 py-2 text-sm font-medium text-white hover:bg-signal-hover"><Plus className="h-4 w-4" aria-hidden="true" /> New trip</Link>
           </div>
         </div>
@@ -252,13 +300,12 @@ export default function DashboardPage() {
       </div>
 
       {/* Workspace */}
-      <div className="relative flex-1 md:min-h-0">
+      <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0 hidden md:block">
           {mappable.length > 0 ? <TripLocationsMap locations={mappable} fill /> : <MapBackdrop />}
         </div>
-        <div className="relative z-10 grid gap-4 p-4 pb-24 md:absolute md:inset-0 md:grid-cols-2 md:p-5 lg:right-auto lg:w-[min(820px,calc(100%-180px))] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          {/* Phones: the chat fills the screen between the trip bar and the tab bar, so its message box is in view. */}
-          <div className="h-[calc(100dvh-15rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] min-h-[22rem] md:h-auto md:min-h-0">
+        <div className="relative z-10 grid h-full md:absolute md:gap-4 md:inset-0 md:h-auto md:grid-cols-2 md:p-5 lg:right-auto lg:w-[min(820px,calc(100%-180px))] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className={`h-full min-h-0 md:h-auto ${mobileView === 'plan' ? 'max-md:hidden' : ''}`}>
             <AssistantPanel
               key={selected?.id ?? 'general'}
               tripId={selected?.id}
@@ -267,9 +314,9 @@ export default function DashboardPage() {
               tripsTab={<TripPicker trips={trips} selectedId={selected?.id} onSelect={setSelectedId} />}
             />
           </div>
-          <div className="md:min-h-0">
+          <div className={`h-full min-h-0 md:h-auto ${mobileView === 'assistant' ? 'max-md:hidden' : ''}`}>
             {selected ? <PlanPanel key={selected.id} trip={selected} /> : (
-              <section className="flex h-full flex-col items-center justify-center rounded-2xl bg-white p-8 text-center shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]">
+              <section className="flex h-full flex-col items-center justify-center bg-white p-8 text-center md:rounded-2xl md:shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]">
                 <span className="grid h-12 w-12 place-items-center rounded-xl bg-mint-soft text-signal"><Sparkles className="h-6 w-6" /></span>
                 <h2 className="mt-4 text-lg font-medium">{isLoading ? 'Loading your trips…' : 'Plan your first trip'}</h2>
                 {!isLoading && <>

@@ -13,6 +13,7 @@ import { sortTripsSoonest } from '@/lib/trip-order';
 import { logger } from '@/lib/logger';
 import { usePageTitle } from '@/lib/use-page-title';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
+import { MobileTopBar } from '@/components/layout/MobileTopBar';
 import { Logo, LogoMark } from '@/components/Logo';
 import { Collapse } from '@/components/ui/collapse';
 import { AiStatusBanner } from '@/components/AiStatusBanner';
@@ -198,22 +199,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header data-app-chrome className="safe-top sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top,0px))] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur md:hidden">
-          <Logo href="/dashboard" size="sm" />
-          <div className="flex items-center gap-2">
-            <Link href="/saved" className="grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-fog hover:text-ink" aria-label="Saved trips"><Bookmark className="h-[18px] w-[18px]" /></Link>
-            <Link href="/settings" className="grid h-10 w-10 place-items-center rounded-full bg-forest text-xs font-medium text-white" aria-label="Account settings">{initials}</Link>
-          </div>
-        </header>
+        <MobileTopBar initials={initials} />
         <AiStatusBanner />
         {askHometown && user && <HometownGate user={user} />}
-        <main id="main" tabIndex={-1} className="min-h-[calc(100vh-3.5rem)] outline-none md:min-h-screen">
+        <main id="main" tabIndex={-1} className={`outline-none md:min-h-screen ${isWorkspace ? 'max-md:!pb-0' : ''}`}>
           {!user ? (
             <div className="grid min-h-[50vh] place-items-center" role="status" aria-label="Loading">
               <span className="inline-block animate-pulse"><LogoMark /></span>
             </div>
           ) : isWorkspace ? children : (
-            <div className="px-4 py-6 pb-24 sm:px-6 md:px-8 md:py-8 md:pb-10">
+            <div className="px-4 py-6 sm:px-6 md:px-8 md:py-8 md:pb-10">
               <div className="mx-auto w-full max-w-7xl">{children}</div>
             </div>
           )}

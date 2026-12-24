@@ -156,7 +156,7 @@ export function HometownPanel({ user }: { user: User }) {
           {home.verified
             ? <HometownBadge />
             : <span className="rounded-full bg-[#fbf6ee] px-2.5 py-0.5 text-xs font-medium text-brass">Not verified</span>}
-          <button type="button" onClick={() => setEditing(true)} className="ml-auto text-sm font-medium text-signal hover:underline">Change</button>
+          <button type="button" onClick={() => setEditing(true)} className="-my-2 ml-auto min-h-11 px-1 text-sm font-medium text-signal hover:underline">Change</button>
         </div>
       ) : (
         <div className="space-y-2">

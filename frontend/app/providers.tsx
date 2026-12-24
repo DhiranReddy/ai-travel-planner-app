@@ -138,7 +138,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ConfirmProvider>
         <NativeAppBridge />
         {children}
-        <Toaster position="top-right" closeButton containerAriaLabel="Notifications" />
+        <Toaster position="top-right" closeButton containerAriaLabel="Notifications" mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 8px)", left: 12, right: 12 }} />
       </ConfirmProvider>
     </QueryClientProvider>
   );

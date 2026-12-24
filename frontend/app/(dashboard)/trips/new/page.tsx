@@ -212,7 +212,7 @@ export default function NewTripPage() {
     : question && !question.required && !hasAnswer(answer) ? 'Skip' : 'Continue';
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-10rem)] max-w-xl flex-col pb-28 md:pb-10">
+    <div className="safe-top mx-auto flex max-w-xl flex-col md:min-h-[calc(100dvh-10rem)] md:pb-10">
       {/* Top: close, and how far along this is */}
       <div className="flex items-center gap-3">
         <button

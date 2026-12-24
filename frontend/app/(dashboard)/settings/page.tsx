@@ -242,8 +242,8 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8 animate-fade-in max-w-3xl">
-      {/* Header */}
-      <div>
+      {/* Header (phones: the title is in the top bar) */}
+      <div className="hidden md:block max-md:[&+*]:!mt-0">
         <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Settings</h1>
         <p className="mt-2 text-sm text-neutral-500">Your profile, hometown, password and the devices you are signed in on.</p>
       </div>
@@ -435,9 +435,9 @@ export default function SettingsPage() {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Your current password"
                 required
-                className="corporate-input w-full pr-10"
+                className="corporate-input w-full pr-11"
               />
-              <button type="button" onClick={() => setShowCurrent((v) => !v)} aria-label={showCurrent ? 'Hide current password' : 'Show current password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950 transition-colors">
+              <button type="button" onClick={() => setShowCurrent((v) => !v)} aria-label={showCurrent ? 'Hide current password' : 'Show current password'} className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center text-neutral-500 hover:text-neutral-950 transition-colors">
                 {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
@@ -454,9 +454,9 @@ export default function SettingsPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="At least 8 characters"
                   required
-                  className="corporate-input w-full pr-10"
+                  className="corporate-input w-full pr-11"
                 />
-                <button type="button" onClick={() => setShowNew((v) => !v)} aria-label={showNew ? 'Hide new password' : 'Show new password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950 transition-colors">
+                <button type="button" onClick={() => setShowNew((v) => !v)} aria-label={showNew ? 'Hide new password' : 'Show new password'} className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center text-neutral-500 hover:text-neutral-950 transition-colors">
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
@@ -476,7 +476,7 @@ export default function SettingsPage() {
                     confirmPassword && confirmPassword !== newPassword ? 'border-red-800' : ''
                   }`}
                 />
-                <button type="button" onClick={() => setShowConfirm((v) => !v)} aria-label={showConfirm ? 'Hide confirmed password' : 'Show confirmed password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950 transition-colors">
+                <button type="button" onClick={() => setShowConfirm((v) => !v)} aria-label={showConfirm ? 'Hide confirmed password' : 'Show confirmed password'} className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center text-neutral-500 hover:text-neutral-950 transition-colors">
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>

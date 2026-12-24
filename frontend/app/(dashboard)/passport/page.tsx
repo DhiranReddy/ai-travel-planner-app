@@ -215,8 +215,8 @@ export default function PassportPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">Passport</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-500">
+          <h1 className="hidden font-serif text-4xl text-neutral-950 sm:text-5xl md:block">Passport</h1>
+          <p className="max-w-2xl text-sm leading-6 text-neutral-500 md:mt-2">
             Add a photo you took on a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.
           </p>
           {cardData?.hometown && (
@@ -224,7 +224,7 @@ export default function PassportPage() {
               Home: {cardData.hometown.label}
               {cardData.hometown.verified
                 ? <HometownBadge />
-                : <Link href="/settings" className="font-medium text-signal hover:underline">Verify your hometown</Link>}
+                : <Link href="/settings" className="inline-flex min-h-10 items-center font-medium text-signal hover:underline">Verify your hometown</Link>}
             </p>
           )}
         </div>
@@ -272,7 +272,7 @@ export default function PassportPage() {
           type="button"
           onClick={() => setBookOpen((v) => !v)}
           aria-expanded={bookOpen}
-          className="mt-6 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-fog"
+          className="mt-6 h-11 rounded-full border border-line bg-white px-5 text-sm font-medium text-neutral-700 hover:bg-fog"
         >
           {bookOpen ? 'Close passport' : 'Open passport'}
         </button>

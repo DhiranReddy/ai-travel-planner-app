@@ -117,14 +117,14 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
   };
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-2xl bg-white shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Travel assistant">
-      <div className="flex items-center justify-between px-4 pt-4">
+    <section className="flex h-full min-h-0 flex-col bg-white md:rounded-2xl md:shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Travel assistant">
+      <div className="flex items-center justify-between px-4 pt-2 md:pt-4">
         <h2 className="text-[15px] font-medium">WandrAI assistant</h2>
-        <button type="button" onClick={clear} disabled={busy} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted hover:bg-fog hover:text-ink disabled:opacity-50" title="Clear this conversation">
+        <button type="button" onClick={clear} disabled={busy} className="-mr-2 flex h-10 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted md:mr-0 md:h-auto md:py-1 md:text-xs hover:bg-fog hover:text-ink disabled:opacity-50" title="Clear this conversation">
           <RotateCcw className="h-3.5 w-3.5" /> Clear
         </button>
       </div>
-      <div className="mt-3 flex gap-1 px-4" role="tablist">
+      <div className="mt-3 hidden gap-1 px-4 md:flex" role="tablist">
         {([['chat', 'Chat', MessageCircle], ['trips', 'Trips', Map]] as const).map(([key, label, Icon]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
             className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${tab === key ? 'bg-forest text-white' : 'text-muted hover:text-ink'}`}>
@@ -156,11 +156,11 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
                 <p>{failed.reason}</p>
                 <div className="mt-2 flex gap-2">
                   <button type="button" onClick={() => { setMessages(failed.previous); void send(failed.text, failed.previous); }}
-                    className="rounded-full bg-signal px-3 py-1 text-xs font-medium text-white hover:bg-signal-hover">
+                    className="h-10 rounded-full bg-signal px-4 text-[13px] font-medium text-white md:h-auto md:px-3 md:py-1 md:text-xs hover:bg-signal-hover">
                     Try again
                   </button>
                   <button type="button" onClick={() => { setMessages(failed.previous); setInput(failed.text); setFailed(null); }}
-                    className="rounded-full border border-red-200 px-3 py-1 text-xs font-medium text-red-800 hover:bg-white">
+                    className="h-10 rounded-full border border-red-200 px-4 text-[13px] font-medium md:h-auto md:px-3 md:py-1 md:text-xs text-red-800 hover:bg-white">
                     Edit question
                   </button>
                 </div>
@@ -172,12 +172,12 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
           <div className="border-t border-line px-4 pb-4 pt-3">
             <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
               {suggestions.map((s) => (
-                <button key={s} type="button" onClick={() => send(s)} disabled={busy} className="shrink-0 rounded-full border border-line px-2.5 py-1 text-xs text-ink/70 hover:bg-fog hover:text-ink disabled:opacity-50">{s}</button>
+                <button key={s} type="button" onClick={() => send(s)} disabled={busy} className="h-10 shrink-0 rounded-full border border-line px-3.5 text-[13px] text-ink/70 md:h-auto md:px-2.5 md:py-1 md:text-xs hover:bg-fog hover:text-ink disabled:opacity-50">{s}</button>
               ))}
             </div>
             <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 rounded-xl border border-line py-1.5 pl-3.5 pr-1.5 focus-within:border-ink">
               <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} placeholder={tripName ? `Ask about ${tripName}…` : 'Ask anything about travel…'} aria-label="Message the assistant" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted focus:ring-0" />
-              <button type="submit" disabled={busy || !input.trim()} aria-label="Send message" className="grid h-8 w-8 place-items-center rounded-lg bg-signal text-white hover:bg-signal-hover disabled:opacity-40">
+              <button type="submit" disabled={busy || !input.trim()} aria-label="Send message" className="grid h-10 w-10 place-items-center rounded-lg md:h-8 md:w-8 bg-signal text-white hover:bg-signal-hover disabled:opacity-40">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>
             </form>

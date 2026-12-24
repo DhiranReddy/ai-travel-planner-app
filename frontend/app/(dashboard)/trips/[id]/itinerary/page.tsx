@@ -18,7 +18,7 @@ import { authService } from '@/lib/auth-service';
 import { formatCurrency } from '@/lib/currency';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
-import { Sparkles, MapPin, Users, Calendar, Edit3, Share2, Download, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Sparkles, MapPin, Users, Calendar, Edit3, Share2, Download, Loader2, RefreshCw, AlertTriangle, ChevronRight } from 'lucide-react';
 import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
@@ -233,14 +233,20 @@ export default function TripItineraryPage() {
     });
   }, [activeItinerary]);
 
+  // A regenerated plan can have fewer days than the one that was open.
+  const shownDay = currentItineraryDays.some((d) => d.day === selectedDay) ? selectedDay : currentItineraryDays[0]?.day;
   const stopsCount = currentItineraryDays.reduce((total, day) => total + day.activities.length, 0);
 
-  // Scroll helper for Editorial View day tabs
+  // Wide screens show every day and the tabs scroll to one. Phones show one day at a
+  // time, like a native tab strip, and bring the strip back into view.
+  const dayTabsRef = useRef<HTMLDivElement>(null);
   const scrollToDaySection = (dayNum: number) => {
-    const el = document.getElementById(`editorial-day-${dayNum}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setSelectedDay(dayNum);
+    const oneDayAtATime = window.matchMedia('(max-width: 1023px)').matches;
+    const el = oneDayAtATime ? dayTabsRef.current : document.getElementById(`editorial-day-${dayNum}`);
+    if (!el) return;
+    if (oneDayAtATime && el.getBoundingClientRect().top >= 0) return;
+    el.scrollIntoView({ behavior: oneDayAtATime ? 'auto' : 'smooth', block: 'start' });
   };
 
   // Render "No Itinerary yet" state for real trips with no generated itinerary
@@ -298,7 +304,7 @@ export default function TripItineraryPage() {
       
       {/* ==================== 1. EDITORIAL LAYOUT (IMAGE 3) ==================== */}
       {layoutMode === 'editorial' && (
-        <div className="space-y-8 pb-16">
+        <div className="space-y-6 pb-16 md:space-y-8">
           
           {/* Plan summary and actions; the trip name lives in the shared trip header. */}
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -313,17 +319,17 @@ export default function TripItineraryPage() {
                 <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" />{stopsCount} {stopsCount === 1 ? 'stop' : 'stops'}</span>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2 print:hidden">
-              <button type="button" onClick={handleShare} className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-0 print:hidden">
+              <button type="button" onClick={handleShare} className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
                 <Share2 className="h-3.5 w-3.5" /> Share
               </button>
-              <button type="button" onClick={() => window.print()} className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
+              <button type="button" onClick={() => window.print()} className="hidden h-10 shrink-0 items-center md:flex gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
                 <Download className="h-3.5 w-3.5" /> Save as PDF
               </button>
-              <button type="button" onClick={regenerate} disabled={isGenerating} className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog disabled:opacity-50">
+              <button type="button" onClick={regenerate} disabled={isGenerating} className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog disabled:opacity-50">
                 <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} /> Regenerate
               </button>
-              <button type="button" onClick={() => setLayoutMode('builder')} disabled={isGenerating} className="flex h-10 items-center gap-2 rounded-full bg-signal px-5 text-sm font-medium text-white transition hover:bg-signal-hover disabled:opacity-50">
+              <button type="button" onClick={() => setLayoutMode('builder')} disabled={isGenerating} className="order-first flex h-10 shrink-0 items-center md:order-none gap-2 rounded-full bg-signal px-5 text-sm font-medium text-white transition hover:bg-signal-hover disabled:opacity-50">
                 <Edit3 className="h-3.5 w-3.5" /> Edit plan
               </button>
             </div>
@@ -345,15 +351,18 @@ export default function TripItineraryPage() {
           )}
 
           {/* Day tabs */}
-          <div className="flex items-center gap-4 border-b border-line py-3 print:hidden">
-            <span className="shrink-0 whitespace-nowrap text-sm text-neutral-500">Jump to</span>
+          <div ref={dayTabsRef} className="-mx-4 flex scroll-mt-32 items-center gap-4 border-b border-line px-4 py-3 md:mx-0 md:px-0 print:hidden" role="tablist" aria-label="Days">
+            <span className="hidden shrink-0 whitespace-nowrap text-sm text-neutral-500 lg:inline">Jump to</span>
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {currentItineraryDays.map((day) => (
                 <button
                   key={day.day}
+                  type="button"
+                  role="tab"
+                  aria-selected={shownDay === day.day}
                   onClick={() => scrollToDaySection(day.day)}
-                  className={`h-9 shrink-0 whitespace-nowrap px-4 rounded-full text-sm font-medium transition ${
-                    selectedDay === day.day
+                  className={`h-10 shrink-0 whitespace-nowrap px-4 rounded-full text-sm font-medium transition ${
+                    shownDay === day.day
                       ? 'bg-forest text-white'
                       : 'bg-white hover:bg-neutral-100 text-neutral-600 border border-neutral-200/40'
                   }`}
@@ -369,12 +378,12 @@ export default function TripItineraryPage() {
             
             {/* Left Column: Itinerary Stops (3 spans) */}
             <div className="lg:col-span-3 space-y-10">
-              {currentItineraryDays.map((day) => (
+              {currentItineraryDays.map((day, dayIndex) => (
                 <div
                   key={day.day}
                   id={`editorial-day-${day.day}`}
-                  className="space-y-6 scroll-mt-28"
-                  onMouseEnter={() => setSelectedDay(day.day)}
+                  className={`space-y-6 scroll-mt-28 ${shownDay === day.day ? '' : 'max-lg:hidden print:block'}`}
+                  onMouseEnter={(e) => { if (window.matchMedia('(hover: hover)').matches && e.currentTarget.offsetParent) setSelectedDay(day.day); }}
                 >
                   {/* Day Divider Head */}
                   <div className="flex items-center gap-4">
@@ -394,12 +403,12 @@ export default function TripItineraryPage() {
                   {/* Day Activities Timeline */}
                   <div className="pl-5 border-l-2 border-neutral-200/80 ml-5 space-y-8">
                     {day.activities.map((act, index) => (
-                      <div key={index} className="relative flex flex-col md:flex-row gap-5 items-start">
+                      <div key={index} className="relative flex items-start gap-3 md:gap-5">
                         {/* Timeline dot */}
                         <div className="absolute -left-[27px] top-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-ink" />
                         
                         {/* Card Details */}
-                        <div className="flex-1 space-y-1 pr-4 min-w-0">
+                        <div className="flex-1 space-y-1 min-w-0 md:pr-4">
                           <div className="flex items-center gap-2.5 text-xs">
                             <span className="font-semibold text-neutral-800">{act.time}</span>
                             <span className="rounded-full bg-signal/10 px-2 py-0.5 text-[11px] font-medium capitalize text-ink">
@@ -407,7 +416,7 @@ export default function TripItineraryPage() {
                             </span>
                           </div>
                           
-                          <h3 className="font-bold text-neutral-900 text-lg">
+                          <h3 className="font-bold text-neutral-900 text-base leading-snug md:text-lg">
                             {act.title}
                           </h3>
                           
@@ -419,7 +428,7 @@ export default function TripItineraryPage() {
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.title + ' ' + destination)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-ink text-xs font-semibold hover:underline pt-2"
+                            className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-ink text-[13px] font-semibold hover:underline"
                           >
                             <MapPin className="w-3 h-3" />
                             View on map
@@ -427,7 +436,7 @@ export default function TripItineraryPage() {
                         </div>
 
                         {/* Card Image */}
-                        <div className="w-32 h-20 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0">
+                        <div className="h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl bg-neutral-100 md:w-32">
                                                       <DynamicImage
                               title={act.title}
                               destination={destination}
@@ -439,19 +448,29 @@ export default function TripItineraryPage() {
                       </div>
                     ))}
                   </div>
+                  {currentItineraryDays[dayIndex + 1] && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToDaySection(currentItineraryDays[dayIndex + 1].day)}
+                      className="flex h-12 w-full items-center justify-between rounded-2xl bg-fog px-4 text-left text-sm font-medium text-ink lg:hidden print:hidden"
+                    >
+                      <span className="min-w-0 truncate">Day {currentItineraryDays[dayIndex + 1].day}: {currentItineraryDays[dayIndex + 1].title}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
 
             {/* Right Column: Sticky Maps & Widgets (2 spans) */}
-            <div className="lg:col-span-2 space-y-6 sticky top-28">
+            <div className="lg:col-span-2 space-y-6 lg:sticky lg:top-28">
               
               {/* Live Map */}
                               <MapWidget tripId={tripId} />
               
 
               {/* Trip Summary Widget */}
-              <div className="space-y-4 rounded-3xl border border-line bg-white p-6">
+              <div className="hidden space-y-4 rounded-3xl border border-line bg-white p-6 lg:block">
                 <h3 className="border-b border-line pb-2 font-serif text-xl text-neutral-950">
                   Trip summary
                 </h3>

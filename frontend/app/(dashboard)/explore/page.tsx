@@ -140,7 +140,7 @@ export default function ExplorePage() {
                   type="button"
                   aria-pressed={query.toLowerCase() === dest.toLowerCase()}
                   onClick={() => handleDestinationClick(dest)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  className={`inline-flex h-10 items-center px-4 rounded-full text-sm font-medium transition-colors ${
                     query.toLowerCase() === dest.toLowerCase()
                       ? 'bg-signal text-white shadow-lg'
                       : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white'
@@ -325,7 +325,7 @@ function ItineraryCard({
               onClick={(e) => { e.preventDefault(); onLike(); }}
               aria-pressed={item.liked_by_me}
               aria-label={item.liked_by_me ? 'Unlike' : 'Like'}
-              className={`flex items-center gap-1 rounded-lg px-1.5 py-1.5 transition-colors ${
+              className={`flex h-10 items-center gap-1 rounded-lg px-2 transition-colors md:h-auto md:px-1.5 md:py-1.5 ${
                 item.liked_by_me ? 'bg-red-50 text-red-500 hover:bg-red-100' : 'text-neutral-400 hover:bg-red-50 hover:text-red-500'
               }`}
             >
@@ -339,7 +339,7 @@ function ItineraryCard({
               aria-pressed={item.saved_by_me}
               aria-label={item.saved_by_me ? 'Remove from saved' : 'Save'}
               title={item.saved_by_me ? 'Saved' : 'Save'}
-              className={`rounded-lg p-1.5 transition-colors ${
+              className={`grid h-10 w-10 place-items-center rounded-lg transition-colors md:h-auto md:w-auto md:p-1.5 ${
                 item.saved_by_me ? 'bg-signal/10 text-ink hover:bg-signal/20' : 'text-neutral-400 hover:bg-signal/10 hover:text-ink'
               }`}
             >
@@ -351,7 +351,7 @@ function ItineraryCard({
               onClick={(e) => { e.preventDefault(); onClone(); }}
               aria-label="Copy to my trips"
               title="Copy to my trips"
-              className="rounded-lg p-1.5 text-neutral-400 transition-colors hover:bg-mint-soft hover:text-signal"
+              className="grid h-10 w-10 place-items-center rounded-lg text-neutral-400 transition-colors hover:bg-mint-soft md:h-auto md:w-auto md:p-1.5 hover:text-signal"
             >
               <Copy className="h-3.5 w-3.5" />
             </button>

@@ -198,8 +198,17 @@ textarea {
 
   /* Matches components/ui/input.tsx for forms that use native inputs. */
   .corporate-input {
-    @apply w-full rounded-xl border border-black/10 bg-fog px-4 py-3 text-sm text-ink placeholder:text-neutral-400;
+    @apply min-h-11 w-full rounded-xl border border-black/10 bg-fog px-4 py-3 text-sm text-ink placeholder:text-neutral-400;
     @apply transition-colors focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10;
+  }
+
+  /* Native selects ignore height and padding in WebKit unless their own chrome is off. */
+  select.corporate-input {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
   }
 
 }

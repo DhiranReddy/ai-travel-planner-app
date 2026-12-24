@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Capacitor } from '@capacitor/core';
 import {
   Bell, Bookmark, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, CloudSun, Copy,
   DollarSign, Globe2, Map, MapPin, Menu, MessageCircle, MoreVertical, PanelLeft, Pencil, Plus, Search,
@@ -409,6 +411,12 @@ function Stories() {
 }
 
 export default function HomePage() {
+  const router = useRouter();
+  // The iOS and Android apps never show the marketing page.
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) router.replace('/dashboard');
+  }, [router]);
+
   return (
     <div className="min-h-screen bg-white text-ink">
       <SiteHeader />

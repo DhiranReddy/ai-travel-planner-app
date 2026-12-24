@@ -64,8 +64,8 @@ export default function TripsPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-end justify-between gap-5">
+      {/* Header: phones have the title in the top bar and Create in the tab bar */}
+      <div className="hidden items-end justify-between gap-5 md:flex max-md:[&+*]:!mt-0">
         <div>
           <h1 className="font-serif text-4xl text-neutral-950 sm:text-5xl">My trips</h1>
           <p className="mt-2 text-sm text-neutral-500">Everything you are planning, travelling on or have come home from.</p>
@@ -80,7 +80,7 @@ export default function TripsPage() {
       </div>
 
       {/* Filters + Sort */}
-      <div className="border-y border-line py-4">
+      <div className="border-y border-line py-4 max-md:border-t-0 max-md:pt-0">
         <div className="flex flex-col md:flex-row gap-5">
           {/* Search */}
           <div className="flex-1 relative">
@@ -113,7 +113,7 @@ export default function TripsPage() {
                 type="button"
                 aria-pressed={filterStatus === status}
                 onClick={() => setFilterStatus(status)}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors capitalize ${
+                className={`inline-flex h-10 items-center px-4 rounded-full text-sm font-medium transition-colors capitalize ${
                   filterStatus === status
                     ? 'bg-signal text-white'
                     : 'bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950'
@@ -131,7 +131,7 @@ export default function TripsPage() {
                 aria-expanded={sortOpen}
                 aria-label={`Sort trips: ${SORT_LABELS[sortBy]}`}
                 onClick={() => setSortOpen((o) => !o)}
-                className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950 transition-colors"
+                className="flex h-10 items-center gap-2 px-4 rounded-full text-sm font-medium bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950 transition-colors"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
                 {SORT_LABELS[sortBy]}

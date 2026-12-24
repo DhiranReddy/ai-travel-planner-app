@@ -10,7 +10,8 @@ const config: CapacitorConfig = {
   loggingBehavior: process.env.NODE_ENV === 'production' ? 'none' : 'debug',
   server: hostedUrl
     ? {
-        url: hostedUrl,
+        // Open on Home, not the marketing page; signed-out people are sent on to sign in.
+        url: new URL('/dashboard', hostedUrl).href,
         cleartext: hostedUrl.startsWith('http://'),
         errorPath: 'offline.html',
       }
