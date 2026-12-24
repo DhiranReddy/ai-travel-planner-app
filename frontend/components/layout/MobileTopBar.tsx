@@ -52,32 +52,32 @@ export function MobileTopBar({ initials }: { initials: string }) {
   return (
     <header
       data-app-chrome
-      className="safe-top sticky top-0 z-30 bg-fog/90 shadow-[0_1px_0_var(--ui-line)] backdrop-blur-xl md:hidden"
+      className="safe-top sticky top-0 z-30 bg-canvas/85 shadow-[0_1px_0_rgba(17,17,17,0.06)] backdrop-blur-2xl backdrop-saturate-150 md:hidden"
     >
-      <div className="flex h-14 items-center gap-1 px-2">
+      <div className={`flex items-center gap-1 ${nested ? 'h-12 px-1.5' : 'h-[60px] px-2'}`}>
         {nested ? (
           // Up one level, always to the same place, like an app's back button.
           <Link
             href={nested.back}
             aria-label="Back"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-fog"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-black/5"
           >
             <ChevronLeft className="h-6 w-6" strokeWidth={2} aria-hidden />
           </Link>
         ) : (
-          <span className="w-2" aria-hidden />
+          <span className="w-2.5" aria-hidden />
         )}
-        <h1 className={`min-w-0 flex-1 truncate ${nested ? 'text-[17px] font-semibold' : 'font-serif text-[26px] leading-none'} text-ink`}>
+        <h1 className={`min-w-0 flex-1 truncate text-ink ${nested ? 'text-[17px] font-[600]' : 'text-[30px] font-[700] leading-none tracking-[-0.025em]'}`}>
           {title}
         </h1>
         {!nested && (
-          <Link href="/saved" aria-label="Saved itineraries" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-fog">
-            <Bookmark className="h-[21px] w-[21px]" aria-hidden />
+          <Link href="/saved" aria-label="Saved itineraries" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-black/5">
+            <Bookmark className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden />
           </Link>
         )}
         {!nested && (
           <Link href="/settings" aria-label="Account settings" className="grid h-11 w-11 shrink-0 place-items-center rounded-full">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-forest text-xs font-medium text-white">{initials}</span>
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-[15px] font-[700] text-white">{initials.slice(0, 1)}</span>
           </Link>
         )}
       </div>

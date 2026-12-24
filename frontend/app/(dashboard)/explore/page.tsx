@@ -97,20 +97,20 @@ export default function ExplorePage() {
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder="Search a destination"
-            className="h-11 w-full rounded-xl bg-neutral-200/60 pl-10 pr-10 text-ink placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-ink/10 [&::-webkit-search-cancel-button]:hidden"
+            className="h-12 w-full rounded-[14px] bg-white pl-10 pr-10 text-ink shadow-[0_4px_14px_-6px_rgba(17,17,17,0.14)] placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-ink/10 [&::-webkit-search-cancel-button]:hidden"
           />
           {searchQuery && (
-            <button type="button" onClick={() => { setSearchQuery(''); setPage(1); }} aria-label="Clear search" className="absolute right-0 top-0 grid h-11 w-11 place-items-center text-neutral-500">
+            <button type="button" onClick={() => { setSearchQuery(''); setPage(1); }} aria-label="Clear search" className="absolute right-0 top-0 grid h-12 w-12 place-items-center text-neutral-500">
               <X className="h-4 w-4" />
             </button>
           )}
         </form>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar">
+        <div className="-mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 no-scrollbar">
           {POPULAR_DESTINATIONS.map((dest) => {
             const on = query.toLowerCase() === dest.toLowerCase();
             return (
               <button key={dest} type="button" aria-pressed={on} onClick={() => handleDestinationClick(dest)}
-                className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${on ? 'bg-forest text-white' : 'bg-white text-neutral-700'}`}>
+                className="pill">
                 {dest}
               </button>
             );
@@ -192,7 +192,7 @@ export default function ExplorePage() {
             <TrendingUp className="hidden w-5 h-5 text-ink md:block" />
             <h2 className="text-[20px] font-semibold text-neutral-950 md:text-xl md:font-medium">Popular right now</h2>
           </div>
-          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 snap-x snap-mandatory no-scrollbar md:gap-4 md:pb-6">
+          <div className="-mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 snap-x snap-mandatory no-scrollbar md:gap-4 md:pb-6">
             {trendingItems.map((item) => (
               <div key={item.id} className="w-[78vw] max-w-[320px] shrink-0 snap-start md:w-auto md:min-w-[320px]">
                 <ItineraryCard

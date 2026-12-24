@@ -254,27 +254,54 @@ export default function TripDetailPage() {
   const storedUser = authService.getStoredUser();
   const isOwner = storedUser?.email?.toLowerCase() === trip.owner_email?.toLowerCase();
 
+  const togglePublic = async () => {
+    const newIsPublic = !trip.is_public;
+    const ok = await askConfirm(newIsPublic
+      ? {
+          title: 'Publish to Explore?',
+          description: `Anyone using WandrAI will see “${trip.name}”: its day-by-day plan, destination, description and budget. Expenses, files, photos and people stay private.`,
+          confirmLabel: 'Publish',
+        }
+      : {
+          title: 'Remove from Explore?',
+          description: 'People will no longer find this itinerary in Explore. Copies others already made stay with them.',
+          confirmLabel: 'Remove from Explore',
+        });
+    if (!ok) return;
+    toast.promise(
+      tripService.updateTrip(tripId, { is_public: newIsPublic }),
+      {
+        loading: newIsPublic ? 'Publishing to Explore…' : 'Removing from Explore…',
+        success: () => {
+          queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
+          return newIsPublic ? 'Published to Explore' : 'Removed from Explore';
+        },
+        error: (err) => err.response?.data?.detail || "Couldn't change that. Try again.",
+      }
+    );
+  };
+
   return (
     <div className="space-y-6 animate-fade-in md:space-y-8">
 
       {/* Hero: the destination is the page's one bold moment. */}
-      <section className="relative isolate -mx-4 -mt-6 overflow-hidden rounded-b-[28px] bg-forest text-white shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)] sm:mx-0 sm:mt-0 sm:rounded-[28px]">
+      <section className="relative isolate overflow-hidden rounded-[24px] bg-forest text-white shadow-[0_14px_30px_-14px_rgba(17,17,17,0.45)] sm:rounded-[28px] md:shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)]">
         <DynamicImage
           title={trip.destinations?.[0] || trip.destination || trip.name}
           destination=""
           size="800x500"
           className="absolute inset-0 -z-10 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest via-forest/45 to-forest/10" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/0 md:from-forest md:via-forest/45 md:to-forest/10" />
 
-        <div className="flex min-h-[16rem] flex-col justify-between gap-6 p-5 sm:min-h-[22rem] sm:gap-10 sm:p-6 md:min-h-[26rem] md:p-9">
+        <div className="flex min-h-[15rem] flex-col justify-between gap-6 p-5 sm:min-h-[22rem] sm:gap-10 sm:p-6 md:min-h-[26rem] md:p-9">
           <div className="flex items-start justify-between gap-3 max-md:justify-end">
             <Link href="/trips" aria-label="Back to trips" className="hidden h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/10 backdrop-blur-md transition-colors hover:bg-white/20 md:grid">
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div className="flex items-center gap-2 text-xs">
               <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1 backdrop-blur-md">{statusText}</span>
-              <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 ${isOwner ? 'bg-brass text-white' : 'border border-white/25 bg-white/10 backdrop-blur-md'}`}>
+              <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 ${isOwner ? 'bg-brass text-white max-md:hidden' : 'border border-white/25 bg-white/10 backdrop-blur-md'}`}>
                 {isOwner ? <><Crown className="h-3 w-3" /> Owner</> : <><Users className="h-3 w-3" /> Member</>}
               </span>
             </div>
@@ -291,7 +318,7 @@ export default function TripDetailPage() {
                     <span className="whitespace-nowrap">{format(parseISO(trip.start_date), 'EEE d MMM')} to {format(parseISO(trip.end_date), 'EEE d MMM yyyy')}</span>
                     <span className="whitespace-nowrap">{tripLength(trip.start_date, trip.end_date)} days</span>
                     {cd && (
-                      <span className="whitespace-nowrap text-white">{cd.days != null ? `Departs in ${cd.days} ${cd.days === 1 ? 'day' : 'days'}` : cd.label}</span>
+                      <span className={`whitespace-nowrap text-white ${cd.days == null ? 'max-md:hidden' : ''}`}>{cd.days != null ? `Departs in ${cd.days} ${cd.days === 1 ? 'day' : 'days'}` : cd.label}</span>
                     )}
                   </p>
                 );
@@ -299,34 +326,9 @@ export default function TripDetailPage() {
             </div>
 
             {isOwner && (
-              <div className="flex shrink-0 flex-nowrap items-center gap-2 max-md:[&>button:last-child]:ml-auto">
+              <div className="hidden shrink-0 flex-nowrap items-center gap-2 md:flex">
                 <button
-                  onClick={async () => {
-                    const newIsPublic = !trip.is_public;
-                    const ok = await askConfirm(newIsPublic
-                      ? {
-                          title: 'Publish to Explore?',
-                          description: `Anyone using WandrAI will see “${trip.name}”: its day-by-day plan, destination, description and budget. Expenses, files, photos and people stay private.`,
-                          confirmLabel: 'Publish',
-                        }
-                      : {
-                          title: 'Remove from Explore?',
-                          description: 'People will no longer find this itinerary in Explore. Copies others already made stay with them.',
-                          confirmLabel: 'Remove from Explore',
-                        });
-                    if (!ok) return;
-                    toast.promise(
-                      tripService.updateTrip(tripId, { is_public: newIsPublic }),
-                      {
-                        loading: newIsPublic ? 'Publishing to Explore…' : 'Removing from Explore…',
-                        success: () => {
-                          queryClient.invalidateQueries({ queryKey: ['trip', tripId] });
-                          return newIsPublic ? 'Published to Explore' : 'Removed from Explore';
-                        },
-                        error: (err) => err.response?.data?.detail || "Couldn't change that. Try again.",
-                      }
-                    );
-                  }}
+                  onClick={togglePublic}
                   className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-3.5 text-sm font-medium transition-colors md:px-2.5 lg:px-4 ${trip.is_public ? 'bg-white text-ink hover:bg-white/90' : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20'}`}
                   title={trip.is_public ? 'Listed on Explore' : 'Not listed on Explore'}
                   aria-label={trip.is_public ? 'Remove from Explore' : 'Publish to Explore'}
@@ -375,6 +377,26 @@ export default function TripDetailPage() {
           </div>
         </div>
       </section>
+
+      {isOwner && (
+        <div className="-mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 no-scrollbar max-md:!mt-3 md:hidden">
+          <button type="button" onClick={() => router.push(`/trips/${tripId}/edit`)} className="pill is-on">
+            <Edit className="h-4 w-4" aria-hidden /> Edit
+          </button>
+          <button type="button" onClick={() => setShareDialogOpen(true)} className="pill">
+            <Share2 className="h-4 w-4" aria-hidden /> Share
+          </button>
+          <button type="button" onClick={togglePublic} className="pill" aria-pressed={false}>
+            <Globe className="h-4 w-4" aria-hidden /> {trip.is_public ? 'On Explore' : 'Publish'}
+          </button>
+          <button type="button" onClick={() => duplicateMutation.mutate()} disabled={duplicateMutation.isPending} className="pill disabled:opacity-50">
+            {duplicateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />} Duplicate
+          </button>
+          <button type="button" onClick={() => { setDeleteTyped(''); setDeleteOpen(true); }} className="pill text-red-600" aria-label="Delete trip">
+            <Trash2 className="h-4 w-4" aria-hidden /> Delete
+          </button>
+        </div>
+      )}
 
       <TripSectionNav tripId={tripId} />
 

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
-import { ArrowRight, CalendarDays, ChevronDown, Clock, Loader2, MapPin, Plus, Sparkles, UserPlus, Users, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown, ChevronLeft, Clock, Loader2, MapPin, Plus, Sparkles, UserPlus, Users, Wallet } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { Trip, tripService } from '@/lib/trip-service';
@@ -16,6 +16,7 @@ import { QuestionnaireRequired } from '@/components/QuestionnaireRequired';
 import { mapsService } from '@/lib/maps-service';
 import { participantService } from '@/lib/participant-service';
 import { AssistantPanel } from '@/components/dashboard/AssistantPanel';
+import { MobileHome } from '@/components/dashboard/MobileHome';
 import { MapBackdrop } from '@/components/MapBackdrop';
 import DynamicImage from '@/components/DynamicImage';
 import { formatCurrency } from '@/lib/currency';
@@ -202,8 +203,22 @@ export default function DashboardPage() {
     refetchInterval: (q) => (q.state.data?.pending && q.state.dataUpdateCount < 12 ? 5000 : false),
   });
 
-  // Phones show one panel at a time.
-  const [mobileView, setMobileView] = useState<'assistant' | 'plan'>('assistant');
+  // Phones: Home is a feed; the assistant opens over it as its own screen, and the
+  // phone's Back (or the bar's back button) returns to Home.
+  const [askOpen, setAskOpen] = useState(false);
+  const [prompt, setPrompt] = useState<{ id: number; text: string } | undefined>();
+  const openAsk = (text?: string) => {
+    if (text) setPrompt({ id: Date.now(), text });
+    setAskOpen(true);
+    window.history.pushState({ ...window.history.state, wandraiAsk: true }, '');
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    const onPop = () => setAskOpen(Boolean(window.history.state?.wandraiAsk));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const firstName = (user?.name || '').trim().split(/\s+/)[0] || 'Traveller';
   const initials = (user?.name || user?.email || 'You').split(' ').map((p) => p[0]).join('').toUpperCase().slice(0, 2);
   const money = (amount: number) => {
     try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: user?.currency_preference || 'USD', maximumFractionDigits: 0 }).format(amount); }
@@ -224,46 +239,20 @@ export default function DashboardPage() {
   ) : null;
 
   return (
-    // Phones: exactly one screen tall, between the top and the tab bar; only the panel inside scrolls.
-    <div className="flex h-[calc(100dvh-3.75rem-max(env(safe-area-inset-bottom,0px),0.35rem))] flex-col overflow-hidden md:h-screen md:min-h-[640px]">
-      {/* Phone bar: the trip is the title */}
-      <div className="safe-top shrink-0 border-b border-line bg-white md:hidden">
-        <div className="flex h-14 items-center gap-1 pl-4 pr-1">
+    <>
+    {!askOpen && <MobileHome firstName={firstName} initial={initials.slice(0, 1)} trips={trips} loading={isLoading} onAsk={openAsk} />}
+    {/* The workspace. Phones: the assistant, one screen tall between the top and the tab bar. */}
+    <div className={`h-[calc(100dvh-3.75rem-max(env(safe-area-inset-bottom,0px),0.35rem))] flex-col overflow-hidden md:flex md:h-screen md:min-h-[640px] ${askOpen ? 'flex' : 'hidden'}`}>
+      {/* Phone bar: back to Home, and the trip the questions are about */}
+      <div className="safe-top shrink-0 bg-canvas/85 shadow-[0_1px_0_rgba(17,17,17,0.06)] backdrop-blur-2xl md:hidden">
+        <div className="flex h-12 items-center gap-1 px-1.5">
+          <button type="button" onClick={() => window.history.back()} aria-label="Back to Home" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-black/5">
+            <ChevronLeft className="h-6 w-6" aria-hidden />
+          </button>
           {selected
-            ? tripSwitcher('flex-1 font-serif text-[22px] leading-none text-ink')
-            : <h1 className="flex-1 font-serif text-[22px] text-ink">{isLoading ? 'Loading…' : 'WandrAI'}</h1>}
-          <Link href="/trips/new" aria-label="New trip" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-fog">
-            <Plus className="h-[22px] w-[22px]" aria-hidden />
-          </Link>
-          <Link href="/settings" aria-label="Account settings" className="grid h-11 w-11 shrink-0 place-items-center rounded-full">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-forest text-xs font-medium text-white">{initials}</span>
-          </Link>
-        </div>
-        {selected && (
-          <div className="flex gap-2 overflow-x-auto px-4 pb-2.5 text-xs text-neutral-700 [scrollbar-width:none]">
-            {[
-              { icon: MapPin, text: destinationOf(selected) || 'No destination' },
-              { icon: CalendarDays, text: `${dateRange(selected)} · ${days} ${days === 1 ? 'day' : 'days'}` },
-              { icon: Users, text: `${travelers} ${travelers === 1 ? 'traveller' : 'travellers'}` },
-              { icon: Wallet, text: selected.budget ? money(selected.budget) : 'No budget' },
-            ].map(({ icon: Icon, text }) => (
-              <span key={text} className="flex shrink-0 items-center gap-1.5 rounded-full bg-fog px-3 py-1.5"><Icon className="h-3.5 w-3.5 text-muted" aria-hidden />{text}</span>
-            ))}
-          </div>
-        )}
-        <div role="tablist" aria-label="Home view" className="mx-4 mb-3 grid grid-cols-2 rounded-xl bg-fog p-1">
-          {([['assistant', 'Assistant'], ['plan', 'Plan']] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={mobileView === key}
-              onClick={() => setMobileView(key)}
-              className={`h-9 rounded-lg text-sm transition-colors ${mobileView === key ? 'bg-white font-medium text-ink shadow-sm' : 'text-neutral-600'}`}
-            >
-              {label}
-            </button>
-          ))}
+            ? tripSwitcher('flex-1 text-[17px] font-[600] text-ink')
+            : <h1 className="flex-1 text-[17px] font-[600] text-ink">Ask WandrAI</h1>}
+          <span className="w-3" aria-hidden />
         </div>
       </div>
 
@@ -305,16 +294,17 @@ export default function DashboardPage() {
           {mappable.length > 0 ? <TripLocationsMap locations={mappable} fill /> : <MapBackdrop />}
         </div>
         <div className="relative z-10 grid h-full md:absolute md:gap-4 md:inset-0 md:h-auto md:grid-cols-2 md:p-5 lg:right-auto lg:w-[min(820px,calc(100%-180px))] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <div className={`h-full min-h-0 md:h-auto ${mobileView === 'plan' ? 'max-md:hidden' : ''}`}>
+          <div className="h-full min-h-0 md:h-auto">
             <AssistantPanel
               key={selected?.id ?? 'general'}
               tripId={selected?.id}
               tripName={selected ? tripTitle(selected) : undefined}
               userInitials={initials}
               tripsTab={<TripPicker trips={trips} selectedId={selected?.id} onSelect={setSelectedId} />}
+              prompt={prompt}
             />
           </div>
-          <div className={`h-full min-h-0 md:h-auto ${mobileView === 'assistant' ? 'max-md:hidden' : ''}`}>
+          <div className="h-full min-h-0 max-md:hidden md:h-auto">
             {selected ? <PlanPanel key={selected.id} trip={selected} /> : (
               <section className="flex h-full flex-col items-center justify-center bg-white p-8 text-center md:rounded-2xl md:shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]">
                 <span className="grid h-12 w-12 place-items-center rounded-xl bg-mint-soft text-signal"><Sparkles className="h-6 w-6" /></span>
@@ -329,5 +319,6 @@ export default function DashboardPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

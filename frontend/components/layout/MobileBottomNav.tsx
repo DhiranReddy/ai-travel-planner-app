@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Globe, Map, MessageCircle, Plus, Stamp } from 'lucide-react';
+import { Compass, House, Luggage, SquarePlus, Stamp } from 'lucide-react';
 
 const items = [
-  { name: 'Assistant', href: '/dashboard', icon: MessageCircle, matches: (path: string) => path === '/dashboard' },
-  { name: 'Trips', href: '/trips', icon: Map, matches: (path: string) => path.startsWith('/trips') && path !== '/trips/new' },
-  { name: 'Create', href: '/trips/new', icon: Plus, primary: true, matches: (path: string) => path === '/trips/new' },
-  { name: 'Explore', href: '/explore', icon: Globe, matches: (path: string) => path.startsWith('/explore') },
+  { name: 'Home', href: '/dashboard', icon: House, matches: (path: string) => path === '/dashboard' },
+  { name: 'Trips', href: '/trips', icon: Luggage, matches: (path: string) => path.startsWith('/trips') && path !== '/trips/new' },
+  { name: 'New trip', href: '/trips/new', icon: SquarePlus, matches: (path: string) => path === '/trips/new' },
+  { name: 'Explore', href: '/explore', icon: Compass, matches: (path: string) => path.startsWith('/explore') },
   { name: 'Passport', href: '/passport', icon: Stamp, matches: (path: string) => path.startsWith('/passport') },
 ];
 
@@ -20,7 +20,7 @@ export function MobileBottomNav() {
 
   return (
     <nav className="mobile-bottom-nav md:hidden" aria-label="Primary mobile navigation">
-      {items.map(({ name, href, icon: Icon, primary, matches }) => {
+      {items.map(({ name, href, icon: Icon, matches }) => {
         const active = matches(pathname);
         return (
           <Link
@@ -29,9 +29,7 @@ export function MobileBottomNav() {
             aria-current={active ? 'page' : undefined}
             className={`mobile-bottom-nav__item ${active ? 'is-active' : ''}`}
           >
-            <span className={primary ? 'mobile-bottom-nav__primary' : ''}>
-              <Icon className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <Icon className="h-[23px] w-[23px]" strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
             <span>{name}</span>
           </Link>
         );

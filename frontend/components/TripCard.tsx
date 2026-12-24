@@ -62,10 +62,10 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
   return (
     <Link
       href={`/trips/${trip.id}`}
-      className="group block overflow-hidden surface transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_18px_40px_-24px_rgba(11,46,40,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2"
+      className="group block overflow-hidden surface max-md:rounded-[22px] max-md:shadow-[0_12px_28px_-14px_rgba(17,17,17,0.45)] max-md:active:scale-[0.99] transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_18px_40px_-24px_rgba(11,46,40,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2"
     >
       {/* Photo with the trip name set over it */}
-      <div className="relative isolate h-40 overflow-hidden bg-forest text-white sm:h-56">
+      <div className="relative isolate h-[220px] overflow-hidden bg-forest text-white sm:h-56">
         {imageUrl ? (
           <Image
             src={imageUrl}
@@ -85,17 +85,18 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
             className="absolute inset-0 -z-10 h-full w-full transition-transform duration-700 group-hover:scale-[1.03]"
           />
         )}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest/90 via-forest/25 to-transparent" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/20 to-transparent md:from-forest/90 md:via-forest/25" />
 
         <div className="flex h-full flex-col justify-between p-5">
           <div className="flex items-start justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium backdrop-blur-md">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-xs font-[600] backdrop-blur-md">
               {trip.status === 'completed' && <PartyPopper className="h-3 w-3" />}
-              {tripBadgeLabel(trip)}
+              <span className="md:hidden">{countdown?.label ?? tripBadgeLabel(trip)}</span>
+              <span className="hidden md:inline">{tripBadgeLabel(trip)}</span>
             </span>
             {isOwner !== undefined && (
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                isOwner ? 'bg-brass text-white' : 'bg-white/15 backdrop-blur-md'
+              <span className={`items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
+                isOwner ? 'hidden bg-brass text-white md:inline-flex' : 'inline-flex bg-white/15 backdrop-blur-md'
               }`}>
                 {isOwner ? <Crown className="h-3 w-3" /> : <Users className="h-3 w-3" />}
                 {isOwner ? 'Owner' : 'Invited'}
@@ -103,19 +104,19 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
             )}
           </div>
           <div>
-            <p className="flex items-center gap-1 text-sm text-white/80">
-              <MapPin className="h-3.5 w-3.5" />
-              <span>{displayDestination}</span>
-            </p>
-            <h3 className="mt-1 line-clamp-2 font-serif text-[1.65rem] leading-tight">
+            <h3 className="line-clamp-2 font-serif text-[26px] leading-[1.15] md:text-[1.65rem] md:leading-tight">
               {trip.name}
             </h3>
+            <p className="mt-1 flex min-w-0 items-center gap-1 text-[15px] text-white/80 md:text-sm">
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{displayDestination}<span className="md:hidden"> · {format(parseISO(trip.start_date), 'd MMM')} – {format(parseISO(trip.end_date), 'd MMM')}</span></span>
+            </p>
           </div>
         </div>
       </div>
 
       {/* Facts */}
-      <div className="flex items-center justify-between gap-3 px-5 py-4 text-sm">
+      <div className="hidden items-center justify-between gap-3 px-5 py-4 text-sm md:flex">
         <span className="figures text-neutral-600">
           {format(parseISO(trip.start_date), 'd MMM')} to {format(parseISO(trip.end_date), 'd MMM yyyy')}
         </span>

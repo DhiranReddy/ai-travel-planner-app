@@ -24,10 +24,12 @@ interface AssistantPanelProps {
   userInitials: string;
   /** Content of the "Trips" tab (the trip picker). */
   tripsTab: React.ReactNode;
+  /** A question to ask as soon as the conversation has loaded; a new id asks again. */
+  prompt?: { id: number; text: string };
 }
 
 /** Chat with the travel assistant. Remembers history per trip on the server. */
-export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: AssistantPanelProps) {
+export function AssistantPanel({ tripId, tripName, userInitials, tripsTab, prompt }: AssistantPanelProps) {
   const [tab, setTab] = useState<'chat' | 'trips'>('chat');
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -101,6 +103,15 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
     }
   };
 
+  // Ask the question Home was opened with, once, after the history has loaded.
+  const askedPrompt = useRef<number | null>(null);
+  useEffect(() => {
+    if (!prompt || askedPrompt.current === prompt.id || busy) return;
+    askedPrompt.current = prompt.id;
+    void send(prompt.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send reads the current messages; re-running on it would ask twice.
+  }, [prompt, busy]);
+
   const clear = async () => {
     if (busy) return;
     setSending(true);
@@ -117,9 +128,9 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
   };
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-white md:rounded-2xl md:shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Travel assistant">
-      <div className="flex items-center justify-between px-4 pt-2 md:pt-4">
-        <h2 className="text-[15px] font-medium">WandrAI assistant</h2>
+    <section className="flex h-full min-h-0 flex-col bg-white max-md:bg-canvas md:rounded-2xl md:shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]" aria-label="Travel assistant">
+      <div className="flex items-center justify-between px-4 pt-2 max-md:justify-end md:pt-4">
+        <h2 className="text-[15px] font-medium max-md:sr-only">WandrAI assistant</h2>
         <button type="button" onClick={clear} disabled={busy} className="-mr-2 flex h-10 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted md:mr-0 md:h-auto md:py-1 md:text-xs hover:bg-fog hover:text-ink disabled:opacity-50" title="Clear this conversation">
           <RotateCcw className="h-3.5 w-3.5" /> Clear
         </button>
@@ -142,12 +153,12 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
             {messages.map((m, i) => m.role === 'user' ? (
               <div key={i}>
                 <p className="flex items-center justify-end gap-2 text-xs font-medium">You <span className="grid h-6 w-6 place-items-center rounded-full bg-forest text-[10px] text-white">{userInitials}</span></p>
-                <p className="ml-auto mt-1.5 w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-fog px-3.5 py-2.5 leading-relaxed text-ink/85">{m.content}</p>
+                <p className="ml-auto mt-1.5 w-fit max-w-[90%] whitespace-pre-wrap rounded-xl bg-fog px-3.5 py-2.5 leading-relaxed text-ink/85 max-md:rounded-[18px] max-md:rounded-br-md max-md:bg-ink max-md:text-white">{m.content}</p>
               </div>
             ) : (
               <div key={i}>
                 <p className="flex items-center gap-2 text-xs font-medium"><span className="grid h-6 w-6 place-items-center rounded-full border border-line text-signal"><Sparkles className="h-3 w-3" /></span> WandrAI</p>
-                <div className="mt-1.5 w-fit max-w-[95%] rounded-xl bg-fog px-3.5 py-2.5 leading-relaxed text-ink/85"><ChatMarkdown text={m.content} /></div>
+                <div className="mt-1.5 w-fit max-w-[95%] rounded-xl bg-fog px-3.5 py-2.5 leading-relaxed text-ink/85 max-md:rounded-[18px] max-md:rounded-bl-md max-md:bg-white max-md:shadow-[0_4px_14px_-6px_rgba(17,17,17,0.14)]"><ChatMarkdown text={m.content} /></div>
               </div>
             ))}
             {sending && <p className="flex items-center gap-2 text-muted"><Loader2 className="h-4 w-4 animate-spin" /> Thinking…</p>}
@@ -169,15 +180,15 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab }: Ass
             <div ref={endRef} />
           </div>
 
-          <div className="border-t border-line px-4 pb-4 pt-3">
-            <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
+          <div className="border-t border-line px-4 pb-4 pt-3 max-md:border-0 max-md:pt-1">
+            <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar max-md:-mx-4 max-md:px-4 max-md:py-1.5">
               {suggestions.map((s) => (
-                <button key={s} type="button" onClick={() => send(s)} disabled={busy} className="h-10 shrink-0 rounded-full border border-line px-3.5 text-[13px] text-ink/70 md:h-auto md:px-2.5 md:py-1 md:text-xs hover:bg-fog hover:text-ink disabled:opacity-50">{s}</button>
+                <button key={s} type="button" onClick={() => send(s)} disabled={busy} className="h-10 shrink-0 rounded-full border border-line px-3.5 text-[13px] text-ink/70 max-md:border-0 max-md:bg-white max-md:text-ink max-md:shadow-[0_2px_8px_-2px_rgba(17,17,17,0.1)] md:h-auto md:px-2.5 md:py-1 md:text-xs hover:bg-fog hover:text-ink disabled:opacity-50">{s}</button>
               ))}
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 rounded-xl border border-line py-1.5 pl-3.5 pr-1.5 focus-within:border-ink">
+            <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 rounded-xl border border-line py-1.5 pl-3.5 pr-1.5 focus-within:border-ink max-md:rounded-full max-md:border-transparent max-md:bg-white max-md:pl-4 max-md:shadow-[0_4px_14px_-6px_rgba(17,17,17,0.14)]">
               <input value={input} onChange={(e) => setInput(e.target.value)} disabled={busy} placeholder={tripName ? `Ask about ${tripName}…` : 'Ask anything about travel…'} aria-label="Message the assistant" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted focus:ring-0" />
-              <button type="submit" disabled={busy || !input.trim()} aria-label="Send message" className="grid h-10 w-10 place-items-center rounded-lg md:h-8 md:w-8 bg-signal text-white hover:bg-signal-hover disabled:opacity-40">
+              <button type="submit" disabled={busy || !input.trim()} aria-label="Send message" className="grid h-10 w-10 place-items-center rounded-lg md:h-8 md:w-8 bg-signal text-white hover:bg-signal-hover disabled:opacity-40 max-md:rounded-full max-md:bg-ink">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>
             </form>

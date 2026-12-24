@@ -17,6 +17,8 @@ export default {
         signal: { DEFAULT: "#0f5246", hover: "#0b4037" },
         mint: { DEFAULT: "#46c98a", soft: "#e8f6ef" },
         fog: "#f4f5f2",
+        // The phone app's warm off-white canvas, under white cards with soft shadows.
+        canvas: "#f7f5f0",
         line: "#e6e8e4",
         muted: "#737373",
         // Passport palette: the cover green for dark surfaces, brass foil for small highlights only.

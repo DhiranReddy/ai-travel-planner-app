@@ -173,7 +173,22 @@ textarea {
   /* A content block. Phones: a white rounded group on the grey app background, like a
      native grouped list. Wider screens: a bordered card on white. */
   .surface {
-    @apply rounded-2xl bg-white md:rounded-3xl md:border md:border-line;
+    @apply rounded-[18px] bg-white shadow-[0_6px_18px_-8px_rgba(17,17,17,0.12),0_1px_2px_rgba(17,17,17,0.04)] md:rounded-3xl md:border md:border-line md:shadow-none;
+  }
+
+  /* Pills: white with a soft lift, ink when chosen. Used for filters and quick choices. */
+  .pill {
+    @apply inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 text-sm font-medium text-ink shadow-[0_2px_8px_-2px_rgba(17,17,17,0.1)] transition-colors;
+  }
+  .pill[aria-pressed="true"],
+  .pill[aria-selected="true"],
+  .pill.is-on {
+    @apply bg-ink text-white shadow-none;
+  }
+
+  /* Phone section heading: bold title with an optional "See all" link on the right. */
+  .section-title {
+    @apply text-[20px] font-[700] leading-tight tracking-[-0.01em] text-ink;
   }
 
   .page-shell__actions {
@@ -182,11 +197,11 @@ textarea {
 
   .mobile-bottom-nav {
     padding-bottom: max(env(safe-area-inset-bottom), 0.35rem);
-    @apply fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-neutral-200 bg-white/95 px-1 pt-1 shadow-[0_-8px_30px_rgba(41,41,40,0.08)] backdrop-blur-xl;
+    @apply fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-black/[0.06] bg-white/85 px-1 pt-1.5 backdrop-blur-2xl backdrop-saturate-150;
   }
 
   .mobile-bottom-nav__item {
-    @apply flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold text-neutral-500 transition-colors;
+    @apply flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[10.5px] font-medium text-neutral-400 transition-colors;
   }
 
   .mobile-bottom-nav__item.is-active {
@@ -337,5 +352,23 @@ html { scroll-behavior: smooth; }
 @media (max-width: 767px) {
   .surface:is(.p-6, .p-7, .p-8) {
     padding: 1.125rem;
+  }
+}
+
+/* The phone app speaks the platform's own type: SF Pro on iPhone, Roboto on Android, with
+   bold, tight titles in place of the website's serif. Unlayered so it wins over utilities;
+   desktop keeps Inter and Newsreader. */
+@media (max-width: 767px) {
+  [data-app-shell] {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Roboto, 'Helvetica Neue', var(--font-inter), sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  [data-app-shell] h1,
+  [data-app-shell] .font-serif {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', Roboto, 'Helvetica Neue', var(--font-inter), sans-serif;
+  }
+  [data-app-shell] .font-serif {
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 }

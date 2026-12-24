@@ -44,9 +44,9 @@ export default function TripSectionNav({ tripId }: { tripId: string }) {
   return (
     <nav
       aria-label="Trip sections"
-      className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 -mx-4 bg-fog/95 px-2 backdrop-blur-md md:bg-white/95 sm:-mx-6 sm:px-4 md:top-0 md:-mx-1 md:px-1 print:hidden"
+      className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 -mx-4 bg-canvas/95 px-2 backdrop-blur-md md:bg-white/95 sm:-mx-6 sm:px-4 md:top-0 md:-mx-1 md:px-1 print:hidden"
     >
-      <ul className="grid grid-cols-5 border-b border-line md:hidden">
+      <ul className="my-2 grid grid-cols-5 gap-0.5 rounded-full bg-white p-1 shadow-[0_4px_14px_-6px_rgba(17,17,17,0.14)] md:hidden">
         {PRIMARY.map(({ path, label }) => {
           const active = isActive(pathname, base, path);
           return (
@@ -54,10 +54,9 @@ export default function TripSectionNav({ tripId }: { tripId: string }) {
               <Link
                 href={base + path}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-12 items-center justify-center px-1 text-[13px] ${active ? 'font-medium text-ink' : 'text-neutral-500'}`}
+                className={`flex min-h-10 items-center justify-center rounded-full px-1 text-[13px] font-medium transition-colors ${active ? 'bg-ink text-white' : 'text-neutral-500 active:bg-fog'}`}
               >
                 {label}
-                {active && <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brass" />}
               </Link>
             </li>
           );
@@ -68,12 +67,11 @@ export default function TripSectionNav({ tripId }: { tripId: string }) {
             onClick={() => setMoreOpen(true)}
             aria-haspopup="dialog"
             aria-current={activeSecondary ? 'page' : undefined}
-            className={`relative flex min-h-12 w-full items-center justify-center gap-0.5 px-1 text-[13px] ${activeSecondary ? 'font-medium text-ink' : 'text-neutral-500'}`}
+            className={`flex min-h-10 w-full items-center justify-center gap-0.5 rounded-full px-1 text-[13px] font-medium transition-colors ${activeSecondary ? 'bg-ink text-white' : 'text-neutral-500 active:bg-fog'}`}
           >
             {/* The open section's name replaces "More"; the arrow goes so the name fits. */}
             <span className="truncate">{activeSecondary ? activeSecondary.short ?? activeSecondary.label : 'More'}</span>
             {!activeSecondary && <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden />}
-            {activeSecondary && <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-brass" />}
           </button>
         </li>
       </ul>

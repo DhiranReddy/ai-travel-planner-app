@@ -92,7 +92,7 @@ export default function TripsPage() {
               placeholder="Search by name or place"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-11 w-full rounded-xl bg-neutral-200/60 pl-10 pr-10 text-sm text-neutral-950 placeholder:text-neutral-500 outline-none transition focus:ring-2 focus:ring-ink/10 md:h-auto md:rounded-full md:border md:border-line md:bg-white md:py-3 md:placeholder:text-neutral-400 md:focus:border-ink [&::-webkit-search-cancel-button]:hidden"
+              className="h-12 w-full rounded-[14px] bg-white pl-10 pr-10 text-sm shadow-[0_4px_14px_-6px_rgba(17,17,17,0.14)] md:shadow-none text-neutral-950 placeholder:text-neutral-500 outline-none transition focus:ring-2 focus:ring-ink/10 md:h-auto md:rounded-full md:border md:border-line md:bg-white md:py-3 md:placeholder:text-neutral-400 md:focus:border-ink [&::-webkit-search-cancel-button]:hidden"
             />
             {searchQuery && (
               <button
@@ -105,7 +105,7 @@ export default function TripsPage() {
               </button>
             )}
           </div>
-            <label className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-neutral-200/60 text-neutral-700 md:hidden">
+            <label className="relative grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-white text-ink shadow-[0_4px_14px_-6px_rgba(17,17,17,0.14)] md:hidden">
               <ArrowUpDown className="h-4 w-4" aria-hidden />
               <select
                 aria-label={`Sort trips: ${SORT_LABELS[sortBy]}`}
@@ -119,7 +119,7 @@ export default function TripsPage() {
           </div>
 
           {/* Status filter pills */}
-          <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+          <div className="-mx-4 -my-1.5 flex items-center gap-2 overflow-x-auto px-4 py-1.5 no-scrollbar md:my-0 md:py-0 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             {(['all', 'active', 'completed', 'cancelled'] as const).map((status) => (
               <button
                 key={status}
@@ -128,8 +128,8 @@ export default function TripsPage() {
                 onClick={() => setFilterStatus(status)}
                 className={`inline-flex h-9 shrink-0 items-center px-4 rounded-full text-sm font-medium transition-colors capitalize md:h-10 ${
                   filterStatus === status
-                    ? 'bg-forest text-white md:bg-signal'
-                    : 'bg-white text-neutral-700 md:bg-neutral-100 md:text-neutral-600 md:border md:border-neutral-200 md:hover:bg-white md:hover:text-neutral-950'
+                    ? 'bg-ink text-white md:bg-signal'
+                    : 'bg-white text-ink shadow-[0_2px_8px_-2px_rgba(17,17,17,0.1)] md:shadow-none md:bg-neutral-100 md:text-neutral-600 md:border md:border-neutral-200 md:hover:bg-white md:hover:text-neutral-950'
                 }`}
               >
                 {status === 'all' ? 'All' : status === 'active' ? 'Active' : status.charAt(0).toUpperCase() + status.slice(1)}

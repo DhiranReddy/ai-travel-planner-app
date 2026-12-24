@@ -17,7 +17,7 @@ export function NativeAppBridge() {
 
     // Dark text on the light grey app bar (Style.Light means a light background).
     void StatusBar.setStyle({ style: Style.Light });
-    if (Capacitor.getPlatform() === 'android') void StatusBar.setBackgroundColor({ color: '#f4f5f2' });
+    if (Capacitor.getPlatform() === 'android') void StatusBar.setBackgroundColor({ color: '#f7f5f0' });
     void SplashScreen.hide();
 
     const backListener = App.addListener('backButton', ({ canGoBack }) => {
