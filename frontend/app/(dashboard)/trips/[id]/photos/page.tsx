@@ -292,10 +292,10 @@ export default function TripPhotosPage() {
           <div className="flex min-w-0 items-center gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-medium text-neutral-950">Photos</h2>
+                <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Photos</h2>
               </div>
-              <p className="text-sm text-neutral-500">
-                {photos.length} of {MAX_PHOTOS_PER_TRIP} photos. Each trip keeps up to {MAX_PHOTOS_PER_TRIP}; delete one to add another.
+              <p className="text-[13px] text-neutral-500 md:text-sm">
+                {photos.length} of {MAX_PHOTOS_PER_TRIP} photos<span className="hidden md:inline">. Each trip keeps up to {MAX_PHOTOS_PER_TRIP}; delete one to add another.</span>
               </p>
             </div>
           </div>
@@ -367,17 +367,19 @@ export default function TripPhotosPage() {
       {/* Both overlays render into <body> so nothing on the page can clip or offset them. */}
       {uploadModalOpen && createPortal(
         <div
-          className="fixed inset-0 bg-neutral-900/80 backdrop-blur-sm flex animate-overlay-in items-center justify-center z-50 p-4"
+          className="fixed inset-0 z-[60] flex animate-overlay-in items-end justify-center bg-neutral-900/60 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(e) => e.target === e.currentTarget && !uploadMutation.isPending && setUploadModalOpen(false)}
         >
-          <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col animate-pop-in">
+          <div role="dialog" aria-modal="true" className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] animate-sheet-in sm:rounded-2xl sm:border sm:border-neutral-100 sm:pb-0 sm:animate-pop-in">
             
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-neutral-100">
+            <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 sm:p-6">
               <h2 className="text-lg font-semibold">Upload photos</h2>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setUploadModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-white hover:bg-neutral-100 flex items-center justify-center transition-colors"
+                className="grid h-10 w-10 place-items-center rounded-full bg-fog transition-colors hover:bg-neutral-100 sm:h-8 sm:w-8 sm:rounded-lg sm:bg-white"
               >
                 <X className="w-4 h-4" />
               </button>

@@ -127,7 +127,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isWorkspace = pathname === '/dashboard';
 
   return (
-    <div className="min-h-screen bg-white font-sans text-ink md:flex">
+    <div className="min-h-screen bg-fog font-sans text-ink md:flex md:bg-white">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-forest focus:px-4 focus:py-2 focus:text-sm focus:text-white">Skip to content</a>
       <aside data-app-chrome className={`sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-line bg-white transition-[width,padding] duration-300 ease-out md:flex ${collapsed ? 'w-[68px] items-center px-2 py-4' : 'w-[248px] p-4'}`}>
         <div className={`flex items-center ${collapsed ? 'flex-col gap-4' : 'justify-between'}`}>

@@ -105,7 +105,7 @@ function QuestionnaireCard({
   };
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-line bg-white">
+    <div className="overflow-hidden surface">
       {/* Card header: stacked on a phone, side by side from tablet width */}
       <div className="p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -512,7 +512,7 @@ export default function TripQuestionnairesPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-medium text-neutral-950">Questionnaires</h2>
+          <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Questionnaires</h2>
         </div>
       </div>
 

@@ -2,7 +2,6 @@
 
 import { categoryHex } from '@/lib/category-colors';
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { expenseService, type Expense, type ExpenseCreate, type TripExpenseSummary } from '@/lib/expense-service';
@@ -11,6 +10,7 @@ import { participantService, type Participant } from '@/lib/participant-service'
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
+import { Modal } from '@/components/ui/modal';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { ArrowRight, Plus, Users, Filter, Calendar, MapPin, Edit, Trash2, CheckCircle2, XCircle, Loader2, Receipt, PieChart } from 'lucide-react';
@@ -147,16 +147,17 @@ export default function TripExpensesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-2xl font-medium text-neutral-950">Expenses</h2>
+      <div className="flex items-center justify-between gap-3 md:flex-wrap md:items-end">
+        <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Expenses</h2>
         <div className="flex items-center gap-2">
           {!!summary?.total_count && (
             <Link
               href={`/trips/${tripId}/analytics`}
-              className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-fog"
+              aria-label="Spending breakdown"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-white px-3 text-sm font-medium text-neutral-700 transition-colors hover:bg-fog md:px-4"
             >
               <PieChart className="h-4 w-4" />
-              Spending breakdown
+              <span className="hidden md:inline">Spending breakdown</span>
             </Link>
           )}
           <button
@@ -172,40 +173,35 @@ export default function TripExpensesPage() {
         </div>
       </div>
 
-      {/* Summary */}
-      {summary && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-3xl border border-line bg-white p-6">
-            <p className="text-sm text-neutral-500">Spent so far</p>
-            <p className="figures mt-2 font-serif text-3xl text-neutral-950">
-              {formatCurrency(summary.total_expenses, summary.currency)}
-            </p>
-            <p className="mt-1 text-xs text-neutral-500">
-              {summary.total_count} {summary.total_count === 1 ? 'expense' : 'expenses'}
-            </p>
-          </div>
-
-          <div className="rounded-3xl border border-line bg-white p-6">
-            <p className="text-sm text-neutral-500">Still to settle</p>
-            <p className={`figures mt-2 font-serif text-3xl ${summary.outstanding_amount > 0 ? 'text-brass' : 'text-neutral-950'}`}>
-              {formatCurrency(summary.outstanding_amount, summary.currency)}
-            </p>
-            <p className="mt-1 text-xs text-neutral-500">
-              {summary.outstanding_amount > 0 ? 'Owed between people on the trip' : 'Nothing owed'}
-            </p>
-          </div>
-
-          <div className="rounded-3xl border border-line bg-white p-6">
-            <p className="text-sm text-neutral-500">Per person</p>
-            <p className="figures mt-2 font-serif text-3xl text-neutral-950">
-              {formatCurrency(summary.total_expenses / Math.max(participants.length, 1), summary.currency)}
-            </p>
-            <p className="mt-1 text-xs text-neutral-500">
-              Split between {participants.length} {participants.length === 1 ? 'person' : 'people'}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Summary: one strip of three figures on phones, three cards on wider screens. */}
+      {summary && (() => {
+        const stats = [
+          { label: 'Spent so far', short: 'Spent', value: formatCurrency(summary.total_expenses, summary.currency), note: `${summary.total_count} ${summary.total_count === 1 ? 'expense' : 'expenses'}`, tone: 'text-neutral-950' },
+          { label: 'Still to settle', short: 'To settle', value: formatCurrency(summary.outstanding_amount, summary.currency), note: summary.outstanding_amount > 0 ? 'Owed between people on the trip' : 'Nothing owed', tone: summary.outstanding_amount > 0 ? 'text-brass' : 'text-neutral-950' },
+          { label: 'Per person', short: 'Per person', value: formatCurrency(summary.total_expenses / Math.max(participants.length, 1), summary.currency), note: `Split between ${participants.length} ${participants.length === 1 ? 'person' : 'people'}`, tone: 'text-neutral-950' },
+        ];
+        return (
+          <>
+            <div className="surface grid grid-cols-3 divide-x divide-line py-4 md:hidden">
+              {stats.map((s) => (
+                <div key={s.label} className="min-w-0 px-3 text-center">
+                  <p className="text-xs text-neutral-500">{s.short}</p>
+                  <p className={`figures mt-1 truncate font-serif text-[22px] leading-tight ${s.tone}`}>{s.value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="hidden gap-4 md:grid md:grid-cols-3">
+              {stats.map((s) => (
+                <div key={s.label} className="surface p-6">
+                  <p className="text-sm text-neutral-500">{s.label}</p>
+                  <p className={`figures mt-2 font-serif text-3xl ${s.tone}`}>{s.value}</p>
+                  <p className="mt-1 text-xs text-neutral-500">{s.note}</p>
+                </div>
+              ))}
+            </div>
+          </>
+        );
+      })()}
 
       {/* Budget, conversion and settlement only mean something once there is spending. */}
       {summary && summary.total_count > 0 && (
@@ -218,7 +214,7 @@ export default function TripExpensesPage() {
 
       {/* Category Breakdown */}
       {summary && summary.by_category.length > 0 && (
-        <div className="bg-white border border-line rounded-3xl p-6">
+        <div className="surface p-6">
           <div className="flex items-center gap-2 mb-4">
             <PieChart className="w-5 h-5 text-neutral-900" />
             <h2 className="text-lg font-semibold text-neutral-900">By category</h2>
@@ -239,13 +235,13 @@ export default function TripExpensesPage() {
         </div>
       )}
 
-      {/* Filters */}
-      <div className="flex items-center gap-3">
+      {/* Filters: only worth showing once there is something to filter. */}
+      <div className={`flex items-center gap-3 ${summary?.total_count || categoryFilter ? '' : 'hidden'}`}>
         <Filter className="w-4 h-4 text-neutral-500" />
         <select
           value={categoryFilter || ''}
           onChange={(e) => setCategoryFilter(e.target.value || undefined)}
-          className="h-10 bg-white text-neutral-900 rounded-lg px-4 text-sm border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+          className="h-10 bg-white text-neutral-900 rounded-full px-4 text-sm border border-line focus:outline-none focus:ring-2 focus:ring-ink/10"
         >
           <option value="">All categories</option>
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -259,7 +255,7 @@ export default function TripExpensesPage() {
       {/* Expenses List */}
       <div className="space-y-3">
         {expenses.length === 0 ? (
-          <div className="rounded-3xl border border-line bg-white p-12 text-center">
+          <div className="surface p-12 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-soft">
               <Receipt className="h-6 w-6 text-signal" />
             </div>
@@ -346,7 +342,7 @@ function CurrencyConverterPanel({ tripId, summary }: { tripId: string; summary: 
   const usingBaseCurrency = summary.currency === targetCurrency;
 
   return (
-    <div className="bg-white border border-line rounded-3xl p-6 space-y-4">
+    <div className="surface p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-medium text-neutral-950">Currency converter</h3>
@@ -448,7 +444,7 @@ function ExpenseCard({
   const paidByParticipant = participants.find(p => p.id === expense.paid_by);
 
   return (
-    <div className="bg-white border border-line rounded-3xl p-5 hover:border-line transition-colors">
+    <div className="surface p-5 hover:border-line transition-colors">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-2">
@@ -673,16 +669,38 @@ function ExpenseFormModal({
     }
   };
 
-  return createPortal((
-    <div className="fixed inset-0 z-[60] flex animate-overlay-in items-center justify-center bg-forest/40 p-4 backdrop-blur-sm">
-      <div className="bg-white border border-neutral-100 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-pop-in">
-        <div className="sticky top-0 bg-white border-b border-neutral-100 p-6">
-          <h2 className="text-xl font-bold text-neutral-900">
-            {editingExpense ? 'Edit expense' : 'Add expense'}
-          </h2>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={editingExpense ? 'Edit expense' : 'Add expense'}
+      size="lg"
+      footer={<>
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-11 rounded-full border border-line bg-white px-5 text-sm text-neutral-900 transition-colors hover:bg-neutral-100"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="expense-form"
+              disabled={createMutation.isPending || updateMutation.isPending}
+              className="h-11 rounded-full bg-signal px-5 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {(createMutation.isPending || updateMutation.isPending) ? (
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </span>
+              ) : (
+                editingExpense ? 'Update expense' : 'Add expense'
+              )}
+            </button>
+      </>}
+    >
+        <form id="expense-form" onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-neutral-600 mb-2">
               Title *
@@ -691,7 +709,7 @@ function ExpenseFormModal({
               type="text"
               value={formData.title}
               onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="corporate-input"
               placeholder="e.g., Hotel accommodation"
               required
             />
@@ -707,7 +725,7 @@ function ExpenseFormModal({
                 step="0.01"
                 value={formData.amount}
                 onChange={(e) => setFormData(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
-                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="corporate-input"
                 placeholder="0.00"
                 required
               />
@@ -720,7 +738,7 @@ function ExpenseFormModal({
               <select
                 value={currency}
                 onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
-                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="corporate-input"
                 required
               >
                 {CURRENCIES.map(curr => (
@@ -740,7 +758,7 @@ function ExpenseFormModal({
               <select
                 value={formData.category}
                 onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as any }))}
-                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="corporate-input"
                 required
               >
                 {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -759,7 +777,7 @@ function ExpenseFormModal({
                 type="date"
                 value={formData.date}
                 onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
-                className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+                className="corporate-input"
                 required
               />
             </div>
@@ -772,7 +790,7 @@ function ExpenseFormModal({
             <select
               value={formData.paid_by}
               onChange={(e) => setFormData(prev => ({ ...prev, paid_by: e.target.value }))}
-              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="corporate-input"
               required
             >
               <option value="">Select who paid</option>
@@ -792,7 +810,7 @@ function ExpenseFormModal({
               type="text"
               value={formData.location}
               onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="corporate-input"
               placeholder="e.g., Paris, France"
             />
           </div>
@@ -804,7 +822,7 @@ function ExpenseFormModal({
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-              className="w-full bg-white text-neutral-900 rounded-lg px-4 py-2 border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="corporate-input"
               rows={3}
               placeholder="Additional notes..."
             />
@@ -882,31 +900,7 @@ function ExpenseFormModal({
             )}
           </div>
 
-          <div className="flex items-center gap-3 pt-4 border-t border-neutral-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-2 rounded-lg bg-white text-neutral-900 hover:bg-neutral-100 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={createMutation.isPending || updateMutation.isPending}
-              className="flex-1 px-4 py-2 rounded-lg bg-signal text-white font-medium hover:bg-signal-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-            >
-              {(createMutation.isPending || updateMutation.isPending) ? (
-                <span className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
-                </span>
-              ) : (
-                editingExpense ? 'Update expense' : 'Add expense'
-              )}
-            </button>
-          </div>
         </form>
-      </div>
-    </div>), document.body
+    </Modal>
   );
 }

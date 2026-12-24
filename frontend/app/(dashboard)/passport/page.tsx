@@ -211,12 +211,12 @@ export default function PassportPage() {
   const actionBtn = 'flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-medium text-neutral-700 hover:bg-fog sm:px-4';
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-6 md:space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 md:border-b md:border-line md:pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="hidden font-serif text-4xl text-neutral-950 sm:text-5xl md:block">Passport</h1>
-          <p className="max-w-2xl text-sm leading-6 text-neutral-500 md:mt-2">
+          <p className="max-w-2xl text-[15px] leading-6 text-neutral-600 md:mt-2 md:text-sm md:text-neutral-500">
             Add a photo you took on a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.
           </p>
           {cardData?.hometown && (
@@ -278,7 +278,7 @@ export default function PassportPage() {
         </button>
       </section>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* Stamps and trips waiting for one */}
         <section aria-labelledby="stamps-heading" className="space-y-5">
           <div className="flex items-baseline justify-between gap-4">
@@ -292,7 +292,7 @@ export default function PassportPage() {
                 const place = stamp.city || stamp.location_name || 'Unknown place';
                 const date = formatDay(stamp.date_taken);
                 return (
-                  <li key={stamp.id} className="group overflow-hidden rounded-3xl border border-line bg-white transition-[box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(11,46,40,0.45)]">
+                  <li key={stamp.id} className="group overflow-hidden surface transition-[box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(11,46,40,0.45)]">
                     <div className="relative aspect-[4/3] overflow-hidden bg-fog">
                       <AuthenticatedImage
                         src={stamp.image_url ?? `/passport/stamps/${stamp.id}/image`}
@@ -335,7 +335,7 @@ export default function PassportPage() {
               <p className="text-sm text-neutral-700">
                 {stamps.length > 0 ? 'Trips without a stamp yet' : 'Your trips are waiting for their first stamps'}
               </p>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ul className="surface mt-3 divide-y divide-line overflow-hidden md:grid md:gap-3 md:divide-y-0 md:overflow-visible md:rounded-none md:bg-transparent sm:grid-cols-2">
                 {waitingTrips.slice(0, 6).map((trip) => {
                   const upcoming = trip.start_date > today;
                   // No year for the coming months ("Starts 21 Jan"); only a date a year or more away needs one.
@@ -349,9 +349,9 @@ export default function PassportPage() {
                         type="button"
                         onClick={() => openUpload(trip.id)}
                         disabled={!open}
-                        className="group flex w-full items-center gap-4 rounded-3xl border border-dashed border-line bg-white p-4 text-left hover:border-signal/50 hover:bg-mint-soft/40 disabled:cursor-default disabled:hover:border-line disabled:hover:bg-white"
+                        className="group flex min-h-16 w-full items-center gap-3 bg-white px-4 py-3 text-left active:bg-fog md:gap-4 md:rounded-3xl md:border md:border-dashed md:border-line md:p-4 md:hover:border-signal/50 hover:bg-mint-soft/40 disabled:cursor-default disabled:hover:border-line disabled:hover:bg-white"
                       >
-                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-dashed border-brass/60 text-brass transition-transform duration-300 ease-out group-hover:rotate-[-8deg]">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-dashed border-brass/60 text-brass md:h-12 md:w-12 transition-transform duration-300 ease-out group-hover:rotate-[-8deg]">
                           <Stamp className="h-5 w-5" />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -362,7 +362,7 @@ export default function PassportPage() {
                               : <><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{trip.destinations.join(', ')}</span></>}
                           </span>
                         </span>
-                        <span className={`hidden shrink-0 whitespace-nowrap text-sm sm:block ${open ? 'font-medium text-signal' : 'text-muted'}`}>
+                        <span className={`shrink-0 whitespace-nowrap text-[13px] md:text-sm ${open ? 'font-medium text-signal' : 'text-muted'}`}>
                           {open ? 'Add photo' : `Opens ${format(photosOpenOn(trip.start_date), 'd MMM')}`}
                         </span>
                       </button>
@@ -384,7 +384,7 @@ export default function PassportPage() {
         </section>
 
         {/* Badges */}
-        <aside aria-labelledby="badges-heading" className="rounded-3xl border border-line bg-white p-6">
+        <aside aria-labelledby="badges-heading" className="surface p-6">
           <div className="flex items-baseline justify-between">
             <h2 id="badges-heading" className="font-serif text-2xl text-neutral-950">Badges</h2>
             <p className="text-sm text-muted">{earned} of {badges.length}</p>

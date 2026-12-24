@@ -95,7 +95,7 @@ export default function ExploreDetailPage() {
       </div>
 
       {/* Author + Stats Bar */}
-      <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+      <div className="surface p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Author */}
           <div className="flex items-center gap-3">
@@ -166,7 +166,7 @@ export default function ExploreDetailPage() {
 
       {/* Description */}
       {item.description && (
-        <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+        <div className="surface p-6">
           <h2 className="text-lg font-semibold text-neutral-900 mb-3">About this trip</h2>
           <p className="text-neutral-600 text-sm leading-relaxed">{item.description}</p>
           {item.tags.length > 0 && (
@@ -182,7 +182,7 @@ export default function ExploreDetailPage() {
       )}
 
       {/* Daily Schedule */}
-      <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+      <div className="surface p-6">
         <h2 className="text-lg font-semibold text-neutral-900 mb-6">Daily schedule</h2>
         <div className="space-y-8">
           {item.daily_schedule.map((day: any, idx: number) => (

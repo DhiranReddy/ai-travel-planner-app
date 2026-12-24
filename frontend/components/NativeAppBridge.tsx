@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Keyboard } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -14,9 +15,9 @@ export function NativeAppBridge() {
     const root = document.documentElement;
     root.classList.add('native-app');
 
-    // Dark text on white, matching the app's white header (Style.Light means a light background).
+    // Dark text on the light grey app bar (Style.Light means a light background).
     void StatusBar.setStyle({ style: Style.Light });
-    if (Capacitor.getPlatform() === 'android') void StatusBar.setBackgroundColor({ color: '#ffffff' });
+    if (Capacitor.getPlatform() === 'android') void StatusBar.setBackgroundColor({ color: '#f4f5f2' });
     void SplashScreen.hide();
 
     const backListener = App.addListener('backButton', ({ canGoBack }) => {
@@ -36,7 +37,17 @@ export function NativeAppBridge() {
     // A "Done" bar above the keyboard on iOS, like native forms.
     if (hasKeyboard && Capacitor.getPlatform() === 'ios') void Keyboard.setAccessoryBarVisible({ isVisible: true }).catch(() => undefined);
 
+    // A light tap under the finger for tabs, segmented controls and the main buttons, as
+    // native controls give. Builds installed before the plugin was added skip it.
+    const hasHaptics = Capacitor.isPluginAvailable('Haptics');
+    const onPress = (event: PointerEvent) => {
+      const target = (event.target as Element | null)?.closest?.('.mobile-bottom-nav a, [role="tab"], [role="radio"], [data-haptic], button.bg-signal, a.bg-signal');
+      if (target && !(target as HTMLButtonElement).disabled) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => undefined);
+    };
+    if (hasHaptics) document.addEventListener('pointerdown', onPress, { passive: true });
+
     return () => {
+      if (hasHaptics) document.removeEventListener('pointerdown', onPress);
       void keyboardShown?.then((listener) => listener.remove());
       void keyboardHidden?.then((listener) => listener.remove());
       void backListener.then((listener) => listener.remove());

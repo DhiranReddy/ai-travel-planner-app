@@ -11,6 +11,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { UserPlus, Mail, Trash2, Shield, User, Crown } from 'lucide-react';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Modal } from '@/components/ui/modal';
 
 export default function TripParticipantsPage() {
   const params = useParams();
@@ -146,30 +147,34 @@ export default function TripParticipantsPage() {
   return (
     <div className="max-w-4xl mx-auto">
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4 md:mb-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-medium text-neutral-950">People</h2>
-            <p className="mt-1 text-sm text-neutral-500">Everyone planning this trip together.</p>
+            <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">People</h2>
+            <p className="mt-1 hidden text-sm text-neutral-500 md:block">Everyone planning this trip together.</p>
           </div>
           {isOwner && (
             <button
-              onClick={() => setShowInviteForm(!showInviteForm)}
-              className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-signal-hover shadow-sm transition-colors flex-shrink-0"
+              onClick={() => setShowInviteForm(true)}
+              className="inline-flex h-10 items-center gap-2 bg-signal text-white px-4 rounded-full text-sm font-semibold md:px-5 hover:bg-signal-hover shadow-sm transition-colors flex-shrink-0"
             >
               <UserPlus className="w-4 h-4 text-white" />
-              <span>Invite people</span>
+              <span><span className="md:hidden">Invite</span><span className="hidden md:inline">Invite people</span></span>
             </button>
           )}
         </div>
       </div>
 
       {/* Invite Form */}
-      {isOwner && showInviteForm && (
-        <div className="mb-6 rounded-3xl border border-line bg-white p-6">
-          <h3 className="mb-4 text-lg font-medium text-neutral-950">Invite someone</h3>
+      {isOwner && (
+        <Modal
+          open={showInviteForm}
+          onClose={() => { if (!inviteMutation.isPending) setShowInviteForm(false); }}
+          title="Invite someone"
+          description="They get an email with a link to join this trip."
+        >
           <form onSubmit={handleInvite} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium text-neutral-500 mb-2">
                   Name
@@ -180,7 +185,7 @@ export default function TripParticipantsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                  className="corporate-input"
                   disabled={inviteMutation.isPending}
                 />
               </div>
@@ -194,16 +199,16 @@ export default function TripParticipantsPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="participant@example.com"
-                  className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-900 text-sm placeholder:text-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                  className="corporate-input"
                   disabled={inviteMutation.isPending}
                 />
               </div>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-row-reverse gap-3 pt-2 sm:flex-row">
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}
-                className="rounded-full bg-signal px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:opacity-50"
+                className="h-12 flex-1 rounded-full bg-signal px-5 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:opacity-50 sm:h-11 sm:flex-none"
               >
                 {inviteMutation.isPending ? 'Sending…' : 'Send invite'}
               </button>
@@ -214,17 +219,17 @@ export default function TripParticipantsPage() {
                   setEmail('');
                   setName('');
                 }}
-                className="rounded-full border border-line bg-white px-5 py-2.5 text-sm text-neutral-700 transition-colors hover:bg-fog"
+                className="h-12 flex-1 rounded-full border border-line bg-white px-5 text-sm text-neutral-700 transition-colors hover:bg-fog sm:h-11 sm:flex-none"
               >
                 Cancel
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
 
       {/* Participants List */}
-      <div className="overflow-hidden rounded-3xl border border-line bg-white">
+      <div className="overflow-hidden surface">
         <div className="px-6 py-4 border-b border-neutral-100">
           <h3 className="text-base font-medium text-neutral-950">
             {participants?.length || 0} {participants?.length === 1 ? 'person' : 'people'}

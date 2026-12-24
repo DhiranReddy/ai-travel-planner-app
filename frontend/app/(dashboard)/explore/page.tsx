@@ -86,9 +86,40 @@ export default function ExplorePage() {
   const trendingItems = trendingData?.items || [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
+      {/* Phones: a search field and a row of places, like an app's browse tab. */}
+      <div className="space-y-3 md:hidden">
+        <form onSubmit={handleSearch} className="relative" role="search">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-neutral-500" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search itineraries by destination"
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+            placeholder="Search a destination"
+            className="h-11 w-full rounded-xl bg-neutral-200/60 pl-10 pr-10 text-ink placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-ink/10 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {searchQuery && (
+            <button type="button" onClick={() => { setSearchQuery(''); setPage(1); }} aria-label="Clear search" className="absolute right-0 top-0 grid h-11 w-11 place-items-center text-neutral-500">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </form>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar">
+          {POPULAR_DESTINATIONS.map((dest) => {
+            const on = query.toLowerCase() === dest.toLowerCase();
+            return (
+              <button key={dest} type="button" aria-pressed={on} onClick={() => handleDestinationClick(dest)}
+                className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${on ? 'bg-forest text-white' : 'bg-white text-neutral-700'}`}>
+                {dest}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Hero Section */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-forest via-forest-soft to-forest p-8 md:p-12">
+      <div className="relative hidden overflow-hidden rounded-3xl bg-gradient-to-br from-forest via-forest-soft to-forest p-8 md:block md:p-12">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-10 right-10 w-64 h-64 rounded-full bg-signal blur-[120px]" />
           <div className="absolute bottom-10 left-10 w-48 h-48 rounded-full bg-brass blur-[100px]" />
@@ -158,12 +189,12 @@ export default function ExplorePage() {
       {!query && trendingItems.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-ink" />
-            <h2 className="text-xl font-medium text-neutral-950">Popular right now</h2>
+            <TrendingUp className="hidden w-5 h-5 text-ink md:block" />
+            <h2 className="text-[20px] font-semibold text-neutral-950 md:text-xl md:font-medium">Popular right now</h2>
           </div>
-          <div className="flex overflow-x-auto pb-6 -mx-4 px-4 snap-x snap-mandatory hide-scrollbar gap-4">
+          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 snap-x snap-mandatory no-scrollbar md:gap-4 md:pb-6">
             {trendingItems.map((item) => (
-              <div key={item.id} className="min-w-[280px] md:min-w-[320px] max-w-[320px] snap-center shrink-0">
+              <div key={item.id} className="w-[78vw] max-w-[320px] shrink-0 snap-start md:w-auto md:min-w-[320px]">
                 <ItineraryCard
                   item={item}
                   onLike={() => likeMutation.mutate(item.id)}
@@ -177,10 +208,10 @@ export default function ExplorePage() {
       )}
 
       {/* Feed Section Header */}
-      <div className="flex items-center justify-between border-b border-neutral-100 pb-4">
+      <div className="flex items-center justify-between md:border-b md:border-neutral-100 md:pb-4">
         <div className="flex items-center gap-2">
-          <Clock className="w-5 h-5 text-ink" />
-          <h2 className="text-xl font-medium text-neutral-950">
+          <Clock className="hidden w-5 h-5 text-ink md:block" />
+          <h2 className="text-[20px] font-semibold text-neutral-950 md:text-xl md:font-medium">
             {query ? `Itineraries for “${query}”` : 'Latest itineraries'}
           </h2>
         </div>
@@ -193,7 +224,7 @@ export default function ExplorePage() {
       {isFeedLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-3xl border border-line overflow-hidden animate-pulse">
+            <div key={i} className="surface overflow-hidden animate-pulse">
               <div className="h-48 bg-neutral-200" />
               <div className="p-5 space-y-3">
                 <div className="h-5 bg-neutral-200 rounded w-3/4" />
@@ -248,7 +279,7 @@ function ItineraryCard({
   onClone: () => void;
 }) {
   return (
-    <div className="group bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] hover:border-line transition-all duration-300">
+    <div className="group surface overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] hover:border-line transition-all duration-300">
       {/* Image */}
       <Link href={`/explore/${item.id}`} className="block relative h-48 overflow-hidden">
         <DynamicImage

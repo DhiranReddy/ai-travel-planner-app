@@ -10,6 +10,7 @@ import { Upload, Download, Trash2, FileText, Image as ImageIcon, File, Loader2 }
 import { format } from 'date-fns';
 import { parseTimestamp } from '@/lib/utils';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Modal } from '@/components/ui/modal';
 
 // Matches the API's allow-list and MAX_FILE_SIZE (backend/services/file_storage_service.py).
 const ACCEPTED_FILES = '.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.pdf,.doc,.docx,.txt,.xlsx,.xls,.zip,.rar';
@@ -23,6 +24,7 @@ export default function TripFilesPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<string>('document');
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   useEffect(() => {
     logger.componentMount('TripFilesPage', { tripId });
@@ -46,6 +48,7 @@ export default function TripFilesPage() {
       setDescription('');
       setCategory('document');
       if (fileInputRef.current) fileInputRef.current.value = '';
+      setUploadOpen(false);
     },
     onError: (error: any) => {
       const errorMessage = error.response?.data?.detail || error.message || 'Failed to upload file';
@@ -146,26 +149,29 @@ export default function TripFilesPage() {
       <div className="w-full space-y-6">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
-        <div className="flex items-center gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-medium text-neutral-950">Files</h2>
-            </div>
-          </div>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Files</h2>
+          <button
+            type="button"
+            onClick={() => setUploadOpen(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" /> Upload
+          </button>
         </div>
 
-        {/* ── Upload Form ──────────────────────────────────────────────────── */}
-        <div className="rounded-3xl border border-line bg-white p-6">
-          <h3 className="mb-1 flex items-center gap-2 text-base font-medium text-neutral-950">
-            <Upload className="h-4 w-4 text-neutral-500" aria-hidden="true" />
-            Upload a file
-          </h3>
-          <p className="mb-5 text-sm text-neutral-500">Tickets, bookings and documents for everyone on the trip. PDF, Word, Excel, images, text, ZIP or RAR, up to 10 MB.</p>
+        {/* ── Upload sheet ─────────────────────────────────────────────────── */}
+        <Modal
+          open={uploadOpen}
+          onClose={() => { if (!uploadMutation.isPending) setUploadOpen(false); }}
+          title="Upload a file"
+          description="Tickets, bookings and documents for everyone on the trip. PDF, Word, Excel, images, text, ZIP or RAR, up to 10 MB."
+        >
           <form onSubmit={handleUpload} className="space-y-4">
             {/* File picker */}
             <div>
               <span className="mb-2 block text-sm font-medium text-neutral-800">File</span>
-              <label className="flex items-center gap-3 w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl cursor-pointer hover:border-neutral-600 transition-colors">
+              <label className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed border-neutral-300 bg-fog px-4 py-3 transition-colors hover:border-neutral-600">
                 <Upload className="w-4 h-4 text-neutral-500 flex-shrink-0" />
                 <span className="text-sm text-neutral-600 truncate">
                   {selectedFile ? selectedFile.name : 'Choose a file'}
@@ -195,7 +201,7 @@ export default function TripFilesPage() {
                 id="category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl text-sm text-neutral-900 focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
+                className="corporate-input disabled:opacity-50"
                 disabled={uploadMutation.isPending}
               >
                 <option value="document">Document</option>
@@ -217,7 +223,7 @@ export default function TripFilesPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add a description…"
-                className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl text-sm text-neutral-900 placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition-colors disabled:opacity-50"
+                className="corporate-input disabled:opacity-50"
                 disabled={uploadMutation.isPending}
               />
             </div>
@@ -225,11 +231,11 @@ export default function TripFilesPage() {
             <button
               type="submit"
               disabled={!selectedFile || uploadMutation.isPending}
-              className="flex items-center gap-2 px-5 py-2.5 bg-white text-neutral-900 border border-neutral-200 text-sm font-medium rounded-xl hover:bg-neutral-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-signal px-5 text-sm font-medium text-white transition-colors hover:bg-signal-hover disabled:cursor-not-allowed disabled:opacity-40 sm:h-11"
             >
               {uploadMutation.isPending ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   Uploading…
                 </>
               ) : (
@@ -240,11 +246,11 @@ export default function TripFilesPage() {
               )}
             </button>
           </form>
-        </div>
+        </Modal>
 
         {/* ── Files List ───────────────────────────────────────────────────── */}
-        <div className="bg-white border border-line rounded-3xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div className="surface overflow-hidden">
+          <div className={`items-center justify-between border-b border-neutral-100 px-[18px] py-4 md:px-6 ${files?.length ? "flex" : "hidden"}`}>
             <h2 className="text-sm font-semibold text-neutral-900">
               {files?.length || 0} {files?.length === 1 ? 'file' : 'files'}
             </h2>

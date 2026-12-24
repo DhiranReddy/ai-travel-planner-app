@@ -299,7 +299,7 @@ export default function TripDetailPage() {
             </div>
 
             {isOwner && (
-              <div className="flex shrink-0 flex-nowrap items-center gap-2">
+              <div className="flex shrink-0 flex-nowrap items-center gap-2 max-md:[&>button:last-child]:ml-auto">
                 <button
                   onClick={async () => {
                     const newIsPublic = !trip.is_public;
@@ -327,30 +327,30 @@ export default function TripDetailPage() {
                       }
                     );
                   }}
-                  className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-medium transition-colors lg:px-4 ${trip.is_public ? 'bg-white text-ink hover:bg-white/90' : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20'}`}
+                  className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-3.5 text-sm font-medium transition-colors md:px-2.5 lg:px-4 ${trip.is_public ? 'bg-white text-ink hover:bg-white/90' : 'border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20'}`}
                   title={trip.is_public ? 'Listed on Explore' : 'Not listed on Explore'}
                   aria-label={trip.is_public ? 'Remove from Explore' : 'Publish to Explore'}
                 >
                   <Globe className="w-4 h-4" />
-                  <span className="hidden lg:inline">{trip.is_public ? 'On Explore' : 'Publish'}</span>
+                  <span className="md:hidden lg:inline">{trip.is_public ? 'On Explore' : 'Publish'}</span>
                 </button>
                 <button
                   onClick={() => setShareDialogOpen(true)}
-                  className="inline-flex h-10 min-w-10 items-center justify-center gap-2 px-2.5 md:px-4 rounded-full text-sm font-medium transition-colors border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
+                  className="inline-flex h-10 min-w-10 items-center justify-center gap-2 px-3.5 md:px-4 rounded-full text-sm font-medium transition-colors border border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
                   title="Share"
                   aria-label="Share trip"
                 >
                   <Share2 className="w-4 h-4" />
-                  <span className="hidden md:inline">Share</span>
+                  <span>Share</span>
                 </button>
                 <button
                   onClick={() => router.push(`/trips/${tripId}/edit`)}
-                  className="inline-flex h-10 min-w-10 items-center justify-center gap-2 px-2.5 md:px-4 rounded-full text-sm font-medium transition-colors bg-white text-ink hover:bg-white/90"
+                  className="inline-flex h-10 min-w-10 items-center justify-center gap-2 px-3.5 md:px-4 rounded-full text-sm font-medium transition-colors bg-white text-ink hover:bg-white/90"
                   title="Edit"
                   aria-label="Edit trip"
                 >
                   <Edit className="w-4 h-4" />
-                  <span className="hidden md:inline">Edit</span>
+                  <span>Edit</span>
                 </button>
                 <button
                   onClick={() => duplicateMutation.mutate()}
@@ -387,7 +387,7 @@ export default function TripDetailPage() {
           )}
 
           {/* The plan, day by day */}
-          <section className="rounded-3xl border border-line bg-white p-5 md:p-7">
+          <section className="surface p-5 md:p-7">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="text-lg font-semibold text-neutral-900">The plan</h2>
               {latestItinerary && (
@@ -498,7 +498,7 @@ export default function TripDetailPage() {
             const recent = feed.slice(0, 6);
 
             return (
-              <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 md:p-7">
+              <div className="surface p-5 md:p-7">
                 <h3 className="text-lg font-semibold text-neutral-900 mb-5">Activity</h3>
                 <div className="space-y-1">
                   {recent.map((item, idx) => (
@@ -520,7 +520,7 @@ export default function TripDetailPage() {
           })()}
 
           {/* Questionnaire Status */}
-          <div className="bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden">
+          <div className="surface overflow-hidden">
             <div className="p-6 border-b border-neutral-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <MessageSquareDot className="w-4 h-4 text-neutral-500" />
@@ -616,7 +616,7 @@ export default function TripDetailPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Participants */}
-          <div className="bg-white rounded-3xl border border-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 md:p-7">
+          <div className="surface p-5 md:p-7">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-neutral-900">Participants</h2>
               <Link
@@ -681,7 +681,7 @@ export default function TripDetailPage() {
             const over = !!expenseSummary.over_budget;
             const remaining = expenseSummary.budget_remaining ?? trip.budget - expenseSummary.total_expenses;
             return (
-              <section className="rounded-3xl border border-line bg-white p-5 md:p-7">
+              <section className="surface p-5 md:p-7">
                 <div className="flex items-baseline justify-between">
                   <h3 className="text-lg font-semibold text-neutral-900">Budget</h3>
                   <Link href={`/trips/${tripId}/expenses`} className="-my-3 inline-flex min-h-11 items-center text-sm font-medium text-signal hover:text-signal-hover">

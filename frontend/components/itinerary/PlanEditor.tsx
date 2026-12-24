@@ -275,7 +275,7 @@ export function PlanEditor({ itinerary, currency, onClose, onSaved, onRegenerate
           ))}
         </nav>
 
-        <section className="rounded-3xl border border-line bg-white p-5 sm:p-6">
+        <section className="surface p-5 sm:p-6">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
             <div>
               <p className="text-sm text-neutral-500">Day {day?.day ?? dayIdx + 1}{dayDate ? `, ${dayDate}` : ''}</p>

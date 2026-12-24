@@ -64,7 +64,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-3xl border border-line shadow-sm p-6">
+      <div className="surface shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <DollarSign className="h-5 w-5 text-neutral-500" />
           <h3 className="text-lg font-semibold text-neutral-900">Budget alerts</h3>
@@ -93,7 +93,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
 
   if (!alertsData?.has_budget) {
     return (
-      <div className="bg-white rounded-3xl border border-line shadow-sm p-6">
+      <div className="surface shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <DollarSign className="h-5 w-5 text-neutral-500" />
           <h3 className="text-lg font-semibold text-neutral-900">Budget alerts</h3>
@@ -108,7 +108,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
   return (
     <div className="space-y-4">
       {/* Budget Summary Card */}
-      <div className="bg-white rounded-3xl border border-line shadow-sm p-6">
+      <div className="surface shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
           <DollarSign className="h-5 w-5 text-neutral-500" />
           <h3 className="text-lg font-semibold text-neutral-900">Budget status</h3>

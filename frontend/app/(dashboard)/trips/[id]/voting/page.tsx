@@ -24,6 +24,7 @@ import { authService } from '@/lib/auth-service';
 import { groupVotingService, type GroupVotePoll, type VoteCategory } from '@/lib/group-voting-service';
 import { parseTimestamp } from '@/lib/utils';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Modal } from '@/components/ui/modal';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -78,6 +79,7 @@ export default function TripVotingPage() {
   const [category, setCategory] = useState<VoteCategory>('destination');
   const [title, setTitle] = useState('');
   const [optionsInput, setOptionsInput] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
 
   const { data: trip, isLoading: tripLoading } = useQuery({
     queryKey: ['trip', tripId],
@@ -117,6 +119,8 @@ export default function TripVotingPage() {
       queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success('Poll created');
       setTitle('');
+      setOptionsInput('');
+      setCreateOpen(false);
     },
     onError: (error: ApiError) => {
       toast.error(error?.response?.data?.detail || 'Failed to create poll');
@@ -205,34 +209,63 @@ export default function TripVotingPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-start justify-between gap-4">
+    <div className="space-y-5 md:space-y-8">
+      <div className="flex items-center justify-between gap-4 md:items-start">
         <div>
-          <h2 className="text-2xl font-medium text-neutral-950">Voting</h2>
-          <p className="mt-2 text-sm text-neutral-500">
+          <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Voting</h2>
+          <p className="mt-2 hidden text-sm text-neutral-500 md:block">
             Let participants vote on destinations, activities, and dates, then pick the winners.
           </p>
         </div>
 
+        <div className="flex shrink-0 items-center gap-2">
         {isOwner && (
           <button
             onClick={() => autoPickTripMutation.mutate()}
+            aria-label="Pick all winners"
             disabled={autoPickTripMutation.isPending || !polls.some((poll) => !poll.is_closed && poll.total_votes > 0)}
             title={polls.some((poll) => !poll.is_closed && poll.total_votes > 0) ? undefined : 'No open poll has votes yet'}
-            className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-neutral-200 px-4 text-sm text-neutral-900 transition-colors hover:bg-white disabled:opacity-60"
+            className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 text-sm text-neutral-900 transition-colors hover:bg-white disabled:opacity-60 md:px-4"
           >
             {autoPickTripMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            Pick all winners
+            <span className="hidden md:inline">Pick all winners</span>
           </button>
         )}
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-signal px-4 text-sm font-medium text-white transition-colors hover:bg-signal-hover"
+          >
+            <Plus className="h-4 w-4" /> New poll
+          </button>
+        </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      {/* Phones: the three decisions as one grouped list. */}
+      <ul className="surface divide-y divide-line md:hidden">
         {CATEGORY_ORDER.map((voteCategory) => {
           const winner = latestWinners[voteCategory];
           const Icon = CATEGORY_META[voteCategory].icon;
           return (
-            <div key={voteCategory} className="rounded-3xl border border-line bg-white p-5">
+            <li key={voteCategory} className="flex min-h-14 items-center gap-3 px-4 py-3">
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${winner ? 'bg-mint-soft text-signal' : 'bg-fog text-neutral-500'}`}>
+                {winner ? <Trophy className="h-4 w-4" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium text-neutral-950">{CATEGORY_META[voteCategory].label}</span>
+                <span className={`block truncate text-[13px] ${winner ? 'text-signal' : 'text-neutral-500'}`}>{winner ? winner.winner_label : 'No winner yet'}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="hidden gap-4 md:grid md:grid-cols-3">
+        {CATEGORY_ORDER.map((voteCategory) => {
+          const winner = latestWinners[voteCategory];
+          const Icon = CATEGORY_META[voteCategory].icon;
+          return (
+            <div key={voteCategory} className="surface p-5">
               <div className="flex items-center gap-2 text-sm font-medium text-neutral-900">
                 <Icon className="h-4 w-4 text-neutral-500" />
                 {CATEGORY_META[voteCategory].label}
@@ -256,37 +289,49 @@ export default function TripVotingPage() {
         })}
       </div>
 
-      <div className="rounded-3xl border border-line bg-white p-6">
-        <h2 className="text-lg font-semibold text-neutral-900">Create poll</h2>
-        <p className="mt-1 text-sm text-neutral-500">Create a poll for destination, activity, or date decisions.</p>
-
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
+      <Modal
+        open={createOpen}
+        onClose={() => { if (!createPollMutation.isPending) setCreateOpen(false); }}
+        title="New poll"
+        description="Ask the group to decide on a destination, an activity or dates."
+        footer={
+          <button
+            onClick={handleCreatePoll}
+            disabled={createPollMutation.isPending}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-signal px-5 text-sm font-semibold text-white hover:bg-signal-hover transition-colors disabled:opacity-60"
+          >
+            {createPollMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            Create poll
+          </button>
+        }
+      >
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="What the poll decides">
           {CATEGORY_ORDER.map((voteCategory) => {
             const Icon = CATEGORY_META[voteCategory].icon;
             const active = category === voteCategory;
             return (
               <button
                 key={voteCategory}
+                type="button"
+                role="radio"
                 onClick={() => setCategory(voteCategory)}
-                aria-pressed={active}
-                className={`rounded-xl border px-4 py-3 text-left transition-colors ${
+                aria-checked={active}
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-3 text-center transition-colors ${
                   active
                     ? 'border-ink bg-signal/8 text-neutral-900 ring-1 ring-signal/20'
                     : 'border-neutral-100 bg-fog text-neutral-500 hover:border-neutral-300 hover:text-neutral-900'
                 }`}
               >
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Icon className="h-4 w-4" />
-                  {CATEGORY_META[voteCategory].label}
-                </div>
-                <p className="mt-1 text-xs text-neutral-500">{active ? 'Selected' : 'Choose'}</p>
+                <Icon className="h-5 w-5" aria-hidden />
+                <span className="text-[13px] font-medium">{CATEGORY_META[voteCategory].label}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
+        <div className="mt-4 grid items-start gap-3">
           <input
+            aria-label="Poll title (optional)"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Poll title (optional)"
@@ -296,32 +341,25 @@ export default function TripVotingPage() {
             value={optionsInput}
             onChange={(event) => setOptionsInput(event.target.value)}
             rows={5}
+            aria-label="Options, one per line"
             placeholder={`One option per line, e.g.\n${OPTION_EXAMPLES[category]}`}
             className="w-full rounded-xl border border-neutral-100 bg-fog px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-signal/30"
           />
         </div>
 
-        <button
-          onClick={handleCreatePoll}
-          disabled={createPollMutation.isPending}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-signal px-5 py-2.5 text-sm font-semibold text-white hover:bg-signal-hover shadow-sm transition-colors disabled:opacity-60"
-        >
-          {createPollMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-          Create poll
-        </button>
-      </div>
+      </Modal>
 
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-neutral-900">Active and past polls</h2>
+        <h2 className="text-[17px] font-semibold text-neutral-900 md:text-lg">Polls</h2>
 
         {pollsLoading ? (
-          <div className="rounded-3xl border border-line bg-white p-8 flex items-center justify-center gap-3 text-neutral-500">
+          <div className="surface p-8 flex items-center justify-center gap-3 text-neutral-500">
             <Loader2 className="h-5 w-5 animate-spin text-ink" />
             <span className="text-sm">Loading polls…</span>
           </div>
         ) : polls.length === 0 ? (
-          <div className="rounded-3xl border border-line bg-white p-6 text-sm text-neutral-500">
-            No polls yet. Create one above to start collecting votes.
+          <div className="surface p-6 text-sm text-neutral-500">
+            No polls yet. Tap New poll to ask the group.
           </div>
         ) : (
           polls.map((poll) => {
@@ -329,7 +367,7 @@ export default function TripVotingPage() {
             const CategoryIcon = CATEGORY_META[poll.category].icon;
 
             return (
-              <div key={poll.id} className="rounded-3xl border border-line bg-white p-6">
+              <div key={poll.id} className="surface p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 text-xs text-neutral-500">

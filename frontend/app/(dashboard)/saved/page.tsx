@@ -43,7 +43,7 @@ export default function SavedPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-3xl border border-line overflow-hidden animate-pulse">
+            <div key={i} className="surface overflow-hidden animate-pulse">
               <div className="h-48 bg-neutral-200" />
               <div className="p-5 space-y-3">
                 <div className="h-5 bg-neutral-200 rounded w-3/4" />
@@ -63,7 +63,7 @@ export default function SavedPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {items.map((item) => (
-            <div key={item.id} className="group bg-white rounded-3xl border border-line shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-all duration-300">
+            <div key={item.id} className="group surface overflow-hidden hover:shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-all duration-300">
               <Link href={`/explore/${item.id}`} className="block relative h-48 overflow-hidden">
                 <DynamicImage
                   title={item.destination}

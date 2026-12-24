@@ -24,7 +24,7 @@ import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[260px] rounded-3xl border border-line bg-white flex items-center justify-center text-neutral-500 text-sm">
+    <div className="w-full h-[260px] surface flex items-center justify-center text-neutral-500 text-sm">
       <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading map...
     </div>
   ),
@@ -43,7 +43,7 @@ function MapWidget({ tripId }: { tripId: string }) {
 
   if (isLoading) {
     return (
-      <div className="w-full h-[260px] rounded-3xl border border-line bg-white flex items-center justify-center text-neutral-500 text-sm">
+      <div className="w-full h-[260px] surface flex items-center justify-center text-neutral-500 text-sm">
         <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading map...
       </div>
     );
@@ -254,7 +254,7 @@ export default function TripItineraryPage() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center p-4">
 
-        <div className="mt-12 w-full max-w-md rounded-3xl border border-line bg-white p-8 text-center">
+        <div className="mt-12 w-full max-w-md surface p-8 text-center">
           <div className="w-16 h-16 bg-signal/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <Sparkles className="w-8 h-8 text-ink" />
           </div>
@@ -336,7 +336,7 @@ export default function TripItineraryPage() {
           </div>
 
           {isGenerating ? (
-            <div className="rounded-3xl border border-line bg-white p-6 print:hidden">
+            <div className="surface p-6 print:hidden">
               <GeneratingPlan destination={destination} />
               <p className="mt-3 text-center text-xs text-neutral-500">You can leave this page. The new plan replaces this one when it&apos;s ready.</p>
             </div>
@@ -470,7 +470,7 @@ export default function TripItineraryPage() {
               
 
               {/* Trip Summary Widget */}
-              <div className="hidden space-y-4 rounded-3xl border border-line bg-white p-6 lg:block">
+              <div className="hidden space-y-4 surface p-6 lg:block">
                 <h3 className="border-b border-line pb-2 font-serif text-xl text-neutral-950">
                   Trip summary
                 </h3>

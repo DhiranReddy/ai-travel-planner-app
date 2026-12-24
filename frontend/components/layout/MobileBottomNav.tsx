@@ -15,7 +15,8 @@ const items = [
 export function MobileBottomNav() {
   const pathname = usePathname() || '';
   // The new-trip flow has its own Back and Continue bar in this spot.
-  if (pathname === '/trips/new') return null;
+  // Full-screen forms hide the tab bar, as native apps do while you fill one in.
+  if (pathname === '/trips/new' || /^\/trips\/[^/]+\/(edit|preferences)$/.test(pathname)) return null;
 
   return (
     <nav className="mobile-bottom-nav md:hidden" aria-label="Primary mobile navigation">

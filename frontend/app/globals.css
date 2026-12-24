@@ -85,6 +85,17 @@ textarea {
 }
 
 @layer utilities {
+  /* Horizontal rails (chips, cards) scroll by touch without a visible bar. */
+  .no-scrollbar,
+  .hide-scrollbar {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .no-scrollbar::-webkit-scrollbar,
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .text-balance {
     text-wrap: balance;
   }
@@ -157,6 +168,12 @@ textarea {
 
   .page-shell__description {
     @apply mt-2 max-w-2xl text-sm leading-6 text-neutral-600 sm:text-base;
+  }
+
+  /* A content block. Phones: a white rounded group on the grey app background, like a
+     native grouped list. Wider screens: a bordered card on white. */
+  .surface {
+    @apply rounded-2xl bg-white md:rounded-3xl md:border md:border-line;
   }
 
   .page-shell__actions {
@@ -314,4 +331,11 @@ html { scroll-behavior: smooth; }
 /* The keyboard covers the bottom of the screen; the tab bar would only sit on top of it. */
 .keyboard-open .mobile-bottom-nav {
   display: none;
+}
+
+/* Phones: groups sit tighter than desktop cards. Unlayered so it beats p-6/p-7/p-8. */
+@media (max-width: 767px) {
+  .surface:is(.p-6, .p-7, .p-8) {
+    padding: 1.125rem;
+  }
 }

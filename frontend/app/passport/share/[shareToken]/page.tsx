@@ -33,7 +33,7 @@ export default function SharedPassportPage() {
         </div>
         {isLoading && <LoaderCircle className="h-8 w-8 animate-spin text-signal" aria-label="Loading passport" />}
         {isError && (
-          <div className="flex max-w-md items-center gap-3 rounded-3xl border border-line bg-white p-5 text-left">
+          <div className="flex max-w-md items-center gap-3 surface p-5 text-left">
             <ShieldAlert className="h-5 w-5 shrink-0 text-muted" />
             <p className="text-sm text-neutral-700">This link no longer works. Its owner may have turned it off. Ask them for a new one.</p>
           </div>

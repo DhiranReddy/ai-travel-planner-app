@@ -74,7 +74,7 @@ export default function AnalyticsPage() {
         <div className="flex items-center gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-medium text-neutral-950">Spending</h2>
+              <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Spending</h2>
             </div>
           </div>
         </div>
@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Spent */}
-        <div className="bg-white border border-line rounded-3xl p-5">
+        <div className="surface p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500">Total spent</p>
             <Wallet className="w-4 h-4 text-signal" />
@@ -100,7 +100,7 @@ export default function AnalyticsPage() {
 
         {/* Budget Remaining */}
         {analytics.budget && (
-          <div className="bg-white border border-line rounded-3xl p-5">
+          <div className="surface p-5">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-medium text-neutral-500">
                 {isOverBudget ? 'Over budget' : 'Remaining'}
@@ -121,7 +121,7 @@ export default function AnalyticsPage() {
         )}
 
         {/* Average Daily */}
-        <div className="bg-white border border-line rounded-3xl p-5">
+        <div className="surface p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500">Daily average</p>
             <Calendar className="w-4 h-4 text-signal" />
@@ -135,7 +135,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Total Expenses Count */}
-        <div className="bg-white border border-line rounded-3xl p-5">
+        <div className="surface p-5">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-medium text-neutral-500">Expenses</p>
             <Receipt className="w-4 h-4 text-brass-deep" />
@@ -147,7 +147,7 @@ export default function AnalyticsPage() {
 
       {/* Budget Progress Bar */}
       {analytics.budget && (
-        <div className="bg-white border border-line rounded-3xl p-5">
+        <div className="surface p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
               <Target className="w-4 h-4 text-signal" />
@@ -182,7 +182,7 @@ export default function AnalyticsPage() {
 
       {/* Budget vs Actual Comparison */}
       {analytics.budget && (
-        <div className="bg-white border border-line rounded-3xl p-5">
+        <div className="surface p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-signal" />
             Budget vs Actual
@@ -258,7 +258,7 @@ export default function AnalyticsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Category Breakdown - Pie Chart */}
-        <div className="bg-white border border-line rounded-3xl p-5">
+        <div className="surface p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
             <PieChartIcon className="w-4 h-4 text-signal" />
             Spending by category
@@ -334,7 +334,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Top Expenses */}
-        <div className="bg-white border border-line rounded-3xl p-5">
+        <div className="surface p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-brass-deep" />
             Top expenses
@@ -380,7 +380,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Daily Spending Trend - Line Chart */}
-      <div className="bg-white border border-line rounded-3xl p-5">
+      <div className="surface p-5">
         <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
           <Activity className="w-4 h-4 text-signal" />
           Daily spending trend

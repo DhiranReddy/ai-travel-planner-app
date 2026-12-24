@@ -19,7 +19,11 @@ function nestedScreen(pathname: string): { title: string; back: string } | null 
   if (pathname === '/settings') return { title: 'Settings', back: '/dashboard' };
   if (pathname.startsWith('/explore/')) return { title: 'Itinerary', back: '/explore' };
   const trip = /^\/trips\/([^/]+)(\/[^/]+)?/.exec(pathname);
-  if (trip) return { title: '', back: trip[2] === '/edit' || trip[2] === '/preferences' ? `/trips/${trip[1]}` : '/trips' };
+  if (trip) {
+    // Forms under a trip are named for what they do; the trip's own screens carry its name.
+    const form = trip[2] === '/edit' ? 'Edit trip' : trip[2] === '/preferences' ? 'Preferences' : '';
+    return { title: form, back: form ? `/trips/${trip[1]}` : '/trips' };
+  }
   return null;
 }
 
@@ -43,12 +47,12 @@ export function MobileTopBar({ initials }: { initials: string }) {
 
   const rootTitle = ROOT_TITLES[pathname];
   const nested = rootTitle ? null : nestedScreen(pathname);
-  const title = rootTitle ?? (tripId ? trip?.name ?? '' : nested?.title ?? 'WandrAI');
+  const title = rootTitle ?? (nested?.title || (tripId ? trip?.name ?? '' : 'WandrAI'));
 
   return (
     <header
       data-app-chrome
-      className="safe-top sticky top-0 z-30 bg-white/95 shadow-[0_1px_0_var(--ui-line)] backdrop-blur-xl md:hidden"
+      className="safe-top sticky top-0 z-30 bg-fog/90 shadow-[0_1px_0_var(--ui-line)] backdrop-blur-xl md:hidden"
     >
       <div className="flex h-14 items-center gap-1 px-2">
         {nested ? (

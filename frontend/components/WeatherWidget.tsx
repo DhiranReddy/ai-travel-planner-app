@@ -38,7 +38,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
 
   if (isLoading) {
     return (
-      <div className="rounded-3xl border border-line bg-white p-7 animate-pulse">
+      <div className="surface p-7 animate-pulse">
         <div className="h-5 bg-neutral-200 rounded w-32 mb-4" />
         <div className="grid grid-cols-4 gap-3">
           {[1, 2, 3, 4].map((i) => (
@@ -51,7 +51,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
 
   if (error || !weather) {
     return (
-      <div className="rounded-3xl border border-line bg-white p-7">
+      <div className="surface p-7">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-medium text-neutral-950">Weather</h3>
         </div>
@@ -74,7 +74,7 @@ export default function WeatherWidget({ tripId, compact = false }: WeatherWidget
   const hasForecasts = displayDates.length > 0;
 
   return (
-    <div className="rounded-3xl border border-line bg-white p-7">
+    <div className="surface p-7">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-medium text-neutral-950">Weather</h3>

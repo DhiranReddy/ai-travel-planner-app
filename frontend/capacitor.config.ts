@@ -33,9 +33,9 @@ const config: CapacitorConfig = {
       showSpinner: false,
     },
     StatusBar: {
-      // Dark text on white, matching the app header from the first frame.
+      // Dark text on the light grey app bar from the first frame.
       style: 'LIGHT',
-      backgroundColor: '#ffffff',
+      backgroundColor: '#f4f5f2',
     },
     Keyboard: {
       // Shrink the whole web view, so fixed bars and focused fields stay above the keyboard.

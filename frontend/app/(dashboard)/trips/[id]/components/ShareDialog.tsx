@@ -117,8 +117,9 @@ export default function ShareDialog({
   }
 
   return createPortal((
-    <div className="fixed inset-0 z-[60] flex animate-overlay-in items-center justify-center p-4 bg-forest/40 backdrop-blur-sm" onClick={() => onOpenChange(false)}>
-      <div className="bg-white border border-line rounded-3xl max-w-lg w-full p-6 space-y-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex animate-overlay-in items-end justify-center bg-forest/40 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => onOpenChange(false)}>
+      <div className="max-h-[92vh] w-full max-w-lg space-y-6 overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-sheet-in sm:rounded-3xl sm:border sm:border-line sm:p-6 sm:animate-pop-in" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div aria-hidden className="mx-auto -mt-2 h-1 w-9 rounded-full bg-neutral-300 sm:hidden" />
         {/* Header */}
         <div>
           <h2 className="text-xl font-semibold text-neutral-900 flex items-center gap-2 mb-2">
@@ -248,7 +249,7 @@ export default function ShareDialog({
         {/* Close Button */}
         <button
           onClick={() => onOpenChange(false)}
-          className="w-full px-4 py-2.5 border border-neutral-200 text-neutral-900 rounded-full text-sm font-medium hover:bg-white transition-colors"
+          className="h-12 w-full rounded-full border border-neutral-200 px-4 text-sm font-medium text-neutral-900 transition-colors hover:bg-fog sm:h-11"
         >
           Close
         </button>

@@ -89,7 +89,7 @@ interface FallbackProps {
 
 const PageErrorFallback: React.FC<FallbackProps> = ({ error, retry }) => (
   <div className="min-h-screen bg-fog flex items-center justify-center p-4">
-    <div className="bg-white border border-line rounded-3xl p-8 max-w-md w-full text-center">
+    <div className="surface p-8 max-w-md w-full text-center">
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-red-50">
         <AlertTriangle className="h-7 w-7 text-red-600" />
       </div>

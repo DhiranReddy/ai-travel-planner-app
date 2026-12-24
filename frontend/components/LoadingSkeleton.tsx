@@ -1,6 +1,6 @@
 export function TripCardSkeleton() {
   return (
-    <div className="bg-white rounded-3xl border border-line p-6 animate-pulse">
+    <div className="surface p-6 animate-pulse">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
           <div className="h-5 bg-neutral-200 w-3/4 rounded mb-2"></div>
@@ -39,7 +39,7 @@ export function DashboardSkeleton() {
       <div className="h-8 bg-neutral-200 w-1/4 rounded"></div>
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="bg-white rounded-3xl p-6 border border-line">
+          <div key={i} className="surface p-6">
             <div className="flex items-center gap-2 mb-3">
               <div className="w-4 h-4 bg-neutral-200 rounded"></div>
               <div className="h-3 bg-neutral-200 w-20 rounded"></div>

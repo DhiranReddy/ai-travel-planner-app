@@ -103,7 +103,7 @@ export default function ParticipantsPage() {
       </div>
 
       {/* Search */}
-      <div className="bg-white rounded-3xl p-4 border border-line">
+      <div className="surface p-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 w-4 h-4" />
           <input
@@ -120,7 +120,7 @@ export default function ParticipantsPage() {
       {isLoading ? (
         <div className="space-y-4">
           {[...Array(2)].map((_, i) => (
-            <div key={i} className="bg-white border border-line rounded-3xl p-6 animate-pulse space-y-3">
+            <div key={i} className="surface p-6 animate-pulse space-y-3">
               <div className="h-4 bg-neutral-200 rounded w-1/4" />
               <div className="h-3 bg-neutral-200 rounded w-1/2" />
               <div className="h-3 bg-neutral-200 rounded w-1/3" />
@@ -128,7 +128,7 @@ export default function ParticipantsPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-line rounded-3xl p-16 text-center">
+        <div className="surface p-16 text-center">
           <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <UsersIcon className="w-8 h-8 text-neutral-500" />
           </div>
@@ -148,7 +148,7 @@ export default function ParticipantsPage() {
       ) : (
         <div className="space-y-6">
           {filtered.map(({ trip, participants }) => (
-            <div key={trip.id} className="bg-white border border-line rounded-3xl overflow-hidden">
+            <div key={trip.id} className="surface overflow-hidden">
               {/* Trip header */}
               <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
                 <div className="flex items-center gap-3">

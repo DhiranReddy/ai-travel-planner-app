@@ -80,10 +80,11 @@ export default function TripsPage() {
       </div>
 
       {/* Filters + Sort */}
-      <div className="border-y border-line py-4 max-md:border-t-0 max-md:pt-0">
-        <div className="flex flex-col md:flex-row gap-5">
-          {/* Search */}
-          <div className="flex-1 relative">
+      <div className="md:border-y md:border-line md:py-4">
+        <div className="flex flex-col gap-3 md:flex-row md:gap-5">
+          {/* Search, and on phones the sort as the phone's own picker beside it. */}
+          <div className="flex flex-1 items-center gap-2">
+          <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden="true" />
             <input
               type="search"
@@ -91,32 +92,44 @@ export default function TripsPage() {
               placeholder="Search by name or place"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-full border border-line bg-white py-3 pl-10 pr-10 text-sm text-neutral-950 placeholder:text-neutral-400 outline-none transition focus:border-ink focus:ring-2 focus:ring-signal/10 [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 w-full rounded-xl bg-neutral-200/60 pl-10 pr-10 text-sm text-neutral-950 placeholder:text-neutral-500 outline-none transition focus:ring-2 focus:ring-ink/10 md:h-auto md:rounded-full md:border md:border-line md:bg-white md:py-3 md:placeholder:text-neutral-400 md:focus:border-ink [&::-webkit-search-cancel-button]:hidden"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-950"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-neutral-500 transition hover:text-neutral-950 md:right-2 md:h-7 md:w-7 md:hover:bg-neutral-100"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
           </div>
+            <label className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-neutral-200/60 text-neutral-700 md:hidden">
+              <ArrowUpDown className="h-4 w-4" aria-hidden />
+              <select
+                aria-label={`Sort trips: ${SORT_LABELS[sortBy]}`}
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortBy)}
+                className="absolute inset-0 opacity-0"
+              >
+                {(Object.keys(SORT_LABELS) as SortBy[]).map((s) => <option key={s} value={s}>{SORT_LABELS[s]}</option>)}
+              </select>
+            </label>
+          </div>
 
           {/* Status filter pills */}
-          <div className="flex flex-wrap gap-2 items-center">
+          <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             {(['all', 'active', 'completed', 'cancelled'] as const).map((status) => (
               <button
                 key={status}
                 type="button"
                 aria-pressed={filterStatus === status}
                 onClick={() => setFilterStatus(status)}
-                className={`inline-flex h-10 items-center px-4 rounded-full text-sm font-medium transition-colors capitalize ${
+                className={`inline-flex h-9 shrink-0 items-center px-4 rounded-full text-sm font-medium transition-colors capitalize md:h-10 ${
                   filterStatus === status
-                    ? 'bg-signal text-white'
-                    : 'bg-neutral-100 text-neutral-600 border border-neutral-200 hover:bg-white hover:text-neutral-950'
+                    ? 'bg-forest text-white md:bg-signal'
+                    : 'bg-white text-neutral-700 md:bg-neutral-100 md:text-neutral-600 md:border md:border-neutral-200 md:hover:bg-white md:hover:text-neutral-950'
                 }`}
               >
                 {status === 'all' ? 'All' : status === 'active' ? 'Active' : status.charAt(0).toUpperCase() + status.slice(1)}
@@ -124,7 +137,7 @@ export default function TripsPage() {
             ))}
 
             {/* Sort dropdown */}
-            <div className="relative ml-1">
+            <div className="relative ml-1 hidden md:block">
               <button
                 type="button"
                 aria-haspopup="listbox"
@@ -162,7 +175,7 @@ export default function TripsPage() {
         {isLoading ? (
           <TripListSkeleton />
         ) : filteredTrips.length > 0 ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
             {filteredTrips.map((trip) => (
               <TripCard
                 key={trip.id}

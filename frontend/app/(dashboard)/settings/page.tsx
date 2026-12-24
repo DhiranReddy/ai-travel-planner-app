@@ -249,12 +249,12 @@ export default function SettingsPage() {
       </div>
 
       {/* Profile Information */}
-      <div className="overflow-hidden rounded-3xl border border-line bg-white">
-        <div className="p-6 border-b border-line flex items-center gap-3">
+      <div className="overflow-hidden surface">
+        <div className="flex items-center gap-3 border-b border-line px-[18px] py-4 md:p-6">
           <User className="w-5 h-5 text-neutral-500" />
           <h2 className="text-base font-medium text-neutral-950">Profile</h2>
         </div>
-        <form onSubmit={handleProfileSave} className="p-6 space-y-5">
+        <form onSubmit={handleProfileSave} className="p-[18px] md:p-6 space-y-5">
           {/* Avatar preview */}
           <div className="flex items-center gap-4">
             <div className="relative w-14 h-14">
@@ -351,8 +351,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Hometown */}
-      <div className="overflow-hidden rounded-3xl border border-line bg-white">
-        <div className="p-6 border-b border-line flex items-center gap-3">
+      <div className="overflow-hidden surface">
+        <div className="flex items-center gap-3 border-b border-line px-[18px] py-4 md:p-6">
           <MapPin className="w-5 h-5 text-neutral-500" />
           <h2 className="text-base font-medium text-neutral-950">Hometown</h2>
         </div>
@@ -362,17 +362,17 @@ export default function SettingsPage() {
       </div>
 
       {/* Account Details */}
-      <div className="overflow-hidden rounded-3xl border border-line bg-white">
-        <div className="p-6 border-b border-line flex items-center gap-3">
+      <div className="overflow-hidden surface">
+        <div className="flex items-center gap-3 border-b border-line px-[18px] py-4 md:p-6">
           <ShieldCheck className="w-5 h-5 text-neutral-500" />
           <h2 className="text-base font-medium text-neutral-950">Account</h2>
         </div>
-        <div className="p-6 space-y-1">
+        <div className="p-[18px] md:p-6 space-y-1">
           <div className="flex items-center justify-between py-3 border-b border-line">
             <div className="flex items-center gap-2 text-sm text-neutral-600">
               <ShieldCheck className="w-4 h-4" /> Status
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
                 user.is_active ? 'bg-mint-soft text-signal border-mint/30' : 'text-neutral-500 border-neutral-200'
               }`}>
@@ -418,12 +418,12 @@ export default function SettingsPage() {
       </div>
 
       {/* Change Password */}
-      <div className="overflow-hidden rounded-3xl border border-line bg-white">
-        <div className="p-6 border-b border-line flex items-center gap-3">
+      <div className="overflow-hidden surface">
+        <div className="flex items-center gap-3 border-b border-line px-[18px] py-4 md:p-6">
           <Lock className="w-5 h-5 text-neutral-500" />
           <h2 className="text-base font-medium text-neutral-950">Password</h2>
         </div>
-        <form onSubmit={handlePasswordChange} className="p-6 space-y-4">
+        <form onSubmit={handlePasswordChange} className="p-[18px] md:p-6 space-y-4">
           <div>
             <label htmlFor="settings-current-password" className="block text-xs font-medium text-neutral-600 mb-1.5">Current password</label>
             <div className="relative">
@@ -500,12 +500,12 @@ export default function SettingsPage() {
       </div>
 
       {/* Active sessions */}
-      <div className="overflow-hidden rounded-3xl border border-line bg-white">
-        <div className="p-6 border-b border-line flex items-center gap-3">
+      <div className="overflow-hidden surface">
+        <div className="flex items-center gap-3 border-b border-line px-[18px] py-4 md:p-6">
           <MonitorSmartphone className="w-5 h-5 text-neutral-500" />
           <div>
             <h2 className="text-base font-medium text-neutral-950">Signed-in devices</h2>
-            <p className="text-xs text-neutral-500 mt-0.5">Sign out any device you no longer use.</p>
+            <p className="mt-0.5 hidden text-xs text-neutral-500 md:block">Sign out any device you no longer use.</p>
           </div>
           {currentSession && otherCount > 0 && (
             <button
@@ -520,15 +520,15 @@ export default function SettingsPage() {
                 });
                 if (ok) revokeOthersMutation.mutate();
               }}
-              className="ml-auto inline-flex min-h-10 shrink-0 items-center rounded-full border border-line px-3 text-xs font-medium text-neutral-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+              className="ml-auto inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-line px-3 text-xs font-medium text-neutral-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
             >
               Sign out all others
             </button>
           )}
         </div>
         <div className="divide-y divide-line">
-          {sessionsLoading && <p className="p-6 text-sm text-neutral-500">Loading devices…</p>}
-          {!sessionsLoading && sessions.length === 0 && <p className="p-6 text-sm text-neutral-500">No other devices are signed in.</p>}
+          {sessionsLoading && <p className="p-[18px] md:p-6 text-sm text-neutral-500">Loading devices…</p>}
+          {!sessionsLoading && sessions.length === 0 && <p className="p-[18px] md:p-6 text-sm text-neutral-500">No other devices are signed in.</p>}
           {visibleSessions.map((session) => (
             <div key={session.id} className="flex items-start justify-between gap-4 p-5 sm:p-6">
               <div className="min-w-0">
@@ -581,15 +581,15 @@ export default function SettingsPage() {
       />
 
       {/* Sign Out */}
-      <div className="overflow-hidden rounded-3xl border border-line bg-white">
-        <div className="p-6 flex items-center justify-between">
+      <div className="overflow-hidden surface">
+        <div className="p-[18px] md:p-6 flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-neutral-950">Sign out</p>
-            <p className="text-xs text-neutral-500 mt-0.5">Sign out of WandrAI on this device.</p>
+            <p className="mt-0.5 hidden text-xs text-neutral-500 md:block">Sign out of WandrAI on this device.</p>
           </div>
           <button
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-line text-neutral-700 rounded-full text-sm font-medium hover:bg-fog hover:text-neutral-950 transition-colors"
+            className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line px-4 text-sm font-medium text-neutral-700 transition-colors hover:bg-fog hover:text-neutral-950 md:px-5"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />
             Sign out
@@ -598,8 +598,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Delete account */}
-      <div className="overflow-hidden rounded-3xl border border-red-200 bg-white">
-        <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="overflow-hidden rounded-2xl bg-white md:rounded-3xl md:border md:border-red-200">
+        <div className="flex flex-col gap-4 p-[18px] sm:flex-row sm:items-center sm:justify-between md:p-6">
           <div>
             <p className="text-sm font-medium text-neutral-950">Delete account</p>
             <p className="mt-0.5 max-w-md text-xs leading-5 text-neutral-500">

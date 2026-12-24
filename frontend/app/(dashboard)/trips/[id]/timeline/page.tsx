@@ -91,7 +91,7 @@ export default function TripTimelinePage() {
           <div className="flex items-center gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-medium text-neutral-950">Timeline</h2>
+                <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Timeline</h2>
               </div>
               <p className="text-sm text-neutral-500">{timeline.trip_name}</p>
             </div>
@@ -138,7 +138,7 @@ export default function TripTimelinePage() {
         {viewMode === 'list' && (
           <div className="space-y-4">
             {timeline.timeline.length === 0 ? (
-              <div className="bg-white border border-line rounded-3xl p-12 text-center">
+              <div className="surface p-12 text-center">
                 <Calendar className="w-12 h-12 text-neutral-600 mx-auto mb-4" />
                 <p className="text-neutral-500 mb-2">No activities or expenses yet</p>
                 <p className="text-sm text-neutral-600">Start planning your trip to see the timeline</p>
@@ -147,7 +147,7 @@ export default function TripTimelinePage() {
               timeline.timeline.map((day: any, index: number) => (
                 <div
                   key={day.date}
-                  className="bg-white border border-line rounded-3xl p-6 space-y-4"
+                  className="surface p-6 space-y-4"
                 >
                   {/* Day Header */}
                   <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
@@ -235,7 +235,7 @@ export default function TripTimelinePage() {
 
         {/* ── Calendar View ────────────────────────────────────────────────── */}
         {viewMode === 'calendar' && (
-          <div className="bg-white border border-line rounded-3xl p-6">
+          <div className="surface p-6">
             <div className="grid grid-cols-7 gap-2">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
                 <div key={day} className="text-center py-2">

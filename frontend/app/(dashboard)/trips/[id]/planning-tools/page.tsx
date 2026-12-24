@@ -5,7 +5,7 @@ import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Navigation, Cloud, Car, Search, Route, Loader2, ExternalLink, MessageCircle, Send, Sparkles, RotateCcw, HandCoins, CheckCircle2, Luggage, CheckSquare, Square, Plus, X, Trash2 } from 'lucide-react';
+import { MapPin, Navigation, Cloud, Car, Search, Route, Loader2, ExternalLink, MessageCircle, Send, Sparkles, RotateCcw, HandCoins, CheckCircle2, Luggage, CheckSquare, Square, Plus, X, Trash2, ChevronRight, ChevronLeft } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { externalApiService } from '@/lib/external-api-service';
 import { mapsService } from '@/lib/maps-service';
@@ -659,12 +659,34 @@ export default function PlanningToolsPage() {
     <div className="space-y-6 animate-fade-in">
 
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <h2 className="text-2xl font-medium text-neutral-950">Tools</h2>
+      <div className={`flex items-start justify-between ${activeTool ? 'max-md:hidden' : ''}`}>
+        <h2 className="text-[22px] font-semibold leading-tight text-neutral-950 md:text-2xl md:font-medium">Tools</h2>
       </div>
 
+      {/* Phones: a list that opens each tool as its own screen, with a way back. */}
+      {activeTool ? (
+        <button type="button" onClick={() => setActiveTool(null)} className="-ml-1 flex h-10 items-center gap-1 text-[15px] font-medium text-signal md:hidden">
+          <ChevronLeft className="h-5 w-5" aria-hidden /> All tools
+        </button>
+      ) : (
+        <ul className="surface divide-y divide-line overflow-hidden md:hidden">
+          {tools.map(({ id, label, sub, icon: Icon }) => (
+            <li key={id}>
+              <button type="button" onClick={() => handleToolSelect(id)} className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left active:bg-fog">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-mint-soft text-ink"><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-medium text-neutral-950">{label}</span>
+                  <span className="block truncate text-[13px] text-neutral-500">{sub}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Tool selector */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="hidden grid-cols-1 gap-3 sm:grid-cols-3 md:grid">
         {tools.map(({ id, label, sub, icon: Icon }) => (
           <button
             key={id}
@@ -686,7 +708,7 @@ export default function PlanningToolsPage() {
 
       {/* ── Maps ─────────────────────────────────────────────────────────── */}
       {activeTool === 'maps' && (
-        <div className="bg-white border border-line rounded-3xl p-6 md:p-7 space-y-6">
+        <div className="surface p-6 md:p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
@@ -858,7 +880,7 @@ export default function PlanningToolsPage() {
 
       {/* ── Weather ─────────────────────────────────────────────────────── */}
       {activeTool === 'weather' && (
-        <div className="bg-white border border-line rounded-3xl p-6 space-y-5">
+        <div className="surface p-6 space-y-5">
           <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
             <Cloud className="w-4 h-4 text-signal" /> Weather forecast
           </h2>
@@ -915,7 +937,7 @@ export default function PlanningToolsPage() {
 
       {/* ── Distance ────────────────────────────────────────────────────── */}
       {activeTool === 'distance' && (
-        <div className="bg-white border border-line rounded-3xl p-6 space-y-5">
+        <div className="surface p-6 space-y-5">
           <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
             <Route className="w-4 h-4 text-signal" /> Distance calculator
           </h2>
@@ -1107,7 +1129,7 @@ export default function PlanningToolsPage() {
             .finally(() => setPlacesLoading(false));
         };
         return (
-          <div className="bg-white border border-line rounded-3xl p-6 space-y-5">
+          <div className="surface p-6 space-y-5">
             <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
               <Search className="w-4 h-4 text-signal" /> Find places
             </h2>
@@ -1160,7 +1182,7 @@ export default function PlanningToolsPage() {
 
       {/* ── AI Chatbot ───────────────────────────────────────────────────── */}
       {activeTool === 'chatbot' && (
-        <div className="bg-white border border-line rounded-3xl p-6 space-y-5">
+        <div className="surface p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
@@ -1293,7 +1315,7 @@ export default function PlanningToolsPage() {
 
       {/* ── Packing List ─────────────────────────────────────────────────── */}
       {activeTool === 'packing' && (
-        <div className="bg-white border border-line rounded-3xl p-6 space-y-5">
+        <div className="surface p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
@@ -1457,7 +1479,7 @@ export default function PlanningToolsPage() {
 
       {/* ── Settlement Assistant ─────────────────────────────────────────── */}
       {activeTool === 'settlement' && (
-        <div className="bg-white border border-line rounded-3xl p-6 space-y-5">
+        <div className="surface p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-neutral-900 flex items-center gap-2">
@@ -1552,7 +1574,7 @@ export default function PlanningToolsPage() {
 
       {/* Empty state */}
       {!activeTool && (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
+        <div className="hidden flex-col items-center justify-center py-20 text-center md:flex">
           <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center mb-4">
             <MapPin className="w-6 h-6 text-neutral-500" />
           </div>
