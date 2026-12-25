@@ -12,6 +12,9 @@ const config: CapacitorConfig = {
     ? {
         // Open on Home, not the marketing page; signed-out people are sent on to sign in.
         url: new URL('/dashboard', hostedUrl).href,
+        // The start page is /dashboard, and iOS hands any full page load outside the start URL
+        // to Safari (sign-in after an expired session, deep links). The whole host is the app.
+        allowNavigation: [new URL(hostedUrl).hostname],
         cleartext: hostedUrl.startsWith('http://'),
         errorPath: 'offline.html',
       }
