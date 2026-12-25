@@ -252,13 +252,13 @@ export default function TripItineraryPage() {
   // Render "No Itinerary yet" state for real trips with no generated itinerary
   if (!isItineraryLoading && itineraries.length === 0) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center p-4">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center md:p-4">
 
-        <div className="mt-12 w-full max-w-md surface p-8 text-center">
+        <div className="mt-2 w-full max-w-md surface p-6 text-center md:mt-12 md:p-8">
           <div className="w-16 h-16 bg-signal/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <Sparkles className="w-8 h-8 text-ink" />
           </div>
-          <h3 className="mb-2 font-serif text-2xl text-neutral-950">No plan yet</h3>
+          <h3 className="mb-2 font-serif text-2xl text-neutral-950 max-md:font-sans max-md:font-[700] max-md:tracking-[-0.01em]">No plan yet</h3>
           <p className="text-neutral-500 text-sm mb-6">
             Generate a day-by-day plan from your dates, destination and the group&apos;s preferences.</p>
           {isGenerating ? (

@@ -184,7 +184,7 @@ function QuestionnaireCard({
         <div className="border-t border-line">
           {isAnswered && !isEditing ? (
             /* ── Answered view ── */
-            <div className="p-6 space-y-4">
+            <div className="p-4 space-y-4 sm:p-6">
               {/* Last updated timestamp */}
               {existingResponses[0]?.updated_at && (
                 <div className="pb-3 border-b border-line">
@@ -242,7 +242,7 @@ function QuestionnaireCard({
             </div>
           ) : (
             /* ── Answer form ── */
-            <div className="p-6 space-y-6">
+            <div className="p-4 space-y-6 sm:p-6">
               {/* Progress bar */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
@@ -279,14 +279,14 @@ function QuestionnaireCard({
                     </div>
 
                     {question.question_type === 'multiple_choice' && question.options?.length ? (
-                      <div className="ml-8 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="sm:ml-8 grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {question.options.map((option) => (
                           <button
                             key={option}
                             type="button"
                             aria-pressed={answers[qKey] === option}
                             onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: option }))}
-                            className={`text-left px-4 py-2.5 rounded-xl text-sm border transition-all ${
+                            className={`min-h-12 text-left px-4 py-2.5 rounded-xl text-[15px] sm:text-sm border transition-all ${
                               answers[qKey] === option
                                 ? 'border-signal bg-mint-soft font-medium text-ink'
                                 : 'border-line bg-white text-neutral-700 hover:border-neutral-400 hover:text-neutral-950'
@@ -297,14 +297,14 @@ function QuestionnaireCard({
                         ))}
                       </div>
                     ) : question.question_type === 'multi_select' && question.options?.length ? (
-                      <div className="ml-8 space-y-2">
+                      <div className="sm:ml-8 space-y-2">
                         {question.options.map((option) => {
                           const selectedArray = Array.isArray(answers[qKey]) ? answers[qKey] : [];
                           const isSelected = selectedArray.includes(option);
                           return (
                             <label
                               key={option}
-                              className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm border cursor-pointer transition-all bg-white border-neutral-200 hover:border-neutral-500"
+                              className="flex min-h-12 items-center gap-3 px-4 py-2.5 rounded-xl text-[15px] border cursor-pointer transition-all bg-white border-neutral-200 hover:border-neutral-500"
                             >
                               <input
                                 type="checkbox"
@@ -327,7 +327,7 @@ function QuestionnaireCard({
                         })}
                       </div>
                     ) : question.question_type === 'yes_no' ? (
-                      <div className="ml-8 flex gap-2">
+                      <div className="sm:ml-8 flex gap-2">
                         {['Yes', 'No'].map((opt) => (
                           <button
                             key={opt}
@@ -345,7 +345,7 @@ function QuestionnaireCard({
                         ))}
                       </div>
                     ) : question.question_type === 'rating' ? (
-                      <div className="ml-8 flex gap-2">
+                      <div className="sm:ml-8 flex gap-2">
                         {[1, 2, 3, 4, 5].map((num) => (
                           <button
                             key={num}
@@ -364,7 +364,7 @@ function QuestionnaireCard({
                         ))}
                       </div>
                     ) : question.question_type === 'date' ? (
-                      <div className="ml-8 relative">
+                      <div className="sm:ml-8 relative">
                         <input
                           type="date"
                           value={answers[qKey] || ''}
@@ -374,7 +374,7 @@ function QuestionnaireCard({
                         />
                       </div>
                     ) : question.question_type === 'number' ? (
-                      <div className="ml-8">
+                      <div className="sm:ml-8">
                         <input
                           type="number"
                           min={question.min_value}
@@ -387,7 +387,7 @@ function QuestionnaireCard({
                         />
                       </div>
                     ) : (
-                      <div className="ml-8">
+                      <div className="sm:ml-8">
                         <textarea
                           rows={2}
                           placeholder="Your answer"

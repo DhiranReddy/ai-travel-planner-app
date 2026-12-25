@@ -19,7 +19,9 @@ import { HometownPanel } from '@/components/HometownPanel';
 /** "Chrome on macOS" from a user-agent string; the raw string is unreadable. */
 function describeDevice(ua?: string | null) {
   if (!ua) return 'Unknown device';
-  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+  // The phone apps are web views: Android adds "; wv)", iOS leaves "Safari" out.
+  const inApp = /; wv\)/.test(ua) || (/iPhone|iPad/.test(ua) && !/Safari\//.test(ua));
+  const browser = inApp ? 'WandrAI app' : /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
     : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /okhttp|Dalvik/i.test(ua) ? 'Android app' : /CFNetwork/.test(ua) ? 'iOS app' : 'Unknown browser';
   const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS'
     : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
@@ -314,7 +316,7 @@ export default function SettingsPage() {
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+1 234 567 8900"
+                placeholder="Your phone number"
                 className="corporate-input w-full"
               />
             </div>
@@ -582,7 +584,11 @@ export default function SettingsPage() {
 
       {/* Sign Out */}
       <div className="overflow-hidden surface">
-        <div className="p-[18px] md:p-6 flex items-center justify-between">
+        {/* Phones: one tappable row, as in the system Settings app. */}
+        <button type="button" onClick={handleLogout} className="flex min-h-14 w-full items-center justify-center gap-2 text-[16px] font-medium text-red-600 active:bg-red-50 md:hidden">
+          <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+        </button>
+        <div className="hidden p-6 items-center justify-between md:flex">
           <div>
             <p className="text-sm font-medium text-neutral-950">Sign out</p>
             <p className="mt-0.5 hidden text-xs text-neutral-500 md:block">Sign out of WandrAI on this device.</p>
