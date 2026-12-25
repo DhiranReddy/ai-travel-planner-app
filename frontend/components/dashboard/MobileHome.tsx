@@ -78,6 +78,8 @@ export function MobileHome({ firstName, initial, trips, loading, onAsk }: Mobile
 
   return (
     <div className="safe-top pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:hidden">
+      {/* Home has no top bar: this strip keeps scrolled content from showing behind the status bar. */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top,0px)] bg-canvas" />
       {/* Greeting */}
       <header className="flex items-end justify-between px-5 pb-4 pt-4">
         <div className="min-w-0">

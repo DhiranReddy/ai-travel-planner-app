@@ -117,7 +117,7 @@ export default function TripDetailPage() {
   const needsAnswers = !questionnaireStatus.isLoading && !questionnaireStatus.answered;
 
   // Fetch itineraries for this trip — show latest version on dashboard
-  const { data: itineraries = [] } = useQuery({
+  const { data: itineraries = [], isPending: itinerariesLoading } = useQuery({
     queryKey: ['itineraries', tripId],
     queryFn: () => itineraryService.getTripItineraries(tripId),
     enabled: !!tripId,
@@ -405,7 +405,7 @@ export default function TripDetailPage() {
         {/* Main Info */}
         <div className="md:col-span-2 space-y-6">
           {trip.description && (
-            <p className="max-w-2xl font-serif text-2xl leading-snug text-neutral-800 first-letter:uppercase">{trip.description}</p>
+            <p className="max-w-2xl font-serif text-2xl leading-snug text-neutral-800 first-letter:uppercase max-md:!text-[16px] max-md:!font-normal max-md:!tracking-normal max-md:text-neutral-600">{trip.description}</p>
           )}
 
           {/* The plan, day by day */}
@@ -419,7 +419,17 @@ export default function TripDetailPage() {
               )}
             </div>
 
-            {!latestItinerary ? (
+            {itinerariesLoading ? (
+              <div className="space-y-5 py-2" role="status" aria-label="Loading the plan">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="animate-pulse space-y-2">
+                    <div className="h-3 w-16 rounded bg-black/[0.06]" />
+                    <div className="h-5 w-3/4 rounded bg-black/[0.08]" />
+                    <div className="h-3 w-1/2 rounded bg-black/[0.06]" />
+                  </div>
+                ))}
+              </div>
+            ) : !latestItinerary ? (
               <div className="py-12 text-center">
                 <p className="font-serif text-2xl text-neutral-900">No plan yet</p>
                 <p className="mx-auto mt-2 max-w-sm text-sm text-neutral-500">

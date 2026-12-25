@@ -8,7 +8,7 @@ import { dehydrate, hydrate, type QueryClient } from '@tanstack/react-query';
 const KEY = 'wandrai.qcache.v1';
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 const MAX_BYTES = 1_500_000;
-const KEPT = new Set(['me', 'trips', 'trip', 'explore-feed', 'external-image']);
+const KEPT = new Set(['me', 'trips', 'trip', 'explore-feed', 'external-image', 'passport-card', 'passport-stamps']);
 
 export function restoreQueryCache(client: QueryClient) {
   try {

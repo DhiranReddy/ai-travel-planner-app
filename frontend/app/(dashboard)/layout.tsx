@@ -87,6 +87,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (userId) apiClient.post('/itineraries/warm-up').catch(() => {});
   }, [userId]);
 
+  // A new screen opens at its top, as in an app. Next.js would only scroll the page's own
+  // section into view, which leaves it tucked under the sticky phone header. Back and
+  // forward keep the browser's restored position.
+  const cameBack = useRef(false);
+  useEffect(() => {
+    const onPop = () => { cameBack.current = true; };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => {
+    if (cameBack.current) cameBack.current = false;
+    else window.scrollTo(0, 0);
+  }, [pathname]);
+
   // Trip pages set their own title ("Expenses · Goa trip · WandrAI") in the trip layout.
   const isTripPage = /^\/trips\/(?!new$)[^/]+/.test(pathname);
   usePageTitle(isTripPage ? [] : [PAGE_TITLES[pathname] ?? null], !isTripPage);
