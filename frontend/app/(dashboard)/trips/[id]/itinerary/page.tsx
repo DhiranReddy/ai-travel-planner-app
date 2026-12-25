@@ -363,7 +363,7 @@ export default function TripItineraryPage() {
                   onClick={() => scrollToDaySection(day.day)}
                   className={`h-10 shrink-0 whitespace-nowrap px-4 rounded-full text-sm font-medium transition ${
                     shownDay === day.day
-                      ? 'bg-forest text-white'
+                      ? 'bg-ink text-white'
                       : 'bg-white hover:bg-neutral-100 text-neutral-600 border border-neutral-200/40'
                   }`}
                 >
