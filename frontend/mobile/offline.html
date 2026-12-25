@@ -1,7 +1,30 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /><title>WandrAI Offline</title></head>
-  <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f8f8f8;color:#292928;font:16px system-ui,sans-serif">
-    <main style="max-width:28rem;padding:2rem;text-align:center"><h1>You’re offline</h1><p>Reconnect to continue planning. Previously cached web content remains available through the installed PWA.</p></main>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>WandrAI</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f7f5f0; color: #111; font: 16px -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 22rem; padding: 2rem 1.5rem; text-align: center; }
+      h1 { margin: 20px 0 8px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+      p { margin: 0; color: #6b6b6b; line-height: 1.45; }
+      button { margin-top: 28px; height: 52px; width: 100%; border: 0; border-radius: 999px; background: #0f5246; color: #fff; font: 600 16px inherit; font-family: inherit; }
+      button:active { transform: scale(0.98); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg width="56" height="56" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8.5" fill="#0b2e28" />
+        <path d="M6.6 10.2c1.5 6 2.6 13.3 5 13.3 2.3 0 3-8.6 4.4-8.6s2.1 8.6 4.4 8.6c2.4 0 3.5-7.3 5-13.3" fill="none" stroke="#f3ece1" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="6.6" cy="9" r="2.5" fill="#0b2e28" stroke="#f3ece1" stroke-width="1.9" />
+        <circle cx="25.4" cy="8.6" r="3" fill="#c9a46b" />
+      </svg>
+      <h1>Can't reach WandrAI</h1>
+      <p>Check your internet connection, then try again.</p>
+      <!-- ponytail: the hosted address is fixed here; a local build would retry the live site -->
+      <button type="button" onclick="location.href='https://wandrai.dhiranreddy.cyou/dashboard'">Try again</button>
+    </main>
   </body>
 </html>

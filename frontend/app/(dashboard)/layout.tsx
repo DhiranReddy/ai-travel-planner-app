@@ -46,7 +46,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // One shared ['me'] query: pages that need the profile read the same cache instead of
   // calling /auth/me again. Pages render only once it has confirmed the session, so their
   // own requests don't all hit 401, refresh and retry.
-  const { data: user = null, isError: authFailed } = useQuery({
+  const { data: user = null, isError: authFailed, error: authError } = useQuery({
     queryKey: ['me'],
     queryFn: async () => {
       const current = await authService.getCurrentUser();
@@ -76,9 +76,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
+  // A 401 is already handled by the API client with a full reload to /login. Starting a second
+  // navigation here cancels that one, and the iOS shell then shows its offline page.
+  const authStatus = (authError as { response?: { status?: number } } | null)?.response?.status;
   useEffect(() => {
-    if (authFailed) router.replace('/login');
-  }, [authFailed, router]);
+    if (authFailed && authStatus !== 401) router.replace('/login');
+  }, [authFailed, authStatus, router]);
 
   // Wake the AI service (it sleeps on the free server) while the person looks around,
   // so it is ready by the time they generate a plan or ask the assistant.
