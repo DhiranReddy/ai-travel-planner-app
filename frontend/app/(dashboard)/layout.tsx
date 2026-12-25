@@ -66,7 +66,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       return null;
     }
   }, [cachedUserJson]);
-  const shellUser = user ?? (authFailed ? null : cachedUser);
+  // The device's saved query cache can fill ['me'] before this layout hydrates; until then
+  // it must draw what the server drew (no user), or React throws the page away and rebuilds it.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const shellUser = hydrated ? user ?? (authFailed ? null : cachedUser) : null;
   // Stays mounted once shown, so it can go on to the verify step after the hometown is saved.
   const [askHometown, setAskHometown] = useState(false);
   if (user && !user.hometown && !askHometown) setAskHometown(true);
@@ -225,7 +228,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <span className="inline-block animate-pulse"><LogoMark /></span>
             </div>
           ) : isWorkspace ? children : (
-            <div className="px-4 py-6 sm:px-6 md:px-8 md:py-8 md:pb-10">
+            <div className="px-5 py-6 sm:px-6 md:px-8 md:py-8 md:pb-10">
               <div className="mx-auto w-full max-w-7xl">{children}</div>
             </div>
           )}

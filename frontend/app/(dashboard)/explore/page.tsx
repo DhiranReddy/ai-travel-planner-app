@@ -105,7 +105,7 @@ export default function ExplorePage() {
             </button>
           )}
         </form>
-        <div className="-mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 no-scrollbar">
+        <div className="-mx-5 -my-1.5 flex gap-2 overflow-x-auto px-5 py-1.5 no-scrollbar">
           {POPULAR_DESTINATIONS.map((dest) => {
             const on = query.toLowerCase() === dest.toLowerCase();
             return (
@@ -192,7 +192,7 @@ export default function ExplorePage() {
             <TrendingUp className="hidden w-5 h-5 text-ink md:block" />
             <h2 className="text-[20px] font-semibold text-neutral-950 md:text-xl md:font-medium">Popular right now</h2>
           </div>
-          <div className="-mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 snap-x snap-mandatory no-scrollbar md:gap-4 md:pb-6">
+          <div className="-mx-5 flex scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 snap-x snap-mandatory no-scrollbar md:gap-4 md:pb-6">
             {trendingItems.map((item) => (
               <div key={item.id} className="w-[78vw] max-w-[320px] shrink-0 snap-start md:w-auto md:min-w-[320px]">
                 <ItineraryCard

@@ -319,7 +319,7 @@ export default function TripItineraryPage() {
                 <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" />{stopsCount} {stopsCount === 1 ? 'stop' : 'stops'}</span>
               </div>
             </div>
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-0 print:hidden">
+            <div className="-mx-5 flex gap-2 overflow-x-auto px-5 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-0 print:hidden">
               <button type="button" onClick={handleShare} className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-medium text-neutral-700 transition hover:bg-fog">
                 <Share2 className="h-3.5 w-3.5" /> Share
               </button>
@@ -351,7 +351,7 @@ export default function TripItineraryPage() {
           )}
 
           {/* Day tabs */}
-          <div ref={dayTabsRef} className="-mx-4 flex scroll-mt-32 items-center gap-4 border-b border-line px-4 py-3 md:mx-0 md:px-0 print:hidden" role="tablist" aria-label="Days">
+          <div ref={dayTabsRef} className="-mx-5 flex scroll-mt-32 items-center gap-4 border-b border-line px-5 py-3 md:mx-0 md:px-0 print:hidden" role="tablist" aria-label="Days">
             <span className="hidden shrink-0 whitespace-nowrap text-sm text-neutral-500 lg:inline">Jump to</span>
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {currentItineraryDays.map((day) => (

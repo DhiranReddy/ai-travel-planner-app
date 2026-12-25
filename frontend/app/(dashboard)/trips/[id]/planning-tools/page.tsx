@@ -1028,7 +1028,7 @@ export default function PlanningToolsPage() {
 
           <div className="flex items-center gap-3">
             <select value={distanceMode} onChange={(e) => setDistanceMode(e.target.value as any)}
-              className="bg-white border border-neutral-200 text-neutral-900 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:border-neutral-500 transition-colors">
+              className="corporate-input !w-auto">
               <option value="driving">Driving</option>
               <option value="walking">Walking</option>
               <option value="transit">Transit</option>
@@ -1138,13 +1138,9 @@ export default function PlanningToolsPage() {
             {presets.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {presets.map((p) => (
-                  <button key={p} onClick={() => runSearch(p)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                      placeQuery === p
-                        ? 'bg-white text-neutral-900 border border-neutral-200 border-white'
-                        : 'border-neutral-200 text-neutral-500 hover:border-neutral-500 hover:text-neutral-900'
-                    }`}>
-                    {p}
+                  <button key={p} type="button" onClick={() => runSearch(p)} aria-pressed={placeQuery === p} className={`pill ${placeQuery === p ? 'is-on' : ''}`}>
+                    {/* The trip's place is implied; "Restaurants" reads better than "Restaurants in Kochi, Kerala". */}
+                    {p.replace(` in ${dest}`, '')}
                   </button>
                 ))}
               </div>
@@ -1153,7 +1149,7 @@ export default function PlanningToolsPage() {
             <div className="flex gap-3">
               <input type="text" value={placeQuery} onChange={(e) => setPlaceQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handlePlaceSearch()}
-                placeholder="e.g. Italian restaurants in central Tokyo" className={inp} />
+                placeholder="Search places" className={inp} />
               <button onClick={handlePlaceSearch} disabled={placesLoading || !placeQuery.trim()} className={btn}>
                 {placesLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Search'}
               </button>
@@ -1348,11 +1344,11 @@ export default function PlanningToolsPage() {
 
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <label className="text-xs text-neutral-500">Category</label>
+              <label className="text-sm text-neutral-500">Category</label>
               <select
                 value={packingFilterCategory}
                 onChange={(e) => setPackingFilterCategory(e.target.value)}
-                className="bg-white border border-neutral-200 text-neutral-900 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-neutral-500"
+                className="corporate-input !w-auto !min-h-10 !py-2"
               >
                 <option value="all">All</option>
                 <option value="clothing">Clothing</option>
@@ -1365,7 +1361,7 @@ export default function PlanningToolsPage() {
             </div>
             <button
               onClick={() => setShowPackingAddForm((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs border border-neutral-200 text-neutral-600 hover:text-neutral-900 hover:bg-white px-3 py-1.5 rounded-lg transition-colors"
+              className="pill self-start"
             >
               {showPackingAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
               {showPackingAddForm ? 'Close' : 'Add item'}

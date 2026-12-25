@@ -331,7 +331,7 @@ export default function NewTripPage() {
         )}
 
         {/* Actions: pinned above the home bar on a phone, under the content on larger screens */}
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:static md:mt-10 md:border-0 md:bg-transparent md:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:static md:mt-10 md:border-0 md:bg-transparent md:p-0">
           <div className="mx-auto flex max-w-xl items-center gap-3">
             {step > 0 && step !== TRIP_STEPS.length && !isFinal && (
               <button type="button" onClick={back} aria-label="Back" className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-line text-ink">

@@ -45,6 +45,7 @@ import {
   Crown,
   Share2,
   Globe,
+  MoreHorizontal,
 } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 
@@ -83,6 +84,7 @@ export default function TripDetailPage() {
   };
   const askConfirm = useConfirm();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [deleteTyped, setDeleteTyped] = useState('');
 
   useEffect(() => {
@@ -310,7 +312,7 @@ export default function TripDetailPage() {
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <p className="text-sm text-white/75">{trip.destinations?.[0] || trip.destination}</p>
-              <h1 className={`mt-1 line-clamp-3 break-words font-serif leading-[1.04] ${trip.name.length > 32 ? 'text-3xl md:text-5xl' : 'text-4xl sm:text-5xl md:text-7xl'}`} title={trip.name}>{trip.name}</h1>
+              <h1 className={`mt-2 line-clamp-3 break-words font-serif leading-[1.04] ${trip.name.length > 32 ? 'text-3xl md:text-5xl' : 'text-4xl sm:text-5xl md:text-7xl'}`} title={trip.name}>{trip.name}</h1>
               {(() => {
                 const cd = getCountdownInfo(trip.start_date, trip.end_date);
                 return (
@@ -379,7 +381,7 @@ export default function TripDetailPage() {
       </section>
 
       {isOwner && (
-        <div className="-mx-4 -my-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 no-scrollbar max-md:!mt-3 md:hidden">
+        <div className="-mx-5 -my-1.5 flex gap-2 overflow-x-auto px-5 py-1.5 no-scrollbar max-md:!mt-3 md:hidden">
           <button type="button" onClick={() => router.push(`/trips/${tripId}/edit`)} className="pill is-on">
             <Edit className="h-4 w-4" aria-hidden /> Edit
           </button>
@@ -389,12 +391,19 @@ export default function TripDetailPage() {
           <button type="button" onClick={togglePublic} className="pill" aria-pressed={false}>
             <Globe className="h-4 w-4" aria-hidden /> {trip.is_public ? 'On Explore' : 'Publish'}
           </button>
-          <button type="button" onClick={() => duplicateMutation.mutate()} disabled={duplicateMutation.isPending} className="pill disabled:opacity-50">
-            {duplicateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />} Duplicate
+          <button type="button" onClick={() => setMoreActionsOpen(true)} className="pill !px-3" aria-label="More trip actions" aria-haspopup="dialog">
+            <MoreHorizontal className="h-4 w-4" aria-hidden />
           </button>
-          <button type="button" onClick={() => { setDeleteTyped(''); setDeleteOpen(true); }} className="pill text-red-600" aria-label="Delete trip">
-            <Trash2 className="h-4 w-4" aria-hidden /> Delete
-          </button>
+          <Modal open={moreActionsOpen} onClose={() => setMoreActionsOpen(false)} title="Trip actions" size="sm">
+            <div className="space-y-1 px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <button type="button" disabled={duplicateMutation.isPending} onClick={() => { setMoreActionsOpen(false); duplicateMutation.mutate(); }} className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-medium text-ink active:bg-fog disabled:opacity-50">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-fog text-forest"><Copy className="h-5 w-5" aria-hidden /></span> Duplicate trip
+              </button>
+              <button type="button" onClick={() => { setMoreActionsOpen(false); setDeleteTyped(''); setDeleteOpen(true); }} className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-medium text-red-600 active:bg-red-50">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-red-50"><Trash2 className="h-5 w-5" aria-hidden /></span> Delete trip
+              </button>
+            </div>
+          </Modal>
         </div>
       )}
 

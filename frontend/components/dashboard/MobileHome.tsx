@@ -109,7 +109,7 @@ export function MobileHome({ firstName, initial, trips, loading, onAsk }: Mobile
       </div>
 
       {/* Next trip */}
-      <section className="mt-6 px-4" aria-label="Next trip">
+      <section className="mt-6 px-5" aria-label="Next trip">
         {loading ? (
           <div className="h-[260px] animate-pulse rounded-[24px] bg-black/[0.06]" />
         ) : next ? (

@@ -444,48 +444,40 @@ function ExpenseCard({
   const paidByParticipant = participants.find(p => p.id === expense.paid_by);
 
   return (
-    <div className="surface p-5 hover:border-line transition-colors">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: categoryHex(expense.category) }} />
-            <h3 className="text-lg font-semibold text-neutral-900 truncate">{expense.title}</h3>
-            <span className="text-xs text-neutral-500 px-2 py-1 bg-white rounded">
-              {CATEGORY_LABELS[expense.category] || expense.category}
-            </span>
-          </div>
-          
-          <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500 mb-3">
-            <div className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />
-              {format(parseISO(expense.date), 'd MMM yyyy')}
-            </div>
-            {expense.location && (
-              <div className="flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" />
-                {expense.location}
-              </div>
-            )}
-            <div className="flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" />
-              Paid by {paidByParticipant?.name || 'Unknown'}
-            </div>
-          </div>
+    <div className="surface p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: categoryHex(expense.category) }} aria-hidden />
+        <h3 className="min-w-0 flex-1 text-[16px] font-[600] leading-snug text-neutral-900">{expense.title}</h3>
+        <p className="figures shrink-0 text-[18px] font-[700] text-neutral-900">{formatCurrency(expense.amount, expense.currency)}</p>
+      </div>
 
-          {expense.notes && (
-            <p className="text-sm text-neutral-500 mb-3">{expense.notes}</p>
-          )}
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-5 text-[13px] text-neutral-500">
+        <span>{CATEGORY_LABELS[expense.category] || expense.category}</span>
+        <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" aria-hidden />{format(parseISO(expense.date), 'd MMM yyyy')}</span>
+        {expense.location && <span className="flex min-w-0 items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="truncate">{expense.location}</span></span>}
+        <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" aria-hidden />Paid by {paidByParticipant?.name || 'Unknown'}</span>
+      </div>
 
-          {/* Split Details */}
-          <button
-            onClick={() => setShowDetails(!showDetails)}
-            className="text-xs text-signal hover:text-signal-hover transition-colors"
-          >
-            {showDetails ? 'Hide' : 'Show'} split details ({expense.split_between.length})
+      {expense.notes && <p className="mt-2 pl-5 text-sm text-neutral-500">{expense.notes}</p>}
+
+      <div className="mt-2 flex items-center justify-between pl-5">
+        {expense.split_between.length > 0 ? (
+          <button type="button" onClick={() => setShowDetails(!showDetails)} className="-ml-1 min-h-10 px-1 text-[13px] text-signal hover:text-signal-hover">
+            {showDetails ? 'Hide' : 'Show'} split ({expense.split_between.length})
           </button>
+        ) : <span className="text-[13px] text-neutral-400">Not split</span>}
+        <div className="-mr-2 flex items-center">
+          <button type="button" onClick={onEdit} className="grid h-10 w-10 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 active:bg-neutral-100" aria-label="Edit expense">
+            <Edit className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={onDelete} className="grid h-10 w-10 place-items-center rounded-full text-neutral-500 hover:bg-red-50 hover:text-red-600 active:bg-red-50" aria-label="Delete expense">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
 
-          {showDetails && (
-            <div className="mt-3 pt-3 border-t border-neutral-100 space-y-2">
+      {showDetails && (
+            <div className="mt-2 ml-5 pt-3 border-t border-neutral-100 space-y-2">
               {expense.split_between.map((split) => {
                 const participant = participants.find(p => p.id === split.participant_id);
                 return (
@@ -520,32 +512,6 @@ function ExpenseCard({
               })}
             </div>
           )}
-        </div>
-
-        <div className="flex items-start gap-3">
-          <div className="text-right">
-            <p className="text-2xl font-bold text-neutral-900">
-              {formatCurrency(expense.amount, expense.currency)}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onEdit}
-              className="p-2 rounded-lg bg-white hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 transition-colors"
-              aria-label="Edit expense"
-            >
-              <Edit className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onDelete}
-              className="p-2 rounded-lg bg-white hover:bg-red-100 text-neutral-500 hover:text-red-600 transition-colors"
-              aria-label="Delete expense"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -715,15 +681,18 @@ function ExpenseFormModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* One per row on phones: the currency names don't fit half a screen. */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium text-neutral-600 mb-2">
                 Amount *
               </label>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
-                value={formData.amount}
+                min="0.01"
+                value={formData.amount || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
                 className="corporate-input"
                 placeholder="0.00"

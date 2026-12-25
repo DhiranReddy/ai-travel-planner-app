@@ -316,6 +316,25 @@ html { scroll-behavior: smooth; }
     font-size: 16px;
   }
 
+  /* iOS gives native date fields a minimum width (they poke out of cards), centres the
+     date, and collapses an empty one to a sliver. Make them behave like the text fields. */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    margin: 0;
+    text-align: left;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     /* No double-tap zoom delay on taps; pinch zoom still works. */

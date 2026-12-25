@@ -181,7 +181,7 @@ export function AssistantPanel({ tripId, tripName, userInitials, tripsTab, promp
           </div>
 
           <div className="border-t border-line px-4 pb-4 pt-3 max-md:border-0 max-md:pt-1">
-            <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar max-md:-mx-4 max-md:px-4 max-md:py-1.5">
+            <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar max-md:-mx-5 max-md:px-5 max-md:py-1.5">
               {suggestions.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)} disabled={busy} className="h-10 shrink-0 rounded-full border border-line px-3.5 text-[13px] text-ink/70 max-md:border-0 max-md:bg-white max-md:text-ink max-md:shadow-[0_2px_8px_-2px_rgba(17,17,17,0.1)] md:h-auto md:px-2.5 md:py-1 md:text-xs hover:bg-fog hover:text-ink disabled:opacity-50">{s}</button>
               ))}

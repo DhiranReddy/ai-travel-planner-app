@@ -61,8 +61,8 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
   };
 
   return (
-    <div className="bg-forest rounded-3xl p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-forest rounded-3xl p-5 sm:p-6">
+      <div className="flex items-center justify-between mb-5 sm:mb-6">
         <div className="flex items-center gap-3">
           <DollarSign className="w-5 h-5 text-fog" />
           <h3 className="text-lg font-semibold text-fog">Budget tracking</h3>
@@ -76,7 +76,8 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       </div>
 
       {/* Budget Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      {/* Phones: what's left leads on its own row; the two inputs sit side by side under it. */}
+      <div className="figures grid grid-cols-2 gap-4 mb-6 sm:grid-cols-3">
         <div>
           <p className="text-xs text-fog/50 mb-1">Total budget</p>
           <p className="text-xl font-bold text-fog">
@@ -89,9 +90,9 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
             {formatCurrency(summary.total_expenses, summary.currency)}
           </p>
         </div>
-        <div>
+        <div className="order-first col-span-2 sm:order-none sm:col-span-1">
           <p className="text-xs text-fog/50 mb-1">Remaining</p>
-          <p className={`text-xl font-bold ${isOverBudget ? 'text-red-300' : isNearLimit ? 'text-brass' : 'text-mint'}`}>
+          <p className={`text-[30px] leading-tight sm:text-xl font-bold ${isOverBudget ? 'text-red-300' : isNearLimit ? 'text-brass' : 'text-mint'}`}>
             {formatCurrency(Math.abs(remaining), summary.currency)}
             {isOverBudget && ' over'}
           </p>

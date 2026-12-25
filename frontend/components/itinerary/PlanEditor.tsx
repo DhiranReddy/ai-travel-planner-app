@@ -275,8 +275,8 @@ export function PlanEditor({ itinerary, currency, onClose, onSaved, onRegenerate
           ))}
         </nav>
 
-        <section className="surface p-5 sm:p-6">
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
+        <section className="surface p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
             <div>
               <p className="text-sm text-neutral-500">Day {day?.day ?? dayIdx + 1}{dayDate ? `, ${dayDate}` : ''}</p>
               <input
@@ -285,7 +285,7 @@ export function PlanEditor({ itinerary, currency, onClose, onSaved, onRegenerate
                 placeholder="Name this day"
                 aria-label="Day title"
                 maxLength={80}
-                className="mt-1 w-full rounded-lg bg-transparent font-serif text-2xl text-neutral-950 outline-none focus:bg-fog"
+                className="mt-1 w-full rounded-lg bg-transparent font-serif text-2xl text-neutral-950 outline-none focus:bg-fog max-md:font-sans max-md:!text-[20px] max-md:font-[700] max-md:tracking-[-0.01em]"
               />
             </div>
             {typeof day?.estimatedBudget === 'number' && day.estimatedBudget > 0 && (
@@ -308,21 +308,23 @@ export function PlanEditor({ itinerary, currency, onClose, onSaved, onRegenerate
                       onSubmit={() => { updateDay(applyDraft(day, draft, editing!)); setEditing(null); }}
                     />
                   ) : (
-                    <div className="flex items-start gap-4 rounded-2xl border border-line p-4">
-                      <span className="w-20 shrink-0 pt-0.5 text-sm font-medium text-neutral-700">{stop.when || '—'}</span>
+                    <div className="flex items-start gap-3 rounded-2xl border border-line p-3.5 sm:gap-4 sm:p-4">
+                      <span className="hidden w-20 shrink-0 pt-0.5 text-sm font-medium text-neutral-700 sm:block">{stop.when || '—'}</span>
                       <div className="min-w-0 flex-1">
+                        {/* Phones: time and kind sit above the name, so the name gets the full width. */}
+                        <p className="text-[12px] text-neutral-500 sm:hidden">{[stop.when, KIND_LABEL[stop.section]].filter(Boolean).join(' · ')}</p>
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="break-words font-medium text-neutral-950">{stop.title}</h3>
-                          <span className="rounded-full bg-fog px-2 py-0.5 text-[11px] text-neutral-600">{KIND_LABEL[stop.section]}</span>
+                          <span className="hidden rounded-full bg-fog px-2 py-0.5 text-[11px] text-neutral-600 sm:inline">{KIND_LABEL[stop.section]}</span>
                         </div>
                         {stop.detail && <p className="mt-1 text-sm text-neutral-500">{stop.detail}</p>}
                       </div>
-                      <div className="flex shrink-0 gap-1">
+                      <div className="-mr-1.5 -mt-1.5 flex shrink-0 sm:m-0 sm:gap-1">
                         <button
                           type="button"
                           aria-label={`Edit ${stop.title}`}
                           onClick={() => { setAdding(false); setEditing({ section: stop.section, index: stop.index }); setDraft({ section: stop.section, title: stop.title, when: stop.when, detail: stop.detail }); }}
-                          className="grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-fog hover:text-ink"
+                          className="grid h-10 w-10 place-items-center rounded-full text-neutral-500 hover:bg-fog hover:text-ink sm:h-8 sm:w-8 sm:rounded-lg"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -330,7 +332,7 @@ export function PlanEditor({ itinerary, currency, onClose, onSaved, onRegenerate
                           type="button"
                           aria-label={`Remove ${stop.title}`}
                           onClick={() => remove(stop)}
-                          className="grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-red-50 hover:text-red-700"
+                          className="grid h-10 w-10 place-items-center rounded-full text-neutral-500 hover:bg-red-50 hover:text-red-700 sm:h-8 sm:w-8 sm:rounded-lg"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

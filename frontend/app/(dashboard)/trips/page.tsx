@@ -119,7 +119,7 @@ export default function TripsPage() {
           </div>
 
           {/* Status filter pills */}
-          <div className="-mx-4 -my-1.5 flex items-center gap-2 overflow-x-auto px-4 py-1.5 no-scrollbar md:my-0 md:py-0 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+          <div className="-mx-5 -my-1.5 flex items-center gap-2 overflow-x-auto px-5 py-1.5 no-scrollbar md:my-0 md:py-0 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             {(['all', 'active', 'completed', 'cancelled'] as const).map((status) => (
               <button
                 key={status}

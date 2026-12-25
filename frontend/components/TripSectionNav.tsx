@@ -44,7 +44,7 @@ export default function TripSectionNav({ tripId }: { tripId: string }) {
   return (
     <nav
       aria-label="Trip sections"
-      className="sticky top-[calc(3rem+env(safe-area-inset-top,0px))] z-20 -mx-4 bg-canvas/95 px-2 backdrop-blur-md md:bg-white/95 sm:-mx-6 sm:px-4 md:top-0 md:-mx-1 md:px-1 print:hidden"
+      className="sticky top-[calc(3rem+env(safe-area-inset-top,0px))] z-20 -mx-5 bg-canvas/95 px-3 backdrop-blur-md md:bg-white/95 sm:-mx-6 sm:px-4 md:top-0 md:-mx-1 md:px-1 print:hidden"
     >
       <ul className="my-2 grid grid-cols-5 gap-0.5 rounded-full bg-white p-1 shadow-[0_4px_14px_-6px_rgba(17,17,17,0.14)] md:hidden">
         {PRIMARY.map(({ path, label }) => {

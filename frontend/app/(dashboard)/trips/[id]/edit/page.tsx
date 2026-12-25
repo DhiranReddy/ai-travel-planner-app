@@ -135,7 +135,7 @@ export default function EditTripPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="space-y-4 max-md:-mb-2">
+      <div className="max-md:-mb-2 md:space-y-4">
         <Link href={`/trips/${tripId}`} className="hidden items-center gap-1.5 text-sm text-neutral-600 md:inline-flex transition-colors hover:text-neutral-950">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {trip.name}
         </Link>

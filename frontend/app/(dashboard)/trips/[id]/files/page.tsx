@@ -313,7 +313,7 @@ export default function TripFilesPage() {
               </div>
               <div className="text-center">
                 <p className="text-neutral-900 font-medium mb-1">No files yet</p>
-                <p className="text-sm text-neutral-500">Upload documents, images, or booking confirmations.</p>
+                <p className="px-6 text-sm text-neutral-500">Upload tickets, bookings and other documents.</p>
               </div>
             </div>
           )}

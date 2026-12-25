@@ -261,7 +261,7 @@ export default function TripParticipantsPage() {
                         {getRoleIcon(participant.role)}
                         <span className="text-xs text-neutral-500 capitalize">{participant.role}</span>
                       </div>
-                      {getStatusBadge(participant.status)}
+                      {participant.role !== 'owner' && getStatusBadge(participant.status)}
                     </div>
                   </div>
                 </div>
