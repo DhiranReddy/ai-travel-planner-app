@@ -3,7 +3,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster, toast } from 'sonner';
 import { ConfirmProvider } from '@/components/ui/confirm-dialog';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { persistQueryCache, restoreQueryCache } from '@/lib/query-persist';
 import { logger } from '@/lib/logger';
 import { initErrorTracking } from '@/lib/error-tracking';
 import { useOfflineMode } from '@/lib/useOfflineMode';
@@ -40,6 +41,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       })
   );
+
+  // Last visit's profile, trips and photos draw the first screen; the queries refresh them.
+  useLayoutEffect(() => {
+    restoreQueryCache(queryClient);
+    return persistQueryCache(queryClient);
+  }, [queryClient]);
 
   useEffect(() => {
     void initErrorTracking();

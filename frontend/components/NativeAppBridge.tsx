@@ -13,7 +13,7 @@ export function NativeAppBridge() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const root = document.documentElement;
-    root.classList.add('native-app');
+    root.classList.add('native-app', `platform-${Capacitor.getPlatform()}`);
 
     // Dark text on the light grey app bar (Style.Light means a light background).
     void StatusBar.setStyle({ style: Style.Light });

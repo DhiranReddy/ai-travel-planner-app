@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
 import { logger } from './logger';
+import { clearQueryCache } from './query-persist';
 import { clearNativeTokens, getNativeAccessToken, getNativeRefreshToken, isNativeApp, storeNativeTokens } from './native-auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -167,6 +168,7 @@ apiClient.interceptors.response.use(
         
         if (typeof window !== 'undefined') {
           localStorage.removeItem('user');
+          clearQueryCache();
           await clearNativeTokens();
           // Full reload on purpose: drops all in-memory state of the signed-out session.
           if (!isPublicPath(window.location.pathname)) window.location.assign(new URL('/login', window.location.origin).href);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -8,7 +8,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { authService } from '@/lib/auth-service';
+import { authService, SIGNED_IN_BEFORE_KEY } from '@/lib/auth-service';
+import { PhoneWelcome } from '@/components/auth/PhoneWelcome';
 import { logger } from '@/lib/logger';
 import { AuthShell, authError, authInput, authLabel, authPrimary } from '@/components/AuthShell';
 
@@ -19,10 +20,16 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+const noSubscribe = () => () => {};
+
 export default function LoginPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Phones: newcomers meet the welcome screen first; anyone who has signed in here before
+  // goes straight to the form.
+  const returning = useSyncExternalStore(noSubscribe, () => Boolean(localStorage.getItem(SIGNED_IN_BEFORE_KEY) || localStorage.getItem('user')), () => false);
+  const [chosenSignIn, setChosenSignIn] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -45,6 +52,8 @@ export default function LoginPage() {
   };
 
   return (
+    <>
+    {!returning && !chosenSignIn && <PhoneWelcome onSignIn={() => setChosenSignIn(true)} />}
     <AuthShell
       title="Welcome back"
       subtitle="Sign in to pick up your trips where you left off."
@@ -77,5 +86,6 @@ export default function LoginPage() {
         </button>
       </form>
     </AuthShell>
+    </>
   );
 }

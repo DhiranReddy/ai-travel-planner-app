@@ -372,3 +372,33 @@ html { scroll-behavior: smooth; }
     letter-spacing: -0.02em;
   }
 }
+
+/* Android's WebView repaints a live background blur on every scroll frame, which makes
+   scrolling stutter. There the bars are solid instead. */
+html.platform-android [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.platform-android [class*="bg-canvas/"] {
+  background-color: #f7f5f0 !important;
+}
+html.platform-android .mobile-bottom-nav {
+  background-color: #fff !important;
+}
+
+/* Phone welcome: the photos drift slowly, like a camera breathing. */
+@keyframes welcome-drift {
+  from { transform: scale(1.04); }
+  to { transform: scale(1.14) translate3d(-1.5%, -1%, 0); }
+}
+.welcome-photo {
+  animation: welcome-drift 14s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-photo { animation: none; }
+}
+
+/* Phones: the sign-in pages sit on the app's warm canvas, not the website's sky. */
+@media (max-width: 639px) {
+  .auth-shell { background: #f7f5f0; }
+}

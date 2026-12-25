@@ -14,11 +14,17 @@ export default function AuthLayout({
   const pathname = usePathname() || '';
   // Email links must work while signed in (registration signs you in straight away).
   const allowSignedIn = pathname.startsWith('/verify-email') || pathname.startsWith('/reset-password');
+  // Only someone with a profile cached on this device is likely signed in; everyone else sees
+  // the page at once while the check runs, instead of a spinner on every visit.
   const [checkingSession, setCheckingSession] = useState(!allowSignedIn);
 
   useEffect(() => {
     if (allowSignedIn) return;
     let active = true;
+    // Only someone with a profile cached here is likely signed in; everyone else gets the page
+    // at once while the check runs, instead of a spinner on every visit.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage, client only
+    if (!localStorage.getItem('user')) setCheckingSession(false);
     authService.getCurrentUser()
       .then(() => {
         if (!active) return;

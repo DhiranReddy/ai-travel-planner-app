@@ -22,6 +22,7 @@ import DynamicImage from '@/components/DynamicImage';
 import { formatCurrency } from '@/lib/currency';
 import { sortTripsSoonest } from '@/lib/trip-order';
 import { tripPhase } from '@/lib/trip-status';
+import { useIsDesktop } from '@/lib/use-media-query';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), { ssr: false });
 
@@ -187,6 +188,9 @@ export default function DashboardPage() {
     return () => logger.componentUnmount('DashboardPage');
   }, []);
 
+  // Phones show Home (or the assistant over it); the map and plan are desktop-only, so they
+  // neither mount nor fetch there.
+  const isDesktop = useIsDesktop();
   const { data: allTrips = [], isLoading } = useQuery({ queryKey: ['trips'], queryFn: () => tripService.getTrips() });
   const trips = useMemo(() => sortTripsSoonest(allTrips.filter((t) => t.status !== 'cancelled')), [allTrips]);
   const selected = trips.find((t) => t.id === selectedId) || trips.find((t) => !isPast(t)) || trips[0];
@@ -194,12 +198,12 @@ export default function DashboardPage() {
   const { data: participants } = useQuery({
     queryKey: ['participants', selected?.id],
     queryFn: () => participantService.getTripParticipants(selected!.id),
-    enabled: !!selected,
+    enabled: !!selected && isDesktop,
   });
   const { data: mapData } = useQuery({
     queryKey: ['map-locations', selected?.id],
     queryFn: () => mapsService.getTripLocations(selected!.id),
-    enabled: !!selected,
+    enabled: !!selected && isDesktop,
     refetchInterval: (q) => (q.state.data?.pending && q.state.dataUpdateCount < 12 ? 5000 : false),
   });
 
@@ -240,9 +244,10 @@ export default function DashboardPage() {
 
   return (
     <>
-    {!askOpen && <MobileHome firstName={firstName} initial={initials.slice(0, 1)} trips={trips} loading={isLoading} onAsk={openAsk} />}
+    {!isDesktop && !askOpen && <MobileHome firstName={firstName} initial={initials.slice(0, 1)} trips={trips} loading={isLoading} onAsk={openAsk} />}
     {/* The workspace. Phones: the assistant, one screen tall between the top and the tab bar. */}
-    <div className={`h-[calc(100dvh-3.75rem-max(env(safe-area-inset-bottom,0px),0.35rem))] flex-col overflow-hidden md:flex md:h-screen md:min-h-[640px] ${askOpen ? 'flex' : 'hidden'}`}>
+    {(isDesktop || askOpen) && (
+    <div className="flex h-[calc(100dvh-3.75rem-max(env(safe-area-inset-bottom,0px),0.35rem))] flex-col overflow-hidden md:h-screen md:min-h-[640px]">
       {/* Phone bar: back to Home, and the trip the questions are about */}
       <div className="safe-top shrink-0 bg-canvas/85 shadow-[0_1px_0_rgba(17,17,17,0.06)] backdrop-blur-2xl md:hidden">
         <div className="flex h-12 items-center gap-1 px-1.5">
@@ -290,9 +295,9 @@ export default function DashboardPage() {
 
       {/* Workspace */}
       <div className="relative min-h-0 flex-1">
-        <div className="absolute inset-0 hidden md:block">
+        {isDesktop && <div className="absolute inset-0 hidden md:block">
           {mappable.length > 0 ? <TripLocationsMap locations={mappable} fill /> : <MapBackdrop />}
-        </div>
+        </div>}
         <div className="relative z-10 grid h-full md:absolute md:gap-4 md:inset-0 md:h-auto md:grid-cols-2 md:p-5 lg:right-auto lg:w-[min(820px,calc(100%-180px))] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
           <div className="h-full min-h-0 md:h-auto">
             <AssistantPanel
@@ -304,7 +309,7 @@ export default function DashboardPage() {
               prompt={prompt}
             />
           </div>
-          <div className="h-full min-h-0 max-md:hidden md:h-auto">
+          {isDesktop && <div className="h-full min-h-0 md:h-auto">
             {selected ? <PlanPanel key={selected.id} trip={selected} /> : (
               <section className="flex h-full flex-col items-center justify-center bg-white p-8 text-center md:rounded-2xl md:shadow-[0_8px_30px_rgb(0_0_0/.08),0_0_0_1px_rgb(0_0_0/.04)]">
                 <span className="grid h-12 w-12 place-items-center rounded-xl bg-mint-soft text-signal"><Sparkles className="h-6 w-6" /></span>
@@ -315,10 +320,11 @@ export default function DashboardPage() {
                 </>}
               </section>
             )}
-          </div>
+          </div>}
         </div>
       </div>
     </div>
+    )}
     </>
   );
 }

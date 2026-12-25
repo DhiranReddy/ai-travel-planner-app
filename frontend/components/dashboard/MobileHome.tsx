@@ -37,6 +37,16 @@ function greeting() {
   return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
+/** Places to start from; each opens a new trip with the destination filled in. */
+const IDEAS = [
+  { place: 'Udaipur', note: 'Lakes and palaces' },
+  { place: 'Goa', note: 'Beaches, long lunches' },
+  { place: 'Munnar', note: 'Tea hills, cool air' },
+  { place: 'Jaipur', note: 'Forts and bazaars' },
+  { place: 'Pondicherry', note: 'Old town by the sea' },
+  { place: 'Bali', note: 'Temples and rice fields' },
+];
+
 /** Questions that open the assistant already asked. */
 const PROMPTS = ['Plan a weekend away', 'What should I pack?', 'Cheap places to visit', 'Best time to travel'];
 
@@ -116,10 +126,16 @@ export function MobileHome({ firstName, initial, trips, loading, onAsk }: Mobile
             </div>
           </Link>
         ) : (
-          <Link href="/trips/new" className="flex h-[200px] flex-col justify-end rounded-[24px] bg-forest p-5 text-white shadow-[0_14px_30px_-14px_rgba(17,17,17,0.45)]">
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15"><Plus className="h-5 w-5" aria-hidden /></span>
-            <h2 className="mt-3 text-[24px] font-[700] leading-tight tracking-[-0.02em]">Plan your first trip</h2>
-            <p className="mt-1 text-[15px] text-white/75">Where, when and who. WandrAI writes the days.</p>
+          <Link href="/trips/new" className="relative isolate block h-[260px] overflow-hidden rounded-[24px] bg-forest text-white shadow-[0_14px_30px_-14px_rgba(17,17,17,0.45)] active:scale-[0.99]">
+            <DynamicImage title="Udaipur" destination="" alt="" size="800x500" className="absolute inset-0 -z-10 h-full w-full" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 from-20% to-black/80" />
+            <div className="flex h-full flex-col justify-end p-5">
+              <h2 className="text-[28px] font-[700] leading-[1.1] tracking-[-0.025em]">Plan your first trip</h2>
+              <p className="mt-1.5 max-w-[17rem] text-[15px] leading-snug text-white/80">Say where, when and who. WandrAI writes the days.</p>
+              <span className="mt-4 inline-flex h-11 w-fit items-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-[600] text-ink">
+                <Plus className="h-4 w-4" aria-hidden /> New trip
+              </span>
+            </div>
           </Link>
         )}
       </section>
@@ -138,6 +154,28 @@ export function MobileHome({ firstName, initial, trips, loading, onAsk }: Mobile
                 <div className="px-3 py-2.5">
                   <p className="line-clamp-2 text-[13px] font-[600] leading-snug text-ink">{titleOf(trip)}</p>
                   <p className="mt-0.5 text-[12px] text-neutral-500">{dates(trip)}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+
+      {/* Places to start from */}
+      {!loading && (
+        <section className="mt-8" aria-labelledby="home-ideas">
+          <div className="px-5 pb-3">
+            <h2 id="home-ideas" className="section-title">{trips.length ? 'Where to next?' : 'Where to first?'}</h2>
+          </div>
+          <div className="flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-3 no-scrollbar">
+            {IDEAS.map(({ place, note }) => (
+              <Link key={place} href={`/trips/new?destination=${encodeURIComponent(place)}`} className="relative isolate h-[200px] w-[150px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-forest text-white shadow-[0_8px_20px_-10px_rgba(17,17,17,0.35)] active:scale-[0.98]">
+                <DynamicImage title={place} destination="" alt="" className="absolute inset-0 -z-10 h-full w-full" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent from-40% to-black/75" />
+                <div className="flex h-full flex-col justify-end p-3.5">
+                  <p className="text-[17px] font-[700] leading-tight tracking-[-0.01em]">{place}</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-white/80">{note}</p>
                 </div>
               </Link>
             ))}

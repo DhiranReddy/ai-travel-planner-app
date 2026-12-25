@@ -1,5 +1,6 @@
 import apiClient from './api-client';
 import { logger } from './logger';
+import { clearQueryCache } from './query-persist';
 import { clearNativeTokens, getNativeRefreshToken, isNativeApp, storeNativeTokens } from './native-auth';
 
 export interface RegisterData {
@@ -53,6 +54,9 @@ export interface AuthSession {
   current: boolean;
 }
 
+/** Set once someone has signed in on this device; the phone welcome screen is for newcomers. */
+export const SIGNED_IN_BEFORE_KEY = 'wandrai.signedInBefore';
+
 class AuthService {
   async register(data: RegisterData): Promise<AuthResponse> {
     logger.info('Registering new user', { component: 'AuthService', action: 'REGISTER' });
@@ -64,6 +68,7 @@ class AuthService {
       
       // The browser credential is an HttpOnly cookie; only cache display data here.
       localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem(SIGNED_IN_BEFORE_KEY, '1');
       
       logger.success('Registration successful', { component: 'AuthService', userId: user.id });
       return response.data;
@@ -83,6 +88,7 @@ class AuthService {
       
       // The browser credential is an HttpOnly cookie; only cache display data here.
       localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem(SIGNED_IN_BEFORE_KEY, '1');
       
       logger.success('Login successful', { component: 'AuthService', userId: user.id });
       return response.data;
@@ -104,6 +110,7 @@ class AuthService {
     } finally {
       await clearNativeTokens();
       localStorage.removeItem('user');
+      clearQueryCache();
     }
     
     logger.success('Logout successful', { component: 'AuthService' });
