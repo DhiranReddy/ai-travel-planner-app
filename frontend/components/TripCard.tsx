@@ -9,7 +9,7 @@ import { Trip } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 import { authService } from '@/lib/auth-service';
 import DynamicImage from '@/components/DynamicImage';
-import { tripBadgeLabel } from '@/lib/trip-status';
+import { tripBadgeLabel, tripPhase } from '@/lib/trip-status';
 
 interface TripCardProps {
   trip: Trip;
@@ -41,11 +41,12 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
   const userCurrency = authService.getStoredUser()?.currency_preference || 'USD';
   const displayDestination = trip.destinations?.[0] || trip.destination || 'Unknown';
   const countdown = getCountdown(trip.start_date, trip.end_date);
+  const phase = tripPhase(trip);
   const imageUrl: string | undefined = (trip as { image_url?: string }).image_url;
   // Celebrate a completed trip once, not on every visit to the trips list.
   useEffect(() => {
     const key = `confetti-${trip.id}`;
-    if (trip.status !== 'completed' || localStorage.getItem(key)) return;
+    if (phase !== 'completed' || localStorage.getItem(key)) return;
     localStorage.setItem(key, '1');
     import('canvas-confetti').then(({ default: confetti }) => {
       confetti({
@@ -57,7 +58,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
         gravity: 1.1,
       });
     });
-  }, [trip.id, trip.status]);
+  }, [trip.id, phase]);
 
   return (
     <Link
@@ -90,7 +91,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
         <div className="flex h-full flex-col justify-between p-5">
           <div className="flex items-start justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-xs font-[600] backdrop-blur-md">
-              {trip.status === 'completed' && <PartyPopper className="h-3 w-3" />}
+              {phase === 'completed' && <PartyPopper className="h-3 w-3" />}
               <span className="md:hidden">{countdown?.label ?? tripBadgeLabel(trip)}</span>
               <span className="hidden md:inline">{tripBadgeLabel(trip)}</span>
             </span>

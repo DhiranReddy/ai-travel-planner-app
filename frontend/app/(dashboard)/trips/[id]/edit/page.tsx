@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tripService } from '@/lib/trip-service';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
+import { tripPhase } from '@/lib/trip-status';
 import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
 
@@ -50,6 +51,8 @@ export default function EditTripPage() {
     handleSubmit,
     formState: { errors, dirtyFields },
     reset,
+    watch,
+    setValue,
   } = useForm<z.input<typeof tripSchema>, unknown, TripFormData>({
     resolver: zodResolver(tripSchema),
   });
@@ -73,6 +76,19 @@ export default function EditTripPage() {
       });
     }
   }, [trip, reset]);
+
+  // The dates decide whether the trip is under way or over; the owner picks only what's left.
+  const [startDate, endDate, status] = watch(['start_date', 'end_date', 'status']);
+  const phase = startDate ? tripPhase({ status: 'planning', start_date: startDate, end_date: endDate || startDate }) : 'upcoming';
+  type StatusValue = TripFormData['status'];
+  const statusOptions: Array<[StatusValue, string]> =
+    phase === 'completed' ? [['completed', 'Completed'], ['cancelled', 'Cancelled']]
+    : phase === 'in_progress' ? [[status === 'planning' ? 'planning' : 'confirmed', 'In progress'], ['cancelled', 'Cancelled']]
+    : [['planning', 'Planning'], ['confirmed', 'Confirmed'], ['cancelled', 'Cancelled']];
+  const allowed = statusOptions.map(([value]) => value);
+  useEffect(() => {
+    if (status && !allowed.includes(status)) setValue('status', allowed[0], { shouldDirty: true });
+  }, [status, allowed.join(), setValue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const updateMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => tripService.updateTrip(tripId, data),
@@ -182,11 +198,13 @@ export default function EditTripPage() {
             <label htmlFor="status" className={labelClass}>Status</label>
             <select {...register('status')} id="status"
               className={`${inputClass} appearance-none cursor-pointer`}>
-              <option value="planning">Planning</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              {statusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+            {phase !== 'upcoming' && (
+              <p className="mt-1.5 text-xs text-neutral-500">
+                {phase === 'completed' ? 'These dates have passed, so the trip is completed.' : 'The trip is under way on these dates.'}
+              </p>
+            )}
             {errors.status && <p role="alert" className={errorClass}>{errors.status.message}</p>}
           </div>
 

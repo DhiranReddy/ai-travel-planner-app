@@ -27,7 +27,7 @@ export function tripStatusLabel(status: Trip['status'] | string | undefined): st
 
 export type TripPhase = 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
 
-/** Calendar-day position of a trip relative to today, in local time. */
+/** Calendar-day position of a trip relative to today, in local time. Dates decide; only Cancelled overrides them. */
 export function tripPhase(trip: Pick<Trip, 'status' | 'start_date' | 'end_date'>, today: Date = new Date()): TripPhase {
   if (trip.status === 'cancelled') return 'cancelled';
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -39,7 +39,7 @@ export function tripPhase(trip: Pick<Trip, 'status' | 'start_date' | 'end_date'>
   const now = day(today);
   const start = parse(trip.start_date);
   const end = parse(trip.end_date) ?? start;
-  if (trip.status === 'completed' || (end != null && end < now)) return 'completed';
+  if (end != null && end < now) return 'completed';
   if (start != null && start <= now) return 'in_progress';
   return 'upcoming';
 }

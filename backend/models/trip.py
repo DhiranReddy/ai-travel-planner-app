@@ -21,6 +21,16 @@ class TripStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
+def status_for_dates(status: TripStatus, end_date: Optional[datetime], today=None) -> TripStatus:
+    """Dates decide whether a trip is over: once it has ended it reads Completed, and a trip that
+    hasn't ended can't be Completed. Cancelled always stands. (UTC day; the app's badges use local time.)"""
+    if status == TripStatus.CANCELLED or end_date is None:
+        return status
+    if end_date.date() < (today or datetime.utcnow().date()):
+        return TripStatus.COMPLETED
+    return TripStatus.PLANNING if status == TripStatus.COMPLETED else status
+
+
 class Trip(Document):
     """Trip document model"""
     
@@ -86,7 +96,7 @@ class Trip(Document):
             "constraints": self.constraints,
             "owner_id": self.owner_id,
             "owner_email": self.owner_email,
-            "status": self.status,
+            "status": status_for_dates(self.status, self.end_date),
             "is_public": self.is_public,
             "share_token": self.share_token,
             "share_settings": safe_share_settings,
