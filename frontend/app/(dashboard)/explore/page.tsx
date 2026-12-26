@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { exploreService, type PublishedItinerary, type ExploreFilters } from '@/lib/explore-service';
 import { toast } from 'sonner';
@@ -10,11 +10,6 @@ import { formatCurrencyCompact } from '@/lib/currency';
 import { Search, Heart, Bookmark, MapPin, Calendar, TrendingUp, Clock, Compass, Globe, Eye, Copy, X } from 'lucide-react';
 import Pagination from '@/components/Pagination';
 import { EmptyState } from '@/components/EmptyState';
-
-const POPULAR_DESTINATIONS = [
-  'Tokyo', 'Paris', 'Bali', 'London', 'New York',
-  'Hyderabad', 'Dubai', 'Rome', 'Barcelona', 'Bangkok',
-];
 
 export default function ExplorePage() {
   const queryClient = useQueryClient();
@@ -39,6 +34,22 @@ export default function ExplorePage() {
     queryFn: () => exploreService.getFeed({ sort_by: 'trending', limit: 4 }),
     staleTime: 5 * 60 * 1000,
   });
+
+  // Suggest only places someone has published a plan for, so every chip finds something.
+  const { data: placesData } = useQuery({
+    queryKey: ['explore-feed', 'places'],
+    queryFn: () => exploreService.getFeed({ sort_by: 'trending', limit: 50 }),
+    staleTime: 5 * 60 * 1000,
+  });
+  const places = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const item of placesData?.items ?? []) {
+      const name = (item.destinations?.[0] || item.destination || '').split(',')[0].trim();
+      const key = name.toLowerCase();
+      if (name && !seen.has(key)) seen.set(key, name.charAt(0).toUpperCase() + name.slice(1));
+    }
+    return [...seen.values()].slice(0, 10);
+  }, [placesData]);
 
   const { data: feedData, isLoading: isFeedLoading } = useQuery({
     queryKey: ['explore-feed', feedFilters],
@@ -105,8 +116,8 @@ export default function ExplorePage() {
             </button>
           )}
         </form>
-        <div className="-mx-5 -my-1.5 flex gap-2 overflow-x-auto px-5 py-1.5 no-scrollbar">
-          {POPULAR_DESTINATIONS.map((dest) => {
+        {places.length > 0 && <div className="-mx-5 -my-1.5 flex gap-2 overflow-x-auto px-5 py-1.5 no-scrollbar">
+          {places.map((dest) => {
             const on = query.toLowerCase() === dest.toLowerCase();
             return (
               <button key={dest} type="button" aria-pressed={on} onClick={() => handleDestinationClick(dest)}
@@ -115,7 +126,7 @@ export default function ExplorePage() {
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
 
       {/* Hero Section */}
@@ -162,10 +173,10 @@ export default function ExplorePage() {
           </form>
 
           {/* Destination Pills */}
-          <div className="mt-5 space-y-2">
+          {places.length > 0 && <div className="mt-5 space-y-2">
             <span className="block text-xs font-medium text-white/70">Try a place</span>
             <div className="flex flex-wrap gap-2">
-              {POPULAR_DESTINATIONS.map((dest) => (
+              {places.map((dest) => (
                 <button
                   key={dest}
                   type="button"
@@ -181,7 +192,7 @@ export default function ExplorePage() {
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
       </div>
 

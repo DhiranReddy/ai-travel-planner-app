@@ -84,11 +84,9 @@ export function formatCurrency(amount: number, currencyCode: string = 'USD', opt
 export function formatCurrencyCompact(amount: number, currencyCode: string = 'USD'): string {
   const currency = getCurrency(currencyCode);
   
-  if (amount >= 1_000_000) {
-    return `${currency.symbol}${(amount / 1_000_000).toFixed(1)}M`;
-  }
   if (amount >= 1_000) {
-    return `${currency.symbol}${(amount / 1_000).toFixed(1)}K`;
+    // "₹50K", "$1.2K", "€1.5M": no trailing ".0".
+    return `${currency.symbol}${new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(amount)}`;
   }
   return formatCurrency(amount, currencyCode);
 }

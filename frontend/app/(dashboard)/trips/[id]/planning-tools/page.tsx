@@ -15,6 +15,7 @@ import { expenseService } from '@/lib/expense-service';
 import { packingListService, type PackingItem } from '@/lib/packing-list-service';
 import { itineraryService } from '@/lib/itinerary-service';
 import { formatCurrency } from '@/lib/currency';
+import { timeRank } from '@/lib/stop-time';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 
@@ -29,6 +30,27 @@ const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), 
     </div>
   ),
 });
+
+/**
+ * A day's stops in time order, each with a label to show and a query to route by.
+ * Starts and ends at the stay when the plan names one.
+ */
+function dayRoute(itinerary: any, dayNumber: number): Array<{ label: string; query: string }> {
+  const day = itinerary?.daily_schedule?.find((d: any) => d.day === dayNumber);
+  if (!day) return [];
+  const stops = [
+    ...(day.activities || []).map((a: any) => ({ when: a.time, label: a.activity || a.location, query: a.location || a.activity })),
+    ...(day.attractions || []).map((a: any) => ({ when: a.best_time, label: a.name || a.address, query: a.address || a.name })),
+    ...(day.restaurants || []).map((r: any) => ({ when: r.meal, label: r.name || r.address, query: r.address || r.name })),
+  ]
+    .filter((stop) => stop.query)
+    .sort((a, b) => timeRank(a.when || '') - timeRank(b.when || ''));
+  const seen = new Set<string>();
+  const unique = stops.filter((stop) => !seen.has(stop.query) && seen.add(stop.query)).map(({ label, query }) => ({ label, query }));
+  const stay = itinerary.accommodations?.[0];
+  const home = stay?.name || stay?.address ? [{ label: stay.name || stay.address, query: stay.address || stay.name }] : [];
+  return [...home, ...unique, ...home];
+}
 
 const LINKABLE_TOOLS = new Set(['maps', 'weather', 'distance', 'places', 'packing', 'settlement', 'chatbot']);
 
@@ -510,6 +532,7 @@ export default function PlanningToolsPage() {
 
   // Distance calculator handlers
   const handleDistanceCalculation = async () => {
+    let routeLabels: string[] = [];
     let validOrigins: string[] = [];
     let validDestinations: string[] = [];
 
@@ -521,37 +544,14 @@ export default function PlanningToolsPage() {
         logger.warn('No itinerary found for distance calculation');
         return;
       }
-      const day = currentItinerary.daily_schedule.find(d => d.day === selectedItineraryDay);
-      if (!day || !day.activities || day.activities.length < 2) {
-        logger.warn('Not enough activities on this day for distance calculation');
-        setDistanceData(null);
-        return;
-      }
-      let locations: string[] = [];
-      
-      // Get accommodation if available
-      const hotel = currentItinerary.accommodations?.[0]?.name || currentItinerary.accommodations?.[0]?.address || 'Hotel';
-      
-      // Combine activities, attractions, and restaurants
-      const activitiesLocations = (day.activities || []).map(a => a.location || a.activity).filter(Boolean);
-      const attractionsLocations = (day.attractions || []).map(a => a.address || a.name).filter(Boolean);
-      const restaurantsLocations = (day.restaurants || []).map(r => r.address || r.name).filter(Boolean);
-      
-      // In many cases the AI generated schedule might just have activities. We combine them all.
-      const rawLocations = [...activitiesLocations, ...attractionsLocations, ...restaurantsLocations];
-      
-      // Remove duplicates
-      const uniqueLocations = Array.from(new Set(rawLocations));
-      
-      if (uniqueLocations.length === 0) {
+      const route = dayRoute(currentItinerary, selectedItineraryDay);
+      if (route.length < 2) {
         logger.warn('Not enough places on this day for distance calculation');
         setDistanceData(null);
         return;
       }
-
-      locations = [hotel, ...uniqueLocations, hotel];
-
-      if (locations.length < 2) return;
+      routeLabels = route.map((stop) => stop.label);
+      const locations = route.map((stop) => stop.query);
 
       validOrigins = locations.slice(0, -1);
       validDestinations = locations.slice(1);
@@ -567,7 +567,7 @@ export default function PlanningToolsPage() {
         mode: distanceMode,
         context: trip?.destinations?.[0] || trip?.destination,
       });
-      setDistanceData({ ...result, _source: distanceSource, _locations: distanceSource === 'itinerary' ? validOrigins.concat(validDestinations.slice(-1)) : undefined });
+      setDistanceData({ ...result, _source: distanceSource, _locations: distanceSource === 'itinerary' ? routeLabels : undefined });
       logger.info('Distance calculated', { component: 'PlanningTools', source: distanceSource });
     } catch (error) {
       logger.error('Failed to calculate distance', { component: 'PlanningTools' }, error);
@@ -944,13 +944,13 @@ export default function PlanningToolsPage() {
 
           <div className="flex border border-neutral-200 rounded-lg overflow-hidden w-fit">
             <button
-              onClick={() => setDistanceSource('manual')}
+              onClick={() => { setDistanceSource('manual'); setDistanceData(null); }}
               className={`px-4 py-2 text-sm font-medium transition-colors ${distanceSource === 'manual' ? 'bg-mint-soft text-signal' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
             >
               Manual entry
             </button>
             <button
-              onClick={() => setDistanceSource('itinerary')}
+              onClick={() => { setDistanceSource('itinerary'); setDistanceData(null); }}
               className={`px-4 py-2 text-sm font-medium border-l border-neutral-200 transition-colors ${distanceSource === 'itinerary' ? 'bg-mint-soft text-signal' : 'bg-white text-neutral-600 hover:bg-neutral-50'}`}
             >
               From itinerary
@@ -990,7 +990,7 @@ export default function PlanningToolsPage() {
                       {currentItinerary.daily_schedule.map((day) => (
                         <button
                           key={day.day}
-                          onClick={() => setSelectedItineraryDay(day.day)}
+                          onClick={() => { setSelectedItineraryDay(day.day); setDistanceData(null); }}
                           className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                             selectedItineraryDay === day.day
                               ? 'bg-forest text-white border-forest'
@@ -1003,19 +1003,10 @@ export default function PlanningToolsPage() {
                     </div>
                   </div>
                   {(() => {
-                    const day = currentItinerary.daily_schedule.find(d => d.day === selectedItineraryDay);
-                    if (!day) return null;
-                    
-                    const hotel = currentItinerary.accommodations?.[0]?.name || currentItinerary.accommodations?.[0]?.address || 'Hotel';
-                    const activitiesLocs = (day.activities || []).map(a => a.location || a.activity).filter(Boolean);
-                    const attractionsLocs = (day.attractions || []).map(a => a.address || a.name).filter(Boolean);
-                    const restaurantsLocs = (day.restaurants || []).map(r => r.address || r.name).filter(Boolean);
-                    const uniqueLocs = Array.from(new Set([...activitiesLocs, ...attractionsLocs, ...restaurantsLocs]));
-                    const locations = [hotel, ...uniqueLocs, hotel];
-
+                    const locations = dayRoute(currentItinerary, selectedItineraryDay).map((stop) => stop.label);
                     return (
                       <div className="text-xs text-neutral-500">
-                        {locations.length > 2 
+                        {locations.length >= 2 
                           ? `Will calculate travel times for ${locations.length} stops: ${locations.join(' → ')}`
                           : 'Not enough locations on this day.'}
                       </div>
@@ -1050,8 +1041,8 @@ export default function PlanningToolsPage() {
               
               {distanceData.status && distanceData.status !== 'OK' ? (
                 <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-100">
-                  <p className="font-semibold mb-1">API Error: {distanceData.status}</p>
-                  <p>{distanceData.error_message || 'Could not calculate distances due to an API error. Check your API key.'}</p>
+                  <p className="font-semibold mb-1">Couldn&apos;t work out those distances</p>
+                  <p>Check the place names and try again.</p>
                 </div>
               ) : distanceData._source === 'itinerary' && distanceData._locations ? (
                 <div className="space-y-6">
@@ -1102,7 +1093,22 @@ export default function PlanningToolsPage() {
                   </div>
                 </div>
               ) : (
-                <pre className="text-xs text-neutral-600 overflow-auto">{JSON.stringify(distanceData, null, 2)}</pre>
+                <ul className="divide-y divide-line">
+                  {(distanceData.origin_addresses || []).flatMap((from: string, i: number) =>
+                    (distanceData.destination_addresses || []).map((to: string, j: number) => {
+                      const element = distanceData.rows?.[i]?.elements?.[j];
+                      const ok = element?.status === 'OK';
+                      return (
+                        <li key={`${i}-${j}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
+                          <span className="min-w-0 text-sm font-medium text-neutral-900">{from} <span className="text-neutral-400">→</span> {to}</span>
+                          <span className="figures text-sm text-neutral-700">
+                            {ok ? `${element.distance?.text} · ${element.duration?.text}` : 'No route found'}
+                          </span>
+                        </li>
+                      );
+                    }),
+                  )}
+                </ul>
               )}
             </div>
           )}
