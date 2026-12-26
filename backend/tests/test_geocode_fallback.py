@@ -69,39 +69,48 @@ PHOTON = {"features": [{"geometry": {"coordinates": [77.06, 10.08]},
                         "properties": {"name": "Munnar", "state": "Kerala", "country": "India", "countrycode": "IN"}}]}
 
 
-def test_blocked_nominatim_falls_back_to_photon(monkeypatch):
+def _client(handler):
+    class Client:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, url, **kwargs): return handler(url)
+    return Client
+
+
+def _reset(monkeypatch, handler):
+    monkeypatch.setattr(maps.httpx, "AsyncClient", _client(handler))
+    monkeypatch.setattr(maps, "_photon_down_until", 0.0)
+    monkeypatch.setattr(maps, "_nominatim_last", 0.0)
+
+
+def test_refused_or_empty_nominatim_asks_photon(monkeypatch):
     calls = []
 
-    class Client:
-        def __init__(self, *a, **k): pass
-        async def __aenter__(self): return self
-        async def __aexit__(self, *a): return False
-        async def get(self, url, **kwargs):
-            calls.append(url)
-            return _Resp(629, None) if "nominatim" in url else _Resp(200, PHOTON)
+    def handler(url):
+        calls.append(url)
+        if "nominatim" in url:
+            return _Resp(629, None) if len(calls) == 1 else _Resp(200, [])
+        return _Resp(200, PHOTON)
 
-    monkeypatch.setattr(maps.httpx, "AsyncClient", Client)
-    monkeypatch.setattr(maps, "_nominatim_blocked_until", 0.0)
-    monkeypatch.setattr(maps, "_nominatim_last", 0.0)
-
+    _reset(monkeypatch, handler)
     rows = asyncio.run(maps.nominatim_search({"q": "Munnar", "limit": 1}))
     assert rows[0]["lat"] == "10.08" and rows[0]["address"]["country_code"] == "in"
-    asyncio.run(maps.nominatim_search({"q": "Munnar", "limit": 1}))
-    # The second lookup skips the host that just refused us.
-    assert sum("nominatim" in u for u in calls) == 1 and sum("photon" in u for u in calls) == 2
+    assert asyncio.run(maps.nominatim_search({"q": "Attukal Waterfalls", "limit": 1}))[0]["name"] == "Munnar"
+    # Nominatim is asked every time: its refusals come and go.
+    assert sum("nominatim" in u for u in calls) == 2 and sum("photon" in u for u in calls) == 2
 
 
-def test_empty_nominatim_answer_asks_photon(monkeypatch):
-    class Client:
-        def __init__(self, *a, **k): pass
-        async def __aenter__(self): return self
-        async def __aexit__(self, *a): return False
-        async def get(self, url, **kwargs):
-            return _Resp(200, []) if "nominatim" in url else _Resp(200, PHOTON)
+def test_unreachable_photon_is_skipped_for_a_while(monkeypatch):
+    calls = []
 
-    monkeypatch.setattr(maps.httpx, "AsyncClient", Client)
-    monkeypatch.setattr(maps, "_nominatim_blocked_until", 0.0)
-    monkeypatch.setattr(maps, "_nominatim_last", 0.0)
-    rows = asyncio.run(maps.nominatim_search({"q": "Attukal Waterfalls", "limit": 1}))
-    assert rows and rows[0]["name"] == "Munnar"
-    assert maps._nominatim_blocked_until == 0.0  # an empty answer is not a refusal
+    def handler(url):
+        calls.append(url)
+        if "photon" in url:
+            raise httpx.ConnectError("All connection attempts failed")
+        return _Resp(200, [])
+
+    _reset(monkeypatch, handler)
+    assert asyncio.run(maps.nominatim_search({"q": "Nowhere", "limit": 1})) == []
+    assert asyncio.run(maps.nominatim_search({"q": "Nowhere", "limit": 1})) == []
+    assert sum("photon" in u for u in calls) == 1

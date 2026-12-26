@@ -132,7 +132,7 @@ _STREET = re.compile(r"\s(?:R\.|Rua|Av\.|Avenida|Praça|Largo|Calle|Via|Rue|Stre
 _GEOCODE_CACHE: Dict[tuple[str, str], tuple[float | None, float | None]] = {}
 _NOMINATIM_LOCK = asyncio.Lock()
 _nominatim_last = 0.0
-_nominatim_blocked_until = 0.0  # Nominatim refuses some cloud hosts outright (status 629/403/429)
+_photon_down_until = 0.0  # Photon refuses connections from some cloud hosts; stop asking for a while
 _google_disabled_reason: str | None = None
 _MAP_RESPONSE_BUDGET_S = 8.0
 _BACKGROUND_GEOCODES: set[asyncio.Task] = set()  # strong refs so pending lookups aren't GC'd
@@ -140,6 +140,9 @@ _BACKGROUND_GEOCODES: set[asyncio.Task] = set()  # strong refs so pending lookup
 
 async def _photon_search(params: dict) -> list | None:
     """The same lookup on Photon (komoot's free OpenStreetMap geocoder), in Nominatim's row shape."""
+    global _photon_down_until
+    if asyncio.get_running_loop().time() < _photon_down_until:
+        return None
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.get(
@@ -163,6 +166,8 @@ async def _photon_search(params: dict) -> list | None:
             })
         return rows
     except Exception as exc:
+        if isinstance(exc, httpx.TransportError):  # unreachable from this host: skip it for 10 minutes
+            _photon_down_until = asyncio.get_running_loop().time() + 600
         logger.warning(f"[MAPS_GEOCODE] Photon failed for '{params.get('q')}': {exc}")
         return None
 
@@ -170,35 +175,34 @@ async def _photon_search(params: dict) -> list | None:
 async def nominatim_search(params: dict) -> list | None:
     """One OpenStreetMap /search call, spaced >= 1s apart process-wide (their usage policy).
 
-    Nominatim first; when it finds nothing, fails, or has refused this host lately, Photon answers.
-    Returns the result list, or None when the lookup itself failed.
+    Nominatim first (it rate-limits shared cloud hosts now and then); when it finds nothing
+    or fails, Photon is asked. Returns the result list, or None when the lookup itself failed.
     """
-    global _nominatim_last, _nominatim_blocked_until
+    global _nominatim_last
     async with _NOMINATIM_LOCK:
         loop = asyncio.get_running_loop()
         wait = 1.0 - (loop.time() - _nominatim_last)
         if wait > 0:
             await asyncio.sleep(wait)
+        rows: list | None = None
         try:
-            if loop.time() >= _nominatim_blocked_until:
-                try:
-                    async with httpx.AsyncClient(timeout=10.0) as client:
-                        response = await client.get(
-                            "https://nominatim.openstreetmap.org/search",
-                            params={"accept-language": "en", **params},
-                            headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
-                        )
-                    response.raise_for_status()
-                    rows = response.json() or []
-                    if rows:
-                        return rows
-                    # No match: Photon is fuzzier with names like "Attukal Waterfalls".
-                except Exception as exc:
-                    _nominatim_blocked_until = loop.time() + 600
-                    logger.warning(f"[MAPS_GEOCODE] Nominatim failed ({exc}); using Photon for 10 minutes")
-            return await _photon_search(params)
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={"accept-language": "en", **params},
+                    headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
+                )
+            response.raise_for_status()
+            rows = response.json() or []
+        except Exception as exc:
+            logger.warning(f"[MAPS_GEOCODE] Nominatim failed for '{params.get('q')}': {exc}")
         finally:
             _nominatim_last = loop.time()
+        if rows:
+            return rows
+        # No match ("Attukal Waterfalls"), or Nominatim refused: Photon is fuzzier and separate.
+        photon = await _photon_search(params)
+        return photon if photon is not None else rows
 
 
 async def _nominatim(query: str) -> tuple[float | None, float | None] | None:
