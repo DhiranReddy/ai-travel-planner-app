@@ -17,7 +17,7 @@ from backend.schemas.user import (
     TokenResponse, ChangePassword, PasswordResetRequest, PasswordReset, RefreshRequest,
     AuthSessionResponse, HometownResponse, DeleteAccountRequest,
 )
-from backend.services.hometown import resolve_place
+from backend.services.hometown import home_currency, resolve_place
 from backend.services.auth_service import (
     verify_password, get_password_hash,
     create_reset_token, verify_reset_token, reset_token_matches_password,
@@ -91,6 +91,9 @@ async def register(request: Request, response: Response, user_data: UserCreate, 
             hashed_password=hashed_password,
             name=user_data.name,
             hometown=hometown,
+            # Only at sign-up: budgets are stored in the owner's currency, so changing it
+            # later would relabel amounts without converting them.
+            currency_preference=home_currency(hometown),
             is_active=True,
             is_verified=False,
             last_login=datetime.utcnow(),

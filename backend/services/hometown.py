@@ -33,6 +33,11 @@ def _from_typed(place: str) -> Hometown:
     )
 
 
+def home_currency(hometown: Optional[Hometown]) -> str:
+    """A new account's currency: rupees for a home in India, otherwise US dollars."""
+    return "INR" if hometown and hometown.country_code == "IN" else "USD"
+
+
 async def resolve_place(place: str, search=None) -> Optional[Hometown]:
     """Look a typed place up on OpenStreetMap.
 

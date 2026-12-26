@@ -51,3 +51,9 @@ def test_home_stamps_and_country():
     assert not rules.is_home_stamp(None, "Pune", 18.52, 73.85)
     assert rules.is_home_country(PUNE, "india")
     assert not rules.is_home_country(PUNE, "Portugal")
+
+
+def test_new_accounts_in_india_default_to_rupees():
+    assert rules.home_currency(PUNE) == "INR"
+    assert rules.home_currency(Hometown(label="Austin, United States", city="Austin", country="United States", country_code="US")) == "USD"
+    assert rules.home_currency(None) == "USD"
