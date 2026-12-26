@@ -89,3 +89,19 @@ def test_blocked_nominatim_falls_back_to_photon(monkeypatch):
     asyncio.run(maps.nominatim_search({"q": "Munnar", "limit": 1}))
     # The second lookup skips the host that just refused us.
     assert sum("nominatim" in u for u in calls) == 1 and sum("photon" in u for u in calls) == 2
+
+
+def test_empty_nominatim_answer_asks_photon(monkeypatch):
+    class Client:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, url, **kwargs):
+            return _Resp(200, []) if "nominatim" in url else _Resp(200, PHOTON)
+
+    monkeypatch.setattr(maps.httpx, "AsyncClient", Client)
+    monkeypatch.setattr(maps, "_nominatim_blocked_until", 0.0)
+    monkeypatch.setattr(maps, "_nominatim_last", 0.0)
+    rows = asyncio.run(maps.nominatim_search({"q": "Attukal Waterfalls", "limit": 1}))
+    assert rows and rows[0]["name"] == "Munnar"
+    assert maps._nominatim_blocked_until == 0.0  # an empty answer is not a refusal

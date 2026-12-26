@@ -170,7 +170,7 @@ async def _photon_search(params: dict) -> list | None:
 async def nominatim_search(params: dict) -> list | None:
     """One OpenStreetMap /search call, spaced >= 1s apart process-wide (their usage policy).
 
-    Nominatim first; when it fails or has refused this host lately, Photon answers instead.
+    Nominatim first; when it finds nothing, fails, or has refused this host lately, Photon answers.
     Returns the result list, or None when the lookup itself failed.
     """
     global _nominatim_last, _nominatim_blocked_until
@@ -189,7 +189,10 @@ async def nominatim_search(params: dict) -> list | None:
                             headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
                         )
                     response.raise_for_status()
-                    return response.json() or []
+                    rows = response.json() or []
+                    if rows:
+                        return rows
+                    # No match: Photon is fuzzier with names like "Attukal Waterfalls".
                 except Exception as exc:
                     _nominatim_blocked_until = loop.time() + 600
                     logger.warning(f"[MAPS_GEOCODE] Nominatim failed ({exc}); using Photon for 10 minutes")
