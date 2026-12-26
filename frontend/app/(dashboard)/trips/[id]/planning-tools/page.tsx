@@ -1047,10 +1047,17 @@ export default function PlanningToolsPage() {
               ) : distanceData._source === 'itinerary' && distanceData._locations ? (
                 <div className="space-y-6">
                   {distanceData._locations.slice(0, -1).map((loc: string, i: number) => {
-                    const element = distanceData.rows?.[i]?.elements?.[i]; 
+                    const element = distanceData.rows?.[i]?.elements?.[i];
                     const status = element?.status;
                     const distance = element?.distance?.text;
                     const duration = element?.duration?.text;
+                    // A stop is on the map if any leg touching it worked; name the ones that aren't.
+                    const legOk = (k: number) => distanceData.rows?.[k]?.elements?.[k]?.status === 'OK';
+                    const onMap = (k: number) => legOk(k - 1) || legOk(k);
+                    const missing = [i, i + 1].filter((k) => !onMap(k)).map((k) => distanceData._locations[k]);
+                    const failure = status === 'NOT_FOUND' && missing.length
+                      ? `Couldn't find ${missing.join(' or ')} on the map`
+                      : 'No road route between these stops';
 
                     return (
                       <div key={i} className="relative">
@@ -1062,17 +1069,18 @@ export default function PlanningToolsPage() {
                             <div className="flex justify-between items-start mb-2">
                               <p className="text-sm font-semibold text-neutral-900">{loc}</p>
                             </div>
-                            <div className="flex items-center gap-3 text-xs text-neutral-500 font-medium bg-white rounded-lg p-2 border border-neutral-200/60 shadow-sm w-fit">
-                              <span className="flex items-center gap-1.5">
-                                {distanceMode === 'driving' && <Car className="w-3.5 h-3.5 text-neutral-400" />}
-                                {distanceMode === 'walking' && <MapPin className="w-3.5 h-3.5 text-neutral-400" />}
-                                {distanceMode === 'transit' && <MapPin className="w-3.5 h-3.5 text-neutral-400" />}
-                                {distanceMode === 'bicycling' && <MapPin className="w-3.5 h-3.5 text-neutral-400" />}
-                                {status === 'OK' ? distance : 'N/A'}
-                              </span>
-                              <span className="text-neutral-300">|</span>
-                              <span className="text-neutral-700">{status === 'OK' ? duration : 'Route not found'}</span>
-                            </div>
+                            {status === 'OK' ? (
+                              <div className="flex items-center gap-3 text-xs text-neutral-500 font-medium bg-white rounded-lg p-2 border border-neutral-200/60 shadow-sm w-fit">
+                                <span className="flex items-center gap-1.5">
+                                  {distanceMode === 'driving' ? <Car className="w-3.5 h-3.5 text-neutral-400" /> : <MapPin className="w-3.5 h-3.5 text-neutral-400" />}
+                                  {distance}
+                                </span>
+                                <span className="text-neutral-300">|</span>
+                                <span className="text-neutral-700">{duration}</span>
+                              </div>
+                            ) : (
+                              <p className="text-xs text-neutral-500">{failure}</p>
+                            )}
                           </div>
                         </div>
                         {/* Connecting line */}
@@ -1102,7 +1110,7 @@ export default function PlanningToolsPage() {
                         <li key={`${i}-${j}`} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 first:pt-0 last:pb-0">
                           <span className="min-w-0 text-sm font-medium text-neutral-900">{from} <span className="text-neutral-400">→</span> {to}</span>
                           <span className="figures text-sm text-neutral-700">
-                            {ok ? `${element.distance?.text} · ${element.duration?.text}` : 'No route found'}
+                            {ok ? `${element.distance?.text} · ${element.duration?.text}` : element?.status === 'NOT_FOUND' ? 'Place not found on the map' : 'No road route'}
                           </span>
                         </li>
                       );
