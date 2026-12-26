@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect } from 'react';
-import { MapPin, Crown, Users, PartyPopper } from 'lucide-react';
+import { MapPin, Users, PartyPopper } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Trip } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
@@ -94,12 +94,10 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
               <span className="md:hidden">{countdown?.label ?? tripBadgeLabel(trip)}</span>
               <span className="hidden md:inline">{tripBadgeLabel(trip)}</span>
             </span>
-            {isOwner !== undefined && (
-              <span className={`items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                isOwner ? 'hidden bg-brass text-white md:inline-flex' : 'inline-flex bg-white/15 backdrop-blur-md'
-              }`}>
-                {isOwner ? <Crown className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                {isOwner ? 'Owner' : 'Invited'}
+            {/* Your own trips need no badge; one shared with you says so. */}
+            {isOwner === false && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-xs font-medium backdrop-blur-md">
+                <Users className="h-3 w-3" /> Invited
               </span>
             )}
           </div>
@@ -120,7 +118,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
         <span className="figures text-neutral-600">
           {format(parseISO(trip.start_date), 'd MMM')} to {format(parseISO(trip.end_date), 'd MMM yyyy')}
         </span>
-        {countdown ? (
+        {countdown && countdown.label !== tripBadgeLabel(trip) ? (
           <span className={`whitespace-nowrap text-xs font-medium ${countdownStyles[countdown.style]}`}>
             {countdown.label}
           </span>
