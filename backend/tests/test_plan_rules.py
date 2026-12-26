@@ -100,3 +100,17 @@ def test_string_budget_figures_are_converted_and_english_breakfast_is_not_vegeta
     req = pr.extract_requirements([{"answers": [{"question": "Any dietary needs?", "value": "Strict vegetarian, no eggs"}]}])
     day = {"restaurants": [{"name": "Cafe Mirror View", "meal": "Breakfast", "specialty": "English breakfast"}]}
     assert pr.find_violations([day], req)
+
+
+def test_roasts_and_regional_fish_dishes_are_not_vegetarian():
+    req = pr.extract_requirements([{"answers": [{"question": "Any dietary needs?", "value": "Vegetarian"}]}])
+    for dish in ("Wood-fired Roast", "Karimeen Pollichathu", "Meen Curry"):
+        assert pr.find_violations([{"restaurants": [{"name": "X", "specialty": dish}]}], req), dish
+    assert not pr.find_violations([{"restaurants": [{"name": "X", "specialty": "Veg Roast with Appam"}]}], req)
+
+
+def test_only_clock_times_can_overlap():
+    from backend.routers.itinerary import _collect_overlap_warnings
+    day = {"day": 1, "activities": [{"activity": "Check-in", "time": "09:00"}, {"activity": "Church", "time": "09:30"}],
+           "attractions": [{"name": "Waterfall", "best_time": "Late Afternoon"}], "restaurants": [{"name": "Cafe", "meal": "Lunch"}]}
+    assert _collect_overlap_warnings([day]) == ["Day 1: 'Church' overlaps with 'Check-in'"]

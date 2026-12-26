@@ -31,12 +31,16 @@ export function Modal({ open, onClose: requestClose, title, description, childre
   const panelRef = useRef<HTMLDivElement>(null);
   // Stays rendered briefly after closing so the dialog can animate out.
   const { mounted, closing } = usePresence(open);
+  // Callers often pass an inline onClose. Read it through a ref so a re-render (every
+  // keystroke in a field) does not re-run the effect below and steal focus back.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
 
   useEffect(() => {
     if (!open) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') onCloseRef.current();
     };
     document.addEventListener('keydown', onKey);
     const { overflow } = document.body.style;
@@ -51,7 +55,7 @@ export function Modal({ open, onClose: requestClose, title, description, childre
       document.body.style.overflow = overflow;
       previouslyFocused?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!mounted || typeof document === 'undefined') return null;
 

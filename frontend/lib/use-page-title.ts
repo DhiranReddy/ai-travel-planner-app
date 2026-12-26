@@ -12,6 +12,13 @@ const APP_NAME = 'WandrAI';
 export function usePageTitle(parts: Array<string | undefined | null>, enabled = true) {
   const title = [...parts.filter(Boolean), APP_NAME].join(' · ');
   useEffect(() => {
-    if (enabled) document.title = title;
+    if (!enabled) return;
+    // Next.js writes the root metadata title back after a client navigation, which can
+    // land after this effect, so re-apply ours whenever the <title> changes.
+    const apply = () => { if (document.title !== title) document.title = title; };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
   }, [title, enabled]);
 }

@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
-import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, DollarSign, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
+import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, Coins, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 import { Modal } from '@/components/ui/modal';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -322,7 +322,7 @@ export default function SettingsPage() {
             </div>
             <div>
               <label htmlFor="settings-currency" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-neutral-600">
-                <DollarSign className="w-3.5 h-3.5" aria-hidden="true" /> Currency
+                <Coins className="w-3.5 h-3.5" aria-hidden="true" /> Currency
               </label>
               <select
                 id="settings-currency"

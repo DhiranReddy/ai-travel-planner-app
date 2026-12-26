@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, AlertTriangle, Info, TrendingUp, DollarSign } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Info, TrendingUp, Coins } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
 import { formatCurrency } from '@/lib/currency';
 
@@ -66,7 +66,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
     return (
       <div className="surface shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
-          <DollarSign className="h-5 w-5 text-neutral-500" />
+          <Coins className="h-5 w-5 text-neutral-500" />
           <h3 className="text-lg font-semibold text-neutral-900">Budget alerts</h3>
         </div>
         <div className="animate-pulse space-y-3">
@@ -95,7 +95,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
     return (
       <div className="surface shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
-          <DollarSign className="h-5 w-5 text-neutral-500" />
+          <Coins className="h-5 w-5 text-neutral-500" />
           <h3 className="text-lg font-semibold text-neutral-900">Budget alerts</h3>
         </div>
         <p className="text-sm text-neutral-500">
@@ -110,7 +110,7 @@ export default function BudgetAlerts({ tripId }: BudgetAlertsProps) {
       {/* Budget Summary Card */}
       <div className="surface shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
-          <DollarSign className="h-5 w-5 text-neutral-500" />
+          <Coins className="h-5 w-5 text-neutral-500" />
           <h3 className="text-lg font-semibold text-neutral-900">Budget status</h3>
         </div>
         <div className="space-y-4">

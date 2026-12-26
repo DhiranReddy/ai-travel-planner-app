@@ -204,7 +204,7 @@ export default function TripParticipantsPage() {
                 />
               </div>
             </div>
-            <div className="flex flex-row-reverse gap-3 pt-2 sm:flex-row">
+            <div className="flex flex-row-reverse gap-3 pt-2">
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}

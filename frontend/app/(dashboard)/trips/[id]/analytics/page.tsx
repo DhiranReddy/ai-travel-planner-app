@@ -7,7 +7,7 @@ import { tripService } from '@/lib/trip-service';
 import { expenseService } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
 import { format, parseISO } from 'date-fns';
-import { TrendingUp, TrendingDown, DollarSign, Calendar, PieChart as PieChartIcon, Activity, AlertCircle, Sparkles, Target, Wallet, Receipt, Loader2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, Coins, Calendar, PieChart as PieChartIcon, Activity, AlertCircle, Sparkles, Target, Wallet, Receipt, Loader2 } from 'lucide-react';
 
 // Category colors for consistent theming
 
@@ -184,7 +184,7 @@ export default function AnalyticsPage() {
       {analytics.budget && (
         <div className="surface p-5">
           <h3 className="text-sm font-semibold text-neutral-900 mb-5 flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-signal" />
+            <Coins className="w-4 h-4 text-signal" />
             Budget vs Actual
           </h3>
 

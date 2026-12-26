@@ -69,6 +69,7 @@ MEAT = (
     "prosciutto", "chorizo", "salami", "foie gras", "brisket", "ribs", "wings",
     # dishes that are meat without saying so
     "english breakfast", "full breakfast", "fry-up", "fry up", "biryani dum gosht", "kebab", "kebabs",
+    "roast", "gosht", "murgh", "machli", "macher", "jhinga", "karimeen", "meen", "kozhi",
 )
 EGG = (
     "egg", "eggs", "omelette", "omelet", "frittata", "anda", "english breakfast", "full breakfast",

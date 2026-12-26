@@ -359,7 +359,7 @@ export default function TripVotingPage() {
           </div>
         ) : polls.length === 0 ? (
           <div className="surface p-6 text-sm text-neutral-500">
-            No polls yet. Tap New poll to ask the group.
+            No polls yet. Start one with New poll to ask the group.
           </div>
         ) : (
           polls.map((poll) => {

@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { expenseService } from '@/lib/expense-service';
 import { participantService } from '@/lib/participant-service';
 import { formatCurrency } from '@/lib/currency';
-import { ArrowRight, Users, CheckCircle, DollarSign, AlertCircle, Lightbulb } from 'lucide-react';
+import { ArrowRight, Users, CheckCircle, Coins, AlertCircle, Lightbulb } from 'lucide-react';
 import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -166,7 +166,7 @@ export default function ExpenseSettlement({ tripId }: ExpenseSettlementProps) {
         <div className="flex items-center justify-between">
           <span className="text-sm text-neutral-500">Total trip expenses</span>
           <div className="flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-neutral-500" />
+            <Coins className="w-4 h-4 text-neutral-500" />
             <span className="text-xl font-bold text-neutral-900">
               {formatCurrency(total_expenses, currency)}
             </span>

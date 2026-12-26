@@ -2,7 +2,7 @@
 
 import { TripExpenseSummary } from '@/lib/expense-service';
 import { formatCurrency } from '@/lib/currency';
-import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Coins, TrendingUp, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface BudgetOverviewProps {
   summary: TripExpenseSummary;
@@ -15,7 +15,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
     return (
       <div className="bg-forest rounded-3xl p-6">
         <div className="flex items-center gap-3 mb-4">
-          <DollarSign className="w-5 h-5 text-fog/70" />
+          <Coins className="w-5 h-5 text-fog/70" />
           <h3 className="text-lg font-semibold text-fog">Budget tracking</h3>
         </div>
         <div className="text-center py-8">
@@ -64,7 +64,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
     <div className="bg-forest rounded-3xl p-5 sm:p-6">
       <div className="flex items-center justify-between mb-5 sm:mb-6">
         <div className="flex items-center gap-3">
-          <DollarSign className="w-5 h-5 text-fog" />
+          <Coins className="w-5 h-5 text-fog" />
           <h3 className="text-lg font-semibold text-fog">Budget tracking</h3>
         </div>
         <div className="flex items-center gap-2">

@@ -197,29 +197,10 @@ def _duration_to_minutes(duration_text: Optional[str], default_minutes: int) -> 
 
 
 def _event_start_minutes(day: Dict[str, Any], section: str, item: Dict[str, Any]) -> Optional[int]:
-    """Resolve start minute for day events by source section."""
-    if section == "activities":
-        return _time_to_minutes(item.get("time", ""))
-
-    if section == "restaurants":
-        meal = item.get("meal", "")
-        meal_map = {
-            "breakfast": 8 * 60,
-            "lunch": 12 * 60 + 30,
-            "dinner": 19 * 60,
-        }
-        return meal_map.get(str(meal).lower(), 12 * 60)
-
-    if section == "attractions":
-        best_time = str(item.get("best_time", "")).lower()
-        best_time_map = {
-            "morning": 9 * 60 + 30,
-            "afternoon": 14 * 60,
-            "evening": 18 * 60,
-        }
-        return best_time_map.get(best_time, 10 * 60)
-
-    return None
+    """A stop's start minute when it has a clock time. Slots such as "Lunch" or
+    "Late afternoon" are too loose to clash with anything, so they are skipped."""
+    field = {"activities": "time", "restaurants": "meal", "attractions": "best_time"}.get(section)
+    return _time_to_minutes(item.get(field, "")) if field else None
 
 
 def _event_duration_minutes(section: str, item: Dict[str, Any]) -> int:

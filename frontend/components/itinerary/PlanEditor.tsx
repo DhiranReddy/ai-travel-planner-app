@@ -13,6 +13,7 @@ import {
   type ItineraryRestaurant,
 } from '@/lib/itinerary-service';
 import { formatCurrency } from '@/lib/currency';
+import { timeRank } from '@/lib/stop-time';
 
 type Section = 'activities' | 'restaurants' | 'attractions';
 
@@ -28,25 +29,17 @@ interface Stop {
 const MEALS = ['Breakfast', 'Lunch', 'Dinner'];
 const SIGHT_TIMES = ['Morning', 'Afternoon', 'Evening'];
 const KIND_LABEL: Record<Section, string> = { activities: 'Activity', restaurants: 'Meal', attractions: 'Sight' };
-const WORD_RANK: Record<string, number> = { breakfast: 480, morning: 570, lunch: 750, afternoon: 840, evening: 1080, dinner: 1140 };
-
-function rankOf(when: string) {
-  const m = /^(\d{1,2}):(\d{2})/.exec(when);
-  if (m) return Number(m[1]) * 60 + Number(m[2]);
-  return WORD_RANK[when.toLowerCase()] ?? 780;
-}
-
 function stopsOf(day?: ItineraryDay): Stop[] {
   if (!day) return [];
   const stops: Stop[] = [];
   (day.activities || []).forEach((a, index) => stops.push({
-    section: 'activities', index, title: a.activity || 'Activity', when: a.time || '', detail: a.notes || a.location || '', rank: rankOf(a.time || ''),
+    section: 'activities', index, title: a.activity || 'Activity', when: a.time || '', detail: a.notes || a.location || '', rank: timeRank(a.time || ''),
   }));
   (day.restaurants || []).forEach((r, index) => stops.push({
-    section: 'restaurants', index, title: r.name || 'Meal', when: r.meal || '', detail: [r.cuisine, r.specialty].filter(Boolean).join(', '), rank: rankOf(r.meal || ''),
+    section: 'restaurants', index, title: r.name || 'Meal', when: r.meal || '', detail: [r.cuisine, r.specialty].filter(Boolean).join(', '), rank: timeRank(r.meal || ''),
   }));
   (day.attractions || []).forEach((a, index) => stops.push({
-    section: 'attractions', index, title: a.name || 'Sight', when: a.best_time || '', detail: a.tip || a.address || '', rank: rankOf(a.best_time || ''),
+    section: 'attractions', index, title: a.name || 'Sight', when: a.best_time || '', detail: a.tip || a.address || '', rank: timeRank(a.best_time || ''),
   }));
   return stops.sort((a, b) => a.rank - b.rank);
 }
@@ -277,7 +270,7 @@ export function PlanEditor({ itinerary, currency, onClose, onSaved, onRegenerate
 
         <section className="surface p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-4">
-            <div>
+            <div className="min-w-[12rem] flex-1">
               <p className="text-sm text-neutral-500">Day {day?.day ?? dayIdx + 1}{dayDate ? `, ${dayDate}` : ''}</p>
               <input
                 value={day?.theme || ''}

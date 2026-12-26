@@ -10,7 +10,7 @@ import { categoryChipStyle, categoryHex } from '@/lib/category-colors';
 import {
   Calendar,
   MapPin,
-  DollarSign,
+  Coins,
   Clock,
   Sparkles,
   UtensilsCrossed,
@@ -165,7 +165,7 @@ export default function TripTimelinePage() {
                     </div>
                     {day.total_cost > 0 && (
                       <div className="flex items-center gap-1.5 text-signal">
-                        <DollarSign className="w-4 h-4" />
+                        <Coins className="w-4 h-4" />
                         <span className="font-semibold">{formatCurrency(day.total_cost, timeline.currency || 'USD')}</span>
                       </div>
                     )}

@@ -129,16 +129,10 @@ apiClient.interceptors.response.use(
       // Server responded with error status
       const { status, data } = response;
       
-      logger.apiError(
-        config?.method?.toUpperCase() || 'GET',
-        config?.url || '',
-        error,
-        {
-          component: 'ApiClient',
-        }
-      );
-
-      logger.error(`API Error ${status}`, {
+      // A 4xx is an answer (session expired and refreshed below, not found, "answer the
+      // questionnaire first"), so it is a warning. Only server faults reach error tracking.
+      const log = status >= 500 ? logger.error.bind(logger) : logger.warn.bind(logger);
+      log(`← ✗ ${config?.method?.toUpperCase() || 'GET'} ${config?.url || ''} failed (${status})`, {
         component: 'ApiClient',
         action: 'API_ERROR',
       }, {

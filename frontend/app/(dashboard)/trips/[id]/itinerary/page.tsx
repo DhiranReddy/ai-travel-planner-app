@@ -20,6 +20,7 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { Sparkles, MapPin, Users, Calendar, Edit3, Share2, Download, Loader2, RefreshCw, AlertTriangle, ChevronRight } from 'lucide-react';
 import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
+import { timeRank } from '@/lib/stop-time';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -181,14 +182,6 @@ export default function TripItineraryPage() {
   };
 
   // Process itinerary schedule
-  // Order a day's stops by clock time; words like "Lunch" or "Evening" get their usual hour.
-  const timeRank = (t: string) => {
-    const m = /^(\d{1,2}):(\d{2})/.exec(t);
-    if (m) return Number(m[1]) * 60 + Number(m[2]);
-    const words: Record<string, number> = { breakfast: 480, morning: 600, lunch: 750, daytime: 780, afternoon: 900, evening: 1110, dinner: 1170, night: 1260 };
-    const key = Object.keys(words).find((w) => t.toLowerCase().includes(w));
-    return key ? words[key] : 780;
-  };
   const currentItineraryDays = useMemo(() => {
     if (!activeItinerary || !activeItinerary.daily_schedule) return [];
 

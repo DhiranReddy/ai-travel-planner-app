@@ -582,12 +582,13 @@ function ExpenseFormModal({
 
   const createMutation = useMutation({
     mutationFn: (data: ExpenseCreate) => expenseService.createExpense(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
       queryClient.invalidateQueries({ queryKey: ['converted-expense-summary', tripId] });
+      // Keep the form open until the list has the change, so it never looks lost.
+      await queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
       toast.success('Expense added');
       onClose();
     },
@@ -598,12 +599,13 @@ function ExpenseFormModal({
 
   const updateMutation = useMutation({
     mutationFn: (data: { id: string; update: any }) => expenseService.updateExpense(data.id, data.update),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['expense-summary', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement', tripId] });
       queryClient.invalidateQueries({ queryKey: ['trip-settlement-history', tripId] });
       queryClient.invalidateQueries({ queryKey: ['converted-expense-summary', tripId] });
+      // Keep the form open until the list has the change, so it never looks lost.
+      await queryClient.invalidateQueries({ queryKey: ['expenses', tripId] });
       toast.success('Expense updated');
       onClose();
     },
@@ -780,7 +782,7 @@ function ExpenseFormModal({
               value={formData.location}
               onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
               className="corporate-input"
-              placeholder="e.g., Paris, France"
+              placeholder="Where you spent it"
             />
           </div>
 
