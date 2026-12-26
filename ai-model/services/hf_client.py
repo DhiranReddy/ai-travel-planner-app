@@ -162,7 +162,7 @@ class HFClient:
 Trip: {trip_name}
 From: {origin} → {destination_str}
 Start date: {start_date} | Total days: {duration}
-{f"Total budget: {budget:g} {currency} — keep the plan within it." if budget else ""}
+{f"Total budget: {budget:g} {currency} for the whole trip, stays included (about {budget / max(duration, 1):,.0f} {currency} a day). The days' estimatedBudget values must add up to no more than this." if budget else ""}
 Traveller preferences:
 {preferences}
 

@@ -114,3 +114,10 @@ def test_only_clock_times_can_overlap():
     day = {"day": 1, "activities": [{"activity": "Check-in", "time": "09:00"}, {"activity": "Church", "time": "09:30"}],
            "attractions": [{"name": "Waterfall", "best_time": "Late Afternoon"}], "restaurants": [{"name": "Cafe", "meal": "Lunch"}]}
     assert _collect_overlap_warnings([day]) == ["Day 1: 'Church' overlaps with 'Check-in'"]
+
+
+def test_over_budget_plans_get_a_retry_instruction():
+    days = [{"estimatedBudget": 106}, {"estimatedBudget": "$117"}, {"estimatedBudget": 87}]
+    assert "over the 181 USD budget" in pr.budget_overrun_prompt(days, 180.7, "USD")
+    assert pr.budget_overrun_prompt(days, 300, "USD") is None
+    assert pr.budget_overrun_prompt(days, None, "USD") is None

@@ -115,8 +115,8 @@ export default function TripVotingPage() {
         title: title.trim() || undefined,
         options: parseOptionsInput(optionsInput),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success('Poll created');
       setTitle('');
       setOptionsInput('');
@@ -130,8 +130,8 @@ export default function TripVotingPage() {
   const castVoteMutation = useMutation({
     mutationFn: ({ pollId, optionId }: { pollId: string; optionId: string }) =>
       groupVotingService.castVote(pollId, optionId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success('Vote recorded');
     },
     onError: (error: ApiError) => {
@@ -141,8 +141,8 @@ export default function TripVotingPage() {
 
   const autoPickPollMutation = useMutation({
     mutationFn: (pollId: string) => groupVotingService.autoPickWinner(pollId),
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success(`Winner: ${result.winner_label}`);
     },
     onError: (error: ApiError) => {
@@ -153,16 +153,16 @@ export default function TripVotingPage() {
   const askConfirm = useConfirm();
   const reopenMutation = useMutation({
     mutationFn: (pollId: string) => groupVotingService.reopenPoll(pollId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success('Poll reopened');
     },
     onError: (error: ApiError) => toast.error(error?.response?.data?.detail || "Couldn't reopen the poll"),
   });
   const deleteMutation = useMutation({
     mutationFn: (pollId: string) => groupVotingService.deletePoll(pollId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       toast.success('Poll deleted');
     },
     onError: (error: ApiError) => toast.error(error?.response?.data?.detail || "Couldn't delete the poll"),
@@ -179,8 +179,8 @@ export default function TripVotingPage() {
 
   const autoPickTripMutation = useMutation({
     mutationFn: () => groupVotingService.autoPickTripWinners(tripId),
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: ['group-votes', tripId] });
       const skipped = result.skipped ?? 0;
       if (!result.processed_polls && skipped) toast.info(`No winners yet: ${plural(skipped, 'open poll')} ${skipped === 1 ? 'has' : 'have'} no votes or a tie.`);
       else toast.success(`Picked ${plural(result.processed_polls, 'winner')}${skipped ? `. ${plural(skipped, 'poll')} left open (no votes or a tie).` : ''}`);

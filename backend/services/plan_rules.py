@@ -269,6 +269,26 @@ def find_violations(schedule: list[dict], req: Requirements) -> list[Violation]:
     return found
 
 
+def budget_overrun_prompt(schedule: list[dict], budget: Any, currency: str) -> Optional[str]:
+    """A retry instruction when the days' estimates add up to well over the trip budget."""
+    try:
+        budget = float(budget or 0)
+    except (TypeError, ValueError):
+        return None
+    total = 0.0
+    for day in schedule or []:
+        value = day.get("estimatedBudget", day.get("estimated_budget")) if isinstance(day, dict) else None
+        if isinstance(value, str):
+            nums = _NUMBER.findall(value)
+            value = float(nums[0].replace(",", "")) if nums else None
+        if isinstance(value, (int, float)):
+            total += float(value)
+    if budget <= 0 or total <= budget * 1.15:
+        return None
+    return (f"Your previous plan cost about {total:,.0f} {currency}, over the {budget:,.0f} {currency} budget. "
+            f"Keep the whole trip within {budget:,.0f} {currency}: cheaper stays and places to eat, free sights, fewer paid tickets.")
+
+
 def violations_prompt(violations: list[Violation]) -> str:
     lines = ["Your previous plan broke the group's requirements. Replace these with compliant alternatives:"]
     for v in violations[:20]:

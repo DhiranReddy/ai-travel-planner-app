@@ -364,14 +364,15 @@ async def _generate_open_places_plan(trip: Trip, trip_data: dict, responses_data
     )
     schedule = _schedule_of(result)
     violations = plan_rules.find_violations(schedule, req)
+    over_budget = plan_rules.budget_overrun_prompt(schedule, trip_data.get("budget"), trip_data.get("currency") or currency)
     check = await safe_verify(schedule, trip.destinations, _trip_start(trip), _geocode, _osm_search)
     closed = bool(check and check.flags)
-    if not violations and not closed:
+    if not violations and not closed and not over_budget:
         result["daily_schedule"] = schedule
         return _finish_plan(result, req, rate, currency, trip.id)
 
     logger.info(f"[PLAN_CHECK] trip {trip.id}: {len(violations)} requirement break(s), "
-                f"{len(check.flags) if closed else 0} closed place(s) in first plan")
+                f"{len(check.flags) if closed else 0} closed place(s), over budget: {bool(over_budget)}")
     retry_budget = GENERATION_BUDGET_S - (time.monotonic() - started) - VERIFY_BUDGET_S
     if retry_budget >= MIN_RETRY_S:
         feedback = [extra]
@@ -379,6 +380,7 @@ async def _generate_open_places_plan(trip: Trip, trip_data: dict, responses_data
             feedback.append(plan_rules.violations_prompt(violations))
         if closed:
             feedback.append(check.instructions())
+        feedback.append(over_budget)
         try:
             retry = await asyncio.wait_for(
                 ai_client.generate_itinerary(
