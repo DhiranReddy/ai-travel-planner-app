@@ -88,9 +88,17 @@ async def generate_packing_list(
         international=await _is_international(trip, current_user),
     )
 
-    # Regenerating adds only what's missing: items already on the list (packed or not) stay as they are.
+    # Regenerating adds what's missing and drops earlier suggestions that no longer fit (a passport
+    # once the trip turns out to be domestic). Anything someone added or already packed stays.
     existing = await PackingItem.find({"trip_id": request.trip_id}).to_list()
-    have = {(i.item_name or "").strip().lower() for i in existing}
+    wanted = {s["item"].strip().lower() for s in packing_suggestions}
+    have = set()
+    for item in existing:
+        name = (item.item_name or "").strip().lower()
+        if item.is_ai_suggested and not item.is_packed and name not in wanted:
+            await item.delete()
+        else:
+            have.add(name)
 
     # Create packing items
     created_items = []
