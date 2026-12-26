@@ -61,6 +61,10 @@ class Config:
     S3_ACCESS_KEY_ID: Optional[str] = os.getenv("S3_ACCESS_KEY_ID") or os.getenv("AWS_ACCESS_KEY_ID")
     S3_SECRET_ACCESS_KEY: Optional[str] = os.getenv("S3_SECRET_ACCESS_KEY") or os.getenv("AWS_SECRET_ACCESS_KEY")
     
+    # Shared sign-in service (Google today); see services/auth_hub.py
+    AUTH_SERVICE_URL: str = os.getenv("AUTH_SERVICE_URL", "https://auth.dhiranreddy.cyou").rstrip("/")
+    AUTH_PROJECT_ID: str = os.getenv("AUTH_PROJECT_ID", "wandrai")
+
     # Logging
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     

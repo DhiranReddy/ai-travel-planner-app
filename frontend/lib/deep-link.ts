@@ -5,6 +5,7 @@ const ALLOWED_ROOTS = new Set([
   'invitations',
   'itineraries',
   'login',
+  'oauth',
   'passport',
   'register',
   'reset-password',

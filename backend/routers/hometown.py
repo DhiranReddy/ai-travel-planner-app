@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from PIL import Image
 
 from backend.dependencies.auth import get_current_active_user
+from backend.models.trip import Trip
 from backend.models.user import User
 from backend.routers.auth import _user_response
 from backend.schemas.user import HometownUpdate, UserResponse
@@ -70,6 +71,10 @@ async def set_hometown(payload: HometownUpdate, current_user: User = Depends(get
         from backend.routers.passport import _refresh_passport
 
         current_user.hometown = found
+        if current is None and await Trip.find(Trip.owner_id == str(current_user.id)).count() == 0:
+            # Google sign-ups pick a hometown here, not at sign-up. With no trips yet, no budget
+            # is in the old currency, so it can follow home like it does at sign-up.
+            current_user.currency_preference = rules.home_currency(found)
         await current_user.save()
         await _refresh_passport(current_user)  # home stamps stop (or start) counting
     return _user_response(current_user)

@@ -95,6 +95,7 @@ class UserResponse(UserBase):
     created_at: str
     last_login: Optional[str] = None
     hometown: Optional[HometownResponse] = None
+    has_password: bool = True
 
     class Config:
         from_attributes = True
@@ -129,5 +130,12 @@ class TokenData(BaseModel):
 
 
 class DeleteAccountRequest(BaseModel):
-    """Deleting an account needs the current password, so a borrowed session can't do it."""
-    password: str = Field(..., min_length=1, max_length=100)
+    """Deleting an account needs the current password, so a borrowed session can't do it.
+    Accounts without one (made with Google) type their email instead."""
+    password: Optional[str] = Field(None, min_length=1, max_length=100)
+    confirm_email: Optional[str] = Field(None, max_length=254)
+
+
+class OAuthExchange(BaseModel):
+    """The one-time code the shared auth service sends back after Google sign-in."""
+    code: str = Field(..., min_length=10, max_length=200)

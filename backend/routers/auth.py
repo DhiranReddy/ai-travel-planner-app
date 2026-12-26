@@ -3,6 +3,8 @@ Auth router - handles authentication endpoints (MongoDB/Beanie)
 """
 
 import asyncio
+import re
+import secrets
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Request, Response
 from datetime import datetime
@@ -15,7 +17,7 @@ from backend.models.auth_session import AuthSession
 from backend.schemas.user import (
     UserCreate, UserLogin, UserResponse, UserUpdate,
     TokenResponse, ChangePassword, PasswordResetRequest, PasswordReset, RefreshRequest,
-    AuthSessionResponse, HometownResponse, DeleteAccountRequest,
+    AuthSessionResponse, HometownResponse, DeleteAccountRequest, OAuthExchange,
 )
 from backend.services.hometown import home_currency, resolve_place
 from backend.services.auth_service import (
@@ -26,6 +28,7 @@ from backend.services.auth_service import (
     revoke_refresh_token, revoke_user_sessions, REFRESH_COOKIE,
 )
 from backend.services.email_service import email_service
+from backend.services.auth_hub import AuthHubError, exchange_code
 from backend.dependencies.auth import get_current_active_user
 from backend.utils.logging_config import logger
 
@@ -207,6 +210,68 @@ async def login(request: Request, response: Response, credentials: UserLogin):
         )
 
 
+def _unusable_password() -> str:
+    """A hash nobody knows the password for: the account signs in with Google until one is set."""
+    return get_password_hash(secrets.token_urlsafe(32))
+
+
+async def user_for_google_identity(identity: dict) -> User:
+    """The WandrAI account for a Google identity: linked before, matched by email, or new."""
+    user = await User.find_one(User.auth_user_id == identity["sub"])
+    if user:
+        return user
+    user = await User.find_one({"email": {"$regex": f"^{re.escape(identity['email'])}$", "$options": "i"}})
+    if user:
+        if not user.is_verified:
+            # Someone may have signed up with this address and a password they know. Google just
+            # proved who owns it, so that password and its sessions go.
+            user.hashed_password = _unusable_password()
+            user.has_password = False
+            await revoke_user_sessions(str(user.id))
+        user.auth_user_id = identity["sub"]
+        user.is_verified = True
+        user.avatar_url = user.avatar_url or identity.get("avatar_url")
+        await user.save()
+        return user
+    user = User(
+        email=identity["email"],
+        hashed_password=_unusable_password(),
+        has_password=False,
+        auth_user_id=identity["sub"],
+        name=identity["name"] or identity["email"].split("@")[0],
+        avatar_url=identity.get("avatar_url"),
+        is_active=True,
+        is_verified=True,
+    )
+    await user.insert()
+    logger.info(f"[GOOGLE_SIGNIN] New account from Google: {user.email} (ID: {user.id})")
+    return user
+
+
+@router.post("/oauth/exchange", response_model=TokenResponse)
+@limiter.limit(get_rate_limit("auth"))
+async def google_sign_in(request: Request, response: Response, payload: OAuthExchange):
+    """Finish Google sign-in: swap the auth service's one-time code for a WandrAI session."""
+    try:
+        identity = await exchange_code(payload.code)
+    except AuthHubError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    user = await user_for_google_identity(identity)
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive. Please contact support.")
+    user.last_login = datetime.utcnow()
+    await user.save()
+    access_token, refresh_token, csrf_token = await issue_session(user, request)
+    if not _is_native_request(request):
+        set_auth_cookies(response, access_token, refresh_token, csrf_token)
+    return TokenResponse(
+        access_token=_native_token(access_token, request),
+        refresh_token=_native_token(refresh_token, request),
+        token_type="bearer",
+        user=_user_response(user),
+    )
+
+
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_profile(current_user: User = Depends(get_current_active_user)):
     """
@@ -276,6 +341,11 @@ async def change_password(
     """
     logger.info(f"[CHANGE_PASSWORD] Password change request for: {current_user.email}")
     try:
+        if not current_user.has_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="You sign in with Google. Use the emailed link to set a password.",
+            )
         # Verify current password
         logger.debug(f"[CHANGE_PASSWORD] Verifying current password for: {current_user.email}")
         if not verify_password(password_data.current_password, current_user.hashed_password):
@@ -456,6 +526,7 @@ async def reset_password(request: Request, reset_data: PasswordReset):
         # Hash and update password
         logger.debug(f"[RESET_PASSWORD] Hashing new password for: {user.email}")
         user.hashed_password = get_password_hash(reset_data.new_password)
+        user.has_password = True
         user.updated_at = datetime.utcnow()
         await user.save()
         await revoke_user_sessions(str(user.id))
@@ -492,6 +563,7 @@ def _user_response(user: User) -> UserResponse:
         created_at=user.created_at.isoformat(),
         last_login=user.last_login.isoformat() if user.last_login else None,
         hometown=_hometown_response(user),
+        has_password=user.has_password,
     )
 
 
@@ -527,8 +599,11 @@ async def delete_my_account(
     """Permanently delete the signed-in account and its data (see services/account_deletion)."""
     from backend.services.account_deletion import delete_account
 
-    if not verify_password(payload.password, current_user.hashed_password):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That password isn't right.")
+    if current_user.has_password:
+        if not payload.password or not verify_password(payload.password, current_user.hashed_password):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="That password isn't right.")
+    elif (payload.confirm_email or "").strip().lower() != current_user.email.lower():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Type your email address exactly as shown.")
     counts = await delete_account(current_user)
     clear_auth_cookies(response)
     return {"message": "Your account and its data have been deleted.", **counts}

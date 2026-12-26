@@ -36,6 +36,8 @@ export interface User {
   created_at: string;
   last_login?: string;
   hometown?: Hometown | null;
+  /** False for accounts made with Google until a password is set. */
+  has_password?: boolean;
 }
 
 export interface AuthResponse {
@@ -98,6 +100,15 @@ class AuthService {
     }
   }
 
+  /** Finish Google sign-in with the one-time code the shared auth service sent back. */
+  async signInWithGoogleCode(code: string): Promise<AuthResponse> {
+    const response = await apiClient.post<AuthResponse>('/auth/oauth/exchange', { code });
+    await storeNativeTokens(response.data.access_token, response.data.refresh_token);
+    localStorage.setItem('user', JSON.stringify(response.data.user));
+    localStorage.setItem(SIGNED_IN_BEFORE_KEY, '1');
+    return response.data;
+  }
+
   async logout(): Promise<void> {
     logger.info('Logging out user', { component: 'AuthService', action: 'LOGOUT' });
     
@@ -117,8 +128,9 @@ class AuthService {
   }
 
   /** Permanently delete the signed-in account; the server clears the session cookies. */
-  async deleteAccount(password: string): Promise<void> {
-    await apiClient.post('/auth/delete-account', { password });
+  /** Accounts without a password (made with Google) confirm with their email instead. */
+  async deleteAccount(confirm: { password: string } | { confirm_email: string }): Promise<void> {
+    await apiClient.post('/auth/delete-account', confirm);
     await clearNativeTokens();
     localStorage.removeItem('user');
   }

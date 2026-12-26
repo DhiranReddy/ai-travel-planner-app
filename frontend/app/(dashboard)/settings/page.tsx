@@ -199,9 +199,17 @@ export default function SettingsPage() {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  // Google-only accounts confirm with their email instead of a password.
+  const noPassword = user?.has_password === false;
+  const [linkSent, setLinkSent] = useState(false);
+  const sendPasswordLink = useMutation({
+    mutationFn: () => authService.forgotPassword(user!.email),
+    onSuccess: () => { setLinkSent(true); toast.success('Check your email for the link'); },
+    onError: () => toast.error("Couldn't send the link. Try again."),
+  });
   const [deleteError, setDeleteError] = useState('');
   const deleteAccountMutation = useMutation({
-    mutationFn: () => authService.deleteAccount(deletePassword),
+    mutationFn: () => authService.deleteAccount(noPassword ? { confirm_email: deletePassword } : { password: deletePassword }),
     onSuccess: () => {
       queryClient.clear();
       toast.success('Your account and its data have been deleted');
@@ -425,6 +433,22 @@ export default function SettingsPage() {
           <Lock className="w-5 h-5 text-neutral-500" />
           <h2 className="text-base font-medium text-neutral-950">Password</h2>
         </div>
+        {noPassword ? (
+          <div className="p-[18px] md:p-6 space-y-4">
+            <p className="text-sm leading-6 text-neutral-600">
+              You sign in with Google. To also sign in with a password, we&apos;ll email you a link to set one.
+            </p>
+            <button
+              type="button"
+              onClick={() => sendPasswordLink.mutate()}
+              disabled={sendPasswordLink.isPending || linkSent}
+              className="inline-flex items-center gap-2 bg-signal text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-signal-hover transition-colors disabled:opacity-50"
+            >
+              <Lock className="w-4 h-4" />
+              {linkSent ? 'Link sent' : sendPasswordLink.isPending ? 'Sending…' : 'Email me a link'}
+            </button>
+          </div>
+        ) : (
         <form onSubmit={handlePasswordChange} className="p-[18px] md:p-6 space-y-4">
           <div>
             <label htmlFor="settings-current-password" className="block text-xs font-medium text-neutral-600 mb-1.5">Current password</label>
@@ -499,6 +523,7 @@ export default function SettingsPage() {
             </button>
           </div>
         </form>
+        )}
       </div>
 
       {/* Active sessions */}
@@ -652,12 +677,12 @@ export default function SettingsPage() {
           <li>Every device you&apos;re signed in on is signed out.</li>
         </ul>
         <label htmlFor="delete-password" className="mt-5 block text-sm font-medium text-neutral-900">
-          Enter your password to confirm
+          {noPassword ? <>Type <span className="font-semibold">{user?.email}</span> to confirm</> : 'Enter your password to confirm'}
         </label>
         <input
           id="delete-password"
-          type="password"
-          autoComplete="current-password"
+          type={noPassword ? 'email' : 'password'}
+          autoComplete={noPassword ? 'off' : 'current-password'}
           value={deletePassword}
           onChange={(e) => { setDeletePassword(e.target.value); setDeleteError(''); }}
           onKeyDown={(e) => { if (e.key === 'Enter' && deletePassword && !deleteAccountMutation.isPending) deleteAccountMutation.mutate(); }}

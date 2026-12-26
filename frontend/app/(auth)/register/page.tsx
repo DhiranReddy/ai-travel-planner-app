@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Check, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authService } from '@/lib/auth-service';
 import { logger } from '@/lib/logger';
+import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import { AuthShell, authError, authInput, authLabel, authPrimary } from '@/components/AuthShell';
 
 const passwordRules = [
@@ -70,6 +71,7 @@ export default function RegisterPage() {
       headerAction={{ label: 'Sign in', href: '/login' }}
       footer={<>Already have an account? <Link href="/login" className="font-medium text-ink hover:underline">Sign in</Link></>}
     >
+      <GoogleSignIn />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         <div>
           <label htmlFor="name" className={authLabel}>Full name</label>

@@ -11,6 +11,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authService, SIGNED_IN_BEFORE_KEY } from '@/lib/auth-service';
 import { PhoneWelcome } from '@/components/auth/PhoneWelcome';
 import { logger } from '@/lib/logger';
+import { GoogleSignIn } from '@/components/auth/GoogleSignIn';
 import { AuthShell, authError, authInput, authLabel, authPrimary } from '@/components/AuthShell';
 
 const loginSchema = z.object({
@@ -60,6 +61,7 @@ export default function LoginPage() {
       headerAction={{ label: 'Sign up', href: '/register' }}
       footer={<>Don&apos;t have an account? <Link href="/register" className="font-medium text-ink hover:underline">Create one</Link></>}
     >
+      <GoogleSignIn />
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         <div>
           <label htmlFor="email" className={authLabel}>Email</label>

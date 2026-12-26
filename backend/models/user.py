@@ -27,6 +27,8 @@ class User(Document):
     
     email: Indexed(EmailStr, unique=True)
     hashed_password: str
+    has_password: bool = True       # False for accounts made with Google until they set one
+    auth_user_id: Optional[str] = None  # the shared auth service's user id, once linked
     name: str
     phone: Optional[str] = None
     avatar_url: Optional[str] = None

@@ -13,7 +13,7 @@ export default function AuthLayout({
   const router = useRouter();
   const pathname = usePathname() || '';
   // Email links must work while signed in (registration signs you in straight away).
-  const allowSignedIn = pathname.startsWith('/verify-email') || pathname.startsWith('/reset-password');
+  const allowSignedIn = pathname.startsWith('/verify-email') || pathname.startsWith('/reset-password') || pathname.startsWith('/oauth');
   // Only someone with a profile cached on this device is likely signed in; everyone else sees
   // the page at once while the check runs, instead of a spinner on every visit.
   const [checkingSession, setCheckingSession] = useState(!allowSignedIn);
