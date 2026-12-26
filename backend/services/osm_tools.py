@@ -7,6 +7,7 @@ servers for road distances. Responses keep the Google shapes the app already ren
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Optional
 
@@ -27,6 +28,8 @@ CATEGORIES: list[tuple[tuple[str, ...], list[str]]] = [
     (("market", "markets", "shopping", "bazaar", "mall"), ['["amenity"="marketplace"]', '["shop"="mall"]']),
 ]
 _DIET = {"vegetarian": "vegetarian", "vegan": "vegan", "halal": "halal"}
+
+logger = logging.getLogger(__name__)
 
 ROUTING = {
     "driving": "https://routing.openstreetmap.de/routed-car",
@@ -97,8 +100,9 @@ async def search_places(query: str, near: Optional[str], geocode, nominatim_sear
         q = "[out:json][timeout:8];(\n" + "\n".join(lines) + "\n);out tags center 40;"
         try:
             elements = await _overpass(q)
-        except Exception:
-            elements = []  # Overpass is often busy; Nominatim below still answers.
+        except Exception as exc:
+            logger.warning("[SEARCH_PLACES] Overpass unavailable (%r); trying a text search", exc)
+            elements = []  # Overpass is often busy; the text search below still answers.
         for el in elements:
             t = el.get("tags") or {}
             plat = el.get("lat") or (el.get("center") or {}).get("lat")

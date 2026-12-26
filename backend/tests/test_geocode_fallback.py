@@ -1,5 +1,9 @@
 """Geocoding: a rejected Google key is noticed once, Nominatim gets cleaned queries, results are cached."""
 
+import asyncio
+
+import httpx
+
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -46,3 +50,42 @@ def test_distance_km_separates_nearby_from_namesakes_abroad():
     rio = (-22.91, -43.17)
     assert maps._distance_km(lisbon, sintra) < 30
     assert maps._distance_km(lisbon, rio) > maps._MAX_PIN_DISTANCE_KM
+
+
+
+class _Resp:
+    def __init__(self, status, body):
+        self.status_code, self._body = status, body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise httpx.HTTPStatusError("blocked", request=httpx.Request("GET", "x"), response=httpx.Response(self.status_code))
+
+    def json(self):
+        return self._body
+
+
+PHOTON = {"features": [{"geometry": {"coordinates": [77.06, 10.08]},
+                        "properties": {"name": "Munnar", "state": "Kerala", "country": "India", "countrycode": "IN"}}]}
+
+
+def test_blocked_nominatim_falls_back_to_photon(monkeypatch):
+    calls = []
+
+    class Client:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, url, **kwargs):
+            calls.append(url)
+            return _Resp(629, None) if "nominatim" in url else _Resp(200, PHOTON)
+
+    monkeypatch.setattr(maps.httpx, "AsyncClient", Client)
+    monkeypatch.setattr(maps, "_nominatim_blocked_until", 0.0)
+    monkeypatch.setattr(maps, "_nominatim_last", 0.0)
+
+    rows = asyncio.run(maps.nominatim_search({"q": "Munnar", "limit": 1}))
+    assert rows[0]["lat"] == "10.08" and rows[0]["address"]["country_code"] == "in"
+    asyncio.run(maps.nominatim_search({"q": "Munnar", "limit": 1}))
+    # The second lookup skips the host that just refused us.
+    assert sum("nominatim" in u for u in calls) == 1 and sum("photon" in u for u in calls) == 2

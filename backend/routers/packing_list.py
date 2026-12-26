@@ -128,8 +128,11 @@ async def _country_code(place: Optional[str]) -> Optional[str]:
 
 async def _is_international(trip: Trip, user: User) -> Optional[bool]:
     """True/False when both ends could be placed in a country, None when unknown."""
-    home = trip.origin or (user.hometown.label if getattr(user, "hometown", None) else None)
-    here = await _country_code(home)
+    hometown = getattr(user, "hometown", None)
+    if trip.origin:
+        here = await _country_code(trip.origin)
+    else:  # the hometown already knows its country; no lookup to fail
+        here = (getattr(hometown, "country_code", None) or "").lower() or await _country_code(getattr(hometown, "label", None))
     if not here:
         return None
     for dest in trip.destinations or []:
@@ -185,12 +188,13 @@ def generate_smart_packing_list(
     ]
     
     # Documents: a passport only matters when the trip crosses a border.
-    id_doc = (
-        {"category": "documents", "item": "Government photo ID", "quantity": 1}
-        if international is False
-        else {"category": "documents", "item": "Passport", "quantity": 1, "notes": "Check it's valid for 6 months after you return"}
-    )
-    if international is False:
+    if international is True:
+        id_doc = {"category": "documents", "item": "Passport", "quantity": 1, "notes": "Check it's valid for 6 months after you return"}
+    elif international is False:
+        id_doc = {"category": "documents", "item": "Government photo ID", "quantity": 1}
+    else:  # could not tell where home is
+        id_doc = {"category": "documents", "item": "Photo ID or passport", "quantity": 1, "notes": "A passport if you are crossing a border"}
+    if international is not True:
         electronics = [e for e in electronics if e["item"] != "Universal adapter"]
     documents = [
         id_doc,

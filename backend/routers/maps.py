@@ -132,35 +132,67 @@ _STREET = re.compile(r"\s(?:R\.|Rua|Av\.|Avenida|Praça|Largo|Calle|Via|Rue|Stre
 _GEOCODE_CACHE: Dict[tuple[str, str], tuple[float | None, float | None]] = {}
 _NOMINATIM_LOCK = asyncio.Lock()
 _nominatim_last = 0.0
-_google_disabled_reason: str | None = None
-_MAP_RESPONSE_BUDGET_S = 8.0
-_BACKGROUND_GEOCODES: set[asyncio.Task] = set()  # strong refs so pending lookups aren't GC'd
+_nominatim_blocked_until = 0.0  # Nominatim refuses some cloud hosts outright (status 629/403/429)
+
+
+async def _photon_search(params: dict) -> list | None:
+    """The same lookup on Photon (komoot's free OpenStreetMap geocoder), in Nominatim's row shape."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                "https://photon.komoot.io/api/",
+                params={"q": params.get("q", ""), "limit": int(params.get("limit") or 1), "lang": "en"},
+                headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
+            )
+        response.raise_for_status()
+        rows = []
+        for feature in response.json().get("features") or []:
+            lon, lat = (feature.get("geometry") or {}).get("coordinates") or (None, None)
+            p = feature.get("properties") or {}
+            if lat is None or lon is None:
+                continue
+            street = " ".join(filter(None, [p.get("housenumber"), p.get("street")]))
+            rows.append({
+                "lat": str(lat), "lon": str(lon), "name": p.get("name") or "",
+                "display_name": ", ".join(filter(None, [p.get("name"), street, p.get("city"), p.get("state"), p.get("country")])),
+                "address": {"country_code": (p.get("countrycode") or "").lower(), "city": p.get("city"), "state": p.get("state")},
+                "extratags": {},
+            })
+        return rows
+    except Exception as exc:
+        logger.warning(f"[MAPS_GEOCODE] Photon failed for '{params.get('q')}': {exc}")
+        return None
 
 
 async def nominatim_search(params: dict) -> list | None:
-    """One Nominatim /search call, spaced >= 1s apart process-wide (their usage policy).
+    """One OpenStreetMap /search call, spaced >= 1s apart process-wide (their usage policy).
 
+    Nominatim first; when it fails or has refused this host lately, Photon answers instead.
     Returns the result list, or None when the lookup itself failed.
     """
-    global _nominatim_last
+    global _nominatim_last, _nominatim_blocked_until
     async with _NOMINATIM_LOCK:
-        wait = 1.0 - (asyncio.get_running_loop().time() - _nominatim_last)
+        loop = asyncio.get_running_loop()
+        wait = 1.0 - (loop.time() - _nominatim_last)
         if wait > 0:
             await asyncio.sleep(wait)
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(
-                    "https://nominatim.openstreetmap.org/search",
-                    params={"accept-language": "en", **params},
-                    headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
-                )
-            response.raise_for_status()
-            return response.json() or []
-        except Exception as exc:
-            logger.warning(f"[MAPS_GEOCODE] Nominatim failed for '{params.get('q')}': {exc}")
-            return None
+            if loop.time() >= _nominatim_blocked_until:
+                try:
+                    async with httpx.AsyncClient(timeout=10.0) as client:
+                        response = await client.get(
+                            "https://nominatim.openstreetmap.org/search",
+                            params={"accept-language": "en", **params},
+                            headers={"User-Agent": "WandrAI-Travel-Planner/1.0"},
+                        )
+                    response.raise_for_status()
+                    return response.json() or []
+                except Exception as exc:
+                    _nominatim_blocked_until = loop.time() + 600
+                    logger.warning(f"[MAPS_GEOCODE] Nominatim failed ({exc}); using Photon for 10 minutes")
+            return await _photon_search(params)
         finally:
-            _nominatim_last = asyncio.get_running_loop().time()
+            _nominatim_last = loop.time()
 
 
 async def _nominatim(query: str) -> tuple[float | None, float | None] | None:
