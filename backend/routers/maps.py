@@ -133,6 +133,9 @@ _GEOCODE_CACHE: Dict[tuple[str, str], tuple[float | None, float | None]] = {}
 _NOMINATIM_LOCK = asyncio.Lock()
 _nominatim_last = 0.0
 _nominatim_blocked_until = 0.0  # Nominatim refuses some cloud hosts outright (status 629/403/429)
+_google_disabled_reason: str | None = None
+_MAP_RESPONSE_BUDGET_S = 8.0
+_BACKGROUND_GEOCODES: set[asyncio.Task] = set()  # strong refs so pending lookups aren't GC'd
 
 
 async def _photon_search(params: dict) -> list | None:
