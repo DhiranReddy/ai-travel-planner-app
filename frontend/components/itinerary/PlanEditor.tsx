@@ -382,7 +382,7 @@ export function PlanEditor({ itinerary, currency, onClose, onSaved, onRegenerate
         </section>
       </div>
       {dirty && (
-        <div className="sticky bottom-4 z-20 mx-auto flex w-fit items-center gap-3 rounded-full border border-line bg-white px-4 py-2 text-sm shadow-lg">
+        <div className="sticky bottom-[calc(4.75rem+max(env(safe-area-inset-bottom,0px),0.35rem))] z-20 mx-auto flex w-fit items-center gap-3 rounded-full md:bottom-4 border border-line bg-white px-4 py-2 text-sm shadow-lg">
           Unsaved changes
           <button type="button" onClick={() => { setSchedule(JSON.parse(JSON.stringify(itinerary.daily_schedule || []))); setDirty(false); setEditing(null); setAdding(false); }} className="inline-flex items-center gap-1 text-neutral-600 hover:text-ink"><X className="h-3.5 w-3.5" /> Undo all</button>
           <button type="button" onClick={save} disabled={saving} className="rounded-full bg-signal px-3 py-1 font-medium text-white hover:bg-signal-hover disabled:opacity-50">Save</button>

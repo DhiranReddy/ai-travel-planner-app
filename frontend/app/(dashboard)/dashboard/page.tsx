@@ -235,7 +235,7 @@ export default function DashboardPage() {
   const tripSwitcher = (className: string) => selected ? (
     <label className={`relative flex min-w-0 items-center ${className}`}>
       <span className="sr-only">Current trip</span>
-      <select value={selected.id} onChange={(e) => setSelectedId(e.target.value)} className="h-11 w-full min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none focus:ring-0 md:h-auto">
+      <select value={selected.id} onChange={(e) => setSelectedId(e.target.value)} className="h-11 w-full min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-6 outline-none focus:ring-0 focus-visible:underline md:h-auto">
         {trips.map((t) => <option key={t.id} value={t.id}>{tripTitle(t)}</option>)}
       </select>
       <ChevronDown className="pointer-events-none absolute right-0 h-4 w-4 shrink-0" aria-hidden />

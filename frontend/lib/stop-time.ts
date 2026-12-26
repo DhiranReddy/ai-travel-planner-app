@@ -4,7 +4,7 @@ const WORDS: Array<[string, number]> = [
   ['early morning', 420], ['late morning', 660], ['early afternoon', 810], ['late afternoon', 990],
   ['early evening', 1050], ['late evening', 1230],
   ['afternoon', 870], // before "noon", which it contains
-  ['sunrise', 360], ['breakfast', 480], ['morning', 570], ['midday', 720], ['noon', 720], ['lunch', 750],
+  ['sunrise', 360], ['breakfast', 465], ['morning', 570], ['midday', 720], ['noon', 720], ['lunch', 750],
   ['daytime', 780], ['sunset', 1080], ['evening', 1110], ['dinner', 1170], ['night', 1260],
 ];
 
