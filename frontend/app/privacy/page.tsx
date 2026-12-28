@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      updated="22 December 2026"
+      updated="28 December 2026"
       intro={
         <p>
           WandrAI helps you and your group plan trips. To do that we keep your account, the trips you plan and
@@ -60,6 +60,8 @@ export default function PrivacyPage() {
           <li><strong>OpenStreetMap services</strong> (Nominatim, Overpass, OSRM and map tiles): place names and addresses for maps, place search and distances. Map tiles load directly in your browser from OpenStreetMap.</li>
           <li><strong>OpenWeather</strong> (forecasts), <strong>ExchangeRate-API</strong> (currency rates) and <strong>Wikipedia / Wikimedia Commons</strong> (place photos): only destination and place names are sent.</li>
           <li><strong>Cloudflare</strong> (domain name service).</li>
+          <li><strong>Google</strong> (only if you choose “Continue with Google”): Google confirms who you are and shares your name, email address and profile photo with us. Our own sign-in service at auth.dhiranreddy.cyou passes that on to WandrAI.</li>
+          <li><strong>Sentry</strong> (error reports): when something breaks, the error, the page address and your browser or device type are sent so we can fix it. Cookies, passwords, form contents and tokens are removed first.</li>
         </ul>
         <p>Some of these providers store or process data outside India, including in the United States.</p>
       </Section>
