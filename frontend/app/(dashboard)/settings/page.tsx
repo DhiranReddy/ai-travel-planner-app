@@ -15,6 +15,7 @@ import { parseTimestamp } from '@/lib/utils';
 import { Modal } from '@/components/ui/modal';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { HometownPanel } from '@/components/HometownPanel';
+import { ListSkeleton } from '@/components/LoadingSkeleton';
 
 /** "Chrome on macOS" from a user-agent string; the raw string is unreadable. */
 function describeDevice(ua?: string | null) {
@@ -235,9 +236,7 @@ export default function SettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-200 border-t-ink"></div>
-      </div>
+      <div className="space-y-5"><ListSkeleton rows={3} label="Loading settings" /><ListSkeleton rows={4} label="Loading settings" /></div>
     );
   }
 

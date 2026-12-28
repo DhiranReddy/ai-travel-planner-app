@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { Sparkles, MapPin, Users, Calendar, Edit3, Share2, Download, Loader2, RefreshCw, AlertTriangle, ChevronRight } from 'lucide-react';
 import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 import { timeRank } from '@/lib/stop-time';
+import { ListSkeleton } from '@/components/LoadingSkeleton';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -283,9 +284,7 @@ export default function TripItineraryPage() {
   // Still loading
   if (isItineraryLoading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center bg-fog">
-        <Loader2 className="w-8 h-8 animate-spin text-ink" />
-      </div>
+      <ListSkeleton rows={5} label="Loading itinerary" />
     );
   }
 

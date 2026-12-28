@@ -1,24 +1,13 @@
+/** Grey placeholder shapes in the layout of the screen that is loading, instead of a spinner. */
+function Bone({ className = '' }: { className?: string }) {
+  return <div className={`rounded-lg bg-black/[0.06] ${className}`} />;
+}
+
+/** Matches TripCard: a photo with the name over it. */
 export function TripCardSkeleton() {
   return (
-    <div className="surface p-6 animate-pulse">
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex-1">
-          <div className="h-5 bg-neutral-200 w-3/4 rounded mb-2"></div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-3.5 h-3.5 bg-neutral-200 rounded"></div>
-            <div className="h-3.5 bg-neutral-200 w-24 rounded"></div>
-          </div>
-        </div>
-        <div className="h-7 bg-neutral-200 w-20 rounded-full"></div>
-      </div>
-      <div className="flex items-center gap-1.5 mb-3">
-        <div className="w-3.5 h-3.5 bg-neutral-200 rounded"></div>
-        <div className="h-3.5 bg-neutral-200 w-32 rounded"></div>
-      </div>
-      <div className="space-y-2">
-        <div className="h-3.5 bg-neutral-200 w-full rounded"></div>
-        <div className="h-3.5 bg-neutral-200 w-4/5 rounded"></div>
-      </div>
+    <div className="overflow-hidden surface animate-pulse max-md:rounded-[22px]">
+      <div className="h-[176px] bg-black/[0.06] sm:h-56" />
     </div>
   );
 }
@@ -49,6 +38,51 @@ export function DashboardSkeleton() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A trip's overview: photo header, actions, section tabs, then cards. */
+export function TripOverviewSkeleton() {
+  return (
+    <div className="space-y-5 animate-pulse" role="status" aria-label="Loading trip">
+      <Bone className="h-[184px] !rounded-[24px] sm:h-[22rem]" />
+      <div className="flex gap-2">
+        {['w-16', 'w-20', 'w-24', 'w-10'].map((w) => <Bone key={w} className={`h-10 !rounded-full ${w}`} />)}
+      </div>
+      <Bone className="h-12 !rounded-full" />
+      <ListSkeleton rows={4} />
+    </div>
+  );
+}
+
+/** A card of rows: itinerary days, expenses, settings groups. */
+export function ListSkeleton({ rows = 5, label = 'Loading' }: { rows?: number; label?: string }) {
+  return (
+    <div className="surface divide-y divide-line animate-pulse" role="status" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 p-4">
+          <Bone className="h-10 w-10 shrink-0 !rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Bone className="h-3.5 w-3/4" />
+            <Bone className="h-3 w-1/2" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Passport: intro lines, the cover, then the stamp list. */
+export function PassportSkeleton() {
+  return (
+    <div className="space-y-5 animate-pulse" role="status" aria-label="Loading passport">
+      <Bone className="h-4 w-4/5" />
+      <Bone className="h-11 w-36 !rounded-full" />
+      <div className="flex justify-center rounded-[28px] border border-line py-6">
+        <Bone className="aspect-[71/100] w-[210px] !rounded-[22px]" />
+      </div>
+      <ListSkeleton rows={3} />
     </div>
   );
 }

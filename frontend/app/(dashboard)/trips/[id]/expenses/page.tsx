@@ -20,6 +20,7 @@ import { CURRENCIES, formatCurrency } from '@/lib/currency';
 import { equalSplit, splitMatchesTotal } from '@/lib/expense-split';
 import { currencyConverterService } from '@/lib/currency-converter-service';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { ListSkeleton } from '@/components/LoadingSkeleton';
 
 const CATEGORY_LABELS: Record<string, string> = {
   accommodation: 'Accommodation',
@@ -138,9 +139,7 @@ export default function TripExpensesPage() {
 
   if (expensesLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-neutral-900" />
-      </div>
+      <ListSkeleton rows={5} label="Loading expenses" />
     );
   }
 

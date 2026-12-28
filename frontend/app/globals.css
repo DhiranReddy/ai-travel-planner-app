@@ -222,6 +222,8 @@ textarea {
   @media (max-width: 767px) {
     main {
       padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+      /* Screens slide in from the side; clip (not hidden) keeps sticky headers working. */
+      overflow-x: clip;
     }
   }
 

@@ -16,6 +16,7 @@ import { format } from 'date-fns';
 import AuthenticatedImage from '@/components/AuthenticatedImage';
 import type { Trip } from '@/lib/trip-service';
 import { PHOTO_ACCEPT, canAddTripPhotos, photosOpenOn } from '@/lib/image-files';
+import { PassportSkeleton } from '@/components/LoadingSkeleton';
 
 const TripLocationsMap = dynamic(() => import('@/components/TripLocationsMap'), {
   ssr: false,
@@ -171,7 +172,7 @@ export default function PassportPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         {cardLoading ? (
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-signal" aria-label="Loading passport" />
+          <div className="w-full self-start"><PassportSkeleton /></div>
         ) : (
           <p className="text-sm text-muted">Your passport could not be loaded. Refresh the page to try again.</p>
         )}

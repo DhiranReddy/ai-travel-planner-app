@@ -48,6 +48,7 @@ import {
   MoreHorizontal,
 } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
+import { TripOverviewSkeleton } from '@/components/LoadingSkeleton';
 
 function tripLength(startDate: string, endDate: string) {
   return differenceInCalendarDays(parseISO(endDate), parseISO(startDate)) + 1;
@@ -230,11 +231,7 @@ export default function TripDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="relative w-10 h-10">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-neutral-100 border-t-ink"></div>
-        </div>
-      </div>
+      <TripOverviewSkeleton />
     );
   }
 

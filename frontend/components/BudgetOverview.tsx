@@ -33,7 +33,6 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
   const remaining = summary.budget_remaining || 0;
   const isOverBudget = summary.over_budget;
   const isNearLimit = utilizationPercent >= 80 && !isOverBudget;
-  const isHealthy = !isOverBudget && utilizationPercent < 80;
 
   // Determine progress bar color
   const getProgressColor = () => {
@@ -61,8 +60,8 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
   };
 
   return (
-    <div className="bg-forest rounded-3xl p-5 sm:p-6">
-      <div className="flex items-center justify-between mb-5 sm:mb-6">
+    <div className="bg-forest rounded-3xl p-4 sm:p-6">
+      <div className="flex items-center justify-between mb-4 sm:mb-6">
         <div className="flex items-center gap-3">
           <Coins className="w-5 h-5 text-fog" />
           <h3 className="text-lg font-semibold text-fog">Budget tracking</h3>
@@ -77,7 +76,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
 
       {/* Budget Stats */}
       {/* Phones: what's left leads on its own row; the two inputs sit side by side under it. */}
-      <div className="figures grid grid-cols-2 gap-4 mb-6 sm:grid-cols-3">
+      <div className="figures grid grid-cols-2 gap-3 mb-4 sm:gap-4 sm:mb-6 sm:grid-cols-3">
         <div>
           <p className="text-xs text-fog/50 mb-1">Total budget</p>
           <p className="text-xl font-bold text-fog">
@@ -92,7 +91,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
         </div>
         <div className="order-first col-span-2 sm:order-none sm:col-span-1">
           <p className="text-xs text-fog/50 mb-1">Remaining</p>
-          <p className={`text-[30px] leading-tight sm:text-xl font-bold ${isOverBudget ? 'text-red-300' : isNearLimit ? 'text-brass' : 'text-mint'}`}>
+          <p className={`text-[26px] leading-tight sm:text-xl font-bold ${isOverBudget ? 'text-red-300' : isNearLimit ? 'text-brass' : 'text-mint'}`}>
             {formatCurrency(Math.abs(remaining), summary.currency)}
             {isOverBudget && ' over'}
           </p>
@@ -100,14 +99,14 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
       </div>
 
       {/* Progress Bar */}
-      <div className="mb-4">
+      <div>
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs text-fog/70">Budget utilization</span>
           <span className={`text-sm font-semibold ${getStatusColor()}`}>
             {utilizationPercent.toFixed(1)}%
           </span>
         </div>
-        <div className="w-full h-3 bg-fog/10 rounded-full overflow-hidden">
+        <div className="w-full h-2 bg-fog/10 rounded-full overflow-hidden sm:h-3">
           <div
             className={`h-full ${getProgressColor()} transition-all duration-500 rounded-full`}
             style={{ width: `${Math.min(utilizationPercent, 100)}%` }}
@@ -144,19 +143,7 @@ export default function BudgetOverview({ summary }: BudgetOverviewProps) {
         </div>
       )}
 
-      {isHealthy && (
-        <div className="mt-4 p-3 rounded-2xl bg-white/[0.06] border border-white/10">
-          <div className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-mint flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-mint">Budget on track</p>
-              <p className="text-xs text-white/70 mt-0.5">
-                Spending is within the budget so far.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* On track: the header already says so. */}
     </div>
   );
 }

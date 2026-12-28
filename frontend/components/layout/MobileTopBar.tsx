@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, ChevronLeft } from 'lucide-react';
 import { tripService } from '@/lib/trip-service';
+import { markBack } from '@/lib/nav-direction';
 
 /** Top-level screens: the ones in the tab bar. They get a title, not a back button. */
 const ROOT_TITLES: Record<string, string> = {
@@ -59,6 +60,7 @@ export function MobileTopBar({ initials }: { initials: string }) {
           // Up one level, always to the same place, like an app's back button.
           <Link
             href={nested.back}
+            onClick={markBack}
             aria-label="Back"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink active:bg-black/5"
           >

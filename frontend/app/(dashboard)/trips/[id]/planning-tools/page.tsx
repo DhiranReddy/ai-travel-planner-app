@@ -1438,14 +1438,14 @@ export default function PlanningToolsPage() {
               <Loader2 className="w-4 h-4 animate-spin" /> Loading packing list...
             </div>
           ) : visiblePackingItems.length > 0 ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-line overflow-hidden rounded-xl border border-neutral-200 bg-white">
               {visiblePackingItems.map((item) => (
-                <div key={item.id} className="flex items-start gap-1 rounded-xl border border-neutral-200 bg-white transition-colors hover:bg-fog">
+                <div key={item.id} className="flex items-center gap-1 transition-colors hover:bg-fog">
                   <button
                     type="button"
                     onClick={() => handlePackingToggle(item)}
                     aria-pressed={item.is_packed}
-                    className="flex min-w-0 flex-1 items-start gap-3 p-3 text-left"
+                    className="flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left"
                   >
                     <div className="pt-0.5">
                       {item.is_packed ? (
@@ -1467,7 +1467,7 @@ export default function PlanningToolsPage() {
                     type="button"
                     onClick={() => handlePackingDelete(item)}
                     aria-label={`Remove ${item.item_name}`}
-                    className="m-2 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-700"
+                    className="mr-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-700"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

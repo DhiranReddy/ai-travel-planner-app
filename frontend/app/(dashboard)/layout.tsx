@@ -14,6 +14,7 @@ import { logger } from '@/lib/logger';
 import { usePageTitle } from '@/lib/use-page-title';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { MobileTopBar } from '@/components/layout/MobileTopBar';
+import { PullToRefresh } from '@/components/layout/PullToRefresh';
 import { Logo, LogoMark } from '@/components/Logo';
 import { Collapse } from '@/components/ui/collapse';
 import { AiStatusBanner } from '@/components/AiStatusBanner';
@@ -235,6 +236,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </main>
       </div>
       <MobileBottomNav />
+      <PullToRefresh />
     </div>
   );
 }

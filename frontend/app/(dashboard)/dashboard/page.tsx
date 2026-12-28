@@ -247,7 +247,7 @@ export default function DashboardPage() {
     {!isDesktop && !askOpen && <MobileHome firstName={firstName} initial={initials.slice(0, 1)} trips={trips} loading={isLoading} onAsk={openAsk} />}
     {/* The workspace. Phones: the assistant, one screen tall between the top and the tab bar. */}
     {(isDesktop || askOpen) && (
-    <div className="flex h-[calc(100dvh-3.75rem-max(env(safe-area-inset-bottom,0px),0.35rem))] flex-col overflow-hidden md:h-screen md:min-h-[640px]">
+    <div data-no-pull className="flex h-[calc(100dvh-3.75rem-max(env(safe-area-inset-bottom,0px),0.35rem))] flex-col overflow-hidden md:h-screen md:min-h-[640px]">
       {/* Phone bar: back to Home, and the trip the questions are about */}
       <div className="safe-top shrink-0 bg-canvas/85 shadow-[0_1px_0_rgba(17,17,17,0.06)] backdrop-blur-2xl md:hidden">
         <div className="flex h-12 items-center gap-1 px-1.5">
