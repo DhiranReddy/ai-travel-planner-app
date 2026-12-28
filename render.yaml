@@ -1,13 +1,14 @@
 # Render Blueprint: the API, with the AI service (ai-model/) running inside it.
-# Create via Dashboard -> New -> Blueprint.
+# Create via Dashboard -> New -> Blueprint. The live service is no longer Blueprint-managed
+# (moved to Singapore 2026-12-28, next to the Mumbai Atlas cluster); keep this file in step by hand.
 # One free service awake all month uses at most 744 of the workspace's 750 free hours.
 # Values marked `sync: false` are prompted for on first deploy; see DEPLOYMENT.md.
 services:
   - type: web
-    name: wandrai-api
+    name: wandrai-api-sg
     runtime: docker
     plan: free               # sleeps after 15 min idle; keepalive/ pings it every 10 min, all day
-    region: oregon
+    region: singapore        # Atlas is in Mumbai
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /health/live
