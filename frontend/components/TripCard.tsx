@@ -66,7 +66,7 @@ export function TripCard({ trip, isOwner }: TripCardProps) {
       className="group block overflow-hidden surface max-md:rounded-[22px] max-md:shadow-[0_12px_28px_-14px_rgba(17,17,17,0.45)] max-md:active:scale-[0.99] transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_18px_40px_-24px_rgba(11,46,40,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2"
     >
       {/* Photo with the trip name set over it */}
-      <div className="relative isolate h-[220px] overflow-hidden bg-forest text-white sm:h-56">
+      <div className="relative isolate h-[176px] overflow-hidden bg-forest text-white sm:h-56">
         {imageUrl ? (
           <Image
             src={imageUrl}

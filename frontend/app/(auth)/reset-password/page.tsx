@@ -76,7 +76,7 @@ function ResetPasswordForm() {
         <div>
           <label htmlFor="new_password" className={authLabel}>New password</label>
           <div className="relative">
-            <input {...register('new_password')} id="new_password" type={show ? 'text' : 'password'} autoComplete="new-password" className={`${authInput} pr-11`} disabled={isLoading} aria-invalid={!!errors.new_password} />
+            <input {...register('new_password')} id="new_password" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="New password" className={`${authInput} pr-11`} disabled={isLoading} aria-invalid={!!errors.new_password} />
             <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide passwords' : 'Show passwords'} className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-ink">
               {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -85,7 +85,7 @@ function ResetPasswordForm() {
         </div>
         <div>
           <label htmlFor="confirm_password" className={authLabel}>Confirm new password</label>
-          <input {...register('confirm_password')} id="confirm_password" type={show ? 'text' : 'password'} autoComplete="new-password" className={authInput} disabled={isLoading} aria-invalid={!!errors.confirm_password} />
+          <input {...register('confirm_password')} id="confirm_password" type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Confirm new password" className={authInput} disabled={isLoading} aria-invalid={!!errors.confirm_password} />
           {errors.confirm_password && <p className={authError}>{errors.confirm_password.message}</p>}
         </div>
         <button type="submit" disabled={isLoading} className={authPrimary}>

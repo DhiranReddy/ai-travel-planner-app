@@ -23,12 +23,12 @@ export function GoogleSignIn() {
   };
 
   return (
-    <div className="mb-6">
-      <button type="button" onClick={start} disabled={leaving} className={`${authSecondary} !h-12 w-full gap-2.5 disabled:opacity-60 sm:!h-11 max-sm:!h-14 max-sm:rounded-full max-sm:text-[16px]`}>
+    <div className="mb-6 max-sm:mb-4">
+      <button type="button" onClick={start} disabled={leaving} className={`${authSecondary} !h-12 w-full gap-2.5 disabled:opacity-60 sm:!h-11 max-sm:!h-[50px] max-sm:rounded-full max-sm:text-[16px]`}>
         {leaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <GoogleMark />}
         Continue with Google
       </button>
-      <div className="mt-6 flex items-center gap-3 text-xs text-muted" aria-hidden>
+      <div className="mt-6 flex items-center gap-3 text-xs text-muted max-sm:mt-4" aria-hidden>
         <span className="h-px flex-1 bg-line" />
         or use your email
         <span className="h-px flex-1 bg-line" />

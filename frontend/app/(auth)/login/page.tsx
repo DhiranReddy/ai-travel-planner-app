@@ -62,25 +62,26 @@ export default function LoginPage() {
       footer={<>Don&apos;t have an account? <Link href="/register" className="font-medium text-ink hover:underline">Create one</Link></>}
     >
       <GoogleSignIn />
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 max-sm:space-y-3" noValidate>
         <div>
           <label htmlFor="email" className={authLabel}>Email</label>
-          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="you@example.com" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
+          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="Email address" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
           {errors.email && <p className={authError}>{errors.email.message}</p>}
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor="password" className="text-sm font-medium">Password</label>
-            <Link href="/forgot-password" className="text-sm text-muted hover:text-ink">Forgot password?</Link>
+          <div className="mb-1.5 flex items-center justify-between max-sm:mb-0">
+            <label htmlFor="password" className="text-sm font-medium max-sm:sr-only">Password</label>
+            <Link href="/forgot-password" className="text-sm text-muted hover:text-ink max-sm:hidden">Forgot password?</Link>
           </div>
           <div className="relative">
-            <input {...register('password')} id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" className={`${authInput} pr-11`} disabled={isLoading} aria-invalid={!!errors.password} />
+            <input {...register('password')} id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" className={`${authInput} pr-11`} disabled={isLoading} aria-invalid={!!errors.password} />
             <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-ink">
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
           {errors.password && <p className={authError}>{errors.password.message}</p>}
+          <Link href="/forgot-password" className="mt-2.5 block text-right text-sm text-muted sm:hidden">Forgot password?</Link>
         </div>
 
         <button type="submit" disabled={isLoading} className={authPrimary}>

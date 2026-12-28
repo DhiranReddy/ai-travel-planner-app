@@ -54,7 +54,7 @@ export function MobileTopBar({ initials }: { initials: string }) {
       data-app-chrome
       className="safe-top sticky top-0 z-30 bg-canvas/85 shadow-[0_1px_0_rgba(17,17,17,0.06)] backdrop-blur-2xl backdrop-saturate-150 md:hidden"
     >
-      <div className={`flex items-center gap-1 ${nested ? 'h-12 px-1.5' : 'h-[60px] px-2'}`}>
+      <div className={`flex items-center gap-1 ${nested ? 'h-12 px-1.5' : 'h-[52px] px-2'}`}>
         {nested ? (
           // Up one level, always to the same place, like an app's back button.
           <Link
@@ -67,7 +67,7 @@ export function MobileTopBar({ initials }: { initials: string }) {
         ) : (
           <span className="w-2.5" aria-hidden />
         )}
-        <h1 className={`min-w-0 flex-1 truncate text-ink ${nested ? 'text-[17px] font-[600]' : 'text-[30px] font-[700] leading-none tracking-[-0.025em]'}`}>
+        <h1 className={`min-w-0 flex-1 truncate text-ink ${nested ? 'text-[17px] font-[600]' : 'text-[26px] font-[700] leading-none tracking-[-0.025em]'}`}>
           {title}
         </h1>
         {!nested && (

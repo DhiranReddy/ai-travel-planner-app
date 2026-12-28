@@ -228,7 +228,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <span className="inline-block animate-pulse"><LogoMark /></span>
             </div>
           ) : isWorkspace ? children : (
-            <div className="px-5 py-6 sm:px-6 md:px-8 md:py-8 md:pb-10">
+            <div className="px-5 py-4 sm:px-6 sm:py-6 md:px-8 md:py-8 md:pb-10">
               <div className="mx-auto w-full max-w-7xl">{children}</div>
             </div>
           )}

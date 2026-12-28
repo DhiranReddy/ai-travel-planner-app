@@ -20,7 +20,9 @@ const config: CapacitorConfig = {
       }
     : undefined,
   ios: {
-    contentInset: 'automatic',
+    // The page pads itself for the notch and home bar (env(safe-area-inset-*) with viewport-fit=cover).
+    // 'automatic' insets the web view as well, so every screen was taller than the phone and scrolled.
+    contentInset: 'never',
     backgroundColor: '#f8f8f8',
   },
   android: {

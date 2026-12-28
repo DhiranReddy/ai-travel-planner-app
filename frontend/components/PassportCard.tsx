@@ -66,7 +66,7 @@ export default function PassportCard({ passport, stamps, open, onToggle }: Passp
         // The page's "Open passport" button is the accessible control; the cover is a mouse shortcut.
         tabIndex={-1}
         aria-hidden
-        className="group relative block aspect-[71/100] w-full max-w-[284px] animate-book-close overflow-hidden rounded-[22px] rounded-l-[10px] text-left shadow-[0_30px_60px_-28px_rgb(11_46_40/.7),0_2px_0_0_#123c34] transition-transform duration-300 ease-out hover:-translate-y-1 disabled:cursor-default disabled:hover:translate-y-0 sm:max-w-[312px]"
+        className="group relative block aspect-[71/100] w-full max-w-[210px] animate-book-close overflow-hidden rounded-[22px] rounded-l-[10px] text-left shadow-[0_30px_60px_-28px_rgb(11_46_40/.7),0_2px_0_0_#123c34] transition-transform duration-300 ease-out hover:-translate-y-1 disabled:cursor-default disabled:hover:translate-y-0 sm:max-w-[312px]"
         style={{ background: 'radial-gradient(120% 80% at 30% 0%, #164a40 0%, #0b2e28 55%, #082420 100%)' }}
       >
         {/* spine and foil frame */}

@@ -29,10 +29,6 @@ const registerSchema = z.object({
     .regex(/[A-Z]/, 'Password must contain an uppercase letter')
     .regex(/[a-z]/, 'Password must contain a lowercase letter')
     .regex(/[0-9]/, 'Password must contain a number'),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: 'Passwords don’t match',
-  path: ['confirmPassword'],
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -51,8 +47,7 @@ export default function RegisterPage() {
     logger.formSubmit('RegisterForm', data, { component: 'RegisterPage' });
     setIsLoading(true);
     try {
-      const { confirmPassword: _confirm, ...registerData } = data;
-      const response = await authService.register(registerData);
+      const response = await authService.register(data);
       toast.success('Account created. Check your inbox to verify your email.');
       logger.success('User registered successfully', { component: 'RegisterPage', userId: response.user.id, autoLogin: true });
       router.push('/dashboard');
@@ -72,25 +67,25 @@ export default function RegisterPage() {
       footer={<>Already have an account? <Link href="/login" className="font-medium text-ink hover:underline">Sign in</Link></>}
     >
       <GoogleSignIn />
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 max-sm:space-y-3" noValidate>
         <div>
           <label htmlFor="name" className={authLabel}>Full name</label>
-          <input {...register('name')} id="name" type="text" autoComplete="name" placeholder="Alex Morgan" className={authInput} disabled={isLoading} aria-invalid={!!errors.name} />
+          <input {...register('name')} id="name" type="text" autoComplete="name" placeholder="Full name" className={authInput} disabled={isLoading} aria-invalid={!!errors.name} />
           {errors.name && <p className={authError}>{errors.name.message}</p>}
         </div>
 
         <div>
           <label htmlFor="email" className={authLabel}>Email</label>
-          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="you@example.com" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
+          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="Email address" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
           {errors.email && <p className={authError}>{errors.email.message}</p>}
         </div>
 
         <div>
           <label htmlFor="hometown" className={authLabel}>Hometown</label>
-          <input {...register('hometown')} id="hometown" type="text" autoComplete="address-level2" placeholder="Pune, India" className={authInput} disabled={isLoading} aria-invalid={!!errors.hometown} aria-describedby="hometown-hint" />
+          <input {...register('hometown')} id="hometown" type="text" autoComplete="address-level2" placeholder="Hometown, like Pune" className={authInput} disabled={isLoading} aria-invalid={!!errors.hometown} aria-describedby="hometown-hint" />
           {errors.hometown
             ? <p className={authError}>{errors.hometown.message}</p>
-            : <p id="hometown-hint" className="mt-1.5 text-xs text-muted">Where you live. Trips start from here, and home doesn’t count as travel in your passport.</p>}
+            : <p id="hometown-hint" className="mt-1.5 text-xs text-muted">Trips start from here. Home doesn’t count as travel in your passport.</p>}
         </div>
 
         <div>
@@ -101,7 +96,7 @@ export default function RegisterPage() {
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          <ul id="password-rules" className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+          <ul id="password-rules" className={`mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 ${password ? '' : 'max-sm:hidden'}`}>
             {passwordRules.map((rule) => {
               const ok = rule.test(password);
               return (
@@ -113,12 +108,6 @@ export default function RegisterPage() {
             })}
           </ul>
           {errors.password && <p className={authError}>{errors.password.message}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="confirmPassword" className={authLabel}>Confirm password</label>
-          <input {...register('confirmPassword')} id="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Repeat your password" className={authInput} disabled={isLoading} aria-invalid={!!errors.confirmPassword} />
-          {errors.confirmPassword && <p className={authError}>{errors.confirmPassword.message}</p>}
         </div>
 
         <button type="submit" disabled={isLoading} className={authPrimary}>

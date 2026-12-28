@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         <div>
           <label htmlFor="email" className={authLabel}>Email</label>
-          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="you@example.com" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
+          <input {...register('email')} id="email" type="email" autoComplete="email" placeholder="Email address" className={authInput} disabled={isLoading} aria-invalid={!!errors.email} />
           {errors.email && <p className={authError}>{errors.email.message}</p>}
         </div>
         <button type="submit" disabled={isLoading} className={authPrimary}>

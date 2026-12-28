@@ -26,6 +26,8 @@ const PHOTOS = [
 
 export function PhoneWelcome({ onSignIn }: { onSignIn: () => void }) {
   const [index, setIndex] = useState(0);
+  // A photo shows once it has fully loaded, so slow connections never see it draw top-down.
+  const [loaded, setLoaded] = useState<string[]>([]);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -45,7 +47,10 @@ export function PhoneWelcome({ onSignIn }: { onSignIn: () => void }) {
           alt=""
           aria-hidden
           fetchPriority={i === 0 ? 'high' : 'low'}
-          className={`welcome-photo absolute inset-0 h-full w-full object-cover transition-opacity duration-[1500ms] ease-out ${i === index ? 'opacity-100' : 'opacity-0'}`}
+          onLoad={() => setLoaded((l) => [...l, p.src])}
+          // Loaded from cache before hydration: onLoad already fired.
+          ref={(el) => { if (el?.complete && el.naturalWidth && !loaded.includes(p.src)) setLoaded((l) => [...l, p.src]); }}
+          className={`welcome-photo absolute inset-0 h-full w-full object-cover transition-opacity duration-[1500ms] ease-out ${i === index && loaded.includes(p.src) ? 'opacity-100' : 'opacity-0'}`}
         />
       ))}
       <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/20 to-black/90" />

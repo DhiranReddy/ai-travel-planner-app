@@ -284,7 +284,7 @@ export default function TripDetailPage() {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in md:space-y-8">
+    <div className="space-y-5 animate-fade-in md:space-y-8">
 
       {/* Hero: the destination is the page's one bold moment. */}
       <section className="relative isolate overflow-hidden rounded-[24px] bg-forest text-white shadow-[0_14px_30px_-14px_rgba(17,17,17,0.45)] sm:rounded-[28px] md:shadow-[0_30px_60px_-30px_rgba(11,46,40,0.55)]">
@@ -296,7 +296,7 @@ export default function TripDetailPage() {
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/0 md:from-forest md:via-forest/45 md:to-forest/10" />
 
-        <div className="flex min-h-[15rem] flex-col justify-between gap-6 p-5 sm:min-h-[22rem] sm:gap-10 sm:p-6 md:min-h-[26rem] md:p-9">
+        <div className="flex min-h-[11.5rem] flex-col justify-between gap-3 p-4 sm:min-h-[22rem] sm:gap-10 sm:p-6 md:min-h-[26rem] md:p-9">
           <div className="flex items-start justify-between gap-3 max-md:justify-end">
             <Link href="/trips" aria-label="Back to trips" className="hidden h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/10 backdrop-blur-md transition-colors hover:bg-white/20 md:grid">
               <ArrowLeft className="h-4 w-4" />
@@ -312,11 +312,11 @@ export default function TripDetailPage() {
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <p className="text-sm text-white/75">{trip.destinations?.[0] || trip.destination}</p>
-              <h1 className={`mt-2 line-clamp-3 break-words font-serif leading-[1.04] ${trip.name.length > 32 ? 'text-3xl md:text-5xl' : 'text-4xl sm:text-5xl md:text-7xl'}`} title={trip.name}>{trip.name}</h1>
+              <h1 className={`mt-2 line-clamp-3 break-words font-serif leading-[1.04] ${trip.name.length > 32 ? 'text-[26px] sm:text-3xl md:text-5xl' : 'text-[32px] sm:text-5xl md:text-7xl'}`} title={trip.name}>{trip.name}</h1>
               {(() => {
                 const cd = getCountdownInfo(trip.start_date, trip.end_date);
                 return (
-                  <p className="figures mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/80">
+                  <p className="figures mt-2 flex flex-wrap gap-x-5 sm:mt-4 gap-y-1 text-sm text-white/80">
                     <span className="whitespace-nowrap">{format(parseISO(trip.start_date), 'EEE d MMM')} to {format(parseISO(trip.end_date), 'EEE d MMM yyyy')}</span>
                     <span className="whitespace-nowrap">{tripLength(trip.start_date, trip.end_date)} days</span>
                     {cd && (

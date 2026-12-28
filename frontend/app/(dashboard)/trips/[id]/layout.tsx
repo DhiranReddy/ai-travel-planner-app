@@ -51,7 +51,7 @@ export default function TripLayout({ children }: { children: React.ReactNode }) 
   const destination = trip?.destinations?.[0] || trip?.destination;
 
   return (
-    <div className="space-y-5 md:space-y-6 max-md:-mt-6">
+    <div className="space-y-5 md:space-y-6 max-md:-mt-4">
       {/* Phones show the trip's name in the top bar; this header is for wider screens. */}
       <header className="hidden space-y-2 md:block">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-neutral-500 print:hidden">

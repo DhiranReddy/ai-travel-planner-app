@@ -397,6 +397,14 @@ html { scroll-behavior: smooth; }
     letter-spacing: -0.02em;
   }
 }
+/* Phones: those bold headings one step smaller than the desktop serif sizes, so screens
+   read like an app's and more fits on them. */
+@media (max-width: 639px) {
+  [data-app-shell] .font-serif.text-xl { font-size: 1.0625rem; line-height: 1.35; }
+  [data-app-shell] .font-serif.text-2xl { font-size: 1.25rem; line-height: 1.3; }
+  [data-app-shell] .font-serif.text-3xl { font-size: 1.5rem; line-height: 1.2; }
+  [data-app-shell] .font-serif.text-4xl { font-size: 1.75rem; line-height: 1.15; }
+}
 
 /* Android's WebView repaints a live background blur on every scroll frame, which makes
    scrolling stutter. There the bars are solid instead. */

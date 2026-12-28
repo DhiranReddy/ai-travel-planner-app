@@ -118,7 +118,7 @@ export default function PassportPage() {
       if (!passportCardRef.current) return;
       const html2canvas = (await import('html2canvas')).default;
       const canvas = await html2canvas(passportCardRef.current, {
-        scale: 2,
+        scale: 3, // the card is drawn smaller on phones; keep the saved image sharp
         backgroundColor: null,
         useCORS: true,
       });
@@ -211,16 +211,17 @@ export default function PassportPage() {
   const actionBtn = 'flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-medium text-neutral-700 hover:bg-fog sm:px-4';
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 md:space-y-8">
+    <div className="mx-auto max-w-7xl space-y-5 md:space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 md:border-b md:border-line md:pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 md:gap-4 md:border-b md:border-line md:pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="hidden font-serif text-4xl text-neutral-950 sm:text-5xl md:block">Passport</h1>
           <p className="max-w-2xl text-[15px] leading-6 text-neutral-600 md:mt-2 md:text-sm md:text-neutral-500">
-            Add a photo you took on a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.
+            <span className="sm:hidden">Photos from your trips become stamps, and stamps earn badges.</span>
+            <span className="max-sm:hidden">Add a photo you took on a trip and the place it was taken becomes a stamp. Stamps fill your passport and earn badges you can share.</span>
           </p>
           {cardData?.hometown && (
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-neutral-600 sm:mt-3 sm:gap-y-2">
               Home: {cardData.hometown.label}
               {cardData.hometown.verified
                 ? <HometownBadge />
@@ -259,7 +260,7 @@ export default function PassportPage() {
       </div>
 
       {/* The booklet */}
-      <section aria-label="Your passport" className="landing-sky--soft flex flex-col items-center rounded-[32px] border border-line px-3 py-10 sm:px-8 sm:py-14">
+      <section aria-label="Your passport" className="landing-sky--soft flex flex-col items-center rounded-[28px] border border-line px-3 py-6 sm:rounded-[32px] sm:px-8 sm:py-14">
         <div ref={passportCardRef} className="flex w-full justify-center">
           <PassportCard
             passport={passport}
@@ -272,7 +273,7 @@ export default function PassportPage() {
           type="button"
           onClick={() => setBookOpen((v) => !v)}
           aria-expanded={bookOpen}
-          className="mt-6 h-11 rounded-full border border-line bg-white px-5 text-sm font-medium text-neutral-700 hover:bg-fog"
+          className="mt-4 h-10 rounded-full border border-line bg-white px-5 sm:mt-6 sm:h-11 text-sm font-medium text-neutral-700 hover:bg-fog"
         >
           {bookOpen ? 'Close passport' : 'Open passport'}
         </button>
