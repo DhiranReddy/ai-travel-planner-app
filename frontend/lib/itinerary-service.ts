@@ -74,6 +74,18 @@ export interface PackingList {
   tips: string[];
 }
 
+/** While a plan is written: the day themes so far ('round' 2 is a rewrite that fixes problems). */
+export interface PlanProgress {
+  total_days: number;
+  days: string[];
+  round: number;
+}
+
+export interface GenerationStatus {
+  generating: boolean;
+  progress?: PlanProgress | null;
+}
+
 class ItineraryService {
   async getTripItineraries(tripId: string): Promise<Itinerary[]> {
     try {
@@ -110,8 +122,8 @@ class ItineraryService {
   }
 
   /** Whether a plan is being generated for the trip right now (e.g. started before a page reload). */
-  async getGenerationStatus(tripId: string): Promise<{ generating: boolean }> {
-    const response = await apiClient.get<{ generating: boolean }>(`/itineraries/generation-status/${tripId}`);
+  async getGenerationStatus(tripId: string): Promise<GenerationStatus> {
+    const response = await apiClient.get<GenerationStatus>(`/itineraries/generation-status/${tripId}`);
     return response.data;
   }
 

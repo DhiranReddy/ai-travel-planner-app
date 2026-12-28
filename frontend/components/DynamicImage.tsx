@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import { BedDouble, Bus, Landmark, ShoppingBag, Trees, UtensilsCrossed } from 'lucide-react';
-import { imageService } from '@/lib/image-service';
+import { imageService, sizedImageUrl } from '@/lib/image-service';
 
 const CATEGORY_ICONS = {
   food: UtensilsCrossed,
@@ -99,7 +99,7 @@ export default function DynamicImage({
 
   return (
     <Image
-      src={imgUrl}
+      src={sizedImageUrl(imgUrl, size === '800x500' ? 960 : 500)}
       alt={alt ?? title}
       width={800}
       height={500}

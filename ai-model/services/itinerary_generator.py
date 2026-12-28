@@ -5,6 +5,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from .hf_client import get_hf_client
+from . import progress
 
 class ItineraryGenerator:
     """
@@ -68,11 +69,14 @@ class ItineraryGenerator:
         for attempt in (1, 2):
             print(f"🤖 Generating {duration}-day itinerary for {', '.join(destinations)} (attempt {attempt})...")
             try:
+                trip_id = trip.get("id")
+                progress.start(trip_id, duration)
                 result = await self.hf_client.generate_text(
                     prompt=prompt,
                     max_new_tokens=self.max_tokens,
                     temperature=self.temperature,
-                    system_message=system_message
+                    system_message=system_message,
+                    on_text=(lambda text: progress.update(trip_id, text)) if trip_id else None,
                 )
                 if result and len(result.strip()) > 100:
                     print(f"✓ Itinerary generated successfully ({len(result)} chars)")

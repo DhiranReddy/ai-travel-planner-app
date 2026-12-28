@@ -115,6 +115,16 @@ class AIModelClient:
         except Exception as e:
             raise ValueError("Failed to generate itinerary") from e
     
+    async def plan_progress(self, trip_id: str) -> Optional[Dict[str, Any]]:
+        """Day themes written so far for a plan being generated; None if unknown. Best effort."""
+        try:
+            async with self.client(timeout=3) as client:
+                response = await client.get(f"/api/progress/{trip_id}", headers=self.headers)
+                response.raise_for_status()
+                return response.json()
+        except Exception:
+            return None
+
     async def preprocess_responses(self, responses: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
         Preprocess questionnaire responses.

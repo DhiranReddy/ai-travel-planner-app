@@ -15,6 +15,7 @@ from services.itinerary_generator import ItineraryGenerator
 from services.data_preprocessor import DataPreprocessor
 from services.recommendation_engine import RecommendationEngine
 from services.hf_client import get_hf_client
+from services import progress
 
 # Load environment variables
 load_dotenv()
@@ -187,6 +188,12 @@ async def generate_itinerary(request: GenerateItineraryRequest):
     except Exception:
         logger.exception("Error generating itinerary")
         raise HTTPException(status_code=500, detail="Error generating itinerary")
+
+
+@app.get("/api/progress/{trip_id}")
+async def plan_progress(trip_id: str):
+    """The day themes written so far for a plan being generated, or null."""
+    return progress.get(trip_id)
 
 
 @app.post("/api/preprocess")

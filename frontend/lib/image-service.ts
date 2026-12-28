@@ -41,3 +41,14 @@ class ImageService {
 }
 
 export const imageService = new ImageService();
+
+/**
+ * A Wikimedia thumbnail at the width a card actually draws, instead of the 1280px the API
+ * returns (a 500px one is about a fifth of the bytes). Only Wikimedia's standard thumbnail
+ * widths are used, since other widths can be refused; other URLs are returned unchanged.
+ */
+export function sizedImageUrl(url: string, width: 500 | 960): string {
+  const match = /\/thumb\/.+\/(\d+)px-[^/?]+(\?.*)?$/.exec(url);
+  if (!match || Number(match[1]) <= width) return url;
+  return url.replace(/\/(\d+)px-([^/?]+)(\?.*)?$/, `/${width}px-$2`);
+}

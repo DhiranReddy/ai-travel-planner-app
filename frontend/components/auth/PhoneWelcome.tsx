@@ -7,17 +7,18 @@ import { LogoMark } from '@/components/Logo';
 /**
  * The first screen a new person sees in the phone app: a full-bleed destination photo
  * that slowly crossfades, the promise in one line, and two ways in. Photos are from
- * Wikimedia Commons under the licences credited on screen.
+ * Wikimedia Commons under the licences credited on screen, served from /public/welcome
+ * as phone-sized WebP (about a fifth of the Commons thumbnail's size).
  */
 const PHOTOS = [
   {
-    src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/City_Palace%2C_Udaipur%2C_20191207_0532_6964.jpg/1280px-City_Palace%2C_Udaipur%2C_20191207_0532_6964.jpg',
+    src: '/welcome/udaipur.webp',
     place: 'City Palace, Udaipur',
     credit: 'Jakub Hałun, CC BY-SA 4.0',
     page: 'https://commons.wikimedia.org/wiki/File:City_Palace,_Udaipur,_20191207_0532_6964.jpg',
   },
   {
-    src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Munnar_Plantation_hills.jpg/1280px-Munnar_Plantation_hills.jpg',
+    src: '/welcome/munnar.webp',
     place: 'Tea hills, Munnar',
     credit: 'Antonio Sinoy, CC0',
     page: 'https://commons.wikimedia.org/wiki/File:Munnar_Plantation_hills.jpg',
@@ -40,7 +41,7 @@ export function PhoneWelcome({ onSignIn }: { onSignIn: () => void }) {
   return (
     <div data-app-shell className="fixed inset-0 z-50 overflow-hidden bg-forest text-white md:hidden">
       {PHOTOS.map((p, i) => (
-        // eslint-disable-next-line @next/next/no-img-element -- remote Commons photos, sized by the CDN
+        // eslint-disable-next-line @next/next/no-img-element -- pre-sized local photos; next/image would add nothing
         <img
           key={p.src}
           src={p.src}

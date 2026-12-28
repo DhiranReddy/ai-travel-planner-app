@@ -2,7 +2,7 @@
 Hugging Face InferenceClient wrapper for travel AI services.
 """
 from huggingface_hub import InferenceClient
-from typing import Optional
+from typing import Callable, Optional
 import os
 import re
 import asyncio
@@ -60,7 +60,8 @@ class HFClient:
         temperature: float = 0.7,
         top_p: float = 0.9,
         repetition_penalty: float = 1.1,
-        system_message: Optional[str] = None
+        system_message: Optional[str] = None,
+        on_text: Optional[Callable[[str], None]] = None,
     ) -> Optional[str]:
         """
         Generate text using Hugging Face InferenceClient (chat_completion).
@@ -77,19 +78,23 @@ class HFClient:
             messages.append({"role": "user", "content": user_message})
 
             loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
-                None,
-                lambda: self.client.chat_completion(
-                    messages=messages,
-                    model=self.model,
-                    extra_body=self.extra_body,
-                    max_tokens=max_new_tokens,
-                    temperature=temperature,
-                    top_p=top_p,
-                )
-            )
+            kwargs = dict(messages=messages, model=self.model, extra_body=self.extra_body,
+                          max_tokens=max_new_tokens, temperature=temperature, top_p=top_p)
 
-            result = response.choices[0].message.content or ""
+            if on_text:
+                # Streamed, so the caller can report progress (e.g. each day of a plan as it is written).
+                def stream() -> str:
+                    text = ""
+                    for chunk in self.client.chat_completion(stream=True, **kwargs):
+                        delta = chunk.choices[0].delta.content if chunk.choices else None
+                        if delta:
+                            text += delta
+                            on_text(text)
+                    return text
+                result = await loop.run_in_executor(None, stream)
+            else:
+                response = await loop.run_in_executor(None, lambda: self.client.chat_completion(**kwargs))
+                result = response.choices[0].message.content or ""
             print(f"✓ LLM response received from {self.provider} ({len(result)} chars)")
             return result
 

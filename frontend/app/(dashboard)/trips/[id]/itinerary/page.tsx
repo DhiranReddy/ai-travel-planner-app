@@ -256,7 +256,7 @@ export default function TripItineraryPage() {
           <p className="text-neutral-500 text-sm mb-6">
             Generate a day-by-day plan from your dates, destination and the group&apos;s preferences.</p>
           {isGenerating ? (
-            <GeneratingPlan destination={destination} />
+            <GeneratingPlan destination={destination} tripId={tripId} />
           ) : (
             <div className="w-full space-y-3">
               {questionnaireStatus.isLoading ? null : questionnaireStatus.answered ? (
@@ -329,7 +329,7 @@ export default function TripItineraryPage() {
 
           {isGenerating ? (
             <div className="surface p-6 print:hidden">
-              <GeneratingPlan destination={destination} />
+              <GeneratingPlan destination={destination} tripId={tripId} />
               <p className="mt-3 text-center text-xs text-neutral-500">You can leave this page. The new plan replaces this one when it&apos;s ready.</p>
             </div>
           ) : planOutOfDate && (

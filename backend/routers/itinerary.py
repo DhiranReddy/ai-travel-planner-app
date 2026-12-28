@@ -441,7 +441,9 @@ async def generation_status(trip_id: str, current_user: User = Depends(get_curre
     """Whether a plan is being generated for this trip, so a page opened mid-run can wait for it."""
     await _get_trip_with_access(trip_id, current_user)
     task = _GENERATING.get(trip_id)
-    return {"generating": bool(task and not task.done())}
+    generating = bool(task and not task.done())
+    # Each day's theme as the model writes it, so the page shows real progress.
+    return {"generating": generating, "progress": await ai_client.plan_progress(trip_id) if generating else None}
 
 
 @router.post("/generate/{trip_id}", status_code=status.HTTP_202_ACCEPTED)
