@@ -14,7 +14,7 @@ import uvicorn
 import uuid
 import time
 import os
-from backend.services import ai_inprocess
+from backend.services import ai_inprocess, db_backup
 from backend.services.ai_client import ai_client
 import secrets
 
@@ -61,11 +61,14 @@ async def lifespan(app: FastAPI):
                     logger.warning(f"AI keepalive ping failed: {exc}")
                 await asyncio.sleep(interval)
         keepalive = asyncio.create_task(ping_ai())
+    # Weekly database backup into the private storage bucket (production only).
+    backups = asyncio.create_task(db_backup.weekly_loop()) if config.is_production() else None
     yield
-    if keepalive:
-        keepalive.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await keepalive
+    for task in (keepalive, backups):
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
     # Shutdown: Close MongoDB connection
     await close_mongo_connection()
     logger.info("Shutting down WandrAI API...")
