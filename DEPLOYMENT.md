@@ -81,7 +81,7 @@ On `https://app.yourdomain.com`:
 
 Build with `CAPACITOR_SERVER_URL=https://app.yourdomain.com` and `NEXT_PUBLIC_API_URL=https://api.yourdomain.com`; see `frontend/.env.mobile.example`.
 
-- Android: needs an upload keystore and a Play Console account.
-- iOS: needs an Apple Developer account.
+- Android: release builds are signed with the upload key in `~/.wandrai-release/` (`upload.jks` + `keystore.properties`; override the path with `WANDRAI_KEYSTORE_PROPERTIES`). Back that folder up; it is never committed. Build with `cd frontend && CAPACITOR_SERVER_URL=https://wandrai.dhiranreddy.cyou NODE_ENV=production npx cap sync android && cd android && ./gradlew bundleRelease` (JDK 21), then upload `app/build/outputs/bundle/release/app-release.aab` to a Play Console internal testing track with Play App Signing on. Raise `versionCode` in `android/app/build.gradle` for every upload.
+- iOS: TestFlight needs a paid Apple Developer Program team; a free personal team can only install on your own devices. Raise `CURRENT_PROJECT_VERSION` for every upload. `ITSAppUsesNonExemptEncryption` is false (HTTPS only), so uploads skip the export-compliance question.
 
 Store review usually takes 1–3 days.
