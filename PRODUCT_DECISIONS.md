@@ -38,7 +38,7 @@ The current application metadata, public landing page, Capacitor app name, and m
 | `/saved`, `/passport`, `/settings` | Personal library and account settings |
 | `/invitations/[token]` | Invitation acceptance |
 
-`/dashboard-premium` and `/login-premium` already redirect to their canonical counterparts; `/trips/[id]/itinerary-enhanced` redirects to `/trips/[id]/itinerary`, and `/trips/[id]/review` (a former mock checkout with fake prices and payment confirmation) redirects to `/trips/[id]`; preserve those redirects until old links have expired. `/itineraries` and `/participants` are currently global pages; decide whether to keep as cross-trip indexes or redirect them after checking usage. Do not create new duplicate “premium” paths.
+`/dashboard-premium` and `/login-premium` were removed in December 2026 and now return 404. `/trips/[id]/itinerary-enhanced` redirects to `/trips/[id]/itinerary`, and `/trips/[id]/review` (a former mock checkout with fake prices and payment confirmation) redirects to `/trips/[id]`; preserve those redirects until old links have expired. `/itineraries` and `/participants` are currently global pages; decide whether to keep as cross-trip indexes or redirect them after checking usage. Do not create new duplicate “premium” paths.
 
 ## Required approvals before public launch
 

@@ -1,40 +1,68 @@
 # WandrAI
 
-WandrAI is a collaborative travel planning product for the web, with Capacitor shells for Android and iOS. The current stack is a Next.js/TypeScript frontend, a FastAPI backend, MongoDB, and a separate FastAPI AI service.
+Plan less. Wander more. WandrAI builds a day-by-day trip plan in minutes and lets a group decide, budget and travel together, on the web, Android and iOS.
+
+**Live:** <https://wandrai.dhiranreddy.cyou>
+
+## What it does
+
+- Generates a full itinerary from a destination, dates and budget, with restaurants and sights checked against OpenStreetMap so closed places are skipped.
+- Collects everyone's preferences, runs votes on stays and activities, and splits expenses in any currency.
+- Shows every stop on a map, builds a packing list, and keeps documents and photos with the trip.
+- Shares a read-only link (optionally password-protected) with people who have no account.
+- Turns trip photos into location-verified passport stamps.
+
+## Stack
+
+| Part | Built with | Runs on |
+|---|---|---|
+| Web app | Next.js 16, React 19, TypeScript, Tailwind, TanStack Query | Vercel |
+| API | FastAPI, Beanie/Motor | Render (Singapore) |
+| AI | FastAPI app in `ai-model/`, loaded inside the API process in production | Render, with the API |
+| Database | MongoDB | Atlas (Mumbai) |
+| Files and weekly backups | S3-compatible storage | Backblaze B2 |
+| Phone apps | Capacitor shells that load the live web app | App Store, Google Play |
+
+Sign-in supports email/password and Google. Errors go to Sentry; email goes through Resend.
 
 ## Repository map
 
 ```text
-frontend/    Next.js app, PWA, Capacitor Android/iOS projects
-backend/     FastAPI REST/WebSocket API and MongoDB/Beanie models
-ai-model/    Private FastAPI service for AI itinerary/chat features
-docker-compose.yml  Local multi-service stack
-.github/workflows/ci.yml  Web/backend/AI/native CI
+frontend/    Next.js app, PWA, and the Capacitor android/ and ios/ projects
+backend/     FastAPI REST/WebSocket API, MongoDB models, tests
+ai-model/    AI itinerary and chat service (separate container locally, in-process in production)
+docker-compose.yml        Local stack: web, API, AI service, MongoDB
+.github/workflows/ci.yml  Lint, tests and builds for web, API, AI, Android and iOS
 ```
 
 ## Run locally
 
-Requirements: Node.js 22/npm, Python 3.11 for direct service development, and Docker Compose v2 for the full stack.
+Requirements: Node.js 22, Python 3.11 and Docker Compose v2.
 
-1. Follow [Environment and Staging Setup](ENVIRONMENT_SETUP.md#local-first-run) to create local environment files and generate secrets.
-2. Start services:
+1. Create the local environment files and secrets: see [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md#local-first-run).
+2. Start everything:
 
    ```sh
    docker compose up --build
    ```
 
-3. Open the web app at <http://localhost:3001>. API docs are at <http://localhost:8000/docs> and readiness is at <http://localhost:8000/health/ready>.
+3. Open <http://localhost:3001>. API docs are at <http://localhost:8000/docs>; readiness is at <http://localhost:8000/health/ready>.
 
-The AI service (port 8001) and MongoDB are internal to the Compose network. The local Compose stack and example credentials are for development only; use managed secrets, private networking, HTTPS, backups, and object storage for staging/production. Configure provider keys to enable live AI/maps/weather/email features; without them those features report that they are unavailable.
+AI, maps, weather and email need provider keys; without them those features say they are unavailable. The example credentials are for local development only.
+
+## Tests
+
+```sh
+cd frontend && npm test && npx eslint app components lib --quiet
+backend/venv/bin/python -m pytest backend/tests -q
+```
 
 ## Deploy
 
-Production runs on Vercel (web), Render (API + AI, via `render.yaml`) and MongoDB Atlas under one custom domain. Follow [DEPLOYMENT.md](DEPLOYMENT.md).
+Pushing to `master` deploys the web app (Vercel) and, when `backend/`, `ai-model/` or `render.yaml` change, the API (Render). Setup from scratch, environment variables, the smoke test and the phone-app release steps are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
-## Validation
+## More docs
 
-The canonical clean-checkout commands and staging smoke-check list are in [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md). Current product decisions are recorded as proposals in [PRODUCT_DECISIONS.md](PRODUCT_DECISIONS.md). Product launch phases and release gates are in [PRODUCT_READINESS_PLAN.md](PRODUCT_READINESS_PLAN.md).
-
-## Product identity and routes
-
-Use **WandrAI** in user-facing copy and current documentation. Canonical signed-in routes are `/dashboard`, `/trips`, `/trips/new`, and `/trips/[id]`. `/dashboard-premium` and `/login-premium` redirect to their canonical paths. Refer to `PRODUCT_DECISIONS.md` for the full route map and pending MVP decisions.
+- [ENVIRONMENT_SETUP.md](ENVIRONMENT_SETUP.md): local setup and staging checks
+- [PRODUCT_DECISIONS.md](PRODUCT_DECISIONS.md): product decisions and the route map
+- [PRODUCT_READINESS_PLAN.md](PRODUCT_READINESS_PLAN.md): launch phases and release gates
