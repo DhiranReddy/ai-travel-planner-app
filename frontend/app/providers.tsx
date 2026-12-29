@@ -9,6 +9,14 @@ import { logger } from '@/lib/logger';
 import { initErrorTracking } from '@/lib/error-tracking';
 import { useOfflineMode } from '@/lib/useOfflineMode';
 import { NativeAppBridge } from '@/components/NativeAppBridge';
+import { Analytics, type BeforeSendEvent } from '@vercel/analytics/next';
+
+// Page views go to Vercel without query strings (reset/verify tokens) or share/invite tokens.
+const TOKEN_PATH = /^\/(shared|invitations|passport\/share)\/[^/]+/;
+const scrubUrl = (event: BeforeSendEvent): BeforeSendEvent => {
+  const url = new URL(event.url);
+  return { ...event, url: url.origin + url.pathname.replace(TOKEN_PATH, '/$1/[token]') };
+};
 
 // Errors stay up long enough to read (and act on); successes still clear quickly.
 const showError = toast.error;
@@ -144,6 +152,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ConfirmProvider>
         <NativeAppBridge />
+        <Analytics beforeSend={scrubUrl} />
         {children}
         <Toaster position="top-right" closeButton containerAriaLabel="Notifications" mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 8px)", left: 12, right: 12 }} />
       </ConfirmProvider>

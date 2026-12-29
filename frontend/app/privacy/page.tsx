@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      updated="28 December 2026"
+      updated="29 December 2026"
       intro={
         <p>
           WandrAI helps you and your group plan trips. To do that we keep your account, the trips you plan and
@@ -62,6 +62,7 @@ export default function PrivacyPage() {
           <li><strong>Cloudflare</strong> (domain name service).</li>
           <li><strong>Google</strong> (only if you choose “Continue with Google”): Google confirms who you are and shares your name, email address and profile photo with us. Our own sign-in service at auth.dhiranreddy.cyou passes that on to WandrAI.</li>
           <li><strong>Sentry</strong> (error reports): when something breaks, the error, the page address and your browser or device type are sent so we can fix it. Cookies, passwords, form contents and tokens are removed first.</li>
+          <li><strong>Vercel Web Analytics</strong> (visit counts): which page was opened, the referring site, and your country, browser and device type. It uses no cookies and does not identify you; share and invite links are recorded without their codes.</li>
         </ul>
         <p>Some of these providers store or process data outside India, including in the United States.</p>
       </Section>
@@ -70,7 +71,7 @@ export default function PrivacyPage() {
         <p>
           We use only the cookies needed to keep you signed in and to protect forms against cross-site requests. We
           also keep a copy of your basic profile in your browser&apos;s local storage so pages load faster. There are no
-          advertising or tracking cookies and no third-party analytics.
+          advertising or tracking cookies. Visit counts come from Vercel Web Analytics, which sets no cookies.
         </p>
       </Section>
 

@@ -24,6 +24,14 @@ export const metadata: Metadata = {
     title: "WandrAI",
   },
   formatDetection: { telephone: false },
+  openGraph: {
+    title: "WandrAI - Plan less. Wander more.",
+    description: "Day-by-day trip plans in minutes. Decide together, split costs and share the plan with anyone.",
+    siteName: "WandrAI",
+    type: "website",
+    url: "/",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport = {

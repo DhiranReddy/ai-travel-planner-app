@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/site';
 
-// Public pages may be indexed; everything behind sign-in, and private share links, may not.
+// Public pages may be indexed; everything behind sign-in may not.
+// /shared stays crawlable so link-preview bots can read it; its pages carry noindex instead.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
@@ -17,7 +18,6 @@ export default function robots(): MetadataRoute.Robots {
         '/participants',
         '/settings',
         '/invitations',
-        '/shared',
         '/reset-password',
         '/verify-email',
       ],
