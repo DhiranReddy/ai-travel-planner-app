@@ -1,4 +1,6 @@
+jest.mock('next/og', () => ({ ImageResponse: class {} })); // jsdom has no Response; images aren't drawn here
 import robots from '@/app/robots';
+import { generateMetadata as sharedMetadata } from '@/app/shared/[token]/layout';
 import sitemap from '@/app/sitemap';
 import { isReportable } from '@/lib/error-tracking';
 import { categoryKind } from '@/components/DynamicImage';
@@ -6,10 +8,19 @@ import { categoryKind } from '@/components/DynamicImage';
 describe('robots and sitemap', () => {
   it('keeps signed-in pages and private links out of search', () => {
     const rules = robots().rules as { disallow: string[] };
-    for (const path of ['/dashboard', '/trips', '/shared', '/invitations', '/settings']) {
+    for (const path of ['/dashboard', '/trips', '/invitations', '/settings']) {
       expect(rules.disallow).toContain(path);
     }
+    // Share links stay crawlable so link-preview bots can read them; the page itself says noindex.
+    expect(rules.disallow).not.toContain('/shared');
     expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);
+  });
+
+  it('marks shared trips noindex and keeps locked trips out of the preview', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 428 }) as jest.Mock;
+    const meta = await sharedMetadata({ params: Promise.resolve({ token: 'abc' }) });
+    expect(meta.robots).toEqual({ index: false });
+    expect(meta.title).toBe('A trip shared on WandrAI');
   });
 
   it('lists only public pages', () => {
