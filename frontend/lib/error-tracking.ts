@@ -50,10 +50,7 @@ export function isReportable(error: unknown): error is Error {
   return (error as { code?: string }).code !== 'ERR_NETWORK' && error.name !== 'CanceledError';
 }
 
-export function reportError(data: unknown, where?: string) {
-  // The window error/rejection handlers pass { error } / { reason }; report the Error inside.
-  const wrapped = data as { error?: unknown; reason?: unknown } | null;
-  const error = data instanceof Error ? data : (wrapped?.error ?? wrapped?.reason);
+export function reportError(error: unknown, where?: string) {
   if (!DSN || !isReportable(error)) return;
   void initErrorTracking().then((S) => S?.captureException(error, where ? { tags: { where } } : undefined));
 }
