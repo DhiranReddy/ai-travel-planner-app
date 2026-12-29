@@ -489,7 +489,7 @@ export default function HomePage() {
             <p className="mx-auto mt-5 max-w-lg text-muted">Create a free account, add the trip and invite the people coming with you.</p>
             <div className="mx-auto mt-9 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
               <Link href="/register" className={`${btnPrimary} px-6 py-3`}>Start planning now</Link>
-              <a href="#features" className={`${btnLight} px-6 py-3`}>See how it works</a>
+              <Link href="/get-app" className={`${btnLight} px-6 py-3`}>Get the phone app</Link>
             </div>
           </div>
         </section>
@@ -512,6 +512,7 @@ export default function HomePage() {
             <ul className="mt-4 space-y-3 text-sm text-muted">
               <li><Link href="/register" className="hover:text-ink">Create account</Link></li>
               <li><Link href="/login" className="hover:text-ink">Sign in</Link></li>
+              <li><Link href="/get-app" className="hover:text-ink">Get the app</Link></li>
               <li><a href="mailto:work@dhiranreddy.cyou" className="hover:text-ink">Contact</a></li>
               <li><Link href="/privacy" className="hover:text-ink">Privacy</Link></li>
               <li><Link href="/terms" className="hover:text-ink">Terms</Link></li>

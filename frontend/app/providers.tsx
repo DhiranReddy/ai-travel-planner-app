@@ -9,6 +9,7 @@ import { logger } from '@/lib/logger';
 import { initErrorTracking } from '@/lib/error-tracking';
 import { useOfflineMode } from '@/lib/useOfflineMode';
 import { NativeAppBridge } from '@/components/NativeAppBridge';
+import '@/lib/install-prompt';
 import { Analytics, type BeforeSendEvent } from '@vercel/analytics/next';
 
 // Page views go to Vercel without query strings (reset/verify tokens) or share/invite tokens.

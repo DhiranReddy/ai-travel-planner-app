@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -10,12 +10,18 @@ import { logger } from '@/lib/logger';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
-import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, Coins, Pencil, MailCheck, MonitorSmartphone, Trash2 } from 'lucide-react';
+import { MapPin, User, Phone, Lock, ShieldCheck, Calendar, Clock, LogOut, Eye, EyeOff, Save, Coins, Pencil, MailCheck, MonitorSmartphone, Trash2, Smartphone, ChevronRight } from 'lucide-react';
 import { parseTimestamp } from '@/lib/utils';
 import { Modal } from '@/components/ui/modal';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { HometownPanel } from '@/components/HometownPanel';
 import { ListSkeleton } from '@/components/LoadingSkeleton';
+import { isNativeApp } from '@/lib/native-auth';
+import { isInstalled } from '@/lib/install-prompt';
+
+const noop = () => () => {};
+// Only in a browser tab: the phone apps and the installed web app already are the app.
+const inBrowserTab = () => !isNativeApp() && !isInstalled();
 
 /** "Chrome on macOS" from a user-agent string; the raw string is unreadable. */
 function describeDevice(ua?: string | null) {
@@ -33,6 +39,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const askConfirm = useConfirm();
+  const showGetApp = useSyncExternalStore(noop, inBrowserTab, () => false);
 
   // Profile form state
   const [name, setName] = useState('');
@@ -524,6 +531,17 @@ export default function SettingsPage() {
         </form>
         )}
       </div>
+
+      {showGetApp && (
+        <Link href="/get-app" className="surface flex items-center gap-3 px-[18px] py-4 md:p-6 hover:bg-fog">
+          <Smartphone className="w-5 h-5 text-neutral-500" />
+          <div>
+            <h2 className="text-base font-medium text-neutral-950">Get the app</h2>
+            <p className="mt-0.5 text-xs text-neutral-500">Install WandrAI on Android or iPhone.</p>
+          </div>
+          <ChevronRight className="ml-auto w-5 h-5 text-neutral-400" />
+        </Link>
+      )}
 
       {/* Active sessions */}
       <div className="overflow-hidden surface">

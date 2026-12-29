@@ -25,7 +25,7 @@ describe('robots and sitemap', () => {
 
   it('lists only public pages', () => {
     const urls = sitemap().map((entry) => new URL(entry.url).pathname);
-    expect(urls).toEqual(['/', '/register', '/login', '/privacy', '/terms']);
+    expect(urls).toEqual(['/', '/register', '/login', '/get-app', '/privacy', '/terms']);
   });
 });
 
