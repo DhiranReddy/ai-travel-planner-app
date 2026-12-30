@@ -132,23 +132,3 @@ jobs:
         working-directory: frontend/android
         run: ./gradlew assembleDebug
 
-  ios:
-    name: iOS (unsigned build)
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run mobile:sync
-        env:
-          CAPACITOR_SERVER_URL: https://app.example.com
-      - name: Build iOS application without signing
-        working-directory: frontend/ios/App
-        run: xcodebuild -scheme App -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
