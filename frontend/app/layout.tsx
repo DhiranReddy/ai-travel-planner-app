@@ -10,6 +10,7 @@ const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-display", 
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "./" },
   title: "WandrAI - Plan less. Wander more.",
   description: "WandrAI - AI-powered travel planning platform. Generate collaborative itineraries, manage group trips, and explore the world smarter.",
   icons: {
