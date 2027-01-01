@@ -30,11 +30,10 @@ function GoogleCallback() {
     // The code is single-use: run once, even when React mounts effects twice in development.
     if (!code || error || ran.current) return;
     ran.current = true;
-    if (!takePendingGoogleSignIn()) {
-      setError(ERRORS.not_started_here);
-      return;
-    }
-    authService.signInWithGoogleCode(code)
+    const signIn = takePendingGoogleSignIn()
+      ? authService.signInWithGoogleCode(code)
+      : Promise.reject({ response: { data: { detail: ERRORS.not_started_here } } });
+    signIn
       .then(() => router.replace('/dashboard'))
       .catch((e: { response?: { data?: { detail?: unknown } } }) => {
         const detail = e.response?.data?.detail;

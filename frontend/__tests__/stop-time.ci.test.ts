@@ -8,7 +8,6 @@ test('stops sort by clock time and by the usual hour of words', () => {
 });
 
 test('compact money drops a trailing .0', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { formatCurrencyCompact } = require('@/lib/currency');
   expect(formatCurrencyCompact(50000, 'INR')).toBe('₹50K');
   expect(formatCurrencyCompact(1250, 'USD')).toBe('$1.3K');

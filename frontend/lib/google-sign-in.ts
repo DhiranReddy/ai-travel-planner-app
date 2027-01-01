@@ -15,7 +15,7 @@ const PENDING_MAX_MS = 10 * 60 * 1000;
 export async function startGoogleSignIn(): Promise<void> {
   const native = Capacitor.isNativePlatform();
   const redirect = native ? 'wandrai://oauth/callback' : `${window.location.origin}/oauth/callback`;
-  const url = `${AUTH_URL}/oauth/google?${new URLSearchParams({ project_id: PROJECT_ID, redirect_uri: redirect })}`;
+  const { href: url } = new URL(`${AUTH_URL}/oauth/google?${new URLSearchParams({ project_id: PROJECT_ID, redirect_uri: redirect })}`);
   // Only a sign-in started here may finish here, so a code in someone else's link can't
   // sign this browser into their account.
   sessionStorage.setItem(PENDING_KEY, String(Date.now()));

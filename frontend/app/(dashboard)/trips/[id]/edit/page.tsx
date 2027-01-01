@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -51,11 +51,13 @@ export default function EditTripPage() {
     handleSubmit,
     formState: { errors, dirtyFields },
     reset,
-    watch,
+    control,
     setValue,
   } = useForm<z.input<typeof tripSchema>, unknown, TripFormData>({
     resolver: zodResolver(tripSchema),
   });
+  // Before the reset below, so a trip that is already cached isn't missed.
+  const [startDate, endDate, status] = useWatch({ control, name: ['start_date', 'end_date', 'status'] });
 
   useEffect(() => {
     if (trip) {
@@ -78,7 +80,6 @@ export default function EditTripPage() {
   }, [trip, reset]);
 
   // The dates decide whether the trip is under way or over; the owner picks only what's left.
-  const [startDate, endDate, status] = watch(['start_date', 'end_date', 'status']);
   const phase = startDate ? tripPhase({ status: 'planning', start_date: startDate, end_date: endDate || startDate }) : 'upcoming';
   type StatusValue = TripFormData['status'];
   const statusOptions: Array<[StatusValue, string]> =
