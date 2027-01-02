@@ -22,13 +22,13 @@ export async function pingAll(targets, fetchImpl = fetch) {
   );
 }
 
-// The night-time cron in wrangler.toml: only the services meant to stay awake around the clock.
-export const NIGHT_CRON = '*/10 21 * * *';
+// The cron in wrangler.toml for the 31st: only the services that are alone in their workspace.
+export const LAST_DAY_CRON = '*/10 3-15 31 * *';
 
-/** The URLs to ping for a cron run: ALWAYS_TARGETS every time, TARGETS outside the night hour. */
+/** The URLs to ping for a cron run: ALWAYS_TARGETS every time, TARGETS on every day but the 31st. */
 export function targetsFor(cron, env) {
   const always = env.ALWAYS_TARGETS ?? '';
-  return cron === NIGHT_CRON ? always : [env.TARGETS ?? '', always].join(',');
+  return cron === LAST_DAY_CRON ? always : [env.TARGETS ?? '', always].join(',');
 }
 
 export default {

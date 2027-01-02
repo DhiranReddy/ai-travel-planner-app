@@ -23,8 +23,8 @@ The decisions that shaped WandrAI, and why.
 The AI planner (`ai-model/`) is its own FastAPI app, and it runs as a separate container
 locally. In production `services/ai_inprocess.py` mounts it inside the API process. On
 Render's free plan a second service would sleep separately and add a cold start to every
-first plan of the day. A Cloudflare Worker (`keepalive/`) pings the API 23 hours a day so the
-one instance stays awake within the free hours.
+first plan of the day. A Cloudflare Worker (`keepalive/`) pings the API from 9 AM to 9 PM in
+India, so the one instance stays awake through the day within the free hours.
 
 ## Sign-in and sessions
 
